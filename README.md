@@ -1,0 +1,24 @@
+# pap-longrun
+
+**PAP 长程编排层**：长程自规划、自执行、检查点自审查。
+
+> **状态（2026-12-19）**：设计已定，**尚未实现**。执行清单见 [docs/TODO.md](./docs/TODO.md)，设计见 [docs/DESIGN.md](./docs/DESIGN.md)。
+
+## 边界
+
+| 仓库 | 管什么 |
+|---|---|
+| [agent-pap](https://github.com/renzehao2011-sys/agent-pap) | 协议核心：system / envelope / runner / audit / claims / 金标 / 门禁 / 错误→测试映射 |
+| **pap-longrun（本仓）** | 编排层：`plan.md`、滑动窗口递归规划、依赖 DAG 调度、检查点审查、门禁适配、错误集 pin/候选 |
+| [error-dataset](https://github.com/renzehao2011-sys/error-dataset) | 错误档案原文；只允许经独立审查 + 人工审查后合并 |
+
+**依赖方向：pap-longrun → agent-pap，不可反向。** 本仓不复制 `pap/` 源码，只通过 agent-pap 的公开入口与固定版本使用它。
+
+`T15`（长任务自规划）、`T19`（长程目标偏离）、`T10`（并行子 agent）从 agent-pap 迁入本仓；agent-pap 保留 `T7`（上下文）和 `T9`（引导提问）。长程验收复用 agent-pap 的 `T20`（Q-FP 审查质量门禁）与 `T21`（金标设计规范）。
+
+## 已确认的决定（2026-12-19）
+
+1. **只做编排层**，不复制协议核心；原仓库代码不删。
+2. **只做规划递归**：滑动窗口式——小规划只规划相邻的几步；一个大步骤完成后，用最新状态规划下一个大步骤的整体。执行与审查本身不递归。
+3. **错误集不自动写正本**：运行时只写 candidate，合并需独立审查 + 人工审查。
+4. 仓库公开；`T15` / `T19` / `T10` 在 agent-pap 留指针。
