@@ -101,9 +101,14 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 
 ## 8. 提问与假设
 
-- 复用 agent-pap `T9`：只问**会改变实现**的问题；一次最多 3 个；选项 + 默认值；回答进 `REQUIREMENTS.md` 编号并绑锚点（claim）。
+- 复用 agent-pap `T9`：只问**会改变实现**的问题；问题数不设全局上限，
+  每轮可按回答器设批量上限；规划后缺下一个验收节点信息时带 plan/gaps 再问；
+  选项 + 默认值；回答进 `REQUIREMENTS.md` 编号并绑锚点（claim）。
 - 无人值守：`ASSUME` + `ASK_QUEUE`，不阻塞长跑；假设在 `plan.md` 里可追踪，前提变了要降 STALE。
 - 启动“具体操作”前，先完成需求澄清与假设登记，再进入执行。
+- 运行中的决策批处理按
+  [`DECISION_GATE_PROTOCOL.md`](./DECISION_GATE_PROTOCOL.md)：可回退决策先按推荐继续；
+  critical > batch > progress 触发优先级；basis 变化重算；改选按 `assumes` 依赖图算三层返工。
 
 ## 9. 冻结的决定
 

@@ -1,0 +1,200 @@
+"""DecisionGate v1：长程 T15 的决策批处理协议核心。
+
+这里只定义记录结构、依据重算、触发优先级和返工三层；不实现 planner/driver，
+也不调用模型。阈值是调用方配置，不是协议常量。
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+PROTOCOL_VERSION = "decision-gate-v1"
+
+BASIS_KINDS = ("requirement", "code", "test", "decision", "artifact", "user")
+BASIS_STATUSES = ("intact", "weakened", "invalidated", "unknown")
+DECISION_STATUSES = ("tentative", "confirmed", "overridden", "stale")
+IMPACTS = ("low", "medium", "high")
+REVERSIBILITY = ("local", "module", "irreversible")
+MODES = ("batchable", "blocking", "assumption")
+OPEN_STATUSES = ("tentative", "stale")
+REWORK_LEVELS = ("small", "medium", "large")
+
+
+@dataclass(frozen=True)
+class BasisRef:
+    """一个可重算的依据；纯文字理由放 confidence_summary，不放这里。"""
+
+    kind: str
+    ref: str
+    snapshot: str = ""
+    checkable: bool = True
+
+    def __post_init__(self) -> None:
+        if self.kind not in BASIS_KINDS:
+            raise ValueError(f"unknown basis kind: {self.kind!r}")
+        if not self.ref:
+            raise ValueError("basis ref must be non-empty")
+
+
+@dataclass(frozen=True)
+class Option:
+    id: str
+    summary: str
+    pros: tuple[str, ...] = ()
+    cons: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ReworkEstimate:
+    """改选后的固定三层返工预估；具体明细由 assumes 依赖图推导。"""
+
+    unaffected: tuple[str, ...] = ()
+    affected: tuple[str, ...] = ()
+    scope: str = "small"
+    reason: str = ""
+
+    def __post_init__(self) -> None:
+        if self.scope not in REWORK_LEVELS:
+            raise ValueError(f"unknown rework scope: {self.scope!r}")
+
+
+@dataclass(frozen=True)
+class DecisionRecord:
+    id: str
+    title: str
+    question: str
+    options: tuple[Option, ...]
+    recommendation: str
+    confidence: str = "medium"
+    confidence_basis: tuple[BasisRef, ...] = ()
+    confidence_summary: str = ""
+    basis_status: str = "unknown"
+    impact: str = "medium"
+    reversibility: str = "local"
+    affected: tuple[str, ...] = ()
+    assumption: str = ""
+    status: str = "tentative"
+    mode: str = "batchable"
+    batch_id: str = ""
+    review_by: str = ""
+    rework: dict[str, ReworkEstimate] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if not self.id or not self.title or not self.question:
+            raise ValueError("decision id/title/question are required")
+        if len(self.options) < 2:
+            raise ValueError("decision needs at least two options")
+        option_ids = {option.id for option in self.options}
+        if len(option_ids) != len(self.options):
+            raise ValueError("option ids must be unique")
+        if self.recommendation not in option_ids:
+            raise ValueError("recommendation must name an option")
+        if self.confidence not in ("low", "medium", "high"):
+            raise ValueError("confidence must be low/medium/high")
+        if self.basis_status not in BASIS_STATUSES:
+            raise ValueError(f"unknown basis status: {self.basis_status!r}")
+        if self.impact not in IMPACTS:
+            raise ValueError(f"unknown impact: {self.impact!r}")
+        if self.reversibility not in REVERSIBILITY:
+            raise ValueError(f"unknown reversibility: {self.reversibility!r}")
+        if self.status not in DECISION_STATUSES:
+            raise ValueError(f"unknown status: {self.status!r}")
+        if self.mode not in MODES:
+            raise ValueError(f"unknown mode: {self.mode!r}")
+        if set(self.rework) - option_ids:
+            raise ValueError("rework keys must be option ids")
+
+    @property
+    def critical(self) -> bool:
+        return (
+            self.mode == "blocking"
+            or self.impact == "high"
+            or self.reversibility == "irreversible"
+            or self.basis_status == "invalidated"
+            or self.status == "stale"
+        )
+
+
+@dataclass(frozen=True)
+class ReviewTrigger:
+    kind: str                 # critical | batch | progress | none
+    reason: str
+    decision_ids: tuple[str, ...] = ()
+    pending_not_due: tuple[str, ...] = ()
+
+
+def compute_basis_status(
+    basis: tuple[BasisRef, ...],
+    observations: dict[str, str],
+) -> str:
+    """把当前观察折叠成 intact/weakened/invalidated/unknown。
+
+    observations 以 BasisRef.ref 为键，值是同样的四种状态；无法机器检查的
+    basis 一律 unknown，避免把文字理由伪装成可自动验证。
+    """
+    statuses: list[str] = []
+    for ref in basis:
+        if not ref.checkable:
+            statuses.append("unknown")
+            continue
+        value = observations.get(ref.ref, "unknown")
+        if value not in BASIS_STATUSES:
+            value = "unknown"
+        statuses.append(value)
+    if "invalidated" in statuses:
+        return "invalidated"
+    if "weakened" in statuses:
+        return "weakened"
+    if statuses and all(status == "intact" for status in statuses):
+        return "intact"
+    return "unknown"
+
+
+def review_trigger(
+    decisions: tuple[DecisionRecord, ...] | list[DecisionRecord],
+    *,
+    batch_size: int = 3,
+    steps: int = 0,
+    step_limit: int | None = None,
+    artifacts: int = 0,
+    artifact_limit: int | None = None,
+    budget_exhausted: bool = False,
+    milestone_done: bool = False,
+) -> ReviewTrigger:
+    """按 critical > batch > progress 的优先级判断是否需要验收。
+
+    progress 触发不消费未到批量的决策；它只报进度，pending_not_due 里列出
+    仍未到期的决策 id。
+    """
+    if batch_size < 1:
+        raise ValueError("batch_size must be >= 1")
+    open_decisions = [d for d in decisions if d.status in OPEN_STATUSES]
+    critical = [d for d in open_decisions if d.critical]
+    if critical:
+        return ReviewTrigger(
+            "critical",
+            f"critical: {', '.join(d.id for d in critical)}",
+            tuple(d.id for d in open_decisions),
+        )
+    if len(open_decisions) >= batch_size:
+        return ReviewTrigger(
+            "batch",
+            f"open decisions {len(open_decisions)} >= {batch_size}",
+            tuple(d.id for d in open_decisions),
+        )
+    progress_reasons: list[str] = []
+    if step_limit is not None and steps >= step_limit:
+        progress_reasons.append(f"steps {steps} >= {step_limit}")
+    if artifact_limit is not None and artifacts >= artifact_limit:
+        progress_reasons.append(f"artifacts {artifacts} >= {artifact_limit}")
+    if budget_exhausted:
+        progress_reasons.append("budget exhausted")
+    if milestone_done:
+        progress_reasons.append("milestone done")
+    if progress_reasons:
+        return ReviewTrigger(
+            "progress",
+            "; ".join(progress_reasons),
+            (),
+            tuple(d.id for d in open_decisions),
+        )
+    return ReviewTrigger("none", "", (), tuple(d.id for d in open_decisions))
