@@ -36,7 +36,7 @@ O1 + O2 + O3 + O4 + O5 + agent-pap T7/T9
 
 - `agent-pap T20`：Q-FP 半对半错审查质量门禁（✅ 2026-12-19 已完成：`tools/qfp.py`，第 18 道门禁；`evaluate(judge, repeats)` 支持 n≥3 报 m/n）。
 - `agent-pap T21`：金标设计规范 + lint（✅ 2026-12-19 已完成：`docs/GOLDEN_NORM.md` + `tools/lint_golden.py`，第 17 道门禁）。
-- `agent-pap T7 → T9`：上下文 → 引导提问（T7 ◐：v1.7.0 内核已落，runner 接入待做；分版见 agent-pap `docs/T7_CONTEXT_PLAN.md`，v1.7.0 解锁 T9）。
+- `agent-pap T7 → T9`：上下文 → 引导提问（T7 ◐：v1.7.0 已落并接入 runner，v1.7.1 待做；分版见 agent-pap `docs/T7_CONTEXT_PLAN.md`，v1.7.0 已解锁 T9）。
 - `agent-pap T13 / T14`：已完成。
 
 ## 验收用语
