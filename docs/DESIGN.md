@@ -130,4 +130,8 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   T9 `questioner(plan,gaps)` → `clarify` → T15 planner → gap check → 再问
   的顺序循环，没有 gaps 后用显式 `confirm` 回调让用户确认规划框架/关键节点；
   返回 `ready` 前不执行。真实 agent-pap questioner/clarify 已有集成测试；
-  plan.md、DAG、driver、O1–O5 仍未实现。
+  DAG 调度、driver、O2–O5 仍未实现。
+- O1 状态模型已落 [`plan_state.py`](../plan_state.py)：YAML front matter
+  保存 goal/done_when/约束/budget/NOW/next/tasks，任务表由它渲染；原子写、
+  revision、`plan.events.jsonl` 只追加事件、保护字段审批和 NOW→done_when 校验
+  已有测试。

@@ -6,31 +6,16 @@ agent-pap public entry; tests skip if the checkout is not present.
 from __future__ import annotations
 
 import json
-import os
-import pathlib
 import sys
 
 import pytest
 
+from agent_pap import find_agent_pap_root
 from planning_loop import PlanDraft, run_initial_planning
 
 
-def _agent_pap_root() -> pathlib.Path | None:
-    candidates = []
-    if os.environ.get("AGENT_PAP_ROOT"):
-        candidates.append(pathlib.Path(os.environ["AGENT_PAP_ROOT"]))
-    candidates.extend([
-        pathlib.Path(__file__).resolve().parents[2] / "agent-pap",
-        pathlib.Path("/root/workspace/agent-pap"),
-    ])
-    for candidate in candidates:
-        if (candidate / "pap" / "questioner.py").is_file():
-            return candidate
-    return None
-
-
 def test_real_t9_questioner_clarify_roundtrip(tmp_path):
-    agent_pap = _agent_pap_root()
+    agent_pap = find_agent_pap_root()
     if agent_pap is None:
         pytest.skip("agent-pap sibling checkout not available")
     sys.path.insert(0, str(agent_pap))

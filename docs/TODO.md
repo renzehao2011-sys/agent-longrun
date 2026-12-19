@@ -23,14 +23,14 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 
 | 项 | 任务 | 依赖 | 状态 |
 |---|---|---|---|
-| **O0** | **跨仓接口契约**：列出 agent-pap 公开入口与允许用法；固定版本（tag/commit）；确定引入方式（最小打包或只读 submodule，不复制源码）；契约 smoke test。产出 `docs/CONTRACT.md` | — | 未开始 |
-| **O1** | **`plan.md` 状态模型与版本化**：goal/done_when/约束/budget、任务 DAG（hard/soft 依赖、verify、evidence、requirement_refs）、滚动窗口投影、原子写 + revision + 只追加事件日志；goal/done_when 修改需审批；每步 NOW 必映射到 done_when；崩溃可复原 | O0 | 未开始 |
+| **O0** | **跨仓接口契约**：列出 agent-pap 公开入口与允许用法；固定版本（tag/commit）；确定引入方式（最小打包或只读 submodule，不复制源码）；契约 smoke test。产出 `docs/CONTRACT.md` | — | 进行中（契约+smoke test 已落；当前只读 checkout 桥，打包/子模块待定） |
+| **O1** | **`plan.md` 状态模型与版本化**：goal/done_when/约束/budget、任务 DAG（hard/soft 依赖、verify、evidence、requirement_refs）、滚动窗口投影、原子写 + revision + 只追加事件日志；goal/done_when 修改需审批；每步 NOW 必映射到 done_when；崩溃可复原 | O0 | ✅ 2026-12-20 |
 | **O2** | **依赖 DAG 与调度器**：硬依赖由证据计算、软依赖排序；模型只提案，调度器校验无环/前驱满足/带理由与证据才能重排；限制重排频率（防抖）；就绪集计算 | O1 | 未开始 |
 | **O3** | **门禁清单适配层**：manifest（名称/命令/范围/成本/副作用/判据）；三层执行（每步子集、里程碑全量、不可逆前全量+审查）；隔离副本；记录 commit/环境/退出码/耗时；不硬编码“17 道”；缺命令/崩溃算失败 | O0 | 未开始 |
 | **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议已落，driver 未开始） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | 未开始 |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
-| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（T9 初始规划接线已落，driver 未开始） |
+| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1 已落，driver 未开始） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 未开始 |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 
@@ -45,6 +45,18 @@ pitfall: questioner 输出/planner 输出格式错误必须 fail-loud；clarify 
 pitfall: 测试若用真实 agent-pap 是临时 sibling 路径，O0 必须固定公开入口和版本，不能把这个当最终依赖。
 constraint: 还不能声称 T15 可执行；planning_loop 不执行、不写 plan.md、不跑门禁、不做审查；这些仍归 T15 driver + O1–O5。
 constraint: 不改 agent-pap T9 的 clarify/questioner 入口；真实模型调用默认编译器档，测试注入 stub。
+-->
+
+<!-- handoff
+step: O1-plan-state
+progress: plan_state.py 已落并测 21 条：YAML front-matter、任务 DAG 字段、NOW→done_when、滚动投影、原子写、revision、plan.events.jsonl 只追加事件、goal/done_when/constraints 审批；O1 ✅。
+decision: plan.md 的 front matter 是唯一状态源，正文任务表由 render_plan 生成；加载读 front matter。
+decision: 保护字段 goal/done_when/constraints 变更必须有 approval；没有 approval 抛 ApprovalRequired，不落盘。
+decision: save 自动递增 revision，先原子写 plan 再追加 plan.updated 事件；事件写入失败不回滚 plan，读取以 plan 为真相。
+why: T15 每个 NOW 必须能映射验收判据，且改目标必须留审批；先把状态与审批边界做严，O2 调度器才有稳定输入。
+pitfall: 任务表目前是渲染结果，不是可手改的唯一源；如果以后要支持手改表，需要同步修改 parse/render 并加往返测试。
+pitfall: 事件与 plan 不是单一事务；现在先保证原子 plan + append-only 事件，跨文件事务留给后续。
+constraint: O1 不实现 DAG 调度、就绪集、重排防抖（O2）；不实现 kill -9 后的事件重放（T15）。
 -->
 
 ## 跨仓前置状态
