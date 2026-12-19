@@ -126,3 +126,8 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 问题数不设全局上限；缺下一个验收节点的信息时必须再问，不能把粗糙规划直接执行。
 - 长程启动确认默认是硬门；无人值守必须显式配置 auto-approve 并留下审批/假设记录，
   不能默认静默跳过用户确认。
+- 当前首个实现切片是 [`planning_loop.py`](../planning_loop.py)：它按
+  T9 `questioner(plan,gaps)` → `clarify` → T15 planner → gap check → 再问
+  的顺序循环，没有 gaps 后用显式 `confirm` 回调让用户确认规划框架/关键节点；
+  返回 `ready` 前不执行。真实 agent-pap questioner/clarify 已有集成测试；
+  plan.md、DAG、driver、O1–O5 仍未实现。
