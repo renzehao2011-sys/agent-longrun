@@ -13,7 +13,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Sequence
 
 from checkpoint_review import run_checkpoint_review
-from dag_scheduler import readiness
+from dag_scheduler import readiness, validate_dag
 from gate_adapter import GateManifest, LayerResult, run_layer
 from plan_state import Plan, PlanStore, Task, project_window, validate_plan
 from planning_loop import PlanDraft, PlanningResult, run_initial_planning
@@ -64,6 +64,35 @@ class RunResult:
     steps: tuple[StepRecord, ...] = ()
 
 
+@dataclass(frozen=True)
+class ShortPlanRequest:
+    root: pathlib.Path
+    plan: Plan
+    window: Mapping[str, Any]
+    reason: str
+
+
+@dataclass(frozen=True)
+class ShortPlan:
+    """New tasks for the next big step; empty tasks means the goal is done."""
+
+    tasks: tuple[Task, ...] = ()
+    big_step: str = ""
+    now: str = ""
+    next: tuple[str, ...] = ()
+    blocked: tuple[str, ...] = ()
+    parked: tuple[str, ...] = ()
+    gaps: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class ReplanOutcome:
+    status: str
+    plan: Plan
+    gaps: tuple[str, ...] = ()
+    reason: str = ""
+
+
 class T15Driver:
     def __init__(
         self,
@@ -72,12 +101,14 @@ class T15Driver:
         manifest: GateManifest,
         executor: Callable[[StepRequest], StepOutcome],
         reviewer: Callable[..., Mapping[str, Any]] | None = None,
+        short_planner: Callable[[ShortPlanRequest], ShortPlan] | None = None,
     ) -> None:
         self.root = pathlib.Path(root)
         self.store = store
         self.manifest = manifest
         self.executor = executor
         self.reviewer = reviewer
+        self.short_planner = short_planner
 
     def prepare(
         self,
@@ -225,18 +256,64 @@ class T15Driver:
             reason=outcome.note,
         )
 
+    def replan(self, *, reason: str = "big_step_done") -> ReplanOutcome:
+        if self.short_planner is None:
+            raise DriverError("没有 short_planner")
+        if not self.store.exists():
+            raise DriverError("没有 plan.md")
+        plan = self.store.load()
+        if any(task.status == "active" for task in plan.tasks):
+            raise DriverError("有 active 任务时不能 short replan")
+        short = self.short_planner(ShortPlanRequest(
+            root=self.root, plan=plan, window=project_window(plan),
+            reason=reason,
+        ))
+        if short.gaps:
+            return ReplanOutcome(
+                "needs_clarification", plan, tuple(short.gaps),
+                "short planner reported gaps",
+            )
+        if not short.tasks:
+            return ReplanOutcome(
+                "completed", plan, (), "short planner returned no more tasks")
+
+        done = tuple(task for task in plan.tasks if task.status == "done")
+        done_ids = {task.id for task in done}
+        new_ids = {task.id for task in short.tasks}
+        if done_ids & new_ids:
+            raise DriverError("short plan 与已完成任务 id 冲突")
+        updated = replace(
+            plan, tasks=done + tuple(short.tasks),
+            big_step=short.big_step or plan.big_step,
+            now=short.now, next=tuple(short.next),
+            blocked=tuple(short.blocked), parked=tuple(short.parked),
+        )
+        validate_dag(updated)
+        saved = self.store.save(
+            updated, actor="driver", note=f"short replan: {reason}")
+        return ReplanOutcome("ready", saved)
+
     def run(self, *, max_steps: int = 1) -> RunResult:
         if max_steps < 1:
             raise ValueError("max_steps must be >= 1")
         records: list[StepRecord] = []
         for _ in range(max_steps):
+            current = self.store.load()
+            if all(task.status == "done" for task in current.tasks) \
+                    and self.short_planner is not None:
+                replanned = self.replan(reason="window_exhausted")
+                if replanned.status == "completed":
+                    return RunResult("completed", replanned.plan, tuple(records))
+                if replanned.status != "ready":
+                    return RunResult(
+                        replanned.status, replanned.plan, tuple(records))
             record = self.run_step()
             records.append(record)
             if record.status != "ok":
                 break
         plan = self.store.load()
         if all(task.status == "done" for task in plan.tasks):
-            status = "completed"
+            status = "completed" if self.short_planner is None else "needs_replan"
         elif records and records[-1].status != "ok":
             status = records[-1].status
         else:

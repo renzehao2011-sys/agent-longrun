@@ -4,8 +4,8 @@
 
 > **状态（2026-12-20）**：设计已定；O0 只读 submodule 契约、O6 DecisionGate
 > v1、O4 审查输出协议与 driver、O1 plan.md 状态模型、O2 DAG 调度、O3 门禁
-> 适配与 O5 错误集注册已落；T15 初始规划、driver 切片与 review hook 已落并用
-> 真实 T9 测试；完整短程递归规划/验收尚未完成。
+> 适配与 O5 错误集注册已落；T15 初始规划、driver 切片、review hook 与短程
+> replan 已落并用真实 T9 测试；DecisionGate/预算/真实验收尚未完成。
 > 执行清单见 [docs/TODO.md](./docs/TODO.md)，设计见
 > [docs/DESIGN.md](./docs/DESIGN.md)，决策批处理协议见
 > [docs/DECISION_GATE_PROTOCOL.md](./docs/DECISION_GATE_PROTOCOL.md)，审查输出协议见

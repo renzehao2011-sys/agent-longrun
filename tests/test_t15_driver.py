@@ -4,9 +4,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from gate_adapter import Gate, GateManifest
-from plan_state import PlanStore, Task
+from plan_state import Plan, PlanStore, Task
 from planning_loop import PlanDraft
-from t15_driver import StepOutcome, T15Driver
+from t15_driver import ShortPlan, StepOutcome, T15Driver
 
 
 @dataclass
@@ -175,3 +175,99 @@ def test_review_block_leaves_task_active(tmp_path):
     plan = store.load()
     assert plan.tasks[0].status == "active"
     assert plan.now == "T1"
+
+
+def test_short_replan_preserves_done_and_adds_next_tasks(tmp_path):
+    store = PlanStore(tmp_path)
+    done_task = Task("T1", status="done", done_when="D1",
+                     evidence=("old-ev",))
+    plan = Plan(
+        plan_id="P1", goal="目标", done_when=("D1", "D2"),
+        big_step="S1", now="", tasks=(done_task,),
+    )
+    store.save(plan, actor="seed")
+
+    def short(request):
+        assert request.reason == "test"
+        assert request.window["now"] == ""
+        return ShortPlan(
+            tasks=(Task("T2", status="pending", done_when="D2",
+                       verify="pytest -q"),),
+            big_step="S2", now="T2",
+        )
+
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=short,
+    )
+    outcome = driver.replan(reason="test")
+    assert outcome.status == "ready"
+    updated = store.load()
+    assert [task.id for task in updated.tasks] == ["T1", "T2"]
+    assert updated.tasks[0].evidence == ("old-ev",)
+    assert updated.tasks[1].status == "pending"
+    assert updated.big_step == "S2" and updated.now == "T2"
+
+
+def test_short_replan_gaps_do_not_save(tmp_path):
+    store = PlanStore(tmp_path)
+    plan = Plan(
+        plan_id="P1", goal="目标", done_when=("D1",),
+        tasks=(Task("T1", status="done", done_when="D1",
+                    evidence=("ev",)),),
+    )
+    saved = store.save(plan, actor="seed")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=lambda request: ShortPlan(gaps=("需要先确认",)),
+    )
+    outcome = driver.replan(reason="test")
+    assert outcome.status == "needs_clarification"
+    assert outcome.gaps == ("需要先确认",)
+    assert store.load() == saved
+
+
+def test_run_replans_next_big_step_until_empty(tmp_path):
+    store = PlanStore(tmp_path)
+    calls = []
+
+    def short(request):
+        calls.append(request.reason)
+        if len(calls) == 1:
+            return ShortPlan(
+                tasks=(Task("T2", status="pending", done_when="D2",
+                            verify="pytest -q"),),
+                big_step="S2", now="T2",
+            )
+        return ShortPlan()
+
+    def executor(request):
+        return StepOutcome(ok=True, evidence=(f"ev:{request.task.id}",))
+
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        executor, short_planner=short,
+    )
+    draft = _draft()
+    draft = PlanDraft(
+        plan=draft.plan, goal=draft.goal, plan_id=draft.plan_id,
+        done_when=("D1", "D2"), framework=draft.framework,
+        budget={"rounds": 3}, now="T1",
+        tasks=(Task("T1", status="pending", done_when="D1",
+                    verify="pytest -q"),),
+    )
+    prepared = driver.prepare(
+        "把 add 改对",
+        questioner=lambda task, root, *, plan="", gaps=None: [],
+        clarifier=lambda *args, **kwargs: FakeClarify(),
+        planner=lambda task, root, *, plan, gaps, round_no, clarification: draft,
+        confirm=lambda draft: True,
+    )
+    assert prepared.status == "ready"
+    result = driver.run(max_steps=3)
+    assert result.status == "completed"
+    assert calls == ["window_exhausted", "window_exhausted"]
+    assert [task.id for task in store.load().tasks] == ["T1", "T2"]
+    assert all(task.status == "done" for task in store.load().tasks)
