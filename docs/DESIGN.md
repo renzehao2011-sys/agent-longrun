@@ -175,3 +175,7 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 真实 executor 适配 [`agent_pap_executor.py`](../agent_pap_executor.py)：
   调用 agent-pap 的 `runner.drive`/`compiler.compile_intent`，把 Result 转成
   T15 StepOutcome；test_path 显式提供，模型调用可注入 stub。
+- 模型 planner 适配 [`planner_adapter.py`](../planner_adapter.py)：初始规划
+  输出 PlanDraft（含当前大步骤 tasks、框架、关键节点、gaps），短程规划输出
+  ShortPlan（下一大步骤新 tasks/now/next/gaps）；模型只提案，合法性仍由
+  plan_state/DAG/driver 校验。

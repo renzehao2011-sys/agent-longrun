@@ -1,0 +1,93 @@
+"""Model-backed initial/short planner adapters (stub model calls)."""
+from __future__ import annotations
+
+import json
+import pathlib
+from types import SimpleNamespace
+
+import pytest
+
+from planner_adapter import (
+    PlannerOutputError,
+    make_initial_planner,
+    make_short_planner,
+    parse_initial_plan,
+    parse_short_plan,
+)
+from plan_state import Plan, Task
+from t15_driver import ShortPlanRequest
+
+
+PLAN = {
+    "plan_id": "P1", "goal": "把 add 改对",
+    "done_when": ["D1"], "constraints": ["system 不改"],
+    "budget": {"rounds": 3}, "big_step": "S1", "now": "T1",
+    "next": [], "blocked": [], "parked": [],
+    "tasks": [{
+        "id": "T1", "title": "改 src/a.py 的 add", "status": "pending",
+        "hard_deps": [], "soft_deps": [], "verify": "tests/test_a.py",
+        "evidence": [], "requirement_refs": ["A1"], "done_when": "D1",
+    }],
+    "framework": "先改入口再补测试", "key_nodes": ["M1"],
+    "gaps": [], "plan": "用户确认的计划",
+}
+
+SHORT = {
+    "tasks": [{
+        "id": "T2", "title": "补负数测试", "status": "pending",
+        "hard_deps": ["T1"], "soft_deps": [], "done_when": "D2",
+    }],
+    "big_step": "S2", "now": "T2", "next": [], "blocked": [],
+    "parked": [], "gaps": [],
+}
+
+
+def test_initial_planner_parses_and_sends_requirements(tmp_path):
+    seen = {}
+
+    def call(system, user, budget):
+        seen.update(system=system, user=user, budget=budget)
+        return {"text": json.dumps({"framework": PLAN["framework"], **PLAN},
+                                   ensure_ascii=False)}
+
+    planner = make_initial_planner(call=call)
+    draft = planner(
+        "把 add 改对", tmp_path, plan="", gaps=("缺验收",), round_no=2,
+        clarification=SimpleNamespace(requirements_text="## A1\n先校验"),
+    )
+    assert draft.plan_id == "P1" and draft.goal == "把 add 改对"
+    assert draft.tasks[0].id == "T1"
+    assert draft.tasks[0].requirement_refs == ("A1",)
+    assert "先校验" in seen["user"] and "缺验收" in seen["user"]
+    assert "JSON" in seen["system"] or "json" in seen["system"]
+
+
+def test_initial_planner_rejects_bad_output():
+    with pytest.raises(PlannerOutputError):
+        parse_initial_plan("not json")
+    with pytest.raises(PlannerOutputError, match="missing id"):
+        parse_initial_plan(json.dumps({
+            "goal": "g", "done_when": ["D1"],
+            "tasks": [{"title": "缺 id"}],
+        }))
+    with pytest.raises(PlannerOutputError):
+        make_initial_planner(
+            call=lambda *a: {"text": "no json"})( 
+                "x", ".", plan="", gaps=(), round_no=1,
+                clarification=SimpleNamespace(requirements_text=""))
+
+
+def test_short_planner_returns_new_tasks_and_gaps():
+    request = ShortPlanRequest(
+        root=pathlib.Path("."),
+        plan=Plan(plan_id="P1", goal="g", done_when=("D1", "D2"),
+                  tasks=(Task("T1", done_when="D1"),)),
+        window={"now": "", "goal": "g"},
+        reason="window_exhausted",
+    )
+    short = make_short_planner(
+        call=lambda *a: {"text": json.dumps(SHORT, ensure_ascii=False)})(request)
+    assert [task.id for task in short.tasks] == ["T2"]
+    assert short.gaps == ()
+    empty = parse_short_plan('{"tasks":[],"gaps":["缺信息"]}')
+    assert empty.tasks == () and empty.gaps == ("缺信息",)

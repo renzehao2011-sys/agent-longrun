@@ -1,0 +1,231 @@
+"""Model-backed T15 planners for initial and short-range planning.
+
+The planner only returns structured PlanDraft/ShortPlan candidates. It does
+not execute, edit files, or silently approve a plan. Callers inject a model
+call; tests use stub calls.
+"""
+from __future__ import annotations
+
+import importlib
+import json
+import pathlib
+from typing import Any, Callable, Mapping, Sequence
+
+from agent_pap import import_agent_pap
+from plan_state import Task
+from planning_loop import PlanDraft
+from t15_driver import ShortPlan, ShortPlanRequest
+
+PLANNER_SYSTEM = (
+    "你是 agent-pap 长程 T15 的 planner。\n"
+    "只输出一个 JSON 对象，不要 Markdown、解释或代码块外文字。\n"
+    "你不执行、不改文件，只规划当前大步骤；不要编造仓库里没有的事实。\n"
+    "每个任务必须可执行并有可验证的 done_when/verify；"
+    "缺信息就写进 gaps，让上层继续问 T9 questioner。\n"
+    "实际任务数按需要决定，不设固定数量。"
+)
+
+INITIAL_SCHEMA = """{
+  "plan_id": "P1",
+  "goal": "总目标",
+  "done_when": ["可执行判据"],
+  "constraints": [],
+  "budget": {"rounds": 3},
+  "big_step": "当前大步骤",
+  "now": "T1",
+  "next": ["T2"],
+  "blocked": [],
+  "parked": [],
+  "tasks": [{
+    "id": "T1", "title": "任务说明", "status": "pending",
+    "parent": "", "hard_deps": [], "soft_deps": [],
+    "verify": "要跑的验收", "evidence": [],
+    "requirement_refs": [], "done_when": "D1"
+  }],
+  "framework": "规划框架",
+  "key_nodes": ["关键节点"],
+  "gaps": ["如果缺信息列缺口；没有则 []"],
+  "plan": "给用户确认的计划说明"
+}"""
+
+SHORT_SCHEMA = """{
+  "tasks": [{
+    "id": "T3", "title": "下一大步骤任务", "status": "pending",
+    "parent": "", "hard_deps": [], "soft_deps": [],
+    "verify": "要跑的验收", "evidence": [],
+    "requirement_refs": [], "done_when": "D1"
+  }],
+  "big_step": "新大步骤",
+  "now": "T3",
+  "next": [],
+  "blocked": [],
+  "parked": [],
+  "gaps": []
+}"""
+
+
+class PlannerOutputError(ValueError):
+    """Model planner output does not match the protocol."""
+
+
+def _default_call(model: str) -> Callable[..., dict]:
+    import_agent_pap()
+    llm = importlib.import_module("pap.llm")
+    return lambda system, user, budget: llm.call(
+        model, str(system).encode("utf-8"), user, budget)
+
+
+def _call(call: Callable[..., dict] | None, model: str) -> Callable[..., dict]:
+    return call or _default_call(model)
+
+
+def _json_object(text: str) -> dict:
+    if not isinstance(text, str):
+        raise PlannerOutputError("planner response must be text")
+    start = text.find("{")
+    end = text.rfind("}")
+    if start < 0 or end <= start:
+        raise PlannerOutputError("no JSON object found in planner response")
+    try:
+        parsed = json.loads(text[start:end + 1])
+    except json.JSONDecodeError as exc:
+        raise PlannerOutputError(f"invalid planner JSON: {exc.msg}") from exc
+    if not isinstance(parsed, dict):
+        raise PlannerOutputError("planner response must be an object")
+    return parsed
+
+
+def _task(raw: Mapping[str, Any]) -> Task:
+    if not isinstance(raw, Mapping):
+        raise PlannerOutputError("task must be an object")
+    try:
+        return Task(
+            id=str(raw["id"]),
+            title=str(raw.get("title", "")),
+            status=str(raw.get("status", "pending")),
+            parent=str(raw.get("parent", "")),
+            hard_deps=tuple(raw.get("hard_deps") or ()),
+            soft_deps=tuple(raw.get("soft_deps") or ()),
+            verify=str(raw.get("verify", "")),
+            evidence=tuple(raw.get("evidence") or ()),
+            requirement_refs=tuple(raw.get("requirement_refs") or ()),
+            done_when=str(raw.get("done_when", "")),
+        )
+    except KeyError as exc:
+        raise PlannerOutputError(f"task missing {exc.args[0]}") from exc
+
+
+def _tasks(raw: Any) -> tuple[Task, ...]:
+    if not isinstance(raw, list):
+        raise PlannerOutputError("tasks must be a list")
+    return tuple(_task(item) for item in raw)
+
+
+def _files(root: pathlib.Path, limit: int = 40) -> list[str]:
+    out = []
+    for base in ("src", "tests"):
+        folder = root / base
+        if folder.is_dir():
+            out.extend(str(path.relative_to(root)) for path in sorted(folder.rglob("*"))
+                       if path.is_file())
+    return out[:limit]
+
+
+def build_initial_prompt(task: str, root: str | pathlib.Path, *,
+                         plan: str, gaps: Sequence[str],
+                         round_no: int, requirements_text: str) -> str:
+    root = pathlib.Path(root)
+    files = "\n".join(f"- {item}" for item in _files(root)) or "（无）"
+    return (
+        f"# 用户任务\n{task}\n\n"
+        f"# 仓库文件\n{files}\n\n"
+        f"# 已有 REQUIREMENTS\n{requirements_text or '（无）'}\n\n"
+        f"# 当前计划\n{plan or '（无）'}\n\n"
+        f"# 待补缺口\n{list(gaps)}\n\n"
+        f"# 规划轮次\n{round_no}\n\n"
+        f"# 输出契约\n{INITIAL_SCHEMA}\n"
+        "只规划当前大步骤，任务要能交给 T15 executor；"
+        "如果还缺会影响下一个验收节点的信息，把缺口写进 gaps。"
+    )
+
+
+def build_short_prompt(request: ShortPlanRequest) -> str:
+    window = json.dumps(dict(request.window), ensure_ascii=False, indent=2)
+    return (
+        f"# 为什么重规划\n{request.reason}\n\n"
+        f"# 当前滚动窗口\n{window}\n\n"
+        f"# 输出契约\n{SHORT_SCHEMA}\n"
+        "只给下一大步骤的新任务，旧 done 任务不要重复；"
+        "没有下一步就返回 tasks=[]；缺信息写 gaps。"
+    )
+
+
+def parse_initial_plan(text: str) -> PlanDraft:
+    raw = _json_object(text)
+    try:
+        return PlanDraft(
+            plan=str(raw.get("plan", "")),
+            gaps=tuple(str(item) for item in (raw.get("gaps") or ())),
+            framework=str(raw.get("framework", "")),
+            key_nodes=tuple(str(item) for item in (raw.get("key_nodes") or ())),
+            done_when=tuple(str(item) for item in (raw.get("done_when") or ())),
+            budget=dict(raw.get("budget") or {}),
+            plan_id=str(raw.get("plan_id", "")),
+            goal=str(raw.get("goal", "")),
+            constraints=tuple(str(item) for item in (raw.get("constraints") or ())),
+            big_step=str(raw.get("big_step", "")),
+            now=str(raw.get("now", "")),
+            next=tuple(str(item) for item in (raw.get("next") or ())),
+            blocked=tuple(str(item) for item in (raw.get("blocked") or ())),
+            parked=tuple(str(item) for item in (raw.get("parked") or ())),
+            tasks=_tasks(raw.get("tasks") or []),
+        )
+    except (TypeError, ValueError) as exc:
+        raise PlannerOutputError(str(exc)) from exc
+
+
+def parse_short_plan(text: str) -> ShortPlan:
+    raw = _json_object(text)
+    try:
+        return ShortPlan(
+            tasks=_tasks(raw.get("tasks") or []),
+            big_step=str(raw.get("big_step", "")),
+            now=str(raw.get("now", "")),
+            next=tuple(str(item) for item in (raw.get("next") or ())),
+            blocked=tuple(str(item) for item in (raw.get("blocked") or ())),
+            parked=tuple(str(item) for item in (raw.get("parked") or ())),
+            gaps=tuple(str(item) for item in (raw.get("gaps") or ())),
+        )
+    except (TypeError, ValueError) as exc:
+        raise PlannerOutputError(str(exc)) from exc
+
+
+def make_initial_planner(call: Callable[..., dict] | None = None,
+                         model: str = "deepseek-flash",
+                         max_tokens: int = 1800):
+    fn = _call(call, model)
+
+    def planner(task, root, *, plan, gaps, round_no, clarification):
+        requirements = getattr(clarification, "requirements_text", "") or ""
+        user = build_initial_prompt(
+            task, root, plan=plan, gaps=tuple(gaps or ()),
+            round_no=round_no, requirements_text=requirements,
+        )
+        out = fn(PLANNER_SYSTEM, user, max_tokens)
+        text = out.get("text", "") if isinstance(out, dict) else str(out)
+        return parse_initial_plan(text)
+
+    return planner
+
+
+def make_short_planner(call: Callable[..., dict] | None = None,
+                       model: str = "deepseek-flash",
+                       max_tokens: int = 1200):
+    fn = _call(call, model)
+
+    def short_planner(request: ShortPlanRequest) -> ShortPlan:
+        out = fn(PLANNER_SYSTEM, build_short_prompt(request), max_tokens)
+        text = out.get("text", "") if isinstance(out, dict) else str(out)
+        return parse_short_plan(text)
+
+    return short_planner
