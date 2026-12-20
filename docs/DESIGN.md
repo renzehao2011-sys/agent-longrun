@@ -169,3 +169,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - headless 写 `ASK_QUEUE.md`，批量决策按推荐 ASSUME 并标
   `resolution_source=assume`；critical 不自动放行。driver 按 plan budget 的
   rounds/tokens/wall 检查预算，超限返回 `budget_exhausted`。
+- 用户否决后的 `decision_rework.py`：按 DecisionRecord.affected 和
+  rework[choice].affected 定位任务，依赖图向下传播；受影响/下游任务退回
+  pending、清 evidence，now 回到首个受影响任务；源码回滚仍不自动做。

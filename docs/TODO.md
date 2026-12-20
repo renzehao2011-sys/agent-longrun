@@ -30,7 +30,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档已落；子 agent/T20 校准待做） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
-| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget 基础；否决返工/真实验收未做） |
+| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决后 plan 返工；真实验收未做） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 未开始 |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 
@@ -142,6 +142,17 @@ decision: ASK_QUEUE.md 按决策 ID 追加，不覆盖已有段落；resolution_
 why: 挂机时不能因普通批量决策停跑，但高风险决策不能静默放行；同时防止轮次/token/墙钟失控。
 pitfall: wall 预算依赖系统时钟；预算超限后不会自动写 ASK_QUEUE（只记录停止）；用户否决后的返工/plan 回滚仍未做。
 constraint: 不把 headless 当完整无人值守验收；O4 真子 agent/T20 校准和 3 条真实长任务仍缺。
+-->
+
+<!-- handoff
+step: T15-decision-rework
+progress: decision_rework.py 已落：用户否决后按 decision.affected + rework[choice].affected 找任务，沿 hard/soft 依赖传播；affected/downstream 任务回 pending 并清 evidence，now 回到第一个受影响任务，next/blocked/parked 去掉受影响项；T15Driver reviewer 否决时自动写回 plan、decision.rework 事件与双语日志，返回 rework_required。
+decision: 返工以任务依赖图为准；未匹配到任务的条目作为 affected_files 记录，交人工按源码/VCS 返工。
+decision: 用户否决后当前 step 不做“继续下一步”，返回 rework_required；plan 任务证据清空，需重做该任务后重新验收。
+why: 落实用户“否决推荐方案后不要全量重来”的要求；把返工范围限定在受影响及下游任务。
+pitfall: 不会自动还原源码，只重置 plan 状态；源码回滚仍依赖目标仓库 VCS/plan.history/审查归档。
+pitfall: 决策 rework 估算若没写 task id，只记录文件范围，不会自动定位任务。
+constraint: 不实现自动源码回滚；不影响 O4 真子 agent/T20 校准和 3 条真实长任务验收。
 -->
 
 <!-- handoff

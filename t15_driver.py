@@ -17,6 +17,7 @@ from ask_queue import append_assumed_decisions
 from checkpoint_review import run_checkpoint_review
 from dag_scheduler import readiness, validate_dag
 from decision_gate import DecisionQueue, DecisionRecord
+from decision_rework import apply_decision_rework
 from decision_store import DecisionStore
 from gate_adapter import GateManifest, LayerResult, run_layer
 from operation_log import OperationLog
@@ -457,11 +458,14 @@ class T15Driver:
                 package = self.decision_queue.package(trigger)
                 answers = dict(self.decision_reviewer(package) or {})
                 decision_answers = {}
+                overrides = []
                 for decision in package.decisions:
                     choice = answers.get(decision.id, decision.recommendation)
                     self.decision_queue.resolve(
                         decision.id, choice, source="user")
                     decision_answers[decision.id] = choice
+                    if choice != decision.recommendation:
+                        overrides.append((decision, choice))
                 event_kind = ("decision.progress_reviewed"
                               if trigger.kind == "progress" else "decision.reviewed")
                 self.store.append_event(event_kind, actor="user", data={
@@ -477,6 +481,46 @@ class T15Driver:
                     rollback_en=self._rollback_hint(plan.revision)[1],
                 )
                 self._persist_decisions()
+                if overrides:
+                    reworked = saved
+                    for decision, choice in overrides:
+                        outcome = apply_decision_rework(
+                            reworked, decision, choice)
+                        if outcome.affected_tasks:
+                            reworked = self.store.save(
+                                outcome.plan, actor="driver",
+                                note=f"decision rework {decision.id} -> {choice}",
+                            )
+                        self.store.append_event(
+                            "decision.rework", actor="driver", data={
+                                "decision_id": decision.id,
+                                "choice": choice,
+                                "affected_tasks": list(outcome.affected_tasks),
+                                "affected_files": list(outcome.affected_files),
+                                "scope": outcome.scope,
+                                "reason": outcome.reason,
+                            })
+                        self.operation_log.record(
+                            "decision.rework",
+                            zh=f"用户否决决策 {decision.id} 改选 {choice}；返工任务 {list(outcome.affected_tasks)}，受影响文件 {list(outcome.affected_files)}；范围={outcome.scope}，原因={outcome.reason}。",
+                            en=f"User overrode decision {decision.id} to {choice}; rework tasks {list(outcome.affected_tasks)}, files {list(outcome.affected_files)}; scope={outcome.scope}, reason={outcome.reason}.",
+                            rollback_zh=self._rollback_hint(plan.revision)[0],
+                            rollback_en=self._rollback_hint(plan.revision)[1],
+                        )
+                    self._persist_decisions()
+                    self.operation_log.record(
+                        "step.rework_required",
+                        zh=f"任务 {task.id} 因用户否决需要返工，plan revision {reworked.revision}。",
+                        en=f"Task {task.id} needs rework after user override; plan revision is {reworked.revision}.",
+                        rollback_zh=self._rollback_hint(plan.revision)[0],
+                        rollback_en=self._rollback_hint(plan.revision)[1],
+                    )
+                    return StepRecord(
+                        "rework_required", reworked, task.id, gate=gate,
+                        review=review.report if review is not None else None,
+                        decisions=decision_answers,
+                        reason=f"rework required: {decision.id}",
+                    )
         self.operation_log.record(
             "step.done",
             zh=f"任务 {task.id} 完成，plan revision {saved.revision}；evidence={list(outcome.evidence)}。",

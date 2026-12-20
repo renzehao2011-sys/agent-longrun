@@ -3,7 +3,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from decision_gate import DecisionQueue, DecisionRecord, Option
+from decision_gate import (
+    DecisionQueue,
+    DecisionRecord,
+    Option,
+    ReworkEstimate,
+)
 from decision_store import DecisionStore
 from gate_adapter import Gate, GateManifest
 from plan_state import Plan, PlanStore, Task
@@ -305,7 +310,7 @@ def test_driver_batches_decisions_and_records_review(tmp_path):
     )
     assert _prepare(driver).status == "ready"
     record = driver.run_step()
-    assert record.status == "ok"
+    assert record.status == "rework_required"
     assert review_packages[0].trigger.kind == "batch"
     assert [d.id for d in review_packages[0].decisions] == ["D1", "D2", "D3"]
     assert record.decisions == {"D1": "A", "D2": "B", "D3": "A"}
@@ -486,3 +491,31 @@ def test_budget_tokens_stops_next_step(tmp_path):
     record = driver.run_step()
     assert record.status == "budget_exhausted"
     assert "tokens" in record.reason
+
+
+def test_user_override_reverts_plan_and_requires_rework(tmp_path):
+    store = PlanStore(tmp_path)
+    decision = DecisionRecord(
+        id="D1", title="入口方案", question="A 还是 B？",
+        options=(Option("A", "A 路径"), Option("B", "B 路径")),
+        recommendation="A", impact="high", affected=("T1",),
+        rework={"B": ReworkEstimate(
+            unaffected=(), affected=("T1",), scope="small",
+            reason="退回入口改动",
+        )},
+    )
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), decisions=(decision,)),
+        decision_reviewer=lambda package: {"D1": "B"},
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "rework_required"
+    plan = store.load()
+    assert plan.now == "T1"
+    assert [task.id for task in plan.tasks[:2]] == ["T1", "T2"]
+    assert all(task.status == "pending" for task in plan.tasks[:2])
+    assert all(not task.evidence for task in plan.tasks[:2])
+    assert any(event.kind == "decision.rework" for event in store.events())
