@@ -27,6 +27,16 @@ def _source_context(root, paths, *, per_file: int = 4000,
     return "\n".join(blocks)
 
 
+def _read_or_none(root, rel):
+    path = root / rel
+    if not path.is_file():
+        return None
+    try:
+        return path.read_bytes()
+    except OSError:
+        return None
+
+
 def make_agent_pap_executor(
     *,
     test_path: str | Callable[[StepRequest], str] | None = None,
@@ -78,6 +88,8 @@ def make_agent_pap_executor(
             candidate = (tests or found_paths or [""])[0]
         if not candidate:
             raise ValueError("executor 没有 test_path：task.verify/title 未含测试文件")
+        pre_images = tuple(
+            (rel, _read_or_none(request.root, rel)) for rel in scoped)
         context = _source_context(request.root, scoped)
         runner_task = task_text
         if context:
@@ -101,11 +113,15 @@ def make_agent_pap_executor(
             # populate mutation.targets. Keep O4's artifact list honest by
             # falling back to the task's declared scope instead of nuking it.
             changed = list(scoped)
+        post_images = tuple(
+            (rel, _read_or_none(request.root, rel)) for rel in scoped)
         return StepOutcome(
             ok=result.ok,
             evidence=(f"verify:{result.verify}", f"turns:{len(result.turns)}"),
             changed_paths=tuple(changed),
             tokens_used=result.tokens_out,
+            pre_images=pre_images,
+            post_images=post_images,
             note=result.line(),
         )
 

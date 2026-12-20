@@ -11,6 +11,8 @@ from __future__ import annotations
 import pathlib
 import time
 import json
+import base64
+import re
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Sequence
 
@@ -53,6 +55,8 @@ class StepOutcome:
     changed_paths: tuple[str, ...] = ()
     decisions: tuple[DecisionRecord, ...] = ()
     tokens_used: int = 0
+    pre_images: tuple[tuple[str, bytes | None], ...] = ()
+    post_images: tuple[tuple[str, bytes | None], ...] = ()
     note: str = ""
 
 
@@ -103,8 +107,16 @@ class ReplanOutcome:
     reason: str = ""
 
 
+@dataclass(frozen=True)
+class RollbackOutcome:
+    tasks: tuple[str, ...] = ()
+    restored: tuple[str, ...] = ()
+    conflicts: tuple[str, ...] = ()
+
+
 class T15Driver:
     REVIEW_PENDING = "review.pending.json"
+    SOURCE_HISTORY = "source.history"
     def __init__(
         self,
         root: str | pathlib.Path,
@@ -207,6 +219,112 @@ class T15Driver:
             return self.run_step()
         finally:
             self.executor = original
+
+    def _source_history_path(self, task_id: str) -> pathlib.Path:
+        safe = re.sub(r"[^A-Za-z0-9_.-]", "_", task_id)
+        return self.root / self.SOURCE_HISTORY / f"{safe}.json"
+
+    @staticmethod
+    def _safe_source_rel(rel: str) -> str:
+        pure = pathlib.PurePosixPath(rel)
+        if pure.is_absolute() or ".." in pure.parts:
+            raise DriverError(f"source snapshot path unsafe: {rel}")
+        return rel
+
+    def _save_source_history(self, task: Task, outcome: StepOutcome) -> None:
+        if not outcome.pre_images and not outcome.post_images:
+            return
+        def encoded(items):
+            return {
+                self._safe_source_rel(rel):
+                    None if value is None else base64.b64encode(value).decode("ascii")
+                for rel, value in items
+            }
+        path = self._source_history_path(task.id)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({
+            "task_id": task.id,
+            "pre": encoded(outcome.pre_images),
+            "post": encoded(outcome.post_images),
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    def _load_source_history(self, task_id: str) -> dict | None:
+        path = self._source_history_path(task_id)
+        if not path.is_file():
+            return None
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+
+    @staticmethod
+    def _decode_source(value: str | None) -> bytes | None:
+        if value is None:
+            return None
+        return base64.b64decode(value.encode("ascii"))
+
+    def rollback_tasks(self, task_ids: Sequence[str]) -> RollbackOutcome:
+        """Restore source files changed by done tasks, safely.
+
+        A file is rolled back only when its current bytes equal the post-image
+        of the latest affected task. This avoids clobbering a later, unaffected
+        task's changes. Earliest affected pre-image wins for shared files.
+        """
+        plan = self.store.load()
+        order = {task.id: index for index, task in enumerate(plan.tasks)}
+        snapshots = []
+        for task_id in dict.fromkeys(task_ids):
+            if task_id not in order:
+                continue
+            history = self._load_source_history(task_id)
+            if history is None:
+                continue
+            pre = {rel: self._decode_source(value)
+                   for rel, value in (history.get("pre") or {}).items()}
+            post = {rel: self._decode_source(value)
+                    for rel, value in (history.get("post") or {}).items()}
+            snapshots.append((order[task_id], task_id, pre, post))
+        if not snapshots:
+            return RollbackOutcome(tasks=tuple(task_ids))
+        files = sorted({
+            rel for _, _, pre, post in snapshots
+            for rel in (*pre, *post)
+        })
+        candidates = {}
+        conflicts = []
+        for rel in files:
+            entries = [
+                (idx, task_id, pre.get(rel), post.get(rel))
+                for idx, task_id, pre, post in snapshots
+                if rel in pre or rel in post
+            ]
+            entries.sort()
+            earliest = entries[0][2]
+            latest_post = entries[-1][3]
+            path = self.root / rel
+            current = path.read_bytes() if path.is_file() else None
+            if current != latest_post:
+                conflicts.append(rel)
+                continue
+            candidates[rel] = earliest
+        if conflicts:
+            return RollbackOutcome(
+                tasks=tuple(task for _, task, _, _ in sorted(snapshots)),
+                conflicts=tuple(conflicts),
+            )
+        restored = []
+        for rel, content in candidates.items():
+            path = self.root / rel
+            if content is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+            restored.append(rel)
+        return RollbackOutcome(
+            tasks=tuple(task for _, task, _, _ in sorted(snapshots)),
+            restored=tuple(restored),
+        )
 
     def _budget_reason(self, plan: Plan) -> str:
         budget = plan.budget or {}
@@ -364,6 +482,7 @@ class T15Driver:
             window=project_window(plan),
         )
         outcome = self.executor(request)
+        self._save_source_history(task, outcome)
         self.decision_tokens += max(0, int(outcome.tokens_used))
         self._persist_decisions()
         if not outcome.ok:
@@ -456,6 +575,17 @@ class T15Driver:
                 rollback_en=self._rollback_hint(plan.revision)[1],
             )
             if review.report.get("verdict") != "PROCEED":
+                if review.report.get("verdict") == "REVERT":
+                    rolled = self.rollback_tasks((task.id,))
+                    self.operation_log.record(
+                        "source.rollback",
+                        zh=f"审查 verdict=REVERT，回滚任务 {task.id} 的源码：restored={list(rolled.restored)}，conflicts={list(rolled.conflicts)}。",
+                        en=f"Review verdict=REVERT; rolled back source for task {task.id}: restored={list(rolled.restored)}, conflicts={list(rolled.conflicts)}.",
+                        rollback_zh=self._rollback_hint(plan.revision)[0],
+                        rollback_en=self._rollback_hint(plan.revision)[1],
+                    )
+                    if not rolled.conflicts:
+                        self._pending_review_path().unlink(missing_ok=True)
                 return StepRecord(
                     "review_blocked", plan, task.id, gate=gate,
                     review=review.report,
@@ -572,9 +702,11 @@ class T15Driver:
                 self._persist_decisions()
                 if overrides:
                     reworked = saved
+                    affected_ids: list[str] = []
                     for decision, choice in overrides:
                         outcome = apply_decision_rework(
                             reworked, decision, choice)
+                        affected_ids.extend(outcome.affected_tasks)
                         if outcome.affected_tasks:
                             reworked = self.store.save(
                                 outcome.plan, actor="driver",
@@ -593,6 +725,15 @@ class T15Driver:
                             "decision.rework",
                             zh=f"用户否决决策 {decision.id} 改选 {choice}；返工任务 {list(outcome.affected_tasks)}，受影响文件 {list(outcome.affected_files)}；范围={outcome.scope}，原因={outcome.reason}。",
                             en=f"User overrode decision {decision.id} to {choice}; rework tasks {list(outcome.affected_tasks)}, files {list(outcome.affected_files)}; scope={outcome.scope}, reason={outcome.reason}.",
+                            rollback_zh=self._rollback_hint(plan.revision)[0],
+                            rollback_en=self._rollback_hint(plan.revision)[1],
+                        )
+                    if affected_ids:
+                        rolled = self.rollback_tasks(tuple(affected_ids))
+                        self.operation_log.record(
+                            "source.rollback",
+                            zh=f"用户否决后回滚源码任务 {list(affected_ids)}：restored={list(rolled.restored)}，conflicts={list(rolled.conflicts)}。",
+                            en=f"Source rollback after user override for tasks {list(affected_ids)}: restored={list(rolled.restored)}, conflicts={list(rolled.conflicts)}.",
                             rollback_zh=self._rollback_hint(plan.revision)[0],
                             rollback_en=self._rollback_hint(plan.revision)[1],
                         )

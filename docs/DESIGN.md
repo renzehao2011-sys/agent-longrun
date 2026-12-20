@@ -197,3 +197,7 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - review-only 恢复 [`t15_driver.py`](../t15_driver.py)：gate 后、review 前把
   task/evidence/changed_paths/decisions 写入 `review.pending.json`；review 失败
   后下一次 `run_step` 只重审，不重跑 executor；成功 done 后删除。
+- 源码快照/回滚 [`t15_driver.py`](../t15_driver.py)：executor 捕获
+  pre/post bytes，写 `source.history/<task>.json`；review=REVERT 或用户否决
+  后按任务依赖回滚；仅当当前文件仍等于最新受影响任务 post-image 才回滚，
+  否则报冲突不覆盖。

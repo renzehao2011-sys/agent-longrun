@@ -262,6 +262,57 @@ def test_review_failure_resumes_review_without_reexecuting(tmp_path):
     assert not (tmp_path / "review.pending.json").exists()
 
 
+def test_source_rollback_restores_pre_image(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    path = src / "a.py"
+    path.write_text("old\n", encoding="utf-8")
+
+    def executor(request):
+        path.write_text("new\n", encoding="utf-8")
+        return StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",),
+            pre_images=(("src/a.py", b"old\n"),),
+            post_images=(("src/a.py", b"new\n"),),
+        )
+
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()), executor)
+    assert _prepare(driver).status == "ready"
+    assert driver.run_step().status == "ok"
+    assert path.read_text(encoding="utf-8") == "new\n"
+    rolled = driver.rollback_tasks(("T1",))
+    assert rolled.restored == ("src/a.py",)
+    assert path.read_text(encoding="utf-8") == "old\n"
+
+
+def test_review_revert_rolls_back_source(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    path = src / "a.py"
+    path.write_text("old\n", encoding="utf-8")
+
+    def executor(request):
+        path.write_text("new\n", encoding="utf-8")
+        return StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",),
+            pre_images=(("src/a.py", b"old\n"),),
+            post_images=(("src/a.py", b"new\n"),),
+        )
+
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()), executor,
+        reviewer=lambda request: _report(verdict="REVERT"),
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "review_blocked"
+    assert path.read_text(encoding="utf-8") == "old\n"
+    assert not (tmp_path / "review.pending.json").exists()
+
+
 def test_short_replan_preserves_done_and_adds_next_tasks(tmp_path):
     store = PlanStore(tmp_path)
     done_task = Task("T1", status="done", done_when="D1",
