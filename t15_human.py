@@ -9,6 +9,9 @@
         --id D1 --choice B --reason "已人工判断"
     python3 t15_human.py ask-answer --root /path/to/repo \
         --id A1 --answer "具体答案" --reason "人工回填"
+    python3 t15_human.py drift-revise --root /path/to/repo \
+        --reason "明确 REVISE 说明" [--approval "人工审批"] \
+        [--goal "新目标"] [--done-when "判据1" --done-when "判据2"]
 """
 from __future__ import annotations
 
@@ -60,6 +63,14 @@ def main(argv=None) -> int:
     ask.add_argument("--answer", required=True)
     ask.add_argument("--reason", default="")
 
+    drift = sub.add_parser("drift-revise")
+    drift.add_argument("--root", required=True)
+    drift.add_argument("--reason", required=True)
+    drift.add_argument("--goal", default=None)
+    drift.add_argument("--done-when", action="append", default=None,
+                       help="replace done_when list (repeatable)")
+    drift.add_argument("--approval", default=None)
+
     args = parser.parse_args(argv)
     if args.command == "list":
         items = collect_human_items(args.root)
@@ -84,6 +95,16 @@ def main(argv=None) -> int:
                   f"conflicts={list(rolled.conflicts)}")
         print(f"ask answer recorded: {result['question_id']} "
               f"claim={result['claim_id']}")
+        return 0
+    if args.command == "drift-revise":
+        saved = _driver(pathlib.Path(args.root).resolve()).submit_revise(
+            args.reason,
+            goal=args.goal,
+            done_when=(tuple(args.done_when)
+                       if args.done_when is not None else None),
+            approval=args.approval,
+        )
+        print(f"drift revise recorded: plan revision {saved.revision}")
         return 0
     action = "accept" if args.command == "accept-review" else "reject"
     review_args = ["--root", args.root, "--id", args.id,

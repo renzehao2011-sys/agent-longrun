@@ -152,6 +152,11 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   evidence 和 O3 step gate 判 done；完成后推进下一个 now，run 可串多步。
   driver 还可在标 done 前注入 reviewer，走 O4 的 milestone 全量门禁+审查；
   verdict 非 PROCEED 时保持 active，审查报告归档到 `reviews/`。
+- T19 目标偏离 [`goal_drift.py`](../goal_drift.py)：纯结构化检查 NOW 的
+  `done_when` 是否精确命中已批准集合；WARN / 连续未映射 REVISE /
+  REVISE 后 done_when 变更达阈值 HUMAN；状态写 `drift.state.json`，
+  事件写 `plan.events.jsonl`，协议见
+  [`GOAL_DRIFT_PROTOCOL.md`](./GOAL_DRIFT_PROTOCOL.md)。
 - 短程滚动重规划已接：short planner 只给下一大步骤的新 tasks/now/next；
   旧 done 任务保留，旧未完成任务被替换；有 gaps 返回 needs_clarification。
   `run` 在窗口耗尽时调用 replan，空新任务表示本轮目标完成。

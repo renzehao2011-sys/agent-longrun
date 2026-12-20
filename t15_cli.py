@@ -107,6 +107,11 @@ def main(argv=None) -> int:
             )
         print(f"run: {result.status}")
         if result.status != "completed":
+            if result.status == "revise_required":
+                print("目标偏离阻断：请用 t15_human.py drift-revise "
+                      "--reason 'REVISE: ...' 记录说明后继续。")
+            elif result.status == "human_reproject_required":
+                print("目标偏离达人工门槛：请人工重新立项/审批 done_when。")
             return 3
         print("plan tasks complete")
         print(f"plan: {root / 'plan.md'}")
@@ -125,6 +130,11 @@ def main(argv=None) -> int:
             f"step {record.task_id}: {record.status} "
             f"{record.reason}"
         )
+        if record.status == "revise_required":
+            print("目标偏离阻断：请用 t15_human.py drift-revise "
+                  "--reason 'REVISE: ...' 记录说明后继续。")
+        elif record.status == "human_reproject_required":
+            print("目标偏离达人工门槛：请人工重新立项/审批 done_when。")
         if record.status != "ok":
             return 3
     print(f"plan: {root / 'plan.md'}")

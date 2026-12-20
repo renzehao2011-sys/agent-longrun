@@ -1,0 +1,296 @@
+"""T19 structured goal-drift monitor.
+
+Deterministic checks only: map the current NOW task's ``done_when`` to an
+approved plan criterion, track consecutive unmapped observations, and surface
+WARN / REVISE / human-reproject levels. No model call is made here.
+"""
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any, Mapping, Sequence
+
+from plan_state import Plan, PlanStore, Task, parse_plan
+
+DRIFT_FILE = "drift.state.json"
+LEVEL_OK = "ok"
+LEVEL_WARN = "warn"
+LEVEL_REVISE = "revise_required"
+LEVEL_HUMAN = "human_reproject_required"
+
+
+class GoalDriftError(ValueError):
+    """Goal-drift state or operation is invalid."""
+
+
+@dataclass(frozen=True)
+class DriftPolicy:
+    unmapped_limit: int = 3
+    done_when_change_limit: int = 2
+    warn_partial_mapping: bool = True
+
+
+@dataclass
+class DriftState:
+    baseline_goal: str = ""
+    baseline_done_when: tuple[str, ...] = ()
+    approved_done_when: tuple[str, ...] = ()
+    unmapped_streak: int = 0
+    status: str = "active"
+    revise_history: list[dict[str, Any]] = field(default_factory=list)
+    done_when_changes_after_revise: int = 0
+    last_warn_key: str = ""
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "baseline_goal": self.baseline_goal,
+            "baseline_done_when": list(self.baseline_done_when),
+            "approved_done_when": list(self.approved_done_when),
+            "unmapped_streak": self.unmapped_streak,
+            "status": self.status,
+            "revise_history": list(self.revise_history),
+            "done_when_changes_after_revise": self.done_when_changes_after_revise,
+            "last_warn_key": self.last_warn_key,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> "DriftState":
+        return cls(
+            baseline_goal=str(data.get("baseline_goal") or ""),
+            baseline_done_when=tuple(data.get("baseline_done_when") or ()),
+            approved_done_when=tuple(data.get("approved_done_when") or ()),
+            unmapped_streak=int(data.get("unmapped_streak") or 0),
+            status=str(data.get("status") or "active"),
+            revise_history=list(data.get("revise_history") or []),
+            done_when_changes_after_revise=int(
+                data.get("done_when_changes_after_revise") or 0),
+            last_warn_key=str(data.get("last_warn_key") or ""),
+        )
+
+
+@dataclass(frozen=True)
+class DriftReport:
+    level: str
+    reason: str = ""
+    mapped: tuple[str, ...] = ()
+    unmapped_streak: int = 0
+    done_when_changes_after_revise: int = 0
+    plan_revision: int = 0
+
+
+class GoalDriftMonitor:
+    def __init__(self, root: str | pathlib.Path, *,
+                 store: PlanStore | None = None,
+                 policy: DriftPolicy | None = None,
+                 filename: str = DRIFT_FILE) -> None:
+        self.root = pathlib.Path(root)
+        self.store = store or PlanStore(self.root)
+        self.policy = policy or DriftPolicy()
+        self.path = self.root / filename
+
+    # ── persistence ───────────────────────────────────────
+
+    def load_state(self) -> DriftState | None:
+        if not self.path.is_file():
+            return None
+        try:
+            data = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise GoalDriftError(f"drift state 无法解析：{exc}") from exc
+        if not isinstance(data, dict):
+            raise GoalDriftError("drift state 必须是 JSON 对象")
+        return DriftState.from_dict(data)
+
+    def _save_state(self, state: DriftState) -> None:
+        self.root.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_suffix(self.path.suffix + ".tmp")
+        tmp.write_text(
+            json.dumps(state.to_dict(), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        tmp.replace(self.path)
+
+    def _initial_baseline(self, plan: Plan) -> tuple[str, tuple[str, ...]]:
+        snapshot = self.store.snapshot_path(1)
+        if plan.revision > 1 and snapshot.is_file():
+            try:
+                first = parse_plan(snapshot.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                first = None
+            if first is not None:
+                return first.goal, first.done_when
+        return plan.goal, plan.done_when
+
+    def initialize(self, plan: Plan, *, overwrite: bool = False) -> DriftState:
+        state = None if overwrite else self.load_state()
+        if state is None:
+            goal, done_when = self._initial_baseline(plan)
+            state = DriftState(
+                baseline_goal=goal,
+                baseline_done_when=done_when,
+                approved_done_when=done_when,
+            )
+        self._sync_changes(plan, state)
+        self._save_state(state)
+        return state
+
+    # ── plan/revision sync ────────────────────────────────
+
+    def _events(self) -> list:
+        try:
+            return self.store.events() if self.store.exists() else []
+        except (OSError, ValueError):
+            return []
+
+    def _sync_changes(self, plan: Plan, state: DriftState) -> None:
+        events = self._events()
+        done_when_changes = [
+            event for event in events
+            if event.kind == "plan.updated"
+            and "done_when" in (event.data.get("changed") or ())
+        ]
+        if done_when_changes:
+            latest = max(done_when_changes, key=lambda event: event.revision)
+            if latest.data.get("approval"):
+                state.approved_done_when = plan.done_when
+        if state.revise_history:
+            floor = min(
+                int(item.get("plan_revision", 0) or 0)
+                for item in state.revise_history
+            )
+            state.done_when_changes_after_revise = sum(
+                1 for event in done_when_changes
+                if event.revision > floor and event.data.get("approval")
+            )
+        else:
+            state.done_when_changes_after_revise = 0
+        if state.done_when_changes_after_revise >= self.policy.done_when_change_limit:
+            state.status = LEVEL_HUMAN
+
+    # ── mapping and level evaluation ──────────────────────
+
+    @staticmethod
+    def _map_now(plan: Plan, state: DriftState) -> tuple[tuple[str, ...], str]:
+        if not plan.now:
+            return (), "plan.now 为空"
+        task = next((item for item in plan.tasks if item.id == plan.now), None)
+        if task is None:
+            return (), f"now 指向不存在的任务 {plan.now}"
+        if not task.done_when:
+            return (), f"任务 {task.id} 没有 done_when"
+        if task.done_when not in plan.done_when:
+            return (), f"任务 {task.id} 的 done_when 不在 plan.done_when"
+        if task.done_when not in state.approved_done_when:
+            return (), f"任务 {task.id} 的 done_when 未获批准或不在基线"
+        return (task.done_when,), ""
+
+    def observe(self, plan: Plan) -> DriftReport:
+        state = self.initialize(plan)
+        if state.status == LEVEL_HUMAN:
+            self._save_state(state)
+            return DriftReport(
+                LEVEL_HUMAN,
+                reason="REVISE 后 done_when 已改动达到阈值，需要人工重新立项",
+                unmapped_streak=state.unmapped_streak,
+                done_when_changes_after_revise=state.done_when_changes_after_revise,
+                plan_revision=plan.revision,
+            )
+        if state.status == LEVEL_REVISE:
+            self._save_state(state)
+            return DriftReport(
+                LEVEL_REVISE,
+                reason="连续未映射步骤达到阈值，需要写 REVISE: 说明",
+                unmapped_streak=state.unmapped_streak,
+                done_when_changes_after_revise=state.done_when_changes_after_revise,
+                plan_revision=plan.revision,
+            )
+        mapped, unmapped_reason = self._map_now(plan, state)
+        if mapped:
+            state.unmapped_streak = 0
+            if (self.policy.warn_partial_mapping
+                    and len(state.approved_done_when) > 1
+                    and len(mapped) == 1):
+                key = f"{plan.revision}:{plan.now}:{mapped[0]}"
+                if state.last_warn_key != key:
+                    state.last_warn_key = key
+                    self._save_state(state)
+                    return DriftReport(
+                        LEVEL_WARN,
+                        reason=(f"当前 NOW {plan.now} 只映射到 1 条 done_when"
+                                f"（共 {len(state.approved_done_when)} 条）：{mapped[0]}"),
+                        mapped=mapped,
+                        unmapped_streak=state.unmapped_streak,
+                        done_when_changes_after_revise=state.done_when_changes_after_revise,
+                        plan_revision=plan.revision,
+                    )
+            self._save_state(state)
+            return DriftReport(
+                LEVEL_OK,
+                reason="NOW 已映射到已批准 done_when",
+                mapped=mapped,
+                unmapped_streak=state.unmapped_streak,
+                done_when_changes_after_revise=state.done_when_changes_after_revise,
+                plan_revision=plan.revision,
+            )
+        state.unmapped_streak += 1
+        if state.unmapped_streak >= self.policy.unmapped_limit:
+            state.status = LEVEL_REVISE
+            self._save_state(state)
+            return DriftReport(
+                LEVEL_REVISE,
+                reason=(f"连续 {state.unmapped_streak} 步未映射：{unmapped_reason}；"
+                        "需要写 REVISE: 说明"),
+                mapped=(),
+                unmapped_streak=state.unmapped_streak,
+                done_when_changes_after_revise=state.done_when_changes_after_revise,
+                plan_revision=plan.revision,
+            )
+        self._save_state(state)
+        return DriftReport(
+            LEVEL_OK,
+            reason=(f"未映射 {state.unmapped_streak}/{self.policy.unmapped_limit}："
+                    f"{unmapped_reason}"),
+            mapped=(),
+            unmapped_streak=state.unmapped_streak,
+            done_when_changes_after_revise=state.done_when_changes_after_revise,
+            plan_revision=plan.revision,
+        )
+
+    def unmapped_tasks(self, plan: Plan, tasks: Sequence[Task]) -> tuple[str, ...]:
+        state = self.initialize(plan)
+        approved = set(state.approved_done_when)
+        return tuple(
+            task.id for task in tasks
+            if not task.done_when or task.done_when not in approved
+        )
+
+    # ── REVISE -------------------------------------------------
+
+    def record_revise(self, reason: str, plan_revision: int,
+                      plan: Plan | None = None) -> DriftState:
+        reason = (reason or "").strip()
+        if not reason:
+            raise GoalDriftError("REVISE 说明不能为空")
+        if not reason.startswith("REVISE:"):
+            reason = "REVISE: " + reason
+        state = self.load_state()
+        if state is None:
+            if plan is None:
+                if self.store.exists():
+                    plan = self.store.load()
+                else:
+                    raise GoalDriftError("没有 plan，无法初始化 drift state")
+            state = self.initialize(plan)
+        state.revise_history.append({
+            "reason": reason,
+            "plan_revision": int(plan_revision),
+            "at": datetime.now(timezone.utc).isoformat(),
+        })
+        state.unmapped_streak = 0
+        state.status = "active"
+        state.last_warn_key = ""
+        self._save_state(state)
+        return state

@@ -1,0 +1,115 @@
+# T19 长程目标偏离协议 / 实现说明（2026-12-21）
+
+## 目标
+
+在长程运行中检测 NOW 是否还在朝当前已批准的 `goal` / `done_when` 走。
+检测完全结构化、确定性、不调用模型、不使用语义相似度。
+
+## 状态文件
+
+`goal_drift.py` 在 run root 写 `drift.state.json`（原子写 + 临时文件替换）：
+
+- `baseline_goal` / `baseline_done_when`：初始计划基线（优先从
+  `plan.history/plan-r0001.md` 读取）；
+- `approved_done_when`：当前有效的已批准标准；只有带 `approval` 的
+  `plan.updated` 事件才能更新它；
+- `unmapped_streak`：连续未映射步数，跨重启保留；
+- `status`：`active` / `revise_required` / `human_reproject_required`；
+- `revise_history`：每次 REVISE 的说明、plan revision、时间；
+- `done_when_changes_after_revise`：REVISE 之后带审批的 `done_when` 变化次数；
+- `last_warn_key`：WARN 去重键（plan revision + NOW + 映射标准）。
+
+## 映射规则（不做语义相似度）
+
+NOW 映射到 done_when 必须同时满足：
+
+1. `plan.now` 非空且指向存在的任务；
+2. 任务 `done_when` 非空；
+3. 它精确等于 `plan.done_when` 中的一条；
+4. 它在 `approved_done_when` 中存在。
+
+不满足任一条就是 `unmapped`。O1 的 `validate_plan` 通常挡住已保存坏 plan，
+所以 T19 还会在以下时机检查：
+
+- driver 启动/每步执行前（loaded plan、旧版或手改 plan）；
+- `short_planner` 提案保存前（新 `done_when` 不在已批准集合时返回
+  `revise_required`，不写入 plan）；
+- 审批 revision 后同步 approved 集合。
+
+## 三档规则
+
+默认阈值在 `DriftPolicy` 中，不写死进 plan：
+
+| 档 | 判据 | 动作 |
+|---|---|---|
+| WARN | approved done_when 多于 1 条，当前 NOW 只精确映射到 1 条 | 同一 `revision + NOW + 标准` 只记一次 `drift.warn` 和操作日志，继续执行 |
+| REVISE | 连续 3 步 unmapped（可配置） | driver 在执行 executor 前返回 `revise_required`，不跑 gate/review/不改源码；要求写 `REVISE:` 说明 |
+| HUMAN | REVISE 之后带审批的 `done_when` 变化达到 2 次（可配置） | 返回 `human_reproject_required` 停机；人工重新立项/审批，不自动批准 |
+
+## 审批与 REVISE 入口
+
+- 改 `goal` / `done_when` / `constraints` 仍由
+  `PlanStore.save(..., approval=...)` 保护；无 approval 抛 `ApprovalRequired`。
+- Driver API：
+  `driver.submit_revise(reason, goal=None, done_when=None, approval=None)`；
+  会记录 `drift.revise` 事件、`REVISE:` 说明并清空当前 unmapped streak；
+  改保护字段时没有 approval 仍然失败。
+- 人工入口：
+  ```bash
+  python3 t15_human.py drift-revise --root <repo> \
+      --reason "为什么修改范围" [--goal "新目标"] \
+      [--done-when "判据1" --done-when "判据2"] \
+      [--approval "人工审批记录"]
+  ```
+- CLI 在 `run_step`/`run` 遇到 `revise_required` /
+  `human_reproject_required` 时打印对应恢复提示并返回非 0；headless 不自动
+  批准目标修改。
+- HUMAN 状态不会自动解除：需要人工重新立项（新 root/重新 prepare）或后续
+  显式审批重置；目前没有自动 reset-human 入口。
+
+## T15Driver 接入顺序
+
+- `prepare()`：保存初始 plan 后覆盖初始化 drift baseline/state；
+- `run_step()`：所有任务未完成时先 `observe(plan)`；
+  - WARN：记录 `drift.warn` 后继续原流程；
+  - REVISE/HUMAN：写对应事件/操作日志并直接返回非 ok 的 `StepRecord`，
+    executor、门禁、review 都不会执行；
+  - 正常：继续原流程；
+- `replan()`：构造新任务后、保存前检查提案任务映射；未命中已批准集合返回
+  `ReplanOutcome("revise_required", ...)`，不静默保存；
+- 状态文件跨重启恢复，不依赖进程内存。
+
+## 事件
+
+`plan.events.jsonl` 追加：
+
+- `drift.warn`
+- `drift.revise_required`
+- `drift.human_required`
+- `drift.proposal_unmapped`
+- `drift.revise`
+
+操作日志写双语 `run.log.md` 记录，回滚提示沿用 plan history/源码回滚机制。
+
+## 验证
+
+`tests/test_goal_drift.py` 覆盖：
+
+- 精确映射与 WARN 去重；
+- 连续 3 步 unmapped → REVISE，重启后保持；
+- REVISE 后两次审批 done_when 变化 → HUMAN；
+- `unmapped_tasks` 提案检查；
+- driver 正常 WARN 后仍执行、REVISE/HUMAN 在 executor 前阻断；
+- short replan 提案未命中批准集合时不保存；
+- `submit_revise` 改 goal 无 approval 抛 `ApprovalRequired`，有 approval 才保存；
+- 人工 CLI `drift-revise` 记录；
+- accepted A/B/C 初始 plan 快照的 NOW 均精确映射，无 REVISE/HUMAN 误报。
+
+## 当前边界
+
+- 本实现尚未在 3 条真实长任务上重新跑一遍完整 T15+T19 轨迹；
+  accepted plan 初始快照验证已通过，但长程真实模型轨迹的 WARN/REVISE 行为
+  需要在后续真实运行中观察。
+- 不改变 T20 默认 auto reviewer、不改变 T15 已接受的 A/B/C 夹具。
+- 语义漂移（任务文字变了但 done_when 未变）不在本协议范围内；T19 只做
+  结构化映射，不做语义推测。

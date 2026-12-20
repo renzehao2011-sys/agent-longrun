@@ -25,6 +25,13 @@ from decision_gate import DecisionQueue, DecisionRecord
 from decision_rework import apply_decision_rework, apply_requirement_rework
 from decision_store import DecisionStore
 from gate_adapter import GateManifest, LayerResult, run_layer
+from goal_drift import (
+    DriftPolicy,
+    GoalDriftMonitor,
+    LEVEL_HUMAN,
+    LEVEL_REVISE,
+    LEVEL_WARN,
+)
 from operation_log import OperationLog
 from plan_state import Plan, PlanStore, Task, project_window, validate_plan
 from planning_loop import PlanDraft, PlanningResult, run_initial_planning
@@ -158,6 +165,8 @@ class T15Driver:
         cost_ledger: CostLedger | None = None,
         cost_context: CostContext | None = None,
         cost_warn_ratio: float = 0.8,
+        drift_monitor: GoalDriftMonitor | None = None,
+        drift_policy: DriftPolicy | None = None,
     ) -> None:
         if review_mode not in ("every_step", "milestone"):
             raise ValueError("review_mode must be every_step or milestone")
@@ -193,6 +202,8 @@ class T15Driver:
             self.started_at = state.started_at or time.time()
         self.operation_log = operation_log or OperationLog(self.root)
         self.review_queue = ReviewQueue(self.root)
+        self.drift = drift_monitor or GoalDriftMonitor(
+            self.root, store=self.store, policy=drift_policy)
 
     def _set_cost_context(self, phase: str, task_id: str = "",
                           plan_revision: int = 0) -> None:
@@ -597,6 +608,7 @@ class T15Driver:
             plan, actor="planner",
             note=f"initial plan: {draft.framework or draft.plan[:160]}",
         )
+        self.drift.initialize(saved, overwrite=True)
         self.operation_log.record(
             "plan.prepare",
             zh=f"用户确认了初始规划，已保存 plan.md（revision {saved.revision}）。",
@@ -673,6 +685,38 @@ class T15Driver:
         revision_before_step = plan.revision
         if all(task.status == "done" for task in plan.tasks):
             return StepRecord("idle", plan, reason="所有任务已完成")
+        drift = self.drift.observe(plan)
+        if drift.level == LEVEL_WARN:
+            self.store.append_event(
+                "drift.warn", actor="driver",
+                data={"reason": drift.reason, "mapped": list(drift.mapped),
+                      "plan_revision": plan.revision})
+            self.operation_log.record(
+                "drift.warn",
+                zh=f"目标偏离 WARN：{drift.reason}",
+                en=f"Goal drift WARN: {drift.reason}",
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
+            )
+        elif drift.level in (LEVEL_REVISE, LEVEL_HUMAN):
+            status = ("revise_required" if drift.level == LEVEL_REVISE
+                      else "human_reproject_required")
+            event_kind = ("drift.revise_required"
+                          if drift.level == LEVEL_REVISE
+                          else "drift.human_required")
+            self.store.append_event(
+                event_kind, actor="driver",
+                data={"reason": drift.reason,
+                      "unmapped_streak": drift.unmapped_streak,
+                      "plan_revision": plan.revision})
+            self.operation_log.record(
+                event_kind,
+                zh=f"目标偏离阻断（{status}）：{drift.reason}",
+                en=f"Goal drift blocked ({status}): {drift.reason}",
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
+            )
+            return StepRecord(status, plan, reason=drift.reason)
         self._maybe_warn_budget(plan)
         budget_reason = self._budget_reason(plan)
         if budget_reason:
@@ -1008,6 +1052,48 @@ class T15Driver:
             reason=outcome.note,
         )
 
+    def submit_revise(
+        self,
+        reason: str,
+        *,
+        goal: str | None = None,
+        done_when: Sequence[str] | None = None,
+        approval: str | None = None,
+    ) -> Plan:
+        """Record a REVISE explanation; protected plan changes need approval."""
+        if not self.store.exists():
+            raise DriverError("没有 plan.md")
+        reason = (reason or "").strip()
+        if not reason:
+            raise DriverError("REVISE 需要非空说明")
+        plan = self.store.load()
+        self.drift.initialize(plan)
+        revised = plan
+        if goal is not None or done_when is not None:
+            revised = replace(
+                plan,
+                goal=plan.goal if goal is None else goal,
+                done_when=(plan.done_when if done_when is None
+                           else tuple(done_when)),
+            )
+        saved = (self.store.save(
+            revised, actor="human", note=reason, approval=approval)
+            if revised != plan else plan)
+        # Use the pre-save revision as the floor so an approved done_when
+        # change made by this same revise counts as the first change.
+        self.drift.record_revise(reason, plan.revision, plan=saved)
+        self.store.append_event(
+            "drift.revise", actor="human",
+            data={"reason": reason, "plan_revision": saved.revision})
+        self.operation_log.record(
+            "drift.revise",
+            zh=f"记录目标偏离 REVISE：{reason}（plan revision {saved.revision}）。",
+            en=f"Recorded goal-drift REVISE: {reason} (plan revision {saved.revision}).",
+            rollback_zh=self._rollback_hint(plan.revision)[0],
+            rollback_en=self._rollback_hint(plan.revision)[1],
+        )
+        return saved
+
     def replan(self, *, reason: str = "big_step_done") -> ReplanOutcome:
         if self.short_planner is None:
             raise DriverError("没有 short_planner")
@@ -1029,6 +1115,23 @@ class T15Driver:
         if not short.tasks:
             return ReplanOutcome(
                 "completed", plan, (), "short planner returned no more tasks")
+        unmapped = self.drift.unmapped_tasks(plan, short.tasks)
+        if unmapped:
+            message = (
+                "short plan 任务 done_when 未命中已批准集合："
+                + ", ".join(unmapped) + "；需要 REVISE 或审批"
+            )
+            self.store.append_event(
+                "drift.proposal_unmapped", actor="driver",
+                data={"tasks": list(unmapped), "reason": message})
+            self.operation_log.record(
+                "drift.proposal_unmapped",
+                zh=f"目标偏离：{message}",
+                en=f"Goal drift proposal rejected: {message}",
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
+            )
+            return ReplanOutcome("revise_required", plan, (), message)
 
         done = tuple(task for task in plan.tasks if task.status == "done")
         done_ids = {task.id for task in done}
