@@ -251,6 +251,7 @@ class PlanStore:
         self.root = pathlib.Path(root)
         self.plan_path = self.root / plan_file
         self.events_path = self.root / events_file
+        self.history_dir = self.root / "plan.history"
 
     def exists(self) -> bool:
         return self.plan_path.is_file()
@@ -315,6 +316,13 @@ class PlanStore:
                     "需要审批：修改 " + ", ".join(changed_protected))
         revision = 1 if old is None else old.revision + 1
         new_plan = replace(plan, revision=revision)
+        old_text = (self.plan_path.read_text(encoding="utf-8")
+                    if old is not None else None)
+        if old is not None and old_text is not None:
+            self.history_dir.mkdir(parents=True, exist_ok=True)
+            snapshot = self.history_dir / f"plan-r{old.revision:04d}.md"
+            if not snapshot.exists():
+                snapshot.write_text(old_text, encoding="utf-8")
         self._atomic_write(render_plan(new_plan))
         old_data = _plan_dict(old) if old is not None else None
         new_data = _plan_dict(new_plan)
@@ -328,6 +336,9 @@ class PlanStore:
             data={"changed": changed, "note": note, "approval": approval},
         )
         return new_plan
+
+    def snapshot_path(self, revision: int) -> pathlib.Path:
+        return self.history_dir / f"plan-r{int(revision):04d}.md"
 
     def append_event(self, kind: str, *, actor: str,
                      data: Mapping[str, Any] | None = None) -> Event:

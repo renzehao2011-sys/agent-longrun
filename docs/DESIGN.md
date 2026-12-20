@@ -159,3 +159,7 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   时调用注入的 decision_reviewer；用户选择写 confirmed/overridden 和
   decision.reviewed 事件；step/artifact 计数到阈值时走 progress 验收，不硬塞
   决策；决策持久化与用户否决后的重算/回滚尚未接。
+- T15 运行日志 [`operation_log.py`](../operation_log.py)：`run.log.md` 只追加，
+  每个操作有本地时间、中文和英文说明以及双语回滚提示；`PlanStore` 把旧
+  plan 存入 `plan.history/plan-rNNNN.md`，日志可指向这些快照；源码回滚仍靠
+  目标仓库版本控制/审查归档。

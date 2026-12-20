@@ -16,6 +16,7 @@ from checkpoint_review import run_checkpoint_review
 from dag_scheduler import readiness, validate_dag
 from decision_gate import DecisionQueue, DecisionRecord
 from gate_adapter import GateManifest, LayerResult, run_layer
+from operation_log import OperationLog
 from plan_state import Plan, PlanStore, Task, project_window, validate_plan
 from planning_loop import PlanDraft, PlanningResult, run_initial_planning
 
@@ -109,6 +110,7 @@ class T15Driver:
         decision_reviewer: Callable[..., Mapping[str, str]] | None = None,
         decision_step_limit: int | None = None,
         decision_artifact_limit: int | None = None,
+        operation_log: OperationLog | None = None,
     ) -> None:
         self.root = pathlib.Path(root)
         self.store = store
@@ -122,6 +124,22 @@ class T15Driver:
         self.decision_artifact_limit = decision_artifact_limit
         self.decision_steps = 0
         self.decision_artifacts: set[str] = set()
+        self.operation_log = operation_log or OperationLog(self.root)
+
+    def _rollback_hint(self, revision: int,
+                       changed_paths: Sequence[str] = ()) -> tuple[str, str]:
+        if revision > 0 and self.store.snapshot_path(revision).exists():
+            rel = f"plan.history/plan-r{revision:04d}.md"
+            zh = f"恢复计划：把 {rel} 复制为 plan.md。"
+            en = f"To restore the plan, copy {rel} to plan.md."
+        else:
+            zh = "没有更早的 plan 快照可恢复。"
+            en = "No earlier plan snapshot is available."
+        if changed_paths:
+            paths = ", ".join(changed_paths)
+            zh += f" 代码变更文件：{paths}；代码回滚请用目标仓库的版本控制/审查归档。"
+            en += f" Changed files: {paths}; use target-repo VCS/review archive for code rollback."
+        return zh, en
 
     def prepare(
         self,
@@ -152,6 +170,13 @@ class T15Driver:
         saved = self.store.save(
             plan, actor="planner",
             note=f"initial plan: {draft.framework or draft.plan[:160]}",
+        )
+        self.operation_log.record(
+            "plan.prepare",
+            zh=f"用户确认了初始规划，已保存 plan.md（revision {saved.revision}）。",
+            en=f"User confirmed the initial plan and saved plan.md (revision {saved.revision}).",
+            rollback_zh="初始计划，无需回滚；若要重做，删除 plan.md 后重新 prepare。",
+            rollback_en="Initial plan; no rollback needed. To redo, delete plan.md and prepare again.",
         )
         return PrepareOutcome("ready", saved, planning)
 
@@ -203,6 +228,7 @@ class T15Driver:
         if not self.store.exists():
             raise DriverError("没有 plan.md；先 prepare")
         plan = self.store.load()
+        revision_before_step = plan.revision
         task = self._current_task(plan)
         if task is None:
             return StepRecord("idle", plan, reason="没有 ready/active 任务")
@@ -210,6 +236,13 @@ class T15Driver:
         if active_plan != plan:
             plan = self.store.save(
                 active_plan, actor="driver", note=f"start {task.id}")
+        self.operation_log.record(
+            "step.start",
+            zh=f"开始执行任务 {task.id}（{task.title or task.id}），当前 plan revision {plan.revision}。",
+            en=f"Started task {task.id} ({task.title or task.id}); plan revision is {plan.revision}.",
+            rollback_zh=self._rollback_hint(revision_before_step)[0],
+            rollback_en=self._rollback_hint(revision_before_step)[1],
+        )
         task = self._task(plan, task.id)
         request = StepRequest(
             root=self.root, plan=plan, task=task,
@@ -217,11 +250,25 @@ class T15Driver:
         )
         outcome = self.executor(request)
         if not outcome.ok:
+            self.operation_log.record(
+                "step.failed",
+                zh=f"执行任务 {task.id} 失败：{outcome.note or 'executor failed'}。",
+                en=f"Task {task.id} execution failed: {outcome.note or 'executor failed'}.",
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
+            )
             return StepRecord(
                 "failed", plan, task.id,
                 reason=outcome.note or "executor failed",
             )
         if not outcome.evidence:
+            self.operation_log.record(
+                "step.failed",
+                zh=f"执行任务 {task.id} 返回成功但没有 evidence，不能标记完成。",
+                en=f"Task {task.id} reported success without evidence; not marked done.",
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
+            )
             return StepRecord(
                 "failed", plan, task.id,
                 reason="executor returned no evidence",
@@ -231,6 +278,13 @@ class T15Driver:
             changed_paths=outcome.changed_paths,
         )
         if not gate.passed:
+            self.operation_log.record(
+                "step.gate_failed",
+                zh=f"任务 {task.id} 的步骤门禁未通过，未标记完成。",
+                en=f"Step gate failed for task {task.id}; not marked done.",
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
+            )
             return StepRecord(
                 "gate_failed", plan, task.id, gate=gate,
                 reason="step gate failed",
@@ -243,6 +297,13 @@ class T15Driver:
                 plan_revision=plan.revision,
                 reviewer=self.reviewer, layer="milestone",
                 trigger="marked_done",
+            )
+            self.operation_log.record(
+                "step.review",
+                zh=f"任务 {task.id} 的独立审查 verdict={review.report.get('verdict')}。",
+                en=f"Independent review verdict={review.report.get('verdict')} for task {task.id}.",
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
             )
             if review.report.get("verdict") != "PROCEED":
                 return StepRecord(
@@ -276,12 +337,26 @@ class T15Driver:
         )
         if trigger.kind != "none":
             if trigger.kind == "progress" and self.decision_reviewer is None:
+                self.operation_log.record(
+                    "decision.progress_needed",
+                    zh=f"任务 {task.id} 后到达进度验收阈值，等待 progress reviewer。",
+                    en=f"Progress review threshold reached after task {task.id}; waiting for progress reviewer.",
+                    rollback_zh=self._rollback_hint(plan.revision)[0],
+                    rollback_en=self._rollback_hint(plan.revision)[1],
+                )
                 return StepRecord(
                     "progress_review_needed", saved, task.id, gate=gate,
                     review=review.report if review is not None else None,
                     reason=trigger.reason,
                 )
             if self.decision_reviewer is None:
+                self.operation_log.record(
+                    "decision.review_needed",
+                    zh=f"任务 {task.id} 后出现待决策项，等待决策 reviewer。",
+                    en=f"Pending decisions after task {task.id}; waiting for decision reviewer.",
+                    rollback_zh=self._rollback_hint(plan.revision)[0],
+                    rollback_en=self._rollback_hint(plan.revision)[1],
+                )
                 return StepRecord(
                     "decision_review_needed", saved, task.id, gate=gate,
                     review=review.report if review is not None else None,
@@ -301,6 +376,20 @@ class T15Driver:
                 "reason": trigger.reason,
                 "answers": decision_answers,
             })
+            self.operation_log.record(
+                "decision.reviewed",
+                zh=f"任务 {task.id} 后复核决策：{decision_answers}；触发={trigger.kind}，原因={trigger.reason}。",
+                en=f"Reviewed decisions after task {task.id}: {decision_answers}; trigger={trigger.kind}, reason={trigger.reason}.",
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
+            )
+        self.operation_log.record(
+            "step.done",
+            zh=f"任务 {task.id} 完成，plan revision {saved.revision}；evidence={list(outcome.evidence)}。",
+            en=f"Task {task.id} completed; plan revision is {saved.revision}; evidence={list(outcome.evidence)}.",
+            rollback_zh=self._rollback_hint(plan.revision, outcome.changed_paths)[0],
+            rollback_en=self._rollback_hint(plan.revision, outcome.changed_paths)[1],
+        )
         return StepRecord(
             "ok", saved, task.id, gate=gate,
             review=review.report if review is not None else None,
@@ -343,6 +432,13 @@ class T15Driver:
         validate_dag(updated)
         saved = self.store.save(
             updated, actor="driver", note=f"short replan: {reason}")
+        self.operation_log.record(
+            "plan.replan",
+            zh=f"短程重规划完成：新大步骤 {updated.big_step or '未命名'}，新任务 {[t.id for t in short.tasks]}；plan revision {saved.revision}。",
+            en=f"Short replan completed: new big step {updated.big_step or 'unnamed'}, new tasks {[t.id for t in short.tasks]}; plan revision {saved.revision}.",
+            rollback_zh=self._rollback_hint(plan.revision)[0],
+            rollback_en=self._rollback_hint(plan.revision)[1],
+        )
         return ReplanOutcome("ready", saved)
 
     def run(self, *, max_steps: int = 1) -> RunResult:

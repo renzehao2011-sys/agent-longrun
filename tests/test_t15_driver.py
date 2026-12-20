@@ -363,3 +363,22 @@ def test_progress_without_reviewer_stops_for_progress_check(tmp_path):
     record = driver.run_step()
     assert record.status == "progress_review_needed"
     assert store.load().tasks[0].status == "done"
+
+
+def test_driver_writes_bilingual_operation_log_with_rollback(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",)),
+    )
+    assert _prepare(driver).status == "ready"
+    assert driver.run_step().status == "ok"
+    log = (tmp_path / "run.log.md").read_text(encoding="utf-8")
+    assert "用户确认了初始规划" in log
+    assert "User confirmed the initial plan" in log
+    assert "开始执行任务 T1" in log
+    assert "Started task T1" in log
+    assert "任务 T1 完成" in log and "Task T1 completed" in log
+    assert "**回滚提示（中文）**" in log and "**Rollback (English)**" in log
+    assert "plan.history/plan-r" in log

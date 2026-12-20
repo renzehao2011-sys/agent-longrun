@@ -61,6 +61,8 @@ def test_save_load_roundtrip_revision_and_table(tmp_path):
     assert [event.kind for event in store.events()] == [
         "plan.created", "plan.updated"]
     assert "budget" in store.events()[1].data["changed"]
+    assert store.snapshot_path(1).is_file()
+    assert store.snapshot_path(1).read_text(encoding="utf-8") == render_plan(saved)
 
 
 def test_goal_change_requires_approval(tmp_path):
