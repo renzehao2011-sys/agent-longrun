@@ -1,0 +1,75 @@
+"""T15 CLI loop modes: step-by-step and driver.run short-replan continuation."""
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import t15_cli
+
+
+class FakeRuntime:
+    def __init__(self, *, run_status="completed",
+                 records=None, run_step_status="ok"):
+        self.calls = []
+        self.run_status = run_status
+        self.records = records or (
+            SimpleNamespace(task_id="T1", status="ok", reason=""),
+        )
+        self.run_step_status = run_step_status
+
+    def prepare(self, task, **kwargs):
+        self.calls.append(("prepare", task))
+        return SimpleNamespace(
+            status="ready", reason="", plan=SimpleNamespace(revision=1))
+
+    def run(self, *, max_steps):
+        self.calls.append(("run", max_steps))
+        return SimpleNamespace(status=self.run_status, steps=self.records)
+
+    def run_step(self):
+        self.calls.append(("run_step",))
+        return SimpleNamespace(
+            task_id="T1", status=self.run_step_status, reason="")
+
+
+def _run_cli(monkeypatch, tmp_path, runtime, argv):
+    monkeypatch.setattr(
+        t15_cli, "build_t15_runtime", lambda *args, **kwargs: runtime)
+    monkeypatch.setattr(t15_cli, "load_manifest", lambda path: None)
+    monkeypatch.setattr(t15_cli, "load_env_file", lambda path=None: None)
+    return t15_cli.main(argv + [
+        "fix task", "--root", str(tmp_path), "--manifest", "m.yaml", "--yes",
+    ])
+
+
+def test_cli_run_uses_driver_run_loop(monkeypatch, tmp_path):
+    runtime = FakeRuntime()
+    code = _run_cli(
+        monkeypatch, tmp_path, runtime, ["--run", "--steps", "4"])
+    assert code == 0
+    assert ("run", 4) in runtime.calls
+    assert not any(call[0] == "run_step" for call in runtime.calls)
+
+
+def test_cli_max_steps_implies_run_loop(monkeypatch, tmp_path):
+    runtime = FakeRuntime()
+    code = _run_cli(
+        monkeypatch, tmp_path, runtime, ["--max-steps", "3"])
+    assert code == 0
+    assert ("run", 3) in runtime.calls
+
+
+def test_cli_run_non_completed_returns_3(monkeypatch, tmp_path):
+    runtime = FakeRuntime(run_status="needs_replan")
+    code = _run_cli(
+        monkeypatch, tmp_path, runtime, ["--run", "--steps", "2"])
+    assert code == 3
+    assert ("run", 2) in runtime.calls
+
+
+def test_cli_default_step_loop_keeps_run_step(monkeypatch, tmp_path):
+    runtime = FakeRuntime()
+    code = _run_cli(
+        monkeypatch, tmp_path, runtime, ["--steps", "2"])
+    assert code == 0
+    assert runtime.calls.count(("run_step",)) == 2
+    assert not any(call[0] == "run" for call in runtime.calls)

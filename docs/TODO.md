@@ -36,12 +36,21 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 
 ## 当前推荐路径
 
-1. **先把“可恢复”补完整**：restart 后 token budget/run_id 连续性已补（T15-R4）；review_failed 队列、Decision 人工选择、ASK_QUEUE D/A 回填、成本阶段汇总和运行中预警都已补；下一优先级是 T20 校准与真实工具型 reviewer，暂不扩复杂 CLI 自动化。
-2. **把验收夹具和成本阶段摘要入库**：A/B/C 固定夹具（T15-F4）；按 task/plan revision
-   的成本汇总和运行中预警。
-3. **O4 质量**：T20 Q-FP 校准（N1–N4、N5a/N5b/N5c 已完成；18-case model reviewer 真实 54/54）；N5d 工具型只读 reviewer 已评估（53/54，opt-in，未替换默认），下一步先稳定其 minor 召回或扩跨文件 holdout。
-4. **更长程**：T19 目标偏离；T10 并行子 agent（最后，等成本核算和并发状态安全）。
-5. agent-pap 侧 D13/D14/D16 数据继续攒；H3 早期负结论复查按参考仓库另行排期。
+1. **先收尾 T15 长程可用性**：T15-R1–R4 已完成；当前最推荐先补
+   T15-R5 已完成（`--run`/`--max-steps` 调 `T15Driver.run` 自动续跑）；
+   下一优先级是 T19 目标偏离，再做 T10 等更大范围能力。
+2. **T20 作为质量门禁保持现状**：N1–N7、N6c 已完成，默认 reviewer 为
+   auto（普通请求走原 model 判定，跨文件/截断按需预取证据），能力套件
+   auto 6/6；主 QFP 存在模型小概率波动，不追求单次 54/54 假稳定；
+   T20-N6d（独立进程/DSH 子 agent 身份）后置，不能把当前 auto 说成
+   独立子 agent。
+3. **夹具与成本**：A/B/C accepted 夹具和初始重建脚本已入库
+   （`acceptance/runs`）；原始真实模型一键复跑脚本仍缺（T15-F4）。
+   QFP 真实调用已记成本；成本数据库聚合/费用估算仍未做。
+4. **更长程**：T19 目标偏离；T10 并行子 agent（最后，等成本核算和并发
+   状态安全）。
+5. agent-pap 侧 D13/D14/D16 数据继续攒；H3 早期负结论复查按参考仓库
+   另行排期。
 
 ## T20 下一步（2026-12-20）
 
@@ -217,6 +226,16 @@ pitfall: 当前只有 2 个 case 有 severity 标签，不能代表所有 catego
 constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输出；T20-N6d 独立会话/DSH 子 agent 及 T19/T10 继续后置。
 -->
 
+<!-- handoff
+step: T15-r5-cli-loop
+progress: 完成 T15-R5：t15_cli.py 新增 --run（走 runtime.run(max_steps)，T15Driver.run 在窗口耗尽时允许短程 planner 自动续跑）与 --max-steps（隐含 --run，校验 >=1）；默认 --steps 仍保持逐次 run_step 行为；run 模式打印每步记录，只有 completed 返回 0，其它状态返回 3。新增 tests/test_t15_cli.py 4 条测试覆盖 --run 调 run、--max-steps 隐含 run、非 completed 返回 3、默认仍 run_step。更新 DESIGN/TODO。
+decision: 不替换原 --steps 逐步入口，避免破坏原有交互/回滚行为；长程续跑必须显式 --run 或 --max-steps。
+decision: run 模式以 T15Driver.run 的返回状态为准，非 completed 返回 3；不在 CLI 里吞掉 needs_replan/budget_exhausted/review_blocked 等状态。
+why: driver 的短程 planner 自动续跑早已实现，但 CLI 只能 run_step，导致真实长程无法从命令行使用滑动窗口续跑；这是一处长程可用性明确缺口。
+pitfall: --max-steps 必须 >=1；CLI 仍未暴露 T15-R4 的显式 new run_id 参数；run 模式依赖 driver.short_planner（runtime 默认已装配），测试用 fake runtime 不跑模型；T19/T10 仍未开始。
+constraint: 不改变默认 --steps 语义；不宣称 T15/T20 整体验收通过；T15-R4 新 run 参数、T19/T10 继续后置。
+-->
+
 ## 长程可用性待办（2026-12-20 整理）
 
 优先级从上到下：
@@ -227,8 +246,8 @@ constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输�
 | **T15-R2** | **统一人工入口** | `t15_human.py` 统一查看 Review/Decision/ASK，`accept-review`/`reject-review` 接 ReviewQueue，`decision-choose` 接 DecisionQueue 并触发 plan rework/源码回滚；D 类 ASSUME 通过 decision-choose 回填并标记 ASK_QUEUE resolved；T9 A 类通过 ask-answer 回填 REQUIREMENTS/claims 并联动 plan requirement_refs rework。 |
 | **T15-R3** | **全链路成本** | `cost.jsonl` 记录 planner/short_planner/questioner/executor/reviewer 的 token、耗时、缓存、错误与 phase/task/plan revision；`t15_costs.py` 汇总 by_component/by_stage、run_id 和阈值；driver 按 tokens 预算并用 `cost_warn_ratio` 写 budget.warning；真实单任务验证：4 calls、tokens_in=2807、tokens_out=2141、约 10s。仍缺成本数据库聚合和费用估算。 |
 | **T15-R4** | **restart 后 token budget 连续性** | review 发现并修复：默认 `run_id` 写入 `cost.run`，同一 root 重启后继续同一 run/预算；新独立 run 需要新 root 或显式 run_id（尚未加 CLI 参数）。 |
-| **T15-R5** | **CLI 长程 loop** | `t15_cli.py` 仍逐次 `run_step`；`T15Driver.run` 的短程 planner 自动续跑未从 CLI 暴露；需要 `--run/--max-steps` 或明确文档。 |
-| **O4-T20** | **T20 Q-FP 校准** | checkpoint QFP 18-case（8 合成 + A/B/C 的 T1/T2/T3 共 10 个真实 holdout，C T3 拆 before/after）× repeats=3：model 单次 54/54；默认 auto 主 QFP 53/54（模型小概率波动，普通请求不触发工具）；能力套件 model 0/6、tool 5/6→6/6、auto 6/6。N1–N4、N5a/N5b/N5c、N6a/N6b、N7 已完成；真实语料仍来自 3 条长任务，T20 整体不宣称通过，N6c/N6d 待做。 |
+| **T15-R5** | **CLI 长程 loop** | ✅ 2026-12-20：`t15_cli.py` 新增 `--run`（用 `runtime.run(max_steps)`，短程 planner 可自动续跑）和 `--max-steps`（隐含 `--run`）；默认 `--steps` 仍保留逐步 `run_step` 行为；非 completed 返回 3。补 `tests/test_t15_cli.py` 4 条测试，更新 DESIGN/CLI 文档。T15-R4 的独立新 run 的 CLI run_id 参数仍未加。 |
+| **O4-T20** | **T20 Q-FP 校准** | checkpoint QFP 18-case（8 合成 + A/B/C 的 T1/T2/T3 共 10 个真实 holdout，C T3 拆 before/after）× repeats=3：model 单次 54/54；默认 auto 主 QFP 53/54（模型小概率波动，普通请求不触发工具）；能力套件 model 0/6、tool 5/6→6/6、auto 6/6。N1–N4、N5a/N5b/N5c、N6a/N6b、N6c、N7 已完成；真实语料仍来自 3 条长任务，T20 整体不宣称通过，N6d 后置。 |
 | **O4-sub** | **工具型只读子 agent** | 进行中：`tool_reviewer_adapter.py` 已实现只读工具循环（读文件/搜索/隔离 pytest，协议校验 fail-closed），并新增默认 `auto` 混合模式（确定性预取证据 + 原 model 判定）；仍不是独立进程/DSH 子 agent，`reviewer.model/session` 仍自报。 |
 | **T15-F1** | `Queue.put` 重复 id | 既有缺陷：对 in-flight/已完成 id 会重复建任务；按人工复核决定 deferred。 |
 | **T15-F2** | 队列并发上限文档/实现不一致 | 文档声称有并发上限，代码未实现；deferred。 |

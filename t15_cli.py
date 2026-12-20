@@ -1,8 +1,10 @@
 """Run one real T15 task on a target repository.
 
 This CLI loads the PAP env file, builds the real runtime, asks/confirms the
-initial plan, then executes at most ``--steps`` T15 steps. It is intentionally
-small; 3-task acceptance and unattended operating policy remain T15 work.
+initial plan, then executes at most ``--steps`` T15 steps. ``--run`` (or
+``--max-steps``) uses ``T15Driver.run`` so the short planner can continue the
+next sliding window automatically; bare ``--steps`` keeps the old one-by-one
+``run_step`` behaviour.
 """
 from __future__ import annotations
 
@@ -52,6 +54,10 @@ def main(argv=None) -> int:
     parser.add_argument("--model", default="deepseek-flash")
     parser.add_argument("--slot", default="v_lean")
     parser.add_argument("--steps", type=int, default=1)
+    parser.add_argument("--run", action="store_true",
+                        help="use T15Driver.run with short-planner continuation")
+    parser.add_argument("--max-steps", type=int, default=None,
+                        help="max steps for --run; implies --run")
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--no-review", action="store_true")
@@ -63,6 +69,8 @@ def main(argv=None) -> int:
                         help="source path for executor (repeatable)")
     parser.add_argument("--env-file", default="/root/.config/pap/.env")
     args = parser.parse_args(argv)
+    if args.max_steps is not None and args.max_steps < 1:
+        parser.error("--max-steps 必须 >= 1")
 
     load_env_file(args.env_file)
     root = pathlib.Path(args.root).resolve()
@@ -89,6 +97,21 @@ def main(argv=None) -> int:
     if prepared.status != "ready":
         return 2
     print(f"plan revision: {prepared.plan.revision}")
+    if args.run or args.max_steps is not None:
+        max_steps = args.max_steps if args.max_steps is not None else args.steps
+        result = runtime.run(max_steps=max(1, max_steps))
+        for record in result.steps:
+            print(
+                f"step {record.task_id}: {record.status} "
+                f"{record.reason}"
+            )
+        print(f"run: {result.status}")
+        if result.status != "completed":
+            return 3
+        print("plan tasks complete")
+        print(f"plan: {root / 'plan.md'}")
+        print(f"log:  {root / 'run.log.md'}")
+        return 0
     for _ in range(max(1, args.steps)):
         record = runtime.run_step()
         if record.status == "idle":
