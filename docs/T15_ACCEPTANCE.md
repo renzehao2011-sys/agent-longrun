@@ -61,6 +61,8 @@ milestone / 12 steps）、保留每任务日志和 `summary.json`。它使用真
 - 三条 `plan.events` 均无 `drift.*`（0 WARN / 0 REVISE / 0 HUMAN），
   `drift.state.json` 均为 active；`run.log.md` 无预算预警；
   DecisionGate progress 触发 0 次；T19 不是 A 停止的原因。
+- 离线指标汇总：`tools/collect_t24_metrics.py` 读出 22 calls、tokens
+  in/out 52431/20832、9/9 tasks done、2 completed / 1 needs_clarification。
 
 A 暴露的仍是 T15 short planner 完成判定的模型波动（非 T19），
 脚本按真实退出码汇总为 `all_completed=false`、返回 1；本次结果不改变

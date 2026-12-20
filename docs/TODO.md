@@ -45,7 +45,8 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
    分档/阈值机制先补回归测试，再接门禁。
 2. **真实项目数据阶段**：`T15-F4` 一键复跑脚本已完成
    （`tools/rerun_real.py`，默认重建 A/B/C 初始工作区并调用
-   当前默认真实模型）；下一步用真实项目/长轨迹收集 T19 的
+   当前默认真实模型），离线汇总工具 `tools/collect_t24_metrics.py`
+   已可用于从复跑目录统计指标；下一步用真实项目/长轨迹收集 T19 的
    WARN/REVISE/HUMAN、预算预警和 DecisionGate progress 数据，按 `T24`
    校准阈值。当前门禁只保证离线回归，不代表现实项目稳定。
 3. **可能的待做项（不阻塞主线）**：`T15-R6`（O4 key-node triggers）与
@@ -457,6 +458,11 @@ gaps 返回 `needs_clarification`；B completed/56 passed；C completed/6 passed
 A 的停止不是 T19。数据量仍小（3 条夹具、无真实项目周期），只登记为 T24
 初始基线，不据此改阈值；A 的 short planner 波动是 T15 质量/完成判定问题。
 
+离线汇总用 `tools/collect_t24_metrics.py <rerun-base> --out <json>`（读取
+summary、plan.events、drift.state、run.log、cost；不调用模型）。首批 A/B/C
+复跑聚合指标：22 calls、tokens_in 52431、tokens_out 20832、9/9 tasks done、
+2 completed / 1 needs_clarification、0 drift、0 预算预警、0 progress 触发。
+
 <!-- handoff
 step: tier-terminal-check-and-long-term-goals
 progress: 回应用户关于 T19 全任务完成“跳过检查”的质疑：改为终态检查——所有 done 任务的 done_when 必须命中已批准集合，命中则 idle 正常完成，若不命中则返回 revise_required，不把终态当真空；driver 在 all-done 前调用 drift.observe。新增终态失败/通过测试。另登记 T24 长期优化目标：把未在现实项目验证的 T19 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode、T22 全自动参数列为待真实项目数据校准的长期项；critical 仍按 O6 协议打包全部 open decisions，暂不改。
@@ -510,6 +516,16 @@ decision: T24 只登记这批 A/B/C 数据为初始基线；样本仅 3 条夹�
 why: 真实数据用于以后校准 T19 阈值、预算预警和 progress 周期；现在缺少真实项目周期与足够触发样本，贸然调参会重复“无数据猜参数”的问题。
 pitfall: A 仍可能被 short planner gaps 阻塞；unmapped/WARN 与预算/progress 样本为 0，无法校准阈值；B/C 成功不等于 T15/T19/T20 整体验收通过；真实项目数据仍缺。
 constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；真实模型/QFP/长任务不在默认门禁；T22/T24/T15-R6/T15-R7 仍在后。
+-->
+
+<!-- handoff
+step: t24-metrics-collector
+progress: 新增 tools/collect_t24_metrics.py：离线读取 rerun base/summary.json 或原始任务 workspace，汇总 plan.events（drift/progress/decision/plan 事件）、drift.state、run.log 预算预警、cost.jsonl 调用/tokens/耗时、plan tasks done；输出每 run 明细和 aggregate；支持 --out。tests/test_collect_t24_metrics.py 2 条通过。对真实 A/B/C base 聚合：22 calls、tokens_in/out 52431/20832、9/9 tasks done、2 completed/1 needs_clarification、0 drift/预算/progress、elapsed_ms 88267；已写入 T24 首批数据和 T15_ACCEPTANCE。
+decision: 指标汇总保持离线、无副作用，不调用模型；只读 summary/events/state/log/cost，不重新跑任务。
+decision: T24 仍只登记数据与工具，不据此修改任何默认阈值；样本仍无真实项目周期。
+why: 现实项目复跑后会需要同一口径统计 WARN/REVISE/HUMAN、预算预警和 progress 触发，先把数据提取自动化，避免手工 grep 漏项/口径漂移。
+pitfall: 预算预警按 run.log 中“成本预警”计数，依赖日志文案；needs_clarification 从 cli.log 的 run: 行识别；原始 workspace 输入没有 summary 模型/reviewer 元数据；A 的完成失败仍是 T15 short planner，不改变；真实项目数据仍缺。
+constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；不调用真实模型；T24/T15-R6/T15-R7/T22/T10 继续后置。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
