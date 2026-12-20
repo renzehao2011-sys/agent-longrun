@@ -78,6 +78,7 @@ class DecisionRecord:
     batch_id: str = ""
     review_by: str = ""
     rework: dict[str, ReworkEstimate] = field(default_factory=dict)
+    resolution_source: str = ""
 
     def __post_init__(self) -> None:
         if not self.id or not self.title or not self.question:
@@ -171,7 +172,8 @@ class DecisionQueue:
             ),
         )
 
-    def resolve(self, decision_id: str, choice: str) -> DecisionRecord:
+    def resolve(self, decision_id: str, choice: str,
+                *, source: str = "user") -> DecisionRecord:
         if decision_id not in self._records:
             raise KeyError(decision_id)
         decision = self._records[decision_id]
@@ -180,7 +182,8 @@ class DecisionQueue:
         if choice not in {option.id for option in decision.options}:
             raise ValueError(f"未知 option：{choice}")
         status = "confirmed" if choice == decision.recommendation else "overridden"
-        updated = replace(decision, status=status)
+        updated = replace(
+            decision, status=status, resolution_source=source)
         self._records[decision_id] = updated
         return updated
 
@@ -242,6 +245,7 @@ def _record_from_dict(raw: Mapping) -> DecisionRecord:
         mode=raw.get("mode", "batchable"),
         batch_id=raw.get("batch_id", ""),
         review_by=raw.get("review_by", ""),
+        resolution_source=raw.get("resolution_source", ""),
         rework={
             key: ReworkEstimate(
                 unaffected=tuple(value.get("unaffected") or ()),

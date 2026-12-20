@@ -16,6 +16,8 @@ class DecisionState:
     queue: DecisionQueue
     steps: int = 0
     artifacts: tuple[str, ...] = ()
+    tokens: int = 0
+    started_at: float = 0.0
 
 
 class DecisionStore:
@@ -28,12 +30,15 @@ class DecisionStore:
         return self.path.is_file()
 
     def save(self, queue: DecisionQueue, *, steps: int = 0,
-             artifacts: tuple[str, ...] = ()) -> None:
+             artifacts: tuple[str, ...] = (), tokens: int = 0,
+             started_at: float = 0.0) -> None:
         payload = {
             "version": 1,
             "decisions": queue.to_dict(),
             "steps": int(steps),
             "artifacts": list(artifacts),
+            "tokens": int(tokens),
+            "started_at": float(started_at),
         }
         self.root.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(
@@ -62,4 +67,6 @@ class DecisionStore:
             queue=DecisionQueue.from_dict(payload.get("decisions", [])),
             steps=int(payload.get("steps", 0)),
             artifacts=tuple(payload.get("artifacts", ())),
+            tokens=int(payload.get("tokens", 0)),
+            started_at=float(payload.get("started_at", 0.0)),
         )

@@ -9,9 +9,11 @@ review loop are added by later T15/T15-O4 wiring.
 from __future__ import annotations
 
 import pathlib
+import time
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Sequence
 
+from ask_queue import append_assumed_decisions
 from checkpoint_review import run_checkpoint_review
 from dag_scheduler import readiness, validate_dag
 from decision_gate import DecisionQueue, DecisionRecord
@@ -48,6 +50,7 @@ class StepOutcome:
     evidence: tuple[str, ...] = ()
     changed_paths: tuple[str, ...] = ()
     decisions: tuple[DecisionRecord, ...] = ()
+    tokens_used: int = 0
     note: str = ""
 
 
@@ -113,6 +116,7 @@ class T15Driver:
         decision_artifact_limit: int | None = None,
         operation_log: OperationLog | None = None,
         decision_store: DecisionStore | None = None,
+        headless: bool = False,
     ) -> None:
         self.root = pathlib.Path(root)
         self.store = store
@@ -126,12 +130,17 @@ class T15Driver:
         self.decision_artifact_limit = decision_artifact_limit
         self.decision_steps = 0
         self.decision_artifacts: set[str] = set()
+        self.decision_tokens = 0
+        self.started_at = time.time()
         self.decision_store = decision_store or DecisionStore(self.root)
+        self.headless = headless
         if decision_queue is None and self.decision_store.exists():
             state = self.decision_store.load()
             self.decision_queue = state.queue
             self.decision_steps = state.steps
             self.decision_artifacts = set(state.artifacts)
+            self.decision_tokens = state.tokens
+            self.started_at = state.started_at or time.time()
         self.operation_log = operation_log or OperationLog(self.root)
 
     def _persist_decisions(self) -> None:
@@ -139,7 +148,22 @@ class T15Driver:
             self.decision_queue,
             steps=self.decision_steps,
             artifacts=tuple(sorted(self.decision_artifacts)),
+            tokens=self.decision_tokens,
+            started_at=self.started_at,
         )
+
+    def _budget_reason(self, plan: Plan) -> str:
+        budget = plan.budget or {}
+        rounds = budget.get("rounds")
+        if rounds is not None and self.decision_steps >= int(rounds):
+            return f"rounds {self.decision_steps} >= {rounds}"
+        tokens = budget.get("tokens")
+        if tokens is not None and self.decision_tokens >= int(tokens):
+            return f"tokens {self.decision_tokens} >= {tokens}"
+        wall = budget.get("wall", budget.get("wall_sec"))
+        if wall is not None and time.time() - self.started_at >= float(wall):
+            return f"wall {time.time() - self.started_at:.0f}s >= {wall}s"
+        return ""
 
     def _rollback_hint(self, revision: int,
                        changed_paths: Sequence[str] = ()) -> tuple[str, str]:
@@ -244,6 +268,17 @@ class T15Driver:
             raise DriverError("没有 plan.md；先 prepare")
         plan = self.store.load()
         revision_before_step = plan.revision
+        budget_reason = self._budget_reason(plan)
+        if budget_reason:
+            self.operation_log.record(
+                "budget.exhausted",
+                zh=f"预算已耗尽（{budget_reason}），停止执行。",
+                en=f"Budget exhausted ({budget_reason}); stopping execution.",
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
+            )
+            self._persist_decisions()
+            return StepRecord("budget_exhausted", plan, reason=budget_reason)
         task = self._current_task(plan)
         if task is None:
             return StepRecord("idle", plan, reason="没有 ready/active 任务")
@@ -264,6 +299,8 @@ class T15Driver:
             window=project_window(plan),
         )
         outcome = self.executor(request)
+        self.decision_tokens += max(0, int(outcome.tokens_used))
+        self._persist_decisions()
         if not outcome.ok:
             self.operation_log.record(
                 "step.failed",
@@ -353,55 +390,93 @@ class T15Driver:
         )
         if trigger.kind != "none":
             if trigger.kind == "progress" and self.decision_reviewer is None:
+                if not self.headless:
+                    self.operation_log.record(
+                        "decision.progress_needed",
+                        zh=f"任务 {task.id} 后到达进度验收阈值，等待 progress reviewer。",
+                        en=f"Progress review threshold reached after task {task.id}; waiting for progress reviewer.",
+                        rollback_zh=self._rollback_hint(plan.revision)[0],
+                        rollback_en=self._rollback_hint(plan.revision)[1],
+                    )
+                    self._persist_decisions()
+                    return StepRecord(
+                        "progress_review_needed", saved, task.id, gate=gate,
+                        review=review.report if review is not None else None,
+                        reason=trigger.reason,
+                    )
                 self.operation_log.record(
-                    "decision.progress_needed",
-                    zh=f"任务 {task.id} 后到达进度验收阈值，等待 progress reviewer。",
-                    en=f"Progress review threshold reached after task {task.id}; waiting for progress reviewer.",
+                    "progress.assumed",
+                    zh=f"headless：任务 {task.id} 后到达进度阈值，无待决策，继续执行。",
+                    en=f"Headless: progress threshold reached after task {task.id}; no decision needed, continuing.",
                     rollback_zh=self._rollback_hint(plan.revision)[0],
                     rollback_en=self._rollback_hint(plan.revision)[1],
                 )
                 self._persist_decisions()
-                return StepRecord(
-                    "progress_review_needed", saved, task.id, gate=gate,
-                    review=review.report if review is not None else None,
-                    reason=trigger.reason,
-                )
-            if self.decision_reviewer is None:
+            elif self.decision_reviewer is None:
+                if self.headless and trigger.kind == "batch":
+                    package = self.decision_queue.package(trigger)
+                    decision_answers = {}
+                    for decision in package.decisions:
+                        choice = decision.recommendation
+                        self.decision_queue.resolve(
+                            decision.id, choice, source="assume")
+                        decision_answers[decision.id] = choice
+                    append_assumed_decisions(
+                        self.root / "ASK_QUEUE.md",
+                        package.decisions, trigger.reason,
+                    )
+                    self.store.append_event(
+                        "decision.assumed", actor="headless", data={
+                            "trigger": trigger.kind,
+                            "reason": trigger.reason,
+                            "answers": decision_answers,
+                        })
+                    self.operation_log.record(
+                        "decision.assumed",
+                        zh=f"headless：任务 {task.id} 后用户不在场，按推荐路径 ASSUME：{decision_answers}。",
+                        en=f"Headless: user unavailable after task {task.id}; assumed recommendations: {decision_answers}.",
+                        rollback_zh=self._rollback_hint(plan.revision)[0],
+                        rollback_en=self._rollback_hint(plan.revision)[1],
+                    )
+                    self._persist_decisions()
+                else:
+                    self.operation_log.record(
+                        "decision.review_needed",
+                        zh=f"任务 {task.id} 后出现待决策项，等待决策 reviewer。",
+                        en=f"Pending decisions after task {task.id}; waiting for decision reviewer.",
+                        rollback_zh=self._rollback_hint(plan.revision)[0],
+                        rollback_en=self._rollback_hint(plan.revision)[1],
+                    )
+                    self._persist_decisions()
+                    return StepRecord(
+                        "decision_review_needed", saved, task.id, gate=gate,
+                        review=review.report if review is not None else None,
+                        reason=trigger.reason,
+                    )
+            else:
+                package = self.decision_queue.package(trigger)
+                answers = dict(self.decision_reviewer(package) or {})
+                decision_answers = {}
+                for decision in package.decisions:
+                    choice = answers.get(decision.id, decision.recommendation)
+                    self.decision_queue.resolve(
+                        decision.id, choice, source="user")
+                    decision_answers[decision.id] = choice
+                event_kind = ("decision.progress_reviewed"
+                              if trigger.kind == "progress" else "decision.reviewed")
+                self.store.append_event(event_kind, actor="user", data={
+                    "trigger": trigger.kind,
+                    "reason": trigger.reason,
+                    "answers": decision_answers,
+                })
                 self.operation_log.record(
-                    "decision.review_needed",
-                    zh=f"任务 {task.id} 后出现待决策项，等待决策 reviewer。",
-                    en=f"Pending decisions after task {task.id}; waiting for decision reviewer.",
+                    "decision.reviewed",
+                    zh=f"任务 {task.id} 后复核决策：{decision_answers}；触发={trigger.kind}，原因={trigger.reason}。",
+                    en=f"Reviewed decisions after task {task.id}: {decision_answers}; trigger={trigger.kind}, reason={trigger.reason}.",
                     rollback_zh=self._rollback_hint(plan.revision)[0],
                     rollback_en=self._rollback_hint(plan.revision)[1],
                 )
                 self._persist_decisions()
-                return StepRecord(
-                    "decision_review_needed", saved, task.id, gate=gate,
-                    review=review.report if review is not None else None,
-                    reason=trigger.reason,
-                )
-            package = self.decision_queue.package(trigger)
-            answers = dict(self.decision_reviewer(package) or {})
-            decision_answers = {}
-            for decision in package.decisions:
-                choice = answers.get(decision.id, decision.recommendation)
-                self.decision_queue.resolve(decision.id, choice)
-                decision_answers[decision.id] = choice
-            event_kind = ("decision.progress_reviewed"
-                          if trigger.kind == "progress" else "decision.reviewed")
-            self.store.append_event(event_kind, actor="user", data={
-                "trigger": trigger.kind,
-                "reason": trigger.reason,
-                "answers": decision_answers,
-            })
-            self.operation_log.record(
-                "decision.reviewed",
-                zh=f"任务 {task.id} 后复核决策：{decision_answers}；触发={trigger.kind}，原因={trigger.reason}。",
-                en=f"Reviewed decisions after task {task.id}: {decision_answers}; trigger={trigger.kind}, reason={trigger.reason}.",
-                rollback_zh=self._rollback_hint(plan.revision)[0],
-                rollback_en=self._rollback_hint(plan.revision)[1],
-            )
-            self._persist_decisions()
         self.operation_log.record(
             "step.done",
             zh=f"任务 {task.id} 完成，plan revision {saved.revision}；evidence={list(outcome.evidence)}。",
@@ -482,6 +557,8 @@ class T15Driver:
         plan = self.store.load()
         if all(task.status == "done" for task in plan.tasks):
             status = "completed" if self.short_planner is None else "needs_replan"
+        elif self._budget_reason(plan):
+            status = "budget_exhausted"
         elif records and records[-1].status != "ok":
             status = records[-1].status
         else:

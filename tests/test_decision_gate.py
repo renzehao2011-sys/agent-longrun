@@ -145,3 +145,11 @@ def test_decision_queue_json_roundtrip_keeps_status_and_rework():
     json.dumps(payload, ensure_ascii=False)
     restored = DecisionQueue.from_dict(payload)
     assert restored.records == queue.records
+
+
+def test_resolution_source_is_kept_and_roundtrips():
+    queue = DecisionQueue((_d("D1"),))
+    resolved = queue.resolve("D1", "A", source="assume")
+    assert resolved.resolution_source == "assume"
+    restored = DecisionQueue.from_dict(queue.to_dict())
+    assert restored.records[0].resolution_source == "assume"

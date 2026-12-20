@@ -166,3 +166,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 决策持久化 [`decision_store.py`](../decision_store.py)：`decisions.json`
   原子保存队列、steps、artifacts；driver 重启默认加载，`DecisionQueue.to_dict/
   from_dict` 保留 DecisionRecord 的选项、basis 和 rework。
+- headless 写 `ASK_QUEUE.md`，批量决策按推荐 ASSUME 并标
+  `resolution_source=assume`；critical 不自动放行。driver 按 plan budget 的
+  rounds/tokens/wall 检查预算，超限返回 `budget_exhausted`。

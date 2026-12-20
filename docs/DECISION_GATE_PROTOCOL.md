@@ -48,6 +48,7 @@ DecisionGate 在 T15 的 planner/driver 层执行。T9 的 `clarify` 仍是
 | `mode` | batchable / blocking / assumption |
 | `batch_id` / `review_by` | 所属批次、可选的复核点 |
 | `rework` | 以 option id 为键的三层返工预估 |
+| `resolution_source` | 空 / `user` / `assume`；headless ASSUME 必须显式标记 |
 
 所有依赖某个假设的产物/任务都要写 `assumes: [D<n>]`。用户改选或基础变化时，
 系统沿依赖图算返工，不能只靠 AI 口头判断。

@@ -1,7 +1,7 @@
 """T15 driver: prepared plan -> evidence/gate -> completion and next NOW."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from decision_gate import DecisionQueue, DecisionRecord, Option
 from decision_store import DecisionStore
@@ -37,12 +37,13 @@ def _draft() -> PlanDraft:
     )
 
 
-def _prepare(driver, *, confirm=True):
+def _prepare(driver, *, confirm=True, draft=None):
     return driver.prepare(
         "把 add 改对",
         questioner=lambda task, root, *, plan="", gaps=None: [],
         clarifier=lambda *args, **kwargs: FakeClarify(),
-        planner=lambda task, root, *, plan, gaps, round_no, clarification: _draft(),
+        planner=lambda task, root, *, plan, gaps, round_no, clarification: (
+            draft or _draft()),
         confirm=lambda draft: confirm,
     )
 
@@ -406,3 +407,82 @@ def test_driver_persists_and_restores_decision_state(tmp_path):
     )
     assert [d.id for d in second.decision_queue.records] == ["D1"]
     assert second.decision_steps == 1
+
+
+def test_headless_batch_assumes_and_writes_ask_queue(tmp_path):
+    store = PlanStore(tmp_path)
+    decisions = tuple(_decision(f"D{i}") for i in (1, 2, 3))
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), decisions=decisions),
+        headless=True,
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "ok"
+    assert [(d.id, d.status, d.resolution_source)
+            for d in driver.decision_queue.records] == [
+        ("D1", "confirmed", "assume"),
+        ("D2", "confirmed", "assume"),
+        ("D3", "confirmed", "assume"),
+    ]
+    ask = (tmp_path / "ASK_QUEUE.md").read_text(encoding="utf-8")
+    assert "## D1" in ask and "来源：ASSUME" in ask
+    assert any(event.kind == "decision.assumed" for event in store.events())
+
+
+def test_headless_critical_does_not_auto_assume(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",),
+            decisions=(_decision("D1", impact="high"),)),
+        headless=True,
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "decision_review_needed"
+    assert driver.decision_queue.records[0].status == "tentative"
+
+
+def test_headless_progress_continues_without_reviewer(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",)),
+        decision_step_limit=1, headless=True,
+    )
+    assert _prepare(driver).status == "ready"
+    assert driver.run_step().status == "ok"
+
+
+def test_budget_rounds_stops_next_step(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    assert _prepare(
+        driver, draft=replace(_draft(), budget={"rounds": 1})).status == "ready"
+    assert driver.run_step().status == "ok"
+    record = driver.run_step()
+    assert record.status == "budget_exhausted"
+    assert "rounds" in record.reason
+
+
+def test_budget_tokens_stops_next_step(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), tokens_used=5),
+    )
+    assert _prepare(
+        driver, draft=replace(_draft(), budget={"tokens": 5})).status == "ready"
+    assert driver.run_step().status == "ok"
+    record = driver.run_step()
+    assert record.status == "budget_exhausted"
+    assert "tokens" in record.reason
