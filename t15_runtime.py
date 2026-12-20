@@ -19,6 +19,7 @@ from gate_adapter import GateManifest
 from plan_state import PlanStore
 from planner_adapter import make_initial_planner, make_short_planner
 from reviewer_adapter import make_model_reviewer
+from tool_reviewer_adapter import make_tool_model_reviewer
 from t15_driver import T15Driver
 
 
@@ -84,6 +85,7 @@ def build_t15_runtime(
     headless: bool = False,
     conn: Any = None,
     use_reviewer: bool = True,
+    reviewer_kind: str = "model",
     paths: Sequence[str] | None = None,
     review_mode: str = "every_step",
     cost_ledger: CostLedger | None = None,
@@ -126,8 +128,16 @@ def build_t15_runtime(
     executor = make_agent_pap_executor(
         test_path=test_path, paths=paths, call=executor_call,
         model=executor_name, slot=slot)
-    reviewer = (make_model_reviewer(call=reviewer_call, model=reviewer_name)
-                if use_reviewer else None)
+    if not use_reviewer:
+        reviewer = None
+    elif reviewer_kind == "model":
+        reviewer = make_model_reviewer(
+            call=reviewer_call, model=reviewer_name)
+    elif reviewer_kind == "tool":
+        reviewer = make_tool_model_reviewer(
+            call=reviewer_call, model=reviewer_name)
+    else:
+        raise ValueError(f"unknown reviewer_kind: {reviewer_kind!r}")
 
     def ask(task, root, *, plan="", gaps=None):
         return questioner_mod.propose_ambiguity(

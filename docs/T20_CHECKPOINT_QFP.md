@@ -128,11 +128,15 @@ elapsed_ms=304049.7、errors=0。
 - **仍不宣称 T20 整体通过**：
   - 10 个真实 holdout 仍来自 3 条长任务的节点，不是新的独立长任务；
     T1/T2 clean 标签没有独立归档审查报告；
-  - model reviewer 仍不是能读仓库/跑检查的工具型只读子 agent；
+  - 工具型只读 reviewer adapter 已实现并评估：可读文件、搜索、隔离副本跑
+    pytest，但 18-case 真实 QFP 为 53/54（B T3 有 1 次漏报），暂未达到替换
+    默认 model reviewer 的标准，保留 opt-in；仍不是独立进程子 agent；
   - QFP 只统计 category 与 verdict，不度量 finding 的 severity；
   - 原始真实模型启动命令未保留（T15-F4），初始工作区重建脚本见
     `acceptance/runs/reproduce_initial.py`。
-- 下一步按 T20-N5d 评估工具型只读 reviewer；T19/T10 继续后置。
+- T20-N5d 已评估（见 `docs/TOOL_REVIEWER_EVALUATION.md`）；下一步先稳定
+  工具型在真实 holdout 上的 minor 召回或扩跨文件 holdout，再决定是否切换
+  默认；T19/T10 继续后置。
 - 仓库根直接 `pytest` 会收集 `vendor/agent-pap` 的测试，项目自身测试
   命令仍是 `python3 -m pytest tests -q`（本轮 114 passed）。
 

@@ -55,6 +55,8 @@ def main(argv=None) -> int:
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--no-review", action="store_true")
+    parser.add_argument("--reviewer", choices=("model", "tool"),
+                        default="model")
     parser.add_argument("--review-mode", choices=("every_step", "milestone"),
                         default="every_step")
     parser.add_argument("--path", action="append", default=None,
@@ -69,6 +71,7 @@ def main(argv=None) -> int:
         root, test_path=args.test, manifest=manifest,
         model=args.model, slot=args.slot, headless=args.headless,
         use_reviewer=not args.no_review,
+        reviewer_kind=args.reviewer,
         paths=tuple(args.path) if args.path else None,
         review_mode=args.review_mode,
     )

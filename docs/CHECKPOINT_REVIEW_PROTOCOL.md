@@ -34,6 +34,12 @@
 不能因为“测试文件没提供”就断言测试缺失；门禁 fail 本身仍是
 `test-evidence` 证据。
 
+reviewer 可以使用只读工具补充证据（`tool_reviewer_adapter.py`：列目录、
+读文件、搜索、在隔离副本里跑 pytest），但仍不得改原目录、提交或递归 review；
+工具结果只是输入证据，最终 JSON 仍必须通过 `validate_review_report`，
+超工具轮次/校验失败一律 fail-closed。当前默认 reviewer 仍是 model 模式，
+工具模式为 opt-in（`--reviewer tool` / `reviewer_kind="tool"`）。
+
 ## 3. 输出：ReviewReport
 
 ```json

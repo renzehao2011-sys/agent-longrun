@@ -348,17 +348,23 @@ def make_model_judge(reviewer) -> Callable[[ReviewCase], JudgeResult]:
     return judge
 
 
-def make_qfp_reviewer(*, call=None, ledger, model: str = "deepseek-flash"):
-    """Build the real reviewer with every model call tracked in a CostLedger."""
+def make_qfp_reviewer(*, call=None, ledger, model: str = "deepseek-flash",
+                      reviewer: str = "model"):
+    """Build a real reviewer with every model call tracked in a CostLedger."""
     from cost_ledger import CostContext, tracked_call
     from reviewer_adapter import default_model_call, make_model_reviewer
 
     if ledger is None:
         raise ValueError("make_qfp_reviewer 需要 CostLedger")
+    if reviewer not in ("model", "tool"):
+        raise ValueError(f"unknown reviewer: {reviewer!r}")
     base = call or default_model_call(model)
     tracked = tracked_call(
         base, ledger, "qfp_reviewer", model,
         context=CostContext(phase="qfp"))
+    if reviewer == "tool":
+        from tool_reviewer_adapter import make_tool_model_reviewer
+        return make_tool_model_reviewer(call=tracked, model=model)
     return make_model_reviewer(call=tracked, model=model)
 
 
@@ -366,6 +372,8 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="t15-review-qfp")
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--model", default="deepseek-flash")
+    parser.add_argument("--reviewer", choices=("model", "tool"),
+                        default="model")
     parser.add_argument("--cost-file", default=str(DEFAULT_COST_FILE))
     parser.add_argument("--run-id", default="")
     parser.add_argument("--json", action="store_true")
@@ -383,7 +391,8 @@ def main(argv=None) -> int:
     run_id = args.run_id or f"qfp-{time.time_ns()}"
     ledger = CostLedger(
         cost_path.parent, filename=cost_path.name, run_id=run_id)
-    reviewer = make_qfp_reviewer(ledger=ledger, model=args.model)
+    reviewer = make_qfp_reviewer(
+        ledger=ledger, model=args.model, reviewer=args.reviewer)
     trials = evaluate(
         make_model_judge(reviewer), cases,
         repeats=max(1, args.repeats),
@@ -394,11 +403,13 @@ def main(argv=None) -> int:
     cost = ledger.summary()
     if args.json:
         print(json.dumps({"metrics": result, "failures": bad,
-                          "trials": len(trials), "cost": cost},
+                          "trials": len(trials), "reviewer": args.reviewer,
+                          "cost": cost},
                          ensure_ascii=False, indent=2))
     else:
         print(f"checkpoint Q-FP: {len(cases)} cases, "
-              f"repeats={max(1, args.repeats)}, trials={len(trials)}")
+              f"repeats={max(1, args.repeats)}, trials={len(trials)} "
+              f"reviewer={args.reviewer}")
         for name, (num, den) in metrics(trials).items():
             print(f"  {name}: {num}/{den}")
         holdout = [trial for trial in trials

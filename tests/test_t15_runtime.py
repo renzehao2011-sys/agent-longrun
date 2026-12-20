@@ -5,6 +5,8 @@ import importlib
 import json
 import os
 
+import pytest
+
 from agent_pap import import_agent_pap
 from gate_adapter import GateManifest
 from t15_runtime import build_t15_runtime, load_env_file
@@ -47,7 +49,8 @@ def _repo(tmp_path):
         encoding="utf-8")
 
 
-def test_runtime_runs_prepare_step_with_stub_models(tmp_path):
+@pytest.mark.parametrize("reviewer_kind", ("model", "tool"))
+def test_runtime_runs_prepare_step_with_stub_models(tmp_path, reviewer_kind):
     _repo(tmp_path)
     import_agent_pap()
     envelope = importlib.import_module("pap.envelope")
@@ -69,6 +72,7 @@ def test_runtime_runs_prepare_step_with_stub_models(tmp_path):
     runtime = build_t15_runtime(
         tmp_path, test_path="tests/test_a.py",
         manifest=GateManifest(gates=()), call=call,
+        reviewer_kind=reviewer_kind,
     )
     prepared = runtime.prepare("改 src/a.py 的 f 返回 2", confirm=lambda d: True)
     assert prepared.status == "ready"

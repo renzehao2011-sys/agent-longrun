@@ -1,0 +1,76 @@
+# 工具型只读 reviewer 评估（T20-N5d，2026-12-20）
+
+## 目标
+
+在不改变 O4 协议校验和 fail-closed 的前提下，让 reviewer 不仅能看 prompt
+里的文件节选，还能按需读取审查根目录中的其他文件，并在隔离副本里跑 pytest
+检查。评估是否达到替换默认 model reviewer 的标准。
+
+## 实现
+
+新增 [`tool_reviewer_adapter.py`](../tool_reviewer_adapter.py)：
+
+- 只读工具：
+  - `list_files(path, recursive)`：列目录，跳过 `.git`/缓存类目录，最多 200 项；
+  - `read_file(path, start_line, limit)`：按行读取，单文件 ≤2MB、单次 ≤200 行，
+    返回 sha256、总行数和截断标记；
+  - `search(pattern, path, max_results)`：正则搜索文本文件，最多 20 条；
+  - `run_check(test)`：把审查根目录复制到临时目录后运行固定命令
+    `python3 -m pytest <test> -q --no-header -p no:cacheprovider`，
+    设置 `PYTHONDONTWRITEBYTECODE=1`，不修改原目录，超时上限 120s。
+- 路径全部限制在 `ReviewRequest.root` 内；绝对路径、`..` 越界、二进制文件、
+  超大文件都会被工具层拒绝并返回错误文本。
+- 工具调用使用 `<tool_call>{"name":"...","arguments":{...}}</tool_call>`
+  协议；默认 `max_turns=6`、`max_tool_calls=12`，超限抛
+  `ToolReviewerError`（fail-closed）。
+- 最终 JSON 仍走 `validate_review_report(..., gate_passed=...)`；校验失败会
+  带反馈重试，仍失败则抛错，不归档、不标 done。
+- QFP 和 T15 runtime/CLI 已支持显式选择：
+  - `python3 review_qfp.py --reviewer tool`
+  - `t15_cli.py ... --reviewer tool`
+  - `build_t15_runtime(..., reviewer_kind="tool")`
+- 成本记账沿用 `CostLedger.tracked_call`，QFP 工具型调用的每次模型调用仍记为
+  component=`qfp_reviewer`、phase=`qfp`。
+
+## 真实 QFP 评估
+
+同一份 18-case 语料（8 合成 + 10 真实 holdout）× `repeats=3`：
+
+| 模式 | 完整匹配 | 检出 | 假阳性 | action | 调用 | tokens_in/out | 耗时 |
+|---|---|---|---|---|---|---|---|
+| 默认 model reviewer | 54/54 | 18/18 | 0/36 | 54/54 | 55 | 148690 / 72767 | 304.0s |
+| tool reviewer | 53/54 | 17/18 | 0/36 | 54/54 | 86 | 284288 / 84081 | 367.7s |
+
+工具型唯一失败：
+
+```text
+real_b_pricing[r0]: findings=[] 期望=['correctness']
+```
+
+该 case 之前由 model reviewer 3/3 命中；随后单独复测工具型 B T3 5 次，
+5/5 命中。holdout（42 trials）工具型 41/42；单 case 手工 smoke 中也出现过
+一次工具循环后漏报 test-evidence、复跑正常，说明工具型当前存在模型非确定性，
+不能用单次采样宣称稳定。
+
+## 结论
+
+- 工具型只读 reviewer 已实现并通过单元测试：只读工具边界、越权拒绝、
+  `run_check` 隔离不写原目录、工具循环、校验失败 fail-closed 均有覆盖。
+- **暂不替换默认 model reviewer**：工具型在 18-case 真实 QFP 上 53/54，
+  未达到当前 54/54 的稳定标准；默认仍走 model reviewer，工具型保留为
+  opt-in。
+- 成本更高（86 次调用、约 28.4 万 input tokens、约 8.4 万 output tokens），
+  耗时约 6.1 分钟，避免默认启用增加不必要的开销。
+- 当前仍不是独立进程/独立 DSH 子 agent 会话：`reviewer.model`/`session`
+  仍由模型自报；只读工具是进程内受控工具，不是 OS 沙箱。
+- T20 整体仍不宣称通过；下一步是稳定工具型在真实 holdout 上的 minor
+  召回（或继续扩更难的跨文件 holdout）后再决定是否切换默认，T19/T10 继续后置。
+
+## 复跑
+
+```bash
+cd /root/workspace/pap-longrun
+python3 review_qfp.py --repeats 3 --reviewer tool
+python3 -m pytest tests/test_tool_reviewer_adapter.py -q
+python3 -m pytest tests -q
+```

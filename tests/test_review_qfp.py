@@ -162,3 +162,28 @@ def test_qfp_reviewer_records_failed_model_call(tmp_path):
     entry = ledger.entries()[0]
     assert entry["ok"] is False and entry["error"] == "RuntimeError"
     assert ledger.summary()["total"]["errors"] == 1
+
+
+def test_qfp_reviewer_can_use_tool_mode(tmp_path):
+    case = next(item for item in build_cases() if item.id == "qfp_clean")
+    ledger = CostLedger(
+        tmp_path, filename="qfp-cost.jsonl", run_id="qfp-tool")
+    turns = {"n": 0}
+
+    def call(system, user, budget):
+        turns["n"] += 1
+        if turns["n"] == 1:
+            return {
+                "text": '<tool_call>{"name":"read_file","arguments":'
+                        '{"path":"src/calc.py"}}</tool_call>',
+                "tokens_in": 20, "tokens_out": 8,
+            }
+        return {"text": json.dumps(REPORT, ensure_ascii=False),
+                "tokens_in": 21, "tokens_out": 9}
+
+    reviewer = make_qfp_reviewer(
+        call=call, ledger=ledger, reviewer="tool")
+    result = make_model_judge(reviewer)(case)
+    assert result.findings == frozenset() and result.action == "PROCEED"
+    assert turns["n"] == 2
+    assert len(ledger.entries()) == 2
