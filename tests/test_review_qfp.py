@@ -122,6 +122,18 @@ def test_tool_suite_has_cross_file_and_large_file_cases():
     assert not large.evidence and not large.context_files
 
 
+def test_main_qfp_cases_do_not_trigger_tool_evidence():
+    from tool_reviewer_adapter import needs_tool_evidence
+
+    def reviewer(request):
+        assert needs_tool_evidence(request) is False, request.node_id
+        return {"findings": [], "verdict": "PROCEED"}
+
+    judged = make_model_judge(reviewer)
+    for case in build_cases():
+        judged(case)
+
+
 def test_qfp_model_judge_passes_evidence_paths_to_reviewer():
     case = next(
         item for item in build_cases()

@@ -24,11 +24,13 @@ from checkpoint_review import (
     validate_review_report,
 )
 from reviewer_adapter import (
+    MAX_EXCERPT_CHARS,
     REVIEWER_SYSTEM,
     ReviewerOutputError,
     _json_object,
     build_review_prompt,
     default_model_call,
+    review_from_prompt,
 )
 
 TOOL_CALL_RE = re.compile(
@@ -70,7 +72,6 @@ TOOL_GUIDE = (
     "run_check(test='tests/test_a.py')。\n"
     "工具结果会随后返回；不要假装看过未读取的内容。"
 )
-
 
 class ToolReviewerError(ReviewerOutputError):
     """Tool reviewer exceeded bounds or failed to produce a valid report."""
@@ -336,6 +337,46 @@ def parse_tool_calls(text: str) -> tuple[list[dict], list[str]]:
     return calls, errors
 
 
+def _existing_under(root: pathlib.Path, rel: str) -> pathlib.Path | None:
+    try:
+        candidate = pathlib.Path(rel)
+        if candidate.is_absolute():
+            return None
+        target = (root / candidate).resolve()
+        target.relative_to(root.resolve())
+    except (OSError, ValueError):
+        return None
+    return target
+
+
+def needs_tool_evidence(request: ReviewRequest) -> bool:
+    """Whether prompt-only evidence misses files or truncated content."""
+    if tuple(getattr(request, "context_paths", ()) or ()):
+        return True
+    root = pathlib.Path(request.root).resolve()
+    known = set(request.changed_paths) | set(request.evidence_paths)
+    for rel in (*request.changed_paths, *request.evidence_paths):
+        target = _existing_under(root, rel)
+        if target is None or not target.is_file():
+            continue
+        try:
+            raw = target.read_bytes()
+            if b"\x00" in raw:
+                continue
+            text = raw.decode("utf-8", errors="replace")
+        except OSError:
+            continue
+        if len(text) > MAX_EXCERPT_CHARS:
+            return True
+    for rel in re.findall(r"[\w./-]+\.py", request.task_context or ""):
+        if rel in known:
+            continue
+        target = _existing_under(root, rel)
+        if target is not None and target.is_file():
+            return True
+    return False
+
+
 def _tool_prompt(base_prompt: str, transcript: list[str], *,
                  initial: bool = False) -> str:
     parts = [base_prompt, "# 只读工具\n" + TOOL_GUIDE]
@@ -347,6 +388,112 @@ def _tool_prompt(base_prompt: str, transcript: list[str], *,
     elif initial:
         parts.append("证据足够时直接输出最终 JSON；需要更多证据再调用工具。")
     return "\n\n".join(parts)
+
+
+def collect_requested_evidence(
+    request: ReviewRequest,
+    *,
+    max_evidence_chars: int = 50000,
+    per_file_chars: int = 30000,
+    tail_keep_chars: int = 10000,
+) -> str:
+    """Deterministically read context files and post-excerpt tails."""
+    root = pathlib.Path(request.root).resolve()
+    known = set(request.changed_paths) | set(request.evidence_paths)
+    context_rels = list(getattr(request, "context_paths", ()) or ())
+    for rel in re.findall(r"[\w./-]+\.py", request.task_context or ""):
+        if rel in known or rel in context_rels:
+            continue
+        target = _existing_under(root, rel)
+        if target is not None and target.is_file():
+            context_rels.append(rel)
+
+    def numbered(text: str, start: int = 1) -> str:
+        return "\n".join(
+            f"{start + index}: {line}"
+            for index, line in enumerate(text.splitlines())
+        )
+
+    def read_text(target: pathlib.Path) -> str | None:
+        raw = target.read_bytes()
+        if b"\x00" in raw:
+            return None
+        return raw.decode("utf-8", errors="replace")
+
+    blocks: list[dict] = []
+    for rel in dict.fromkeys(context_rels):
+        target = _existing_under(root, rel)
+        if target is None or not target.is_file():
+            continue
+        try:
+            text = read_text(target)
+        except OSError:
+            continue
+        if text is None:
+            continue
+        content = numbered(text)
+        if len(content) > per_file_chars:
+            keep = min(tail_keep_chars, per_file_chars // 3)
+            content = (
+                content[:per_file_chars - keep]
+                + "\n…（中间内容截断）…\n"
+                + content[-keep:]
+            )
+        blocks.append({
+            "path": rel,
+            "source": "context/reference",
+            "reason": "task_context 提到或作为上下文提供，prompt-only reviewer 看不到",
+            "content": content,
+        })
+
+    seen = set(context_rels)
+    for rel in (*request.changed_paths, *request.evidence_paths):
+        if rel in seen:
+            continue
+        seen.add(rel)
+        target = _existing_under(root, rel)
+        if target is None or not target.is_file():
+            continue
+        try:
+            text = read_text(target)
+        except OSError:
+            continue
+        if text is None or len(text) <= MAX_EXCERPT_CHARS:
+            continue
+        lines = text.splitlines()
+        consumed = 0
+        start_index = len(lines)
+        for index, line in enumerate(lines):
+            if consumed + len(line) + 1 > MAX_EXCERPT_CHARS:
+                start_index = index
+                break
+            consumed += len(line) + 1
+        if start_index >= len(lines):
+            continue
+        start_line = start_index + 1
+        content = numbered("\n".join(lines[start_index:]), start_line)
+        if len(content) > per_file_chars:
+            keep = min(tail_keep_chars, per_file_chars // 3)
+            content = (
+                content[:per_file_chars - keep]
+                + "\n…（中间内容截断）…\n"
+                + content[-keep:]
+            )
+        blocks.append({
+            "path": rel,
+            "source": "after_excerpt",
+            "reason": "文件超过 12000 字符，以下是 prompt 截断之后的内容"
+                      "（长文件保留首尾片段）",
+            "start_line": start_line,
+            "content": content,
+        })
+
+    if not blocks:
+        return ""
+    evidence = json.dumps(blocks, ensure_ascii=False, indent=2)
+    if len(evidence) > max_evidence_chars:
+        evidence = evidence[:max_evidence_chars] + "\n…（工具补充证据已截断）"
+    return evidence
 
 
 def make_tool_model_reviewer(
@@ -417,5 +564,34 @@ def make_tool_model_reviewer(
                 f"tool reviewer 在 {max_turns} 轮内未通过校验：{last_error}")
         raise ToolReviewerError(
             f"tool reviewer 在 {max_turns} 轮内未给出有效报告")
+
+    return reviewer
+
+
+def make_auto_reviewer(
+    call: Callable[..., dict] | None = None,
+    model: str = "deepseek-flash",
+    max_tokens: int = 2200,
+    retries: int = 2,
+    evidence_max_chars: int = 40000,
+) -> Callable[[ReviewRequest], Mapping]:
+    """Prefetch missing evidence deterministically, then judge with the model prompt."""
+    fn = call or default_model_call(model)
+
+    def reviewer(request: ReviewRequest) -> Mapping:
+        if not needs_tool_evidence(request):
+            return review_from_prompt(
+                fn, request, build_review_prompt(request),
+                max_tokens=max_tokens, retries=retries)
+        extra = collect_requested_evidence(
+            request, max_evidence_chars=evidence_max_chars)
+        if not extra.strip():
+            return review_from_prompt(
+                fn, request, build_review_prompt(request),
+                max_tokens=max_tokens, retries=retries)
+        return review_from_prompt(
+            fn, request,
+            build_review_prompt(request, extra_evidence=extra),
+            max_tokens=max_tokens, retries=retries)
 
     return reviewer

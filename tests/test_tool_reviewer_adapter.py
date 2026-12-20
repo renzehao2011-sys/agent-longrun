@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -13,7 +14,9 @@ from tool_reviewer_adapter import (
     ReadOnlyToolbox,
     TOOL_REVIEWER_SYSTEM,
     ToolReviewerError,
+    make_auto_reviewer,
     make_tool_model_reviewer,
+    needs_tool_evidence,
     parse_tool_calls,
 )
 
@@ -188,6 +191,8 @@ def test_tool_suite_hides_context_and_truncated_tail_from_prompt_only():
 
         def reviewer(request):
             seen["prompt"] = build_review_prompt(request)
+            seen["context_paths"] = request.context_paths
+            seen["needs_tool"] = needs_tool_evidence(request)
             seen["has_config"] = (
                 request.root / "src" / "config.py").is_file()
             seen["has_tail"] = "def target(a, b):" in (
@@ -198,8 +203,102 @@ def test_tool_suite_hides_context_and_truncated_tail_from_prompt_only():
 
         make_model_judge(reviewer)(cases[case_id])
         assert hidden not in seen["prompt"]
+        assert seen["needs_tool"] is True
         if case_id == "tool_cross_file_scale":
             assert seen["has_config"] is True
+            assert seen["context_paths"] == ("src/config.py",)
         else:
             assert seen["has_tail"] is True
             assert '"truncated": true' in seen["prompt"]
+
+
+def test_auto_trigger_detection_for_context_large_and_referenced_files(
+        tmp_path):
+    root = tmp_path / "normal"
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "a.py").write_text(
+        "def f():\n    return 1\n", encoding="utf-8")
+    normal = _request(root)
+    assert needs_tool_evidence(normal) is False
+
+    (root / "src" / "config.py").write_text("X = 1\n", encoding="utf-8")
+    assert needs_tool_evidence(replace(
+        normal, context_paths=("src/config.py",))) is True
+    assert needs_tool_evidence(replace(
+        normal, task_context="参考 src/config.py 中的配置")) is True
+
+    large_root = tmp_path / "large"
+    (large_root / "src").mkdir(parents=True)
+    (large_root / "src" / "a.py").write_text(
+        "x = 1\n" * 3000, encoding="utf-8")
+    assert needs_tool_evidence(_request(large_root)) is True
+
+
+def test_auto_reviewer_normal_request_uses_one_model_call(tmp_path):
+    root = tmp_path / "root"
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "a.py").write_text(
+        "def f():\n    return 2\n", encoding="utf-8")
+    prompts = []
+
+    def call(system, user, budget):
+        prompts.append(user)
+        return {"text": json.dumps(REPORT, ensure_ascii=False)}
+
+    out = make_auto_reviewer(call=call)(_request(root))
+    assert out["verdict"] == "PROCEED"
+    assert len(prompts) == 1
+    assert "工具补充证据" not in prompts[0]
+
+
+def test_auto_reviewer_prefetches_evidence_then_judges_with_model_prompt(
+        tmp_path):
+    root = tmp_path / "root"
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "calc.py").write_text(
+        "from src.config import FACTOR\n\n"
+        "def scale(x):\n"
+        "    return x * FACTOR\n",
+        encoding="utf-8",
+    )
+    (root / "src" / "config.py").write_text(
+        "FACTOR = 3\n", encoding="utf-8")
+    request = replace(
+        _request(root),
+        changed_paths=("src/calc.py",),
+        context_paths=("src/config.py",),
+        task_context="任务：src/calc.py 的 scale(x) 应返回 x * 2；"
+                     "FACTOR 定义在 src/config.py。",
+    )
+    calls = []
+
+    def call(system, user, budget):
+        calls.append((system, user))
+        return {"text": json.dumps(REPORT, ensure_ascii=False)}
+
+    out = make_auto_reviewer(call=call)(request)
+    assert out["verdict"] == "PROCEED"
+    assert len(calls) == 1
+    assert "独立只读审查者" in calls[-1][0]
+    assert "FACTOR = 3" in calls[-1][1]
+    assert "工具补充证据" in calls[-1][1]
+
+
+def test_auto_reviewer_prefetches_tool_suite_evidence_for_final_judge():
+    cases = {case.id: case for case in build_tool_cases()}
+    checks = (
+        ("tool_cross_file_scale", "FACTOR = 3"),
+        ("tool_large_file_bottom", "def target(a, b):"),
+    )
+    for case_id, needle in checks:
+        seen = {}
+
+        def call(system, user, budget):
+            seen["system"] = system
+            seen["user"] = user
+            return {"text": json.dumps(REPORT, ensure_ascii=False)}
+
+        make_model_judge(make_auto_reviewer(call=call))(cases[case_id])
+        assert "独立只读审查者" in seen["system"]
+        assert "工具补充证据" in seen["user"]
+        assert needle in seen["user"]

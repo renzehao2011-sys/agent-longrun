@@ -37,8 +37,9 @@
 reviewer 可以使用只读工具补充证据（`tool_reviewer_adapter.py`：列目录、
 读文件、搜索、在隔离副本里跑 pytest），但仍不得改原目录、提交或递归 review；
 工具结果只是输入证据，最终 JSON 仍必须通过 `validate_review_report`，
-超工具轮次/校验失败一律 fail-closed。当前默认 reviewer 仍是 model 模式，
-工具模式为 opt-in（`--reviewer tool` / `reviewer_kind="tool"`）。
+超工具轮次/校验失败一律 fail-closed。当前默认 reviewer 是 `auto` 模式：
+普通请求走原 model prompt，遇到跨文件/截断文件时先确定性预取证据再
+交给同一 model 判定；`model`/`tool` 仍可显式选择。
 
 ## 3. 输出：ReviewReport
 

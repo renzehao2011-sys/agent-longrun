@@ -165,7 +165,8 @@ def _files(root: pathlib.Path,
     return artifacts, source, evidence
 
 
-def build_review_prompt(request: ReviewRequest) -> str:
+def build_review_prompt(request: ReviewRequest, *,
+                        extra_evidence: str = "") -> str:
     artifacts, source, evidence = _files(
         pathlib.Path(request.root), tuple(request.changed_paths),
         tuple(request.evidence_paths))
@@ -186,6 +187,12 @@ def build_review_prompt(request: ReviewRequest) -> str:
             "test-evidence；若门禁通过，不要仅因未提供测试文件而报 "
             "test-evidence，无法核对的内容写进 not_reviewed/unverified。\n\n"
         )
+    extra_block = ""
+    if extra_evidence.strip():
+        extra_block = (
+            "# 工具补充证据（只读；来自限域只读工具）\n"
+            f"{extra_evidence.strip()}\n\n"
+        )
     return (
         f"# 节点\nid={request.node_id} kind={request.node_kind} "
         f"plan_revision={request.plan_revision} trigger={request.trigger} "
@@ -198,6 +205,7 @@ def build_review_prompt(request: ReviewRequest) -> str:
         f"# 原始文件证据（只读；每文件最多 {MAX_EXCERPT_CHARS} 字符）\n"
         f"{json.dumps(source, ensure_ascii=False, indent=2)}\n\n"
         f"{evidence_block}"
+        f"{extra_block}"
         f"# 输出契约\n{REVIEW_SCHEMA}\n"
         "findings 可以为空；即使 findings 为空，artifacts 也必须列出"
         "当前节点的产物（path + content_hash）。\n"
@@ -226,6 +234,35 @@ def _json_object(text: str) -> Mapping:
     return parsed
 
 
+def review_from_prompt(fn: Callable[..., dict], request: ReviewRequest,
+                       prompt: str, *, max_tokens: int = 2200,
+                       retries: int = 2) -> Mapping:
+    base_prompt = prompt
+    last_error: Exception | None = None
+    for attempt in range(max(0, retries) + 1):
+        out = fn(REVIEWER_SYSTEM, prompt, max_tokens)
+        text = out.get("text", "") if isinstance(out, dict) else str(out)
+        try:
+            report = _json_object(text)
+            if request.review_id:
+                report = dict(report)
+                report["review_id"] = request.review_id
+            validate_review_report(report, gate_passed=request.gate.passed)
+            return report
+        except (ReviewerOutputError, ReviewValidationError) as exc:
+            last_error = exc
+            if attempt >= max(0, retries):
+                raise
+            prompt = (
+                base_prompt
+                + "\n\n# 上一次输出未通过校验\n"
+                + str(exc)
+                + "\n请只返回修正后的 JSON 对象；上一条输出节选：\n"
+                + text[:4000]
+            )
+    raise last_error or ReviewerOutputError("reviewer returned no report")
+
+
 def make_model_reviewer(call: Callable[..., dict] | None = None,
                         model: str = "deepseek-flash",
                         max_tokens: int = 2200,
@@ -233,30 +270,8 @@ def make_model_reviewer(call: Callable[..., dict] | None = None,
     fn = call or default_model_call(model)
 
     def reviewer(request: ReviewRequest) -> Mapping:
-        base_prompt = build_review_prompt(request)
-        prompt = base_prompt
-        last_error: Exception | None = None
-        for attempt in range(max(0, retries) + 1):
-            out = fn(REVIEWER_SYSTEM, prompt, max_tokens)
-            text = out.get("text", "") if isinstance(out, dict) else str(out)
-            try:
-                report = _json_object(text)
-                if request.review_id:
-                    report = dict(report)
-                    report["review_id"] = request.review_id
-                validate_review_report(report, gate_passed=request.gate.passed)
-                return report
-            except (ReviewerOutputError, ReviewValidationError) as exc:
-                last_error = exc
-                if attempt >= max(0, retries):
-                    raise
-                prompt = (
-                    base_prompt
-                    + "\n\n# 上一次输出未通过校验\n"
-                    + str(exc)
-                    + "\n请只返回修正后的 JSON 对象；上一条输出节选：\n"
-                    + text[:4000]
-                )
-        raise last_error or ReviewerOutputError("reviewer returned no report")
+        return review_from_prompt(
+            fn, request, build_review_prompt(request),
+            max_tokens=max_tokens, retries=retries)
 
     return reviewer

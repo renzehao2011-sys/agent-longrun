@@ -404,6 +404,7 @@ def make_model_judge(reviewer) -> Callable[[ReviewCase], JudgeResult]:
                 plan_revision=1, layer="milestone", trigger="qfp",
                 gate=gate, changed_paths=case.changed_paths,
                 evidence_paths=tuple(rel for rel, _ in case.evidence),
+                context_paths=tuple(rel for rel, _ in case.context_files),
                 task_context=case.task_context, review_id=case.id,
             )
             report = reviewer(request)
@@ -424,7 +425,7 @@ def make_qfp_reviewer(*, call=None, ledger, model: str = "deepseek-flash",
 
     if ledger is None:
         raise ValueError("make_qfp_reviewer 需要 CostLedger")
-    if reviewer not in ("model", "tool"):
+    if reviewer not in ("model", "tool", "auto"):
         raise ValueError(f"unknown reviewer: {reviewer!r}")
     base = call or default_model_call(model)
     tracked = tracked_call(
@@ -433,6 +434,9 @@ def make_qfp_reviewer(*, call=None, ledger, model: str = "deepseek-flash",
     if reviewer == "tool":
         from tool_reviewer_adapter import make_tool_model_reviewer
         return make_tool_model_reviewer(call=tracked, model=model)
+    if reviewer == "auto":
+        from tool_reviewer_adapter import make_auto_reviewer
+        return make_auto_reviewer(call=tracked, model=model)
     return make_model_reviewer(call=tracked, model=model)
 
 
@@ -441,8 +445,8 @@ def main(argv=None) -> int:
     parser.add_argument("--repeats", type=int, default=3)
     parser.add_argument("--suite", choices=("main", "tool"), default="main")
     parser.add_argument("--model", default="deepseek-flash")
-    parser.add_argument("--reviewer", choices=("model", "tool"),
-                        default="model")
+    parser.add_argument("--reviewer", choices=("model", "tool", "auto"),
+                        default="auto")
     parser.add_argument("--cost-file", default=str(DEFAULT_COST_FILE))
     parser.add_argument("--run-id", default="")
     parser.add_argument("--json", action="store_true")

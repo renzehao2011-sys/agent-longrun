@@ -128,19 +128,19 @@ elapsed_ms=304049.7、errors=0。
 - **仍不宣称 T20 整体通过**：
   - 10 个真实 holdout 仍来自 3 条长任务的节点，不是新的独立长任务；
     T1/T2 clean 标签没有独立归档审查报告；
-  - 工具型只读 reviewer adapter 已实现并评估：可读文件、搜索、隔离副本跑
-    pytest，但 18-case 真实 QFP 为 53/54（B T3 有 1 次漏报），暂未达到替换
-    默认 model reviewer 的标准，保留 opt-in；独立能力套件上 model 0/6、
-    tool 5/6，提示修订后套件 6/6、主 QFP 仍 53/54（B/C-before 两次不同漏报），
-    证明工具能补截断/跨文件盲区但 minor 召回未稳定；仍不是独立进程子 agent；
+  - 混合 auto reviewer 已落：工具/确定性预取只补跨文件与截断后证据，最终
+    判定仍用原 model reviewer prompt；能力套件 auto 6/6，主 QFP auto
+    53/54（普通请求不触发工具，与 model 同 prompt，说明模型判定本身有
+    小概率波动）；tool 模式仍 opt-in；仍不是独立进程子 agent；
   - QFP 只统计 category 与 verdict，不度量 finding 的 severity；
   - 原始真实模型启动命令未保留（T15-F4），初始工作区重建脚本见
     `acceptance/runs/reproduce_initial.py`。
-- T20-N5d 已评估（见 `docs/TOOL_REVIEWER_EVALUATION.md`）；下一步先稳定
-  工具型在真实 holdout 上的 minor 召回或扩跨文件 holdout，再决定是否切换
-  默认；T19/T10 继续后置。
+- T20-N5d/N6a/N6b/N7 已评估（见 `docs/TOOL_REVIEWER_EVALUATION.md`）；
+  默认 reviewer 已切到 `auto`（普通请求与 model 同路径，按需补证据）；
+  后续关注真实 holdout 的模型波动、severity 度量和独立会话身份；
+  T19/T10 继续后置。
 - 仓库根直接 `pytest` 会收集 `vendor/agent-pap` 的测试，项目自身测试
-  命令仍是 `python3 -m pytest tests -q`（本轮 114 passed）。
+  命令仍是 `python3 -m pytest tests -q`（本轮 131 passed）。
 
 ## 复跑
 

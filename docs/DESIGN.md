@@ -185,7 +185,8 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 工具型只读 reviewer 适配 [`tool_reviewer_adapter.py`](../tool_reviewer_adapter.py)：
   在 model reviewer 基础上提供限域只读工具（list_files/read_file/search，
   以及隔离副本跑 pytest 的 run_check），工具轮次与调用次数有上限，最终报告
-  仍由 O4 协议校验 fail-closed；当前 opt-in，默认仍用 model reviewer。
+  仍由 O4 协议校验 fail-closed；`auto` 默认只在需要跨文件/截断证据时
+  确定性预取证据，再做原 model 判定；`tool` 仍为 opt-in。
 - [`t15_runtime.py`](../t15_runtime.py) 提供 `build_t15_runtime`，把真实
   agent-pap questioner/clarify、模型 planner、runner executor、model reviewer
   和 T15Driver 装配起来；有 stub 端到端测试，但真实模型验收未做。
@@ -218,8 +219,8 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   T9 A 类可由 `ask-answer` 以 source=user 写回 REQUIREMENTS、追加 claims，
   标记 ASK_QUEUE resolved，并对引用该 requirement 的 plan 任务做 rework/回滚。
 - checkpoint T20 QFP [`review_qfp.py`](../review_qfp.py)：18 个 case
-  （8 合成 + 10 真实长任务 holdout）× repeats=3 在默认 model reviewer 下
-  54/54；工具型 reviewer 评估为 53/54，暂为 opt-in，见
+  （8 合成 + 10 真实长任务 holdout）× repeats=3；model 模式历史 54/54，
+  默认 auto 模式当前 53/54（模型判定有小概率波动），能力套件 auto 6/6，见
   [`T20_CHECKPOINT_QFP.md`](./T20_CHECKPOINT_QFP.md) 与
   [`TOOL_REVIEWER_EVALUATION.md`](./TOOL_REVIEWER_EVALUATION.md)。
 - 全链路成本 [`cost_ledger.py`](../cost_ledger.py) / [`t15_costs.py`](../t15_costs.py)：

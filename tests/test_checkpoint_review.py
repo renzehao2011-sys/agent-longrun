@@ -98,10 +98,12 @@ def test_driver_runs_gate_before_reviewer_and_archives(tmp_path):
         node_id="M1", node_kind="milestone", plan_revision=1,
         reviewer=reviewer, trigger="marked_done",
         evidence_paths=("tests/test_a.py",),
+        context_paths=("src/context.py",),
     )
     assert outcome.report["review_id"] == "R1"
     assert seen[0].trigger == "marked_done"
     assert seen[0].evidence_paths == ("tests/test_a.py",)
+    assert seen[0].context_paths == ("src/context.py",)
     path = tmp_path / "reviews" / "R1.json"
     assert outcome.archive_path == path and path.is_file()
     archived = json.loads(path.read_text(encoding="utf-8"))

@@ -27,7 +27,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O1** | **`plan.md` 状态模型与版本化**：goal/done_when/约束/budget、任务 DAG（hard/soft 依赖、verify、evidence、requirement_refs）、滚动窗口投影、原子写 + revision + 只追加事件日志；goal/done_when 修改需审批；每步 NOW 必映射到 done_when；崩溃可复原 | O0 | ✅ 2026-12-20 |
 | **O2** | **依赖 DAG 与调度器**：硬依赖由证据计算、软依赖排序；模型只提案，调度器校验无环/前驱满足/带理由与证据才能重排；限制重排频率（防抖）；就绪集计算 | O1 | ✅ 2026-12-20 |
 | **O3** | **门禁清单适配层**：manifest（名称/命令/范围/成本/副作用/判据）；三层执行（每步子集、里程碑全量、不可逆前全量+审查）；隔离副本；记录 commit/环境/退出码/耗时；不硬编码“17 道”；缺命令/崩溃算失败 | O0 | ✅ 2026-12-20 |
-| **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档+model reviewer adapter+任务范围/唯一 review_id/校验重试+只读 evidence paths+QFP 成本记账+工具型只读 reviewer adapter（opt-in：可读文件/搜索/隔离 pytest，fail-closed；QFP 53/54 未替换默认）；3 条真实长任务 O4 PROCEED，人工复核按建议条件通过；checkpoint QFP 18-case（8 合成 + 10 真实 holdout：A/B/C 的 T1/T2/T3，C 拆 before/after）× repeats=3 默认 model 真实 54 trials 全指标通过：FP 0/36、检出 18/18、action 54/54，真实 holdout 42/42；真实语料仍来自 3 条长任务，T20 整体仍未宣称通过；独立进程子 agent 未做） |
+| **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档+model reviewer adapter+任务范围/唯一 review_id/校验重试+只读 evidence paths+QFP 成本记账+混合 auto reviewer（普通请求原 model 判定，按需确定性预取跨文件/截断证据；模型小概率波动仍在）；3 条真实长任务 O4 PROCEED，人工复核按建议条件通过；checkpoint QFP 18-case（8 合成 + 10 真实 holdout：A/B/C 的 T1/T2/T3，C 拆 before/after）× repeats=3：model 单次曾 54/54，默认 auto 主 QFP 53/54（模型波动）、能力套件 auto 6/6；真实语料仍来自 3 条长任务，T20 整体仍未宣称通过；独立进程子 agent 未做） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
 | **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查 + review-only 恢复 + 源码 pre/post 快照/回滚 + ReviewQueue/人工 accept/reject + t15_human 统一视图 + Decision 人工选择 + ASK_QUEUE D/A 回填 + 全链路成本 ledger + 阶段汇总/预警（真实单任务 token/耗时已验证）+ 只读 evidence paths + QFP 成本记账；3 条真实模型长任务已跑、O4 PROCEED、人工复核条件通过，详见 `T15_ACCEPTANCE.md`；checkpoint QFP 18-case 真实 54 trials 全指标通过（含 10 个真实 holdout，真实 holdout 42/42），真实语料仍来自 3 条长任务；工具型子 agent 未做） |
@@ -174,6 +174,39 @@ pitfall: 能力套件是合成受控评测，不是新增长任务 holdout；too
 constraint: 主 T20 18-case 口径不变；不宣称 T20 整体通过；T20-N6b/c/d 后做；T19/T10 继续后置。
 -->
 
+## T20-N7 混合 reviewer（2026-12-20 登记）
+
+目标：不再让工具型 reviewer 的单次模型判定承担 minor 召回；工具只负责补证据，
+最终判定始终用当前稳定的 model reviewer prompt。
+
+| ID | 事项 | 说明/状态 |
+|---|---|---|
+| **T20-N7a** | **工具证据阶段** | ✅ 2026-12-20：改为确定性预取 `collect_requested_evidence`（读 context_paths、task_context 提到的额外仓库 .py、超 12000 字符文件的截断后尾部，长文件保留首尾片段），不调用模型、不下 verdict。曾尝试模型驱动证据阶段，但真实模型输出非标准 DSML/缺 name 工具调用导致阶段空跑，已弃用；`tool` 模式仍保留 opt-in 模型工具循环。 |
+| **T20-N7b** | **混合判定与自动分流** | ✅ 2026-12-20：`ReviewRequest.context_paths`、`build_review_prompt(extra_evidence=...)`、`review_from_prompt` 已落；最终仍走 `REVIEWER_SYSTEM` + `validate_review_report` fail-closed。新增 `auto` 模式并设为 QFP/runtime/CLI 默认：普通请求与 model 同 prompt/同调用数，context/截断/额外引用文件才预取证据。 |
+| **T20-N7c** | **验证** | ✅ 2026-12-20：单测覆盖触发判定、证据注入、非触发 prompt/调用不变；真实能力套件 auto 6/6（6 calls、tokens 77613/10142、约36s）；主 QFP auto 53/54（real_c_mod3_before_test[r1] 漏 test-evidence，57 calls、158896/77906、约344s），主 18-case 均不触发工具（单测验证），失败来自模型自身小概率波动。默认切 auto，但不宣称 T20 稳定通过。 |
+
+<!-- handoff
+step: T20-n7-hybrid-plan-registered
+progress: 用户批准“工具取证据 + model 判定 + 自动分流”。已登记 T20-N7a/N7b/N7c。背景：model reviewer 主 QFP 54/54；工具型直接判定 53/54 且两次失败点不同（B T3 / C-before test-evidence）；工具能力套件 model 0/6、tool 5/6→N6b 后 6/6。主 18-case 口径不变。
+decision: 最终 verdict/findings 仍由原 model reviewer prompt 判定，工具阶段不输出 verdict；避免用工具循环的模型波动降低 minor 召回。
+decision: auto 触发条件限定为 context_paths 非空、源/证据文件超过 12000 字符、task_context 提到仓库中存在但不在 changed/evidence 的 .py 文件；普通 18-case 不触发，必须保持与 model reviewer 完全一致。
+decision: 不删 case、不改 expected；工具证据必须来自真实读取，不能由模型编造路径/内容；工具阶段同样限域只读与有界轮次。
+why: N6b 已证明改分类 prompt 能修重复分类但不能消掉 minor 召回波动；把工具从“判定者”降为“取证据者”，可同时保留 model 的稳定性和工具的跨文件/大文件能力。
+pitfall: auto 触发误判可能让普通任务凭空多一轮模型调用；工具阶段读取到过长证据会撑大最终 prompt，需限制总证据字符；context_paths 需要从 QFP ReviewRequest 传下去；不能把 auto 触发当成新真实 holdout。
+constraint: 主 T20 18-case 口径不变；不宣称 T20 整体通过；默认是否切 auto 要等 N7c 真实验证后决定；T19/T10 继续后置。
+-->
+
+<!-- handoff
+step: T20-n7-hybrid-auto
+progress: 完成 N7 混合 auto reviewer 并设为 QFP/runtime/CLI 默认。实现：ReviewRequest 增加 context_paths；reviewer_adapter 抽出 review_from_prompt，build_review_prompt 支持 extra_evidence；tool_reviewer_adapter 新增 needs_tool_evidence、collect_requested_evidence（确定性预取 context_paths、task_context 提到的额外仓库 .py、超 12000 字符文件的截断后尾部，长文件保留首尾片段）、make_auto_reviewer。auto 普通请求与 model 同 prompt/同调用数，仅触发时追加只读证据后由原 model verdict 判定。单测 131 passed。真实结果：能力套件 auto 6/6（6 calls、tokens 77613/10142、约36s）；主 QFP auto 53/54（real_c_mod3_before_test[r1] 漏 test-evidence，57 calls、tokens 158896/77906、约344s），主 18-case 全不触发工具，失败来自模型自身小概率波动。默认已切 auto。
+decision: 模型驱动证据收集阶段弃用（真实模型输出 DSML/缺 name 工具调用，导致阶段空跑）；auto 改用确定性只读预取，避免额外模型调用和工具格式波动；opt-in tool 模式保留原模型工具循环。
+decision: 普通请求 auto 必须与 model 完全同路径，触发条件限定 context_paths/超 12000 字符/额外引用 .py，避免隐蔽加成本。
+decision: 主 QFP auto 53/54 不通过改 expected 或删 case 解决；承认模型判定本身有小概率波动，auto 是证据补全路由而不是稳定器。
+why: 工具型直接判定的 minor 召回波动仍在；把工具降为证据补全可保留 model 判定规则并覆盖跨文件/截断盲区，能力套件 auto 6/6 证明有效。
+pitfall: auto 不是让 QFP 稳定 54/54 的魔法；主 QFP 未触发工具时的 53/54 与 model 同 prompt，属于模型波动；确定性预取对超大文件只保留首尾片段、可能仍漏中间；context_paths 需要调用方正确传递；T20 整体仍不宣称通过。
+constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输出；默认 auto 已生效，model/tool 仍可显式选；T20-N6c/N6d 及 T19/T10 继续后置。
+-->
+
 ## 长程可用性待办（2026-12-20 整理）
 
 优先级从上到下：
@@ -185,8 +218,8 @@ constraint: 主 T20 18-case 口径不变；不宣称 T20 整体通过；T20-N6b/
 | **T15-R3** | **全链路成本** | `cost.jsonl` 记录 planner/short_planner/questioner/executor/reviewer 的 token、耗时、缓存、错误与 phase/task/plan revision；`t15_costs.py` 汇总 by_component/by_stage、run_id 和阈值；driver 按 tokens 预算并用 `cost_warn_ratio` 写 budget.warning；真实单任务验证：4 calls、tokens_in=2807、tokens_out=2141、约 10s。仍缺成本数据库聚合和费用估算。 |
 | **T15-R4** | **restart 后 token budget 连续性** | review 发现并修复：默认 `run_id` 写入 `cost.run`，同一 root 重启后继续同一 run/预算；新独立 run 需要新 root 或显式 run_id（尚未加 CLI 参数）。 |
 | **T15-R5** | **CLI 长程 loop** | `t15_cli.py` 仍逐次 `run_step`；`T15Driver.run` 的短程 planner 自动续跑未从 CLI 暴露；需要 `--run/--max-steps` 或明确文档。 |
-| **O4-T20** | **T20 Q-FP 校准** | checkpoint QFP 18-case（8 合成 + A/B/C 的 T1/T2/T3 共 10 个真实 holdout，C T3 拆 before/after）× repeats=3，最终真实 54 trials：假阳性 0/36、检出 18/18、定位召回 18/18、定位精确率 18/18、正确部分保留率 360/360、action 54/54、完整匹配 54/54；holdout 42/42。N1–N4、N5a/N5b/N5c 已完成；真实语料仍来自 3 条长任务，T20 整体不宣称通过，N5d 工具型 reviewer 待做。 |
-| **O4-sub** | **工具型只读子 agent** | 进行中：`tool_reviewer_adapter.py` 已实现只读工具循环（读文件/搜索/隔离 pytest，协议校验 fail-closed），QFP 评估 53/54、opt-in；仍不是独立进程/DSH 子 agent，`reviewer.model/session` 仍自报。 |
+| **O4-T20** | **T20 Q-FP 校准** | checkpoint QFP 18-case（8 合成 + A/B/C 的 T1/T2/T3 共 10 个真实 holdout，C T3 拆 before/after）× repeats=3：model 单次 54/54；默认 auto 主 QFP 53/54（模型小概率波动，普通请求不触发工具）；能力套件 model 0/6、tool 5/6→6/6、auto 6/6。N1–N4、N5a/N5b/N5c、N6a/N6b、N7 已完成；真实语料仍来自 3 条长任务，T20 整体不宣称通过，N6c/N6d 待做。 |
+| **O4-sub** | **工具型只读子 agent** | 进行中：`tool_reviewer_adapter.py` 已实现只读工具循环（读文件/搜索/隔离 pytest，协议校验 fail-closed），并新增默认 `auto` 混合模式（确定性预取证据 + 原 model 判定）；仍不是独立进程/DSH 子 agent，`reviewer.model/session` 仍自报。 |
 | **T15-F1** | `Queue.put` 重复 id | 既有缺陷：对 in-flight/已完成 id 会重复建任务；按人工复核决定 deferred。 |
 | **T15-F2** | 队列并发上限文档/实现不一致 | 文档声称有并发上限，代码未实现；deferred。 |
 | **T15-F3** | `peak_surcharge` 旧口径 | `total_bill` 已按 base+service，`peak_surcharge` 及其 docstring 仍按 base_charge；deferred。 |

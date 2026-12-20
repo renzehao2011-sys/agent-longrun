@@ -120,13 +120,52 @@ requirement/claim）；使用工具后仍要对同模块共享口径做范围内
 model reviewer 仍是 54/54，因此工具型继续保持 opt-in，不切换默认；不能
 靠删 case/改 expected 把它做成“稳定通过”。
 
+## 混合 auto reviewer（T20-N7）
+
+不再用工具型模型的单次输出直接当审查结论，而是拆成两段：
+
+1. **确定性证据预取**：`collect_requested_evidence` 直接通过只读边界读取
+   - `context_paths`（例如跨文件 case 的 `src/config.py`）；
+   - `task_context` 提到且仓库中存在、但不在 changed/evidence 中的 `.py`；
+   - 超过 12000 字符的 changed/evidence 文件在截断之后的内容
+     （长文件保留首尾片段，避免只看到开头看不见末尾）。
+   预取结果是带路径/行号/内容的只读证据，不调用模型、不下 verdict。
+   （曾尝试让模型自己调用工具收证据，但真实模型会输出非标准的
+   DSML/缺 `name` 工具调用格式，导致证据阶段一次都没执行；因此 auto
+   改为确定性预取，模型工具循环保留为 opt-in `tool` 模式。）
+2. **原 model reviewer 判定**：把预取证据作为额外只读区追加到
+   `build_review_prompt`，最终仍用原 `REVIEWER_SYSTEM`、
+   `validate_review_report`、gate 校验和重试；不改变判定规则。
+
+新增 `auto` 模式（`--reviewer auto` / `reviewer_kind="auto"`）：
+
+- 普通请求 `needs_tool_evidence=False` 时，直接走与 model reviewer
+  完全相同的 prompt 和调用路径，不增加模型调用；
+- `context_paths` 非空、文件超过 12000 字符、或 task_context 提到额外
+  仓库文件时才触发确定性证据预取；
+- QFP/runtime/CLI 默认现在为 `auto`；`model`/`tool` 仍可显式选择。
+
+真实结果：
+
+| 套件 | 结果 | 调用/成本 |
+|---|---|---|
+| 能力套件 auto（2 case ×3） | 6/6 | 6 calls，tokens 77613/10142，约 36.0s |
+| 主 QFP auto（18 case ×3） | 53/54（`real_c_mod3_before_test[r1]` 漏 test-evidence） | 57 calls，tokens 158896/77906，约 344.0s |
+
+主 QFP 的 18 个 case 都不触发工具（单测验证），auto 与 model 走同一
+prompt；这次 53/54 说明模型判定本身有小概率波动，不能把“54/54”当作
+绝对稳定门槛。auto 的价值是普通审查保持原路径，同时在跨文件/大文件
+场景补进 prompt 看不到的证据（能力套件 6/6）。T20 整体仍不宣称通过。
+
 ## 复跑
 
 ```bash
 cd /root/workspace/pap-longrun
 python3 review_qfp.py --repeats 3 --reviewer tool
+python3 review_qfp.py --repeats 3 --reviewer auto
 python3 review_qfp.py --suite tool --repeats 3 --reviewer model
 python3 review_qfp.py --suite tool --repeats 3 --reviewer tool
+python3 review_qfp.py --suite tool --repeats 3 --reviewer auto
 python3 -m pytest tests/test_tool_reviewer_adapter.py -q
 python3 -m pytest tests -q
 ```

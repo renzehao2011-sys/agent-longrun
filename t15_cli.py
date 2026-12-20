@@ -55,8 +55,8 @@ def main(argv=None) -> int:
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--no-review", action="store_true")
-    parser.add_argument("--reviewer", choices=("model", "tool"),
-                        default="model")
+    parser.add_argument("--reviewer", choices=("model", "tool", "auto"),
+                        default="auto")
     parser.add_argument("--review-mode", choices=("every_step", "milestone"),
                         default="every_step")
     parser.add_argument("--path", action="append", default=None,

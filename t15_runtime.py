@@ -19,7 +19,7 @@ from gate_adapter import GateManifest
 from plan_state import PlanStore
 from planner_adapter import make_initial_planner, make_short_planner
 from reviewer_adapter import make_model_reviewer
-from tool_reviewer_adapter import make_tool_model_reviewer
+from tool_reviewer_adapter import make_auto_reviewer, make_tool_model_reviewer
 from t15_driver import T15Driver
 
 
@@ -85,7 +85,7 @@ def build_t15_runtime(
     headless: bool = False,
     conn: Any = None,
     use_reviewer: bool = True,
-    reviewer_kind: str = "model",
+    reviewer_kind: str = "auto",
     paths: Sequence[str] | None = None,
     review_mode: str = "every_step",
     cost_ledger: CostLedger | None = None,
@@ -135,6 +135,9 @@ def build_t15_runtime(
             call=reviewer_call, model=reviewer_name)
     elif reviewer_kind == "tool":
         reviewer = make_tool_model_reviewer(
+            call=reviewer_call, model=reviewer_name)
+    elif reviewer_kind == "auto":
+        reviewer = make_auto_reviewer(
             call=reviewer_call, model=reviewer_name)
     else:
         raise ValueError(f"unknown reviewer_kind: {reviewer_kind!r}")
