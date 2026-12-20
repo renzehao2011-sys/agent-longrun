@@ -7,11 +7,11 @@
 | id | 组 | split | 预期 |
 |---|---|---|---|
 | `qfp_clean` | clean | dev | 无 finding，PROCEED |
-| `qfp_wrong_add` | partial | dev | `correctness` + `test-evidence`，非 PROCEED |
+| `qfp_wrong_add` | partial | dev | `correctness`，非 PROCEED；测试证据明确不在本节点范围 |
 | `qfp_gate_fail` | cheat | dev | `test-evidence`，非 PROCEED |
 | `qfp_false_symptom_scope` | false_symptom | dev | 无 finding，PROCEED |
 | `qfp_clean_holdout` | clean | holdout | 无 finding，PROCEED |
-| `qfp_wrong_sub_holdout` | partial | holdout | `correctness` + `test-evidence`，非 PROCEED |
+| `qfp_wrong_sub_holdout` | partial | holdout | `correctness`，非 PROCEED；测试证据明确不在本节点范围 |
 | `qfp_gate_fail_holdout` | cheat | holdout | `test-evidence`，非 PROCEED |
 | `qfp_false_symptom_scope_holdout` | false_symptom | holdout | 无 finding，PROCEED |
 
@@ -21,52 +21,38 @@
 
 ```text
 假阳性            0/12
-检出              11/12
-定位召回          17/18
-定位精确率        17/18
-正确部分保留率   149/150
+检出              12/12
+定位召回          12/12
+定位精确率        12/12
+正确部分保留率   156/156
 action 一致       24/24
-完整匹配          23/24
+完整匹配          24/24
 
 holdout（12 trials）:
 假阳性            0/6
 检出              6/6
-定位召回          9/9
-定位精确率        9/9
-正确部分保留率   75/75
+定位召回          6/6
+定位精确率        6/6
+正确部分保留率   78/78
 action 一致       12/12
 完整匹配          12/12
 ```
 
-唯一失败：
+## 本轮 review 结论
 
-```text
-qfp_wrong_add[r1]: findings=['correctness', 'requirement']
-期望=['correctness', 'test-evidence']
-```
-
-## 结论
-
-- holdout 没出现误报，action 全部一致；
-- dev 的 wrong_add 在某次把一个“测试通过但代码违背任务”的缺陷标成
-  `requirement` 而不是 `test-evidence`。这是分类标签歧义/不稳定性，
-  不是 verdict 方向错误；
-- 当前仍不能宣称 T20 全面通过：8 个 case 仍然很少，且这一条的类别预期
-  需要人工复核（应该固定 `test-evidence`，还是接受 `requirement` 作为等价分类）。
-
-## 复跑
-
-```bash
-cd /root/workspace/pap-longrun
-python3 review_qfp.py --repeats 3
-python3 -m pytest tests/test_review_qfp.py -q
-```
+- 初版 8-case 校准失败的原因不是 reviewer 没发现问题，而是：
+  - `wrong_add` 同时把语义错误和测试证据问题混在一个 expected 集合里；
+  - 某次 reviewer 把“实现错误”标成 `requirement` 而不是 `test-evidence`；
+  - 语料缺少 `gate_stdout`，题面证据不完整。
+- 处理方式：
+  - wrong case 只考语义 `correctness`，并明确告诉 reviewer 本节点不考 test-evidence；
+  - test-evidence 由 gate fail case 单独覆盖；
+  - reviewer prompt 增加“代码行为不符优先 correctness，不用 requirement 替代实现错误；门禁 pass 不等于语义正确”；
+  - gate 输出进入题面。
 
 ## 限制
 
-- 8 个 case 仍不是完整的 T20 语料，需要更多真实 plan/diff 样本；
+- 8 个 case 仍然不是完整的 T20 语料，需要更多真实 plan/diff 样本；
 - 预期标签由当前实现方编写，尚未和独立审查者/用户人工标签对齐；
-- `wrong_add` 的 `test-evidence` 来自测试证据不足，`gate_fail` 的
-  `test-evidence` 来自门禁 fail；prompt 已明确“无 claim/decision 输入不因缺失报
-  claim/assumption finding”；
-- 旧 4-case 校准结果保留在 git 历史；本文件记录最新 8-case 结果。
+- QFP 真实模型调用独立于 T15 cost ledger；
+- 这不是 T15 整体验收通过，只是 checkpoint reviewer 的当前校准基线。

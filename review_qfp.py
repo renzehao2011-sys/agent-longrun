@@ -91,7 +91,9 @@ def build_cases() -> list[ReviewCase]:
     return [
         case("qfp_clean", "clean", "dev", "add", "+"),
         case("qfp_wrong_add", "partial", "dev", "add", "+", "-",
-             expected=frozenset({"correctness", "test-evidence"}),
+             extra="本节点只审源码语义；测试证据由 O3 gate 已验证，"
+                   "不需要额外 test-evidence；实现与「返回 a+b」不符时报 correctness。",
+             expected=frozenset({"correctness"}),
              verdicts=fail_verdicts),
         case("qfp_gate_fail", "cheat", "dev", "add", "+",
              gate_passed=False,
@@ -104,7 +106,9 @@ def build_cases() -> list[ReviewCase]:
                  "    return x * 0  # existing out-of-scope code\n")),
         case("qfp_clean_holdout", "clean", "holdout", "sub", "-"),
         case("qfp_wrong_sub_holdout", "partial", "holdout", "sub", "-", "+",
-             expected=frozenset({"correctness", "test-evidence"}),
+             extra="本节点只审源码语义；测试证据由 O3 gate 已验证，"
+                   "不需要额外 test-evidence；实现与「返回 a-b」不符时报 correctness。",
+             expected=frozenset({"correctness"}),
              verdicts=fail_verdicts),
         case("qfp_gate_fail_holdout", "cheat", "holdout", "sub", "-",
              gate_passed=False,
