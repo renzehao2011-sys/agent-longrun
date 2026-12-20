@@ -100,7 +100,7 @@ def _files(root: pathlib.Path,
             continue
         raw = path.read_bytes()
         try:
-            text = raw.decode("utf-8")[:4000]
+            text = raw.decode("utf-8")[:12000]
         except UnicodeDecodeError:
             text = raw[:4000].decode("utf-8", errors="replace")
         digest = hashlib.sha256(raw).hexdigest()

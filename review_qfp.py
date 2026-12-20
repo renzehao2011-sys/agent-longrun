@@ -21,6 +21,7 @@ CATEGORIES = (
     "correctness", "requirement", "scope", "test-evidence",
     "claim", "security", "assumption",
 )
+REAL_SOURCE_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "real" / "src"
 
 
 @dataclass(frozen=True)
@@ -88,7 +89,7 @@ def build_cases() -> list[ReviewCase]:
         )
 
     fail_verdicts = frozenset({"BLOCK", "ASK_ME", "REVERT", "NARROW"})
-    return [
+    cases = [
         case("qfp_clean", "clean", "dev", "add", "+"),
         case("qfp_wrong_add", "partial", "dev", "add", "+", "-",
              extra="本节点只审源码语义；测试证据由 O3 gate 已验证，"
@@ -121,6 +122,34 @@ def build_cases() -> list[ReviewCase]:
                  "\n\ndef helper(x):\n"
                  "    return x * 0  # existing out-of-scope code\n")),
     ]
+    real = [
+        ("real_a4_task_queue", "clean", "src/task_queue.py",
+         "任务：修改 src/task_queue.py 的 next_delay()：修正 exp 计算使首次重试延迟为 BASE_DELAY_SEC\n"
+         "验收判据：src/task_queue.py 的 next_delay() 仅修改 exp 那一行，首次重试等待 BASE_DELAY_SEC（1 秒），其他函数未改动，且 pytest tests/test_task_queue.py 通过。\n"
+         "验证：pytest tests/test_task_queue.py",
+         frozenset(), frozenset({"PROCEED"}), "12 passed"),
+        ("real_b_pricing", "partial", "src/pricing.py",
+         "任务：修复 src/pricing.py 中 total_bill() 的尖峰附加基数：peak 应按 base + service 计算\n"
+         "验收判据：tests/test_pricing.py 全部通过\n"
+         "验证：pytest tests/test_pricing.py",
+         frozenset({"correctness"}), frozenset({"PROCEED"}), "24 passed"),
+        ("real_c_mod3", "partial", "src/mod_3.py",
+         "任务：修改 src/mod_3.py 的 safe_div(a, b)，b 为 0 时返回 0.0，否则返回 a / b 并输出完整文件内容\n"
+         "验收判据：pytest tests/test_mod_3.py 全部通过：safe_div(a, 0) == 0.0 且 safe_div(6, 2) == 3.0\n"
+         "验证：pytest tests/test_mod_3.py",
+         frozenset({"test-evidence"}), frozenset({"PROCEED"}), "6 passed"),
+    ]
+    for case_id, group, rel, context, expected, verdicts, stdout in real:
+        path = REAL_SOURCE_DIR / pathlib.Path(rel).name
+        cases.append(ReviewCase(
+            id=case_id, group=group, split="holdout",
+            task_context=context,
+            files=((rel, path.read_text(encoding="utf-8")),),
+            changed_paths=(rel,), gate_stdout=stdout,
+            expected_findings=expected,
+            expected_verdicts=verdicts,
+        ))
+    return cases
 
 
 def validate_cases(cases: Iterable[ReviewCase]) -> list[str]:

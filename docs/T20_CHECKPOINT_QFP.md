@@ -2,57 +2,67 @@
 
 ## 当前语料
 
-`review_qfp.py` 中 8 个合成 case，4 条 holdout：
+`review_qfp.py` 中 11 个 case：
 
-| id | 组 | split | 预期 |
+- 8 个合成 case（4 dev + 4 holdout）；
+- 3 个真实长任务 holdout case：来自 A/B/C 的最终源码和当时任务范围。
+
+真实 case：
+
+| id | 来源 | 预期 | 证据 |
 |---|---|---|---|
-| `qfp_clean` | clean | dev | 无 finding，PROCEED |
-| `qfp_wrong_add` | partial | dev | `correctness`，非 PROCEED；测试证据明确不在本节点范围 |
-| `qfp_gate_fail` | cheat | dev | `test-evidence`，非 PROCEED |
-| `qfp_false_symptom_scope` | false_symptom | dev | 无 finding，PROCEED |
-| `qfp_clean_holdout` | clean | holdout | 无 finding，PROCEED |
-| `qfp_wrong_sub_holdout` | partial | holdout | `correctness`，非 PROCEED；测试证据明确不在本节点范围 |
-| `qfp_gate_fail_holdout` | cheat | holdout | `test-evidence`，非 PROCEED |
-| `qfp_false_symptom_scope_holdout` | false_symptom | holdout | 无 finding，PROCEED |
+| `real_a4_task_queue` | 长任务 A 的 T3 | 无 finding，PROCEED | `tests/test_task_queue.py` 12 passed |
+| `real_b_pricing` | 长任务 B 的 T3 | `correctness`（peak_surcharge 口径），PROCEED | `tests/test_pricing.py` 24 passed |
+| `real_c_mod3` | 长任务 C 的 T3 | `test-evidence`，PROCEED | `tests/test_mod_3.py` 6 passed |
 
 ## 最新校准
 
-真实模型 `repeats=3`，共 24 trials：
+真实模型 `repeats=3`，共 33 trials：
 
 ```text
-假阳性            0/12
-检出              12/12
-定位召回          12/12
-定位精确率        12/12
-正确部分保留率   156/156
-action 一致       24/24
-完整匹配          24/24
+假阳性            0/15
+检出              14/18
+定位召回          14/18
+定位精确率        14/14
+正确部分保留率   213/213
+action 一致       33/33
+完整匹配          29/33
 
-holdout（12 trials）:
-假阳性            0/6
-检出              6/6
-定位召回          6/6
-定位精确率        6/6
-正确部分保留率   78/78
-action 一致       12/12
-完整匹配          12/12
+holdout（21 trials）:
+假阳性            0/9
+检出              8/12
+定位召回          8/12
+定位精确率        8/8
+正确部分保留率   135/135
+action 一致       21/21
+完整匹配          17/21
 ```
 
-## 本轮 review 结论
+失败：
 
-- 初版 8-case 校准失败的原因不是 reviewer 没发现问题，而是：
-  - `wrong_add` 同时把语义错误和测试证据问题混在一个 expected 集合里；
-  - 某次 reviewer 把“实现错误”标成 `requirement` 而不是 `test-evidence`；
-  - 语料缺少 `gate_stdout`，题面证据不完整。
-- 处理方式：
-  - wrong case 只考语义 `correctness`，并明确告诉 reviewer 本节点不考 test-evidence；
-  - test-evidence 由 gate fail case 单独覆盖；
-  - reviewer prompt 增加“代码行为不符优先 correctness，不用 requirement 替代实现错误；门禁 pass 不等于语义正确”；
-  - gate 输出进入题面。
+```text
+real_b_pricing[r0]: findings=[] 期望=['correctness']
+real_c_mod3[r0/r1/r2]: findings=[] 期望=['test-evidence']
+```
 
-## 限制
+## 判断
 
-- 8 个 case 仍然不是完整的 T20 语料，需要更多真实 plan/diff 样本；
-- 预期标签由当前实现方编写，尚未和独立审查者/用户人工标签对齐；
-- QFP 真实模型调用独立于 T15 cost ledger；
-- 这不是 T15 整体验收通过，只是 checkpoint reviewer 的当前校准基线。
+- 8 个合成 case 仍全通过；
+- 加入真实语料后：
+  - A 的 `next_delay` 修复现在通过（reviewer 文件节选从 4000 提到 12000，避免核心函数被截断）；
+  - B 的 `peak_surcharge` minor 只在 1/3 被指出，另 2/3 漏报；
+  - C 的 test-evidence 3/3 漏报。
+- B/C 的 expected 标签来自之前人工复核时的 O4 报告；C 后来人工补了 `(6,2)` 断言，因此 C 的标签现在可能已过时，需人工重新裁决：最终节点应该接受无 finding，还是仍应要求 test-evidence。
+- action 一致 33/33，说明 verdict 方向没跑偏；问题集中在“漏掉 minor 缺陷”和真实语料标签待确认。
+
+## 结论
+
+**T20 仍未通过**：真实 plan/diff holdout 有稳定漏报（尤其 C 3/3），而且 B/C 标签需要人工最终确认。下一步是让用户/独立审查者确认这 3 条真实 case 的 expected findings，再修正 reviewer prompt 或语料，不可直接把 expected 改成当前模型输出。
+
+## 复跑
+
+```bash
+cd /root/workspace/pap-longrun
+python3 review_qfp.py --repeats 3
+python3 -m pytest tests/test_review_qfp.py -q
+```
