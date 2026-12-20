@@ -89,6 +89,7 @@ def build_t15_runtime(
     paths: Sequence[str] | None = None,
     review_mode: str = "every_step",
     cost_ledger: CostLedger | None = None,
+    run_id: str | None = None,
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
     import_agent_pap()
@@ -102,7 +103,7 @@ def build_t15_runtime(
     short_name = short_model or model
     executor_name = executor_model or model
     reviewer_name = reviewer_model or model
-    ledger = cost_ledger or CostLedger(root_path)
+    ledger = cost_ledger or CostLedger(root_path, run_id=run_id)
     context = CostContext()
 
     def base_call(model_name):

@@ -528,6 +528,15 @@ pitfall: 预算预警按 run.log 中“成本预警”计数，依赖日志文�
 constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；不调用真实模型；T24/T15-R6/T15-R7/T22/T10 继续后置。
 -->
 
+<!-- handoff
+step: T15-R4-explicit-run-id
+progress: 补齐 T15-R4 的显式新 run 参数：t15_runtime.build_t15_runtime 新增 run_id，透传 CostLedger(root, run_id=...)；t15_cli.py 新增 --run-id；不传沿用 cost.run 的 restart 连续性，显式传入时不写/不读 cost.run，可同 root 启动独立 run。新增 tests/test_t15_cli.py 透传测试和 tests/test_t15_runtime.py runtime run_id 测试；DESIGN/TODO 更新。
+decision: --run-id 只影响成本/run 标识和预算隔离，不改变 driver/plan/task 语义；默认不传保持原行为。
+why: 真实项目/多轮采集需要同一 root 下区分独立 run，同时保留 crash/restart 续跑同一预算；避免新建目录带来状态碎片。
+pitfall: 显式 run_id 不写 cost.run marker，后续不带 --run-id 的启动会新建/读取默认 run，可能与显式 run 互不自知；CLI 目前只透传成本账本 run_id，没有额外 run 元数据文件；真实项目数据仍缺。
+constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；默认门禁仍离线；T24/T22/T15-R6/T15-R7/T10 仍在后。
+-->
+
 ## 长程可用性待办（2026-12-20 整理）
 
 优先级从上到下：
@@ -537,8 +546,8 @@ constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；不调
 | **T15-R1** | **step 事务化** | review-only 恢复（`review.pending.json`）+ 源码 pre/post 快照与回滚已做（REVERT/决策覆盖按 post-image 安全回滚）+ review-blocked/review.queue 人工处理 + review_failed 队列项已接（成功审查后自动解除）。 |
 | **T15-R2** | **统一人工入口** | `t15_human.py` 统一查看 Review/Decision/ASK，`accept-review`/`reject-review` 接 ReviewQueue，`decision-choose` 接 DecisionQueue 并触发 plan rework/源码回滚；D 类 ASSUME 通过 decision-choose 回填并标记 ASK_QUEUE resolved；T9 A 类通过 ask-answer 回填 REQUIREMENTS/claims 并联动 plan requirement_refs rework。 |
 | **T15-R3** | **全链路成本** | `cost.jsonl` 记录 planner/short_planner/questioner/executor/reviewer 的 token、耗时、缓存、错误与 phase/task/plan revision；`t15_costs.py` 汇总 by_component/by_stage、run_id 和阈值；driver 按 tokens 预算并用 `cost_warn_ratio` 写 budget.warning；真实单任务验证：4 calls、tokens_in=2807、tokens_out=2141、约 10s。仍缺成本数据库聚合和费用估算。 |
-| **T15-R4** | **restart 后 token budget 连续性** | review 发现并修复：默认 `run_id` 写入 `cost.run`，同一 root 重启后继续同一 run/预算；新独立 run 需要新 root 或显式 run_id（尚未加 CLI 参数）。 |
-| **T15-R5** | **CLI 长程 loop** | ✅ 2026-12-20：`t15_cli.py` 新增 `--run`（用 `runtime.run(max_steps)`，短程 planner 可自动续跑）和 `--max-steps`（隐含 `--run`）；默认 `--steps` 仍保留逐步 `run_step` 行为；非 completed 返回 3。补 `tests/test_t15_cli.py` 4 条测试，更新 DESIGN/CLI 文档。T15-R4 的独立新 run 的 CLI run_id 参数仍未加。 |
+| **T15-R4** | **restart 后 token budget 连续性 + 显式新 run** | ✅ 2026-12-21：默认 `run_id` 写 `cost.run`，同 root 重启继续同一 run/预算；`t15_cli.py --run-id` 透传到 `build_t15_runtime`/`CostLedger`，显式指定时不写/不读 `cost.run`，可同 root 开独立新 run。补 CLI 透传与 runtime 测试。 |
+| **T15-R5** | **CLI 长程 loop** | ✅ 2026-12-20：`t15_cli.py` 新增 `--run`（用 `runtime.run(max_steps)`，短程 planner 可自动续跑）和 `--max-steps`（隐含 `--run`）；默认 `--steps` 仍保留逐步 `run_step` 行为；非 completed 返回 3。补测试，更新 DESIGN/CLI 文档；T15-R4 的 `--run-id` 已于 2026-12-21 补齐。 |
 | **O4-T20** | **T20 Q-FP 校准** | checkpoint QFP 18-case（8 合成 + A/B/C 的 T1/T2/T3 共 10 个真实 holdout，C T3 拆 before/after）× repeats=3：model 单次 54/54；默认 auto 主 QFP 53/54（模型小概率波动，普通请求不触发工具）；能力套件 model 0/6、tool 5/6→6/6、auto 6/6。N1–N4、N5a/N5b/N5c、N6a/N6b、N6c、N7 已完成；真实语料仍来自 3 条长任务，T20 整体不宣称通过，N6d 后置。 |
 | **O4-sub** | **工具型只读子 agent** | 进行中：`tool_reviewer_adapter.py` 已实现只读工具循环（读文件/搜索/隔离 pytest，协议校验 fail-closed），并新增默认 `auto` 混合模式（确定性预取证据 + 原 model 判定）；仍不是独立进程/DSH 子 agent，`reviewer.model/session` 仍自报。 |
 | **T15-F1** | `Queue.put` 重复 id | 既有缺陷：对 in-flight/已完成 id 会重复建任务；按人工复核决定 deferred。 |

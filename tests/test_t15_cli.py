@@ -73,3 +73,22 @@ def test_cli_default_step_loop_keeps_run_step(monkeypatch, tmp_path):
     assert code == 0
     assert runtime.calls.count(("run_step",)) == 2
     assert not any(call[0] == "run" for call in runtime.calls)
+
+
+def test_cli_forwards_explicit_run_id(monkeypatch, tmp_path):
+    runtime = FakeRuntime()
+    captured = {}
+
+    def fake_build(*args, **kwargs):
+        captured.update(kwargs)
+        return runtime
+
+    monkeypatch.setattr(t15_cli, "build_t15_runtime", fake_build)
+    monkeypatch.setattr(t15_cli, "load_manifest", lambda path: None)
+    monkeypatch.setattr(t15_cli, "load_env_file", lambda path=None: None)
+    code = t15_cli.main([
+        "fix task", "--root", str(tmp_path), "--manifest", "m.yaml",
+        "--yes", "--run-id", "run-custom",
+    ])
+    assert code == 0
+    assert captured["run_id"] == "run-custom"

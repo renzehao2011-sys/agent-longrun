@@ -107,3 +107,14 @@ def test_load_env_file_does_not_override_existing(tmp_path, monkeypatch):
     assert os.environ["PAP_TEST_ENV_A"] == "from-file"
     assert os.environ["PAP_TEST_ENV_B"] == "existing"
     assert os.environ["PAP_TEST_ENV_C"] == "exported"
+
+
+def test_runtime_uses_explicit_run_id_without_cost_run_marker(tmp_path):
+    _repo(tmp_path)
+    runtime = build_t15_runtime(
+        tmp_path, manifest=GateManifest(gates=()),
+        call=lambda *args, **kwargs: {"text": ""},
+        run_id="run-explicit",
+    )
+    assert runtime.cost_ledger.run_id == "run-explicit"
+    assert not (tmp_path / "cost.run").exists()

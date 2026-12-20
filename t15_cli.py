@@ -68,6 +68,8 @@ def main(argv=None) -> int:
     parser.add_argument("--path", action="append", default=None,
                         help="source path for executor (repeatable)")
     parser.add_argument("--env-file", default="/root/.config/pap/.env")
+    parser.add_argument("--run-id", default=None,
+                        help="explicit cost/run id; starts a new independent run")
     args = parser.parse_args(argv)
     if args.max_steps is not None and args.max_steps < 1:
         parser.error("--max-steps 必须 >= 1")
@@ -82,6 +84,7 @@ def main(argv=None) -> int:
         reviewer_kind=args.reviewer,
         paths=tuple(args.path) if args.path else None,
         review_mode=args.review_mode,
+        run_id=args.run_id,
     )
     prepare_kwargs = {}
     if args.headless:
