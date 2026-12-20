@@ -5,6 +5,7 @@ import pytest
 
 from decision_gate import (
     BasisRef,
+    DecisionQueue,
     DecisionRecord,
     Option,
     ReworkEstimate,
@@ -109,3 +110,28 @@ def test_confirmed_decisions_are_not_queued():
     assert trigger.kind == "progress"
     assert trigger.decision_ids == ()
     assert trigger.pending_not_due == ()
+
+
+def test_decision_queue_batches_and_resolves():
+    queue = DecisionQueue((_d("D1"), _d("D2"), _d("D3")))
+    trigger = queue.trigger()
+    assert trigger.kind == "batch"
+    package = queue.package(trigger)
+    assert [d.id for d in package.decisions] == ["D1", "D2", "D3"]
+    resolved = queue.resolve_answers({"D1": "A", "D2": "B"})
+    assert [(d.id, d.status) for d in resolved] == [
+        ("D1", "confirmed"), ("D2", "overridden")]
+    # D3 remains open; batch now has one open decision.
+    assert [d.id for d in queue.open_records()] == ["D3"]
+    assert queue.trigger().kind == "none"
+    with pytest.raises(ValueError, match="已关闭"):
+        queue.resolve("D1", "A")
+    with pytest.raises(ValueError, match="未知 option"):
+        queue.resolve("D3", "Z")
+
+
+def test_decision_queue_priority_and_duplicate_id():
+    queue = DecisionQueue((_d("D1", impact="high"), _d("D2")))
+    assert queue.trigger().kind == "critical"
+    with pytest.raises(ValueError, match="重复"):
+        queue.add(_d("D1"))

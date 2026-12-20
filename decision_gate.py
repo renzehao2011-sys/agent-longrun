@@ -5,7 +5,8 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from typing import Mapping
 
 PROTOCOL_VERSION = "decision-gate-v1"
 
@@ -120,6 +121,75 @@ class ReviewTrigger:
     reason: str
     decision_ids: tuple[str, ...] = ()
     pending_not_due: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class DecisionReviewPackage:
+    trigger: ReviewTrigger
+    decisions: tuple[DecisionRecord, ...]
+
+
+class DecisionQueue:
+    """In-memory open/batched decisions for one T15 run."""
+
+    def __init__(self, decisions: tuple[DecisionRecord, ...] = (),
+                 *, batch_size: int = 3) -> None:
+        if batch_size < 1:
+            raise ValueError("batch_size must be >= 1")
+        self.batch_size = batch_size
+        self._records: dict[str, DecisionRecord] = {}
+        for decision in decisions:
+            self.add(decision)
+
+    def add(self, decision: DecisionRecord) -> None:
+        if decision.id in self._records:
+            raise ValueError(f"decision id 重复：{decision.id}")
+        self._records[decision.id] = decision
+
+    @property
+    def records(self) -> tuple[DecisionRecord, ...]:
+        return tuple(self._records.values())
+
+    def open_records(self) -> tuple[DecisionRecord, ...]:
+        return tuple(
+            record for record in self._records.values()
+            if record.status in OPEN_STATUSES)
+
+    def trigger(self, **kwargs):
+        return review_trigger(
+            self.records, batch_size=self.batch_size, **kwargs)
+
+    def package(self, trigger: ReviewTrigger | None = None,
+                **kwargs) -> DecisionReviewPackage:
+        trigger = trigger or self.trigger(**kwargs)
+        return DecisionReviewPackage(
+            trigger=trigger,
+            decisions=tuple(
+                self._records[decision_id]
+                for decision_id in trigger.decision_ids
+                if decision_id in self._records
+            ),
+        )
+
+    def resolve(self, decision_id: str, choice: str) -> DecisionRecord:
+        if decision_id not in self._records:
+            raise KeyError(decision_id)
+        decision = self._records[decision_id]
+        if decision.status not in OPEN_STATUSES:
+            raise ValueError(f"decision 已关闭：{decision_id}")
+        if choice not in {option.id for option in decision.options}:
+            raise ValueError(f"未知 option：{choice}")
+        status = "confirmed" if choice == decision.recommendation else "overridden"
+        updated = replace(decision, status=status)
+        self._records[decision_id] = updated
+        return updated
+
+    def resolve_answers(self, answers: Mapping[str, str]) -> tuple[DecisionRecord, ...]:
+        resolved = []
+        for record in self.open_records():
+            if record.id in answers:
+                resolved.append(self.resolve(record.id, answers[record.id]))
+        return tuple(resolved)
 
 
 def compute_basis_status(

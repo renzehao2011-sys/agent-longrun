@@ -30,7 +30,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档已落；子 agent/T20 校准待做） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
-| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan；DecisionGate/预算/真实验收未做） |
+| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate 批处理；progress/预算/真实验收未做） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 未开始 |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 
@@ -87,6 +87,17 @@ why: 落实滑动窗口递归规划；避免一次展开全计划后无法根据
 pitfall: 短程 replan 仍没有 questioner/clarify 多轮；返回 gaps 就直接 needs_clarification，T15 后续要接 T9 再问。
 pitfall: 旧 blocked/parked 任务会被丢弃；如需保留历史，后续要改为归档而非直接删除。
 constraint: 不实现 DecisionGate 累积/预算/墙钟/崩溃恢复；short planner 真实模型调用未接。
+-->
+
+<!-- handoff
+step: T15-decision-gate-runtime
+progress: decision_gate.py 增加 DecisionQueue/DecisionReviewPackage；T15 driver 每步收集 DecisionRecord，critical/batch 时调注入 decision_reviewer，用户选推荐/否决后写 confirmed/overridden 状态与 decision.reviewed 事件；无 reviewer 时返回 decision_review_needed。
+decision: 队列只在内存；已确认/否决的 DecisionRecord 不重新进入批处理；用户回答缺项按推荐值处理并记录为 confirmed。
+decision: 高影响/不可逆/失效 basis 由 DecisionQueue.trigger 走 critical，3 个普通决策走 batch；progress 不硬塞决策。
+why: 落实 O6“先按推荐继续、批处理验收、用户否决后保留状态”；把决策审查与 plan 执行解耦。
+pitfall: driver 当前只处理 critical/batch，不传 steps/artifacts/budget，因此 progress 触发仍未接；队列和决策状态未持久化。
+pitfall: 决策批在任务已标 done 后处理；用户否决时返工范围/plan 回滚仍未接。
+constraint: 不实现 headless ASSUME/ASK_QUEUE；不声称 O6/T15 完整验收。
 -->
 
 <!-- handoff

@@ -14,6 +14,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from checkpoint_review import run_checkpoint_review
 from dag_scheduler import readiness, validate_dag
+from decision_gate import DecisionQueue, DecisionRecord
 from gate_adapter import GateManifest, LayerResult, run_layer
 from plan_state import Plan, PlanStore, Task, project_window, validate_plan
 from planning_loop import PlanDraft, PlanningResult, run_initial_planning
@@ -44,6 +45,7 @@ class StepOutcome:
     ok: bool
     evidence: tuple[str, ...] = ()
     changed_paths: tuple[str, ...] = ()
+    decisions: tuple[DecisionRecord, ...] = ()
     note: str = ""
 
 
@@ -54,6 +56,7 @@ class StepRecord:
     task_id: str = ""
     gate: LayerResult | None = None
     review: Mapping[str, Any] | None = None
+    decisions: Mapping[str, str] | None = None
     reason: str = ""
 
 
@@ -102,6 +105,8 @@ class T15Driver:
         executor: Callable[[StepRequest], StepOutcome],
         reviewer: Callable[..., Mapping[str, Any]] | None = None,
         short_planner: Callable[[ShortPlanRequest], ShortPlan] | None = None,
+        decision_queue: DecisionQueue | None = None,
+        decision_reviewer: Callable[..., Mapping[str, str]] | None = None,
     ) -> None:
         self.root = pathlib.Path(root)
         self.store = store
@@ -109,6 +114,8 @@ class T15Driver:
         self.executor = executor
         self.reviewer = reviewer
         self.short_planner = short_planner
+        self.decision_queue = decision_queue or DecisionQueue()
+        self.decision_reviewer = decision_reviewer
 
     def prepare(
         self,
@@ -250,9 +257,33 @@ class T15Driver:
             updated, actor="driver",
             note=outcome.note or f"completed {task.id}",
         )
+        decision_answers = None
+        for decision in outcome.decisions:
+            self.decision_queue.add(decision)
+        trigger = self.decision_queue.trigger()
+        if trigger.kind in ("critical", "batch"):
+            if self.decision_reviewer is None:
+                return StepRecord(
+                    "decision_review_needed", saved, task.id, gate=gate,
+                    review=review.report if review is not None else None,
+                    reason=trigger.reason,
+                )
+            package = self.decision_queue.package(trigger)
+            answers = dict(self.decision_reviewer(package) or {})
+            decision_answers = {}
+            for decision in package.decisions:
+                choice = answers.get(decision.id, decision.recommendation)
+                self.decision_queue.resolve(decision.id, choice)
+                decision_answers[decision.id] = choice
+            self.store.append_event("decision.reviewed", actor="user", data={
+                "trigger": trigger.kind,
+                "reason": trigger.reason,
+                "answers": decision_answers,
+            })
         return StepRecord(
             "ok", saved, task.id, gate=gate,
             review=review.report if review is not None else None,
+            decisions=decision_answers,
             reason=outcome.note,
         )
 

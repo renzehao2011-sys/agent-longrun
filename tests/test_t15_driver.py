@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from decision_gate import DecisionQueue, DecisionRecord, Option
 from gate_adapter import Gate, GateManifest
 from plan_state import Plan, PlanStore, Task
 from planning_loop import PlanDraft
@@ -62,6 +63,18 @@ def _report(*, review_id="R1", verdict="PROCEED"):
         "verdict": verdict,
         "summary": "reviewed",
     }
+
+
+def _decision(decision_id="D1", *, impact="medium"):
+    return DecisionRecord(
+        id=decision_id,
+        title=f"决策 {decision_id}",
+        question="选 A 还是 B？",
+        options=(Option("A", "A 路径"), Option("B", "B 路径")),
+        recommendation="A",
+        impact=impact,
+        assumption="按 A 继续",
+    )
 
 
 def test_prepare_then_two_steps_complete(tmp_path):
@@ -271,3 +284,44 @@ def test_run_replans_next_big_step_until_empty(tmp_path):
     assert calls == ["window_exhausted", "window_exhausted"]
     assert [task.id for task in store.load().tasks] == ["T1", "T2"]
     assert all(task.status == "done" for task in store.load().tasks)
+
+
+def test_driver_batches_decisions_and_records_review(tmp_path):
+    store = PlanStore(tmp_path)
+    decisions = tuple(_decision(f"D{i}") for i in (1, 2, 3))
+    review_packages = []
+
+    def review_decisions(package):
+        review_packages.append(package)
+        return {"D1": "A", "D2": "B", "D3": "A"}
+
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), decisions=decisions),
+        decision_queue=DecisionQueue(), decision_reviewer=review_decisions,
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "ok"
+    assert review_packages[0].trigger.kind == "batch"
+    assert [d.id for d in review_packages[0].decisions] == ["D1", "D2", "D3"]
+    assert record.decisions == {"D1": "A", "D2": "B", "D3": "A"}
+    assert [(d.id, d.status) for d in driver.decision_queue.records] == [
+        ("D1", "confirmed"), ("D2", "overridden"), ("D3", "confirmed")]
+    assert any(event.kind == "decision.reviewed" for event in store.events())
+
+
+def test_critical_decision_without_reviewer_stops_for_review(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), decisions=(
+                _decision("D1", impact="high"),)),
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "decision_review_needed"
+    assert "critical" in record.reason
+    assert driver.decision_queue.records[0].status == "tentative"
