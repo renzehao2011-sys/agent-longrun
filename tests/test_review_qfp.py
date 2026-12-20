@@ -39,7 +39,8 @@ REPORT = {
 
 def _perfect(case):
     return JudgeResult(case.expected_findings,
-                       sorted(case.expected_verdicts)[0])
+                       sorted(case.expected_verdicts)[0],
+                       frozenset(case.expected_severities))
 
 
 def test_checkpoint_qfp_perfect_judge_has_no_failures():
@@ -66,6 +67,31 @@ def test_checkpoint_qfp_counts_false_positive_on_clean_case():
     values = metrics(trials)
     assert values["假阳性 (正常/假症状组被报)"][0] == 1
     assert failures(trials)
+
+
+def test_qfp_scores_severity_only_on_archived_labels():
+    cases = {case.id: case for case in build_cases()}
+    assert cases["real_b_pricing"].expected_severities == (
+        ("correctness", "minor"),)
+    assert cases["real_c_mod3_before_test"].expected_severities == (
+        ("test-evidence", "minor"),)
+    assert cases["real_b_t1_report"].expected_severities == ()
+
+    def wrong_severity(case):
+        severities = frozenset(case.expected_severities)
+        if case.id == "real_b_pricing":
+            severities = frozenset({("correctness", "blocker")})
+        return JudgeResult(case.expected_findings,
+                           sorted(case.expected_verdicts)[0], severities)
+
+    trials = evaluate(wrong_severity, build_cases(), repeats=1)
+    bad = failures(trials)
+    assert any("real_b_pricing" in item and "severity" in item
+               for item in bad)
+    values = metrics(trials)
+    name = "严重度匹配 (已标注 category)"
+    assert values[name][1] == 2
+    assert values[name][0] == 1
 
 
 def test_real_holdout_includes_test_evidence_and_c_before_after_split():

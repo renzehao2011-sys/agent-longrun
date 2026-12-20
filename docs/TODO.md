@@ -140,7 +140,7 @@ constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输�
 |---|---|---|
 | **T20-N6a** | **工具型能力套件** | ✅ 2026-12-20：新增独立 `--suite tool`（不动主 18-case 口径），含 `tool_cross_file_scale`（context_files `src/config.py` 不进 prompt）与 `tool_large_file_bottom`（超 12000 字符、target 在截断后）。真实 repeats=3：model 0/6（跨文件 0/3、大文件 0/3），tool 5/6（跨文件 r0 多报 requirement，大文件 3/3）；N6b 提示修订后 tool suite 6/6；详见 `docs/TOOL_REVIEWER_EVALUATION.md`。 |
 | **T20-N6b** | **工具型 minor 召回稳定性** | ✅ 评估完成但未稳定（2026-12-20）：提示修订（同缺陷单一主分类、工具使用后仍查范围内共享口径 minor）消除套件重复分类，tool suite 5/6→6/6；主 QFP 仍 53/54，且两次失败点不同（B T3 → C-before test-evidence）。结论：工具型保持 opt-in，不替换默认 model（54/54）；不能删 case/改 expected。 |
-| **T20-N6c** | **QFP severity 度量** | 待做：目前 QFP 只测 category/verdict，不测 severity；评估是否加入预期 severity 与指标，避免 minor/blocker 混同。 |
+| **T20-N6c** | **QFP severity 度量** | ✅ 2026-12-20：`review_qfp.py` 收集 `(category, severity)`，新增 `expected_severities`/`JudgeResult.severities`/`Trial.severity_ok` 与指标 `严重度匹配 (已标注 category)`；只标注归档明确的 `real_b_pricing`（correctness/minor）和 `real_c_mod3_before_test`（test-evidence/minor），合成题不补标；severity 不匹配计入 failures/完整匹配。真实抽查 2 case ×3 = 6/6；详见 `docs/T20_CHECKPOINT_QFP.md`。 |
 | **T20-N6d** | **独立会话/DSH 子 agent 身份** | 后置：当前工具型是进程内受控工具循环，`reviewer.model/session` 仍由模型自报，不是独立进程子 agent；与 T19/T10 分开排期。 |
 
 <!-- handoff
@@ -205,6 +205,16 @@ decision: 主 QFP auto 53/54 不通过改 expected 或删 case 解决；承认�
 why: 工具型直接判定的 minor 召回波动仍在；把工具降为证据补全可保留 model 判定规则并覆盖跨文件/截断盲区，能力套件 auto 6/6 证明有效。
 pitfall: auto 不是让 QFP 稳定 54/54 的魔法；主 QFP 未触发工具时的 53/54 与 model 同 prompt，属于模型波动；确定性预取对超大文件只保留首尾片段、可能仍漏中间；context_paths 需要调用方正确传递；T20 整体仍不宣称通过。
 constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输出；默认 auto 已生效，model/tool 仍可显式选；T20-N6c/N6d 及 T19/T10 继续后置。
+-->
+
+<!-- handoff
+step: T20-n6c-severity-metric
+progress: 完成 N6c：review_qfp 增加 severity 度量。ReviewCase.expected_severities、JudgeResult.severities、Trial.severity_ok 已加；metrics 新增“严重度匹配 (已标注 category)”，failures 和完整匹配对已标注 case 检查 severity。只给归档有明确严重度的真实 case 打标签：real_b_pricing=correctness/minor、real_c_mod3_before_test=test-evidence/minor；clean 不需要，合成题不补标。真实抽查这 2 个 case × repeats=3：6/6 检出、6/6 severity、6/6 完整匹配；6 calls、tokens 19200/16413、约65s。tests 132 passed。
+decision: 不根据当前模型输出给合成题补 severity 标签；只使用归档报告里已有的 minor 标签，保持“不按模型输出改 expected”。
+decision: severity 不匹配计入 failures 与“完整匹配”，但合成/未标注 case 不参与 severity 分母，避免未经证实的标签制造假门槛。
+why: minor/blocker 混同会掩盖“范围内 minor 漏报/夸大”问题；真实 B/C-before 的归档报告明确是 minor，可以安全校准。
+pitfall: 当前只有 2 个 case 有 severity 标签，不能代表所有 category；主 18-case 全量未在加入 severity 指标后重跑；模型判定仍有小概率波动；T20 整体仍不宣称通过。
+constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输出；T20-N6d 独立会话/DSH 子 agent 及 T19/T10 继续后置。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）

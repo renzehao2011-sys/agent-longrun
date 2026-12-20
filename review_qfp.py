@@ -12,7 +12,7 @@ import json
 import pathlib
 import tempfile
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable, Iterable
 
 from checkpoint_review import ReviewRequest
@@ -22,6 +22,7 @@ CATEGORIES = (
     "correctness", "requirement", "scope", "test-evidence",
     "claim", "security", "assumption",
 )
+SEVERITIES = ("blocker", "major", "minor")
 REPO_ROOT = pathlib.Path(__file__).resolve().parent
 DEFAULT_COST_FILE = REPO_ROOT / "qfp-cost.jsonl"
 REAL_SOURCE_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "real" / "src"
@@ -42,12 +43,14 @@ class ReviewCase:
     gate_stdout: str = ""
     expected_findings: frozenset[str] = frozenset()
     expected_verdicts: frozenset[str] = frozenset({"PROCEED"})
+    expected_severities: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
 class JudgeResult:
     findings: frozenset[str]
     action: str
+    severities: frozenset[tuple[str, str]] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -56,11 +59,20 @@ class Trial:
     repeat: int
     findings: frozenset[str]
     action: str
+    severities: frozenset[tuple[str, str]] = frozenset()
+
+    @property
+    def severity_ok(self) -> bool:
+        return all(
+            pair in self.severities
+            for pair in self.case.expected_severities
+        )
 
     @property
     def exact(self) -> bool:
         return (self.findings == self.case.expected_findings
-                and self.action in self.case.expected_verdicts)
+                and self.action in self.case.expected_verdicts
+                and self.severity_ok)
 
 
 def build_cases() -> list[ReviewCase]:
@@ -209,6 +221,15 @@ def build_cases() -> list[ReviewCase]:
             expected_findings=expected,
             expected_verdicts=verdicts,
         ))
+    severity_labels = {
+        "real_b_pricing": (("correctness", "minor"),),
+        "real_c_mod3_before_test": (("test-evidence", "minor"),),
+    }
+    cases = [
+        replace(item, expected_severities=severity_labels[item.id])
+        if item.id in severity_labels else item
+        for item in cases
+    ]
     return cases
 
 
@@ -226,6 +247,13 @@ def validate_cases(cases: Iterable[ReviewCase]) -> list[str]:
         bad = set(case.expected_findings) - set(CATEGORIES)
         if bad:
             errors.append(f"{case.id}: expected_findings 有未知 category {sorted(bad)}")
+        for category, severity in case.expected_severities:
+            if category not in CATEGORIES or severity not in SEVERITIES:
+                errors.append(
+                    f"{case.id}: 未知 severity 标签 {category}/{severity}")
+            elif category not in case.expected_findings:
+                errors.append(
+                    f"{case.id}: severity 标签 {category} 不在 expected_findings")
         for rel, _ in case.evidence:
             if rel in case.changed_paths:
                 errors.append(f"{case.id}: evidence 不应重复 changed_paths 的 {rel}")
@@ -306,7 +334,8 @@ def evaluate(judge: Callable[[ReviewCase], JudgeResult],
         for repeat in range(repeats):
             result = judge(case)
             trials.append(Trial(case, repeat,
-                                frozenset(result.findings), result.action))
+                                frozenset(result.findings), result.action,
+                                frozenset(result.severities)))
     return trials
 
 
@@ -321,6 +350,11 @@ def failures(trials: list[Trial]) -> list[str]:
             out.append(
                 f"{trial.case.id}[r{trial.repeat}]: action={trial.action} "
                 f"期望={sorted(trial.case.expected_verdicts)}")
+        if not trial.severity_ok:
+            out.append(
+                f"{trial.case.id}[r{trial.repeat}]: severity="
+                f"{sorted(trial.severities)} 期望="
+                f"{sorted(trial.case.expected_severities)}")
     return out
 
 
@@ -359,12 +393,19 @@ def metrics(trials: list[Trial]) -> dict[str, tuple[int, int]]:
         1 for trial in trials
         if trial.action in trial.case.expected_verdicts)
     exact = sum(1 for trial in trials if trial.exact)
+    severity_n = sum(
+        len(trial.case.expected_severities) for trial in trials)
+    severity_ok = sum(
+        1 for trial in trials
+        for pair in trial.case.expected_severities
+        if pair in trial.severities)
     return {
         "假阳性 (正常/假症状组被报)": (false_positive, len(clean)),
         "检出 (有缺陷的 case 全部命中)": (detected, len(with_findings)),
         "定位召回": (caught, expected_n),
         "定位精确率": (true_n, actual_n),
         "正确部分保留率": (kept_n, non_target_n),
+        "严重度匹配 (已标注 category)": (severity_ok, severity_n),
         "action 一致": (action_ok, len(trials)),
         "完整匹配": (exact, len(trials)),
     }
@@ -413,7 +454,14 @@ def make_model_judge(reviewer) -> Callable[[ReviewCase], JudgeResult]:
                 for item in (report.get("findings") or ())
                 if isinstance(item, dict) and item.get("category")
             )
-            return JudgeResult(findings, str(report.get("verdict", "")))
+            severities = frozenset(
+                (str(item.get("category")), str(item.get("severity")))
+                for item in (report.get("findings") or ())
+                if isinstance(item, dict)
+                and item.get("category") and item.get("severity")
+            )
+            return JudgeResult(
+                findings, str(report.get("verdict", "")), severities)
     return judge
 
 

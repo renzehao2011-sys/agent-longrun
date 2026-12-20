@@ -132,7 +132,8 @@ elapsed_ms=304049.7、errors=0。
     判定仍用原 model reviewer prompt；能力套件 auto 6/6，主 QFP auto
     53/54（普通请求不触发工具，与 model 同 prompt，说明模型判定本身有
     小概率波动）；tool 模式仍 opt-in；仍不是独立进程子 agent；
-  - QFP 只统计 category 与 verdict，不度量 finding 的 severity；
+  - QFP 已加入 severity 度量，但只对归档中明确记录的 severity 标签计分
+    （当前 2 个真实 case），合成题暂未标注；
   - 原始真实模型启动命令未保留（T15-F4），初始工作区重建脚本见
     `acceptance/runs/reproduce_initial.py`。
 - T20-N5d/N6a/N6b/N7 已评估（见 `docs/TOOL_REVIEWER_EVALUATION.md`）；
@@ -151,3 +152,27 @@ python3 review_qfp.py --repeats 3 --cost-file /tmp/qfp-cost.jsonl --run-id qfp-m
 python3 -m pytest tests/test_review_qfp.py -q
 python3 -m pytest tests -q
 ```
+
+## severity 度量（T20-N6c）
+
+`review_qfp.py` 现在从 report.findings 同时收集 `(category, severity)`：
+
+- `ReviewCase.expected_severities` 记录归档中明确有的严重度标签；
+- 当前只标注了两个真实 case：`real_b_pricing` 为
+  `correctness/minor`、`real_c_mod3_before_test` 为
+  `test-evidence/minor`（均来自归档审查报告）；
+- clean case 不需要 severity；合成 case 没有独立归档标签，保持未标注，
+  不根据当前模型输出补标；
+- `failures()` 对已标注 case 增加 severity 不匹配项，`完整匹配` 也要求
+  severity 一致；新增指标 `严重度匹配 (已标注 category)` 按
+  `(category, severity)` 对计数。
+
+真实自动模式抽查（只跑上述 2 个已标注 case × repeats=3，共 6 trials）：
+
+```text
+检出 6/6、定位召回 6/6、定位精确率 6/6、严重度匹配 6/6、action 6/6、
+完整匹配 6/6；6 calls，tokens_in=19200、tokens_out=16413，约 65s。
+```
+
+边界：主 18-case 全量没有在加入 severity 指标后重新跑一遍；severity 只覆盖
+2 个已标注 case，不能代表所有 category 的严重度判断。
