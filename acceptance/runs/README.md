@@ -55,9 +55,29 @@ python3 reproduce_initial.py c /tmp/t15-initial-c
 ```
 
 验证初始状态应为 A `5 failed, 25 passed`、B `6 failed, 50 passed`、
-C `4 failed, 2 passed`；最终夹具则分别 30/56/6 passed。真实模型重跑仍需
-`t15_cli.py`、API key 和人工确认，原始完整启动命令未保留，这部分缺口
-仍记在 T15-F4/T20-N5a。
+C `4 failed, 2 passed`；最终夹具则分别 30/56/6 passed。
+
+## 一键真实模型复跑（T15-F4）
+
+`tools/rerun_real.py` 用当前默认真实模型设置一键重建 A/B/C 初始工作区并调用
+`t15_cli.py`；默认开启 `--headless --yes --run --steps 12
+--review-mode milestone --reviewer auto`，使用 `deepseek-flash` / `v_lean`。
+它会调用真实模型、消耗 API，不修改 `acceptance/runs/` 下的 accepted 夹具：
+
+```bash
+cd /root/workspace/pap-longrun
+python3 tools/rerun_real.py
+python3 tools/rerun_real.py --tasks a c
+python3 tools/rerun_real.py --base-dir /tmp/t15-rerun-20261221
+python3 tools/rerun_real.py --dry-run --base-dir /tmp/t15-dry-run
+```
+
+- 默认生成新的临时目录；指定 `--base-dir` 时目录必须不存在，避免覆盖。
+- 每个任务重建到 `<base>/<kind>/ws/`，CLI 输出存 `<base>/<kind>/cli.log`，
+  汇总写 `<base>/summary.json`（模型、slot、reviewer、退出码、命令）。
+- 任意任务非 0 退出时脚本返回 1；先看 summary 和该任务 cli.log。
+- 这是“用当前代码/模型复跑”，默认设置与 accepted 运行一致，但模型结果
+  仍可能非确定性；accepted 原始启动命令未单独保存的历史事实不再阻塞。
 
 ## 校验与复跑
 

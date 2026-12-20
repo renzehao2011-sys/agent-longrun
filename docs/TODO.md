@@ -43,10 +43,11 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
    运行本仓测试（当前 156 passed），`error-dataset/./run.sh` 校验错误集
    （当前 36 entries）；`agent-pap` 继续使用已有 19 项 `run.sh`。以后新增
    分档/阈值机制先补回归测试，再接门禁。
-2. **下一步真实项目前的准备**：补 `T15-F4` 的一键真实任务复跑脚本，并
-   用真实项目/长轨迹收集 T19 的 WARN/REVISE/HUMAN、预算预警和
-   DecisionGate progress 数据；按 `T24` 校准阈值。当前门禁只保证离线
-   回归，不代表现实项目稳定。
+2. **真实项目数据阶段**：`T15-F4` 一键复跑脚本已完成
+   （`tools/rerun_real.py`，默认重建 A/B/C 初始工作区并调用
+   当前默认真实模型）；下一步用真实项目/长轨迹收集 T19 的
+   WARN/REVISE/HUMAN、预算预警和 DecisionGate progress 数据，按 `T24`
+   校准阈值。当前门禁只保证离线回归，不代表现实项目稳定。
 3. **可能的待做项（不阻塞主线）**：`T15-R6`（O4 key-node triggers）与
    `T15-R7`（DecisionGate milestone/budget）对应 ERR-036；先确认协议是否
    真的需要这些触发条件，再决定接线还是明确取消，见下方候选表。
@@ -117,7 +118,7 @@ constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输�
 
 | ID | 事项 | 说明/状态 |
 |---|---|---|
-| **T20-N5a** | **完整 A/B/C 夹具入库**（并入 T15-F4） | ✅ 2026-12-20：accepted 运行产物已入 `acceptance/runs/`（a/b/c：plan、events、decisions、gates、reviews、run.log、源码、测试；排除缓存与空 `app.db`），附 `MANIFEST.sha256`、`README.md` 与 `reproduce_initial.py`（从 agent-pap 金标/step_run 重建初始失败工作区）。原始真实模型启动命令未保留，仍记作缺口。 |
+| **T20-N5a** | **完整 A/B/C 夹具入库**（并入 T15-F4） | ✅ 2026-12-20：accepted 运行产物已入 `acceptance/runs/`（a/b/c：plan、events、decisions、gates、reviews、run.log、源码、测试；排除缓存与空 `app.db`），附 `MANIFEST.sha256`、`README.md` 与 `reproduce_initial.py`（从 agent-pap 金标/step_run 重建初始失败工作区）。原始历史启动命令未单独保存；一键复跑由 T15-F4 的 `rerun_real.py` 提供。 |
 | **T20-N5b** | **QFP 真实调用计入 cost ledger** | ✅ 2026-12-20：`review_qfp.py` 经 `make_qfp_reviewer` 用 `tracked_call` 记账，component=`qfp_reviewer`、phase=`qfp`；默认 `qfp-cost.jsonl`（gitignore），支持 `--cost-file/--run-id`；文本/JSON 输出成本摘要。顺带修复 `CostLedger.summary()` 默认未按 run_id 过滤的旧缺陷。最终 54 trials 实际 55 calls（1 次校验重试）、tokens_in=148690、tokens_out=72767、elapsed_ms=304049.7、errors=0。 |
 | **T20-N5c** | **扩真实 holdout 语料** | ✅ 2026-12-20：真实 holdout 从 4 扩到 10 case（A/B/C 的 T1/T2，加上此前 A/B T3 与 C T3 before/after）；夹具已同步 `acceptance/real/`；标签基于人工接受的最终运行/plan/测试，不按模型输出改。首轮 18-case 51/54（A T2 3/3 报非法状态码 600–999 理论边界），补 prompt 后最终 54/54，holdout 42/42。 |
 | **T20-N5d** | **工具型只读 reviewer** | ✅ 评估完成（2026-12-20）：新增 `tool_reviewer_adapter.py`，提供限域只读 list_files/read_file/search 与隔离副本 run_check（pytest），工具轮次/调用数有上限，最终报告仍走 `validate_review_report` fail-closed；QFP/runtime/CLI 支持 `--reviewer tool`。工具型 18-case QFP 53/54（B T3 1 次漏报、B 单独复测 5/5），默认仍保留 model reviewer（54/54）；详见 `docs/TOOL_REVIEWER_EVALUATION.md`。 |
@@ -482,6 +483,17 @@ pitfall: ERR-036 的 O4 key-node triggers 与 DecisionGate milestone/budget 仍�
 constraint: 不宣称 T15/T19/T20 整体验收通过；真实模型/QFP/长任务不在默认门禁；不改 accepted 夹具；T22/T24/T15-R6/T15-R7 仍待做。
 -->
 
+<!-- handoff
+step: T15-F4-rerun-script
+progress: 完成 T15-F4：新增 tools/rerun_real.py，默认创建全新临时目录，重建 A/B/C 初始工作区，调用 t15_cli.py（deepseek-flash/v_lean、headless/yes、run/12 steps、milestone、auto reviewer），每任务写 cli.log、总写 summary.json；支持 --tasks、--base-dir（必须不存在）、--max-steps、--model/--slot/--reviewer/--review-mode/--env-file、--dry-run；更新 acceptance/runs/README、T15_ACCEPTANCE、TODO（T15-F4 ✅、推荐路径第 2 步）。新增 tests/test_rerun_real.py 3 条（dry-run 实际重建 A/C、失败汇总、拒绝覆盖已有目录）；全量 tests 159 passed。
+decision: 一键复跑使用当前默认真实模型配置而非强行复刻 2026-12-20 的历史命令；历史原始启动命令未保存不再阻塞，记录为历史事实。
+decision: 默认生成新临时目录，禁止覆盖已有 base-dir，避免覆盖 accepted 夹具或上次结果；默认不进入离线 run.sh 之外自动执行，真实运行需显式调用。
+decision: 脚本自身不读 API key，继续由 t15_cli --env-file 加载；默认不增加真实模型/QFP/长任务到 pap-longrun/run.sh 门禁。
+why: T15-F4 的作用是可重复地重建初始工作区并按当前代码/模型复跑 A/B/C，而不是把历史偶然产物当成可逐字复现；日志与 summary 便于真实项目数据收集和 T24 校准。
+pitfall: 运行会消耗 API 且模型非确定性，不能保证 A/B/C 与 accepted 结果相同；脚本只复跑 A/B/C 当前默认任务，不新增真实项目语料；--dry-run 会重建工作区但不调用模型；T15-R6/T15-R7 仍是候选/ERR-036 Open。
+constraint: 不宣称 T15/T19/T20 整体验收通过；不改 accepted 夹具；真实模型/QFP/长任务不在默认门禁；T22/T24/T10 仍在后。
+-->
+
 ## 长程可用性待办（2026-12-20 整理）
 
 优先级从上到下：
@@ -498,7 +510,7 @@ constraint: 不宣称 T15/T19/T20 整体验收通过；真实模型/QFP/长任�
 | **T15-F1** | `Queue.put` 重复 id | 既有缺陷：对 in-flight/已完成 id 会重复建任务；按人工复核决定 deferred。 |
 | **T15-F2** | 队列并发上限文档/实现不一致 | 文档声称有并发上限，代码未实现；deferred。 |
 | **T15-F3** | `peak_surcharge` 旧口径 | `total_bill` 已按 base+service，`peak_surcharge` 及其 docstring 仍按 base_charge；deferred。 |
-| **T15-F4** | 验收夹具入库 | QFP holdout 所需真实源码与测试已入 `acceptance/real/src/`、`acceptance/real/tests/`；完整 accepted 运行夹具与初始工作区重建脚本已入 `acceptance/runs/`（含 MANIFEST/README）；原始真实模型启动命令未保留，仍缺一键复跑脚本；均已固定，不再只依赖 `/tmp`。 |
+| **T15-F4** | 验收夹具与一键真实复跑 | ✅ 2026-12-21：QFP holdout 源码/测试已入 `acceptance/real/`；accepted A/B/C 夹具与重建脚本已入 `acceptance/runs/`；新增 `tools/rerun_real.py`，默认重建 A/B/C 初始工作区并调用 `t15_cli.py`（deepseek-flash/v_lean、auto/milestone、12 steps），保存每任务 cli.log 与 summary.json，支持 `--dry-run`/子集/自定义 base；`tests/test_rerun_real.py` 3 条通过。原始历史启动命令未单独保存，但当前配置已可一键复跑。 |
 | **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
 
 <!-- handoff

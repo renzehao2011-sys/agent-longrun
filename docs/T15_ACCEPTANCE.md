@@ -34,8 +34,21 @@ accepted 运行夹具已固定在 `acceptance/runs/`（含 MANIFEST 与初始工
 - 真实工具型审查子 agent；
 - 源码级自动回滚；
 - 完整 accepted 运行夹具与初始工作区重建脚本已入库 `acceptance/runs/`；
-  原始真实模型启动命令未保留，完整一键复跑脚本仍缺，登记在
-  `T15-F4`/`T20-N5a`。
+  T15-F4 的 `tools/rerun_real.py` 已提供当前默认真实模型配置的
+  一键复跑入口；accepted 运行的历史启动命令未单独保存，但不阻塞复跑。
+
+## 一键复跑（2026-12-21）
+
+```bash
+cd /root/workspace/pap-longrun
+python3 tools/rerun_real.py --dry-run --base-dir /tmp/t15-dry
+python3 tools/rerun_real.py
+```
+
+脚本重建初始失败工作区、逐条调用 `t15_cli.py`（默认 auto reviewer /
+milestone / 12 steps）、保留每任务日志和 `summary.json`。它使用真实模型，
+会消耗 API，且不保证与 2026-12-20 的 accepted 产物逐字一致；运行结果不能
+自动算作 T15 整体验收通过。
 
 ## 人工复核结果（2026-12-20）
 
