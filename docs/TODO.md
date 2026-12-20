@@ -138,8 +138,8 @@ constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输�
 
 | ID | 事项 | 说明/状态 |
 |---|---|---|
-| **T20-N6a** | **工具型能力套件** | ✅ 2026-12-20：新增独立 `--suite tool`（不动主 18-case 口径），含 `tool_cross_file_scale`（context_files `src/config.py` 不进 prompt）与 `tool_large_file_bottom`（超 12000 字符、target 在截断后）。真实 repeats=3：model 0/6（跨文件 0/3、大文件 0/3），tool 5/6（跨文件 r0 多报 requirement，大文件 3/3）；详见 `docs/TOOL_REVIEWER_EVALUATION.md`。 |
-| **T20-N6b** | **工具型 minor 召回稳定性** | 待做：工具型 B T3 在 QFP 3 次中漏 1 次（单独复测 5/5），工具能力套件又出现 1/6 多报 requirement；需更多 repeats/诊断并稳定后才评估替换默认；不删 case、不改 expected、不把歧义标签改成交好模型。 |
+| **T20-N6a** | **工具型能力套件** | ✅ 2026-12-20：新增独立 `--suite tool`（不动主 18-case 口径），含 `tool_cross_file_scale`（context_files `src/config.py` 不进 prompt）与 `tool_large_file_bottom`（超 12000 字符、target 在截断后）。真实 repeats=3：model 0/6（跨文件 0/3、大文件 0/3），tool 5/6（跨文件 r0 多报 requirement，大文件 3/3）；N6b 提示修订后 tool suite 6/6；详见 `docs/TOOL_REVIEWER_EVALUATION.md`。 |
+| **T20-N6b** | **工具型 minor 召回稳定性** | ✅ 评估完成但未稳定（2026-12-20）：提示修订（同缺陷单一主分类、工具使用后仍查范围内共享口径 minor）消除套件重复分类，tool suite 5/6→6/6；主 QFP 仍 53/54，且两次失败点不同（B T3 → C-before test-evidence）。结论：工具型保持 opt-in，不替换默认 model（54/54）；不能删 case/改 expected。 |
 | **T20-N6c** | **QFP severity 度量** | 待做：目前 QFP 只测 category/verdict，不测 severity；评估是否加入预期 severity 与指标，避免 minor/blocker 混同。 |
 | **T20-N6d** | **独立会话/DSH 子 agent 身份** | 后置：当前工具型是进程内受控工具循环，`reviewer.model/session` 仍由模型自报，不是独立进程子 agent；与 T19/T10 分开排期。 |
 
@@ -151,6 +151,16 @@ decision: 不在套件里改 expected 或删 A T2/调 prompt 迎合模型；跨�
 why: 当前 18-case 的真实文件都小于 12000 字符且无跨文件依赖，区分不出工具访问的价值；直接混入主基线会让 T20 口径混乱。
 pitfall: 新套件是合成/受控评测，不等于新增真实长任务 holdout；工具型仍有模型非确定性；仅大文件或跨文件单点差异不能证明真实长任务整体更好；原始真实启动脚本缺失、T15-F4 仍记录。
 constraint: 主 T20 18-case 口径不变；不宣称 T20 整体通过；T20-N6b/c/d 后做；T19/T10 继续后置。
+-->
+
+<!-- handoff
+step: T20-n6b-tool-stability
+progress: 完成 N6b 诊断与复测：在 tool_reviewer_adapter 的 system prompt 增加“同一实现缺陷只保留一条主 finding（默认 correctness，不重复追加 requirement/claim）”和“使用工具后仍要逐项检查同模块共享口径 minor，工具结果不降低报告要求”。复测：tool suite 5/6→6/6（25 calls、tokens 147231/11881、约106s）；主 QFP 仍 53/54（95 calls、tokens 300455/83157、约404s），失败从 real_b_pricing[r0] 变为 real_c_mod3_before_test[r1]，说明分类规则可修但 minor 召回有模型小概率波动，工具型仍保持 opt-in，不替换默认 model。
+decision: 不通过删 case、改 expected、增加隐藏特例来制造 54/54；两次不同漏报视为模型波动证据，评估结论是当前工具型还不够稳定。
+decision: 默认仍用 model reviewer（主 QFP 54/54）；工具型仅 opt-in，能力套件提示修订后 6/6 说明工具访问价值保留。
+why: B T3 1/3 漏报和跨文件重复分类是不同层面的问题：前者是召回波动，后者是分类提示；后者用通用 prompt 规则可修，前者不能靠改标签解决。
+pitfall: 主 QFP 工具型两次 53/54 失败点不同（B T3 → C-before test-evidence）；工具型成本约 95 calls 仍高于 model 55 calls；工具能力套件是合成受控评测；T20 整体仍不宣称通过。
+constraint: 主 T20 18-case 口径不变；不宣称 T20 整体通过；默认 reviewer 不改；T20-N6c/N6d 及 T19/T10 继续后置。
 -->
 
 <!-- handoff

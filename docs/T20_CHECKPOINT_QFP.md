@@ -131,7 +131,8 @@ elapsed_ms=304049.7、errors=0。
   - 工具型只读 reviewer adapter 已实现并评估：可读文件、搜索、隔离副本跑
     pytest，但 18-case 真实 QFP 为 53/54（B T3 有 1 次漏报），暂未达到替换
     默认 model reviewer 的标准，保留 opt-in；独立能力套件上 model 0/6、
-    tool 5/6，证明工具能补截断/跨文件盲区但未稳定；仍不是独立进程子 agent；
+    tool 5/6，提示修订后套件 6/6、主 QFP 仍 53/54（B/C-before 两次不同漏报），
+    证明工具能补截断/跨文件盲区但 minor 召回未稳定；仍不是独立进程子 agent；
   - QFP 只统计 category 与 verdict，不度量 finding 的 severity；
   - 原始真实模型启动命令未保留（T15-F4），初始工作区重建脚本见
     `acceptance/runs/reproduce_initial.py`。

@@ -101,6 +101,25 @@ real_b_pricing[r0]: findings=[] 期望=['correctness']
 该套件是受控合成评测，不是新增真实长任务 holdout；它证明工具能力能补
 prompt 盲区，但不证明真实长任务整体质量已达标。
 
+## 工具型稳定性复测（T20-N6b）
+
+针对 B T3 漏报和跨文件题多报 `requirement`，在工具型 system prompt 增加：
+同一实现缺陷只保留一条主 finding（默认 correctness，不为同一点重复追加
+requirement/claim）；使用工具后仍要对同模块共享口径做范围内检查，工具结果
+不降低范围内 minor 报告要求。
+
+复测结果（同一天、同一语料）：
+
+| 套件 | 结果 | 与上次对比 | 成本 |
+|---|---|---|---|
+| tool suite（2 case ×3） | 6/6 | 5/6 → 6/6，重复分类消失 | 25 calls，tokens 147231/11881，约 106.0s |
+| 主 QFP（18 case ×3） | 53/54 | 仍 53/54；失败从 `real_b_pricing[r0]` 变为 `real_c_mod3_before_test[r1]` | 95 calls，tokens 300455/83157，约 403.8s |
+
+判断：分类 prompt 能消除重复分类，但不能保证范围 minor 的召回稳定；
+两次主 QFP 工具型运行（53/54）的漏报点不同，属于模型小概率波动。默认
+model reviewer 仍是 54/54，因此工具型继续保持 opt-in，不切换默认；不能
+靠删 case/改 expected 把它做成“稳定通过”。
+
 ## 复跑
 
 ```bash

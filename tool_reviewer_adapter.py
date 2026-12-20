@@ -53,7 +53,12 @@ TOOL_REVIEWER_SYSTEM = REVIEWER_SYSTEM.replace(
     "工具调用格式：<tool_call>{\"name\":\"read_file\","
     "\"arguments\":{\"path\":\"src/a.py\"}}</tool_call>\n"
     "收到工具结果后再决定继续调用或输出最终 JSON；"
-    "未实际拿到的证据要写进 unverified/not_reviewed。"
+    "未实际拿到的证据要写进 unverified/not_reviewed。\n"
+    "同一个实现缺陷只保留一条主 finding，默认归为 correctness；"
+    "没有独立于该缺陷的需求缺失/冲突时，不要为同一个点重复追加"
+    " requirement/claim。\n"
+    "使用工具补充证据后，仍要逐项检查同模块与本次改动共享口径的未改函数/"
+    "docstring/旧测试；工具结果不会降低范围内 minor 的报告要求。"
 )
 
 TOOL_GUIDE = (
