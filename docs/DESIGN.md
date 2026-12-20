@@ -179,3 +179,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   输出 PlanDraft（含当前大步骤 tasks、框架、关键节点、gaps），短程规划输出
   ShortPlan（下一大步骤新 tasks/now/next/gaps）；模型只提案，合法性仍由
   plan_state/DAG/driver 校验。
+- O4 model reviewer 适配 [`reviewer_adapter.py`](../reviewer_adapter.py)：
+  独立只读模型上下文读取节点、全量门禁原始结果、changed_paths 的文件
+  hash/节选，按 checkpoint-review-v1 JSON 输出；报告仍由 O4 driver 校验。

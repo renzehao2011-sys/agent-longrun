@@ -53,6 +53,7 @@ class ReviewRequest:
     layer: str
     trigger: str
     gate: LayerResult
+    changed_paths: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -244,7 +245,7 @@ def run_checkpoint_review(
     request = ReviewRequest(
         root=root_path, node_id=node_id, node_kind=node_kind,
         plan_revision=plan_revision, layer=layer, trigger=trigger,
-        gate=gate,
+        gate=gate, changed_paths=tuple(changed_paths),
     )
     report = validate_review_report(
         reviewer(request), gate_passed=gate.passed)

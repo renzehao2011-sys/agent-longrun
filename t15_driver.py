@@ -350,6 +350,7 @@ class T15Driver:
                 plan_revision=plan.revision,
                 reviewer=self.reviewer, layer="milestone",
                 trigger="marked_done",
+                changed_paths=outcome.changed_paths,
             )
             self.operation_log.record(
                 "step.review",
