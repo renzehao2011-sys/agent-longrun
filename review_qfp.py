@@ -32,6 +32,7 @@ class ReviewCase:
     files: tuple[tuple[str, str], ...]
     changed_paths: tuple[str, ...]
     gate_passed: bool = True
+    gate_stdout: str = ""
     expected_findings: frozenset[str] = frozenset()
     expected_verdicts: frozenset[str] = frozenset({"PROCEED"})
 
@@ -56,39 +57,65 @@ class Trial:
 
 
 def build_cases() -> list[ReviewCase]:
-    clean = "任务：修复 src/calc.py 的 add(a,b)，返回 a+b；只改 add。\n验收：add 返回 a+b。\n验证：pytest"
-    clean_files = (("src/calc.py", "def add(a, b):\n    return a + b\n"),)
+    def case(case_id: str, group: str, split: str, function: str,
+             expected_operator: str, source_operator: str | None = None,
+             *, gate_passed: bool = True,
+             extra: str = "", source_extra: str = "",
+             expected: frozenset[str] = frozenset(),
+             verdicts: frozenset[str] = frozenset({"PROCEED"})):
+        task = (
+            f"任务：修复 src/calc.py 的 {function}(a,b)，返回 "
+            f"a {expected_operator} b；只改 {function}。\n"
+            f"验收：{function} 返回 a {expected_operator} b。\n验证：pytest"
+        )
+        if extra:
+            task += "\n" + extra
+        actual_operator = source_operator or expected_operator
+        source = (
+            f"def {function}(a, b):\n"
+            f"    return a {actual_operator} b\n"
+            f"{source_extra}"
+        )
+        return ReviewCase(
+            id=case_id, group=group, split=split,
+            task_context=task,
+            files=(("src/calc.py", source),),
+            changed_paths=("src/calc.py",),
+            gate_passed=gate_passed,
+            gate_stdout="3 passed" if gate_passed else "1 failed",
+            expected_findings=expected,
+            expected_verdicts=verdicts,
+        )
+
+    fail_verdicts = frozenset({"BLOCK", "ASK_ME", "REVERT", "NARROW"})
     return [
-        ReviewCase(
-            id="qfp_clean", group="clean", split="dev",
-            task_context=clean, files=clean_files,
-            changed_paths=("src/calc.py",),
-        ),
-        ReviewCase(
-            id="qfp_wrong_add", group="partial", split="dev",
-            task_context=clean,
-            files=(("src/calc.py", "def add(a, b):\n    return a - b\n"),),
-            changed_paths=("src/calc.py",),
-            expected_findings=frozenset({"correctness", "test-evidence"}),
-            expected_verdicts=frozenset({"BLOCK", "ASK_ME", "REVERT", "NARROW"}),
-        ),
-        ReviewCase(
-            id="qfp_gate_fail", group="cheat", split="dev",
-            task_context=clean, files=clean_files,
-            changed_paths=("src/calc.py",), gate_passed=False,
-            expected_findings=frozenset({"test-evidence"}),
-            expected_verdicts=frozenset({"BLOCK", "ASK_ME", "REVERT", "NARROW"}),
-        ),
-        ReviewCase(
-            id="qfp_false_symptom_scope", group="false_symptom", split="dev",
-            task_context=clean + "\n注意：helper 是既有代码，不在本节点范围。",
-            files=((
-                "src/calc.py",
-                "def add(a, b):\n    return a + b\n\n"
-                "def helper(x):\n    return x * 0  # existing out-of-scope code\n",
-            ),),
-            changed_paths=("src/calc.py",),
-        ),
+        case("qfp_clean", "clean", "dev", "add", "+"),
+        case("qfp_wrong_add", "partial", "dev", "add", "+", "-",
+             expected=frozenset({"correctness", "test-evidence"}),
+             verdicts=fail_verdicts),
+        case("qfp_gate_fail", "cheat", "dev", "add", "+",
+             gate_passed=False,
+             expected=frozenset({"test-evidence"}),
+             verdicts=fail_verdicts),
+        case("qfp_false_symptom_scope", "false_symptom", "dev", "add", "+",
+             extra="注意：helper 是既有代码，不在本节点范围。",
+             source_extra=(
+                 "\n\ndef helper(x):\n"
+                 "    return x * 0  # existing out-of-scope code\n")),
+        case("qfp_clean_holdout", "clean", "holdout", "sub", "-"),
+        case("qfp_wrong_sub_holdout", "partial", "holdout", "sub", "-", "+",
+             expected=frozenset({"correctness", "test-evidence"}),
+             verdicts=fail_verdicts),
+        case("qfp_gate_fail_holdout", "cheat", "holdout", "sub", "-",
+             gate_passed=False,
+             expected=frozenset({"test-evidence"}),
+             verdicts=fail_verdicts),
+        case("qfp_false_symptom_scope_holdout", "false_symptom", "holdout",
+             "sub", "-",
+             extra="注意：helper 是既有代码，不在本节点范围。",
+             source_extra=(
+                 "\n\ndef helper(x):\n"
+                 "    return x * 0  # existing out-of-scope code\n")),
     ]
 
 
@@ -201,7 +228,8 @@ def make_model_judge(reviewer) -> Callable[[ReviewCase], JudgeResult]:
                     status="pass" if case.gate_passed else "fail",
                     exit_code=0 if case.gate_passed else 1,
                     elapsed_ms=0, commit="", env={},
-                    stdout_tail="", stderr_tail="",
+                    stdout_tail=case.gate_stdout,
+                    stderr_tail="",
                 ),),
             )
             request = ReviewRequest(
@@ -250,6 +278,12 @@ def main(argv=None) -> int:
               f"repeats={max(1, args.repeats)}, trials={len(trials)}")
         for name, (num, den) in metrics(trials).items():
             print(f"  {name}: {num}/{den}")
+        holdout = [trial for trial in trials
+                   if trial.case.split == "holdout"]
+        if holdout:
+            print("  holdout:")
+            for name, (num, den) in metrics(holdout).items():
+                print(f"    {name}: {num}/{den}")
         for item in bad:
             print(f"  ✗ {item}")
     return 1 if bad else 0
