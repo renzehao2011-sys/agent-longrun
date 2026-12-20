@@ -127,14 +127,20 @@ def _review_file(root: pathlib.Path, rel: str) -> dict:
         return {"path": rel, "exists": False}
     raw = path.read_bytes()
     try:
-        text = raw.decode("utf-8")[:MAX_EXCERPT_CHARS]
+        decoded = raw.decode("utf-8")
+        text = decoded[:MAX_EXCERPT_CHARS]
+        truncated = len(decoded) > len(text)
     except UnicodeDecodeError:
         text = raw[:MAX_BINARY_BYTES].decode("utf-8", errors="replace")
+        truncated = len(raw) > MAX_BINARY_BYTES
     digest = hashlib.sha256(raw).hexdigest()
-    return {
+    entry = {
         "path": rel, "content_hash": f"sha256:{digest}",
         "content_excerpt": text,
     }
+    if truncated:
+        entry["truncated"] = True
+    return entry
 
 
 def _files(root: pathlib.Path,

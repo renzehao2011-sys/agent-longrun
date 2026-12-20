@@ -7,6 +7,8 @@ import pytest
 
 from checkpoint_review import ReviewRequest
 from gate_adapter import LayerResult
+from review_qfp import build_tool_cases, make_model_judge
+from reviewer_adapter import build_review_prompt
 from tool_reviewer_adapter import (
     ReadOnlyToolbox,
     TOOL_REVIEWER_SYSTEM,
@@ -173,3 +175,31 @@ def test_tool_reviewer_is_fail_closed_on_invalid_report(tmp_path):
     reviewer = make_tool_model_reviewer(call=call, max_turns=2)
     with pytest.raises(ToolReviewerError):
         reviewer(_request(root))
+
+
+def test_tool_suite_hides_context_and_truncated_tail_from_prompt_only():
+    cases = {case.id: case for case in build_tool_cases()}
+    checks = (
+        ("tool_cross_file_scale", "FACTOR = 3"),
+        ("tool_large_file_bottom", "def target(a, b):"),
+    )
+    for case_id, hidden in checks:
+        seen = {}
+
+        def reviewer(request):
+            seen["prompt"] = build_review_prompt(request)
+            seen["has_config"] = (
+                request.root / "src" / "config.py").is_file()
+            seen["has_tail"] = "def target(a, b):" in (
+                request.root / "src" / "large.py").read_text(
+                    encoding="utf-8") if case_id == "tool_large_file_bottom" \
+                else False
+            return {"findings": [], "verdict": "PROCEED"}
+
+        make_model_judge(reviewer)(cases[case_id])
+        assert hidden not in seen["prompt"]
+        if case_id == "tool_cross_file_scale":
+            assert seen["has_config"] is True
+        else:
+            assert seen["has_tail"] is True
+            assert '"truncated": true' in seen["prompt"]

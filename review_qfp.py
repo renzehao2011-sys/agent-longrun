@@ -37,6 +37,7 @@ class ReviewCase:
     files: tuple[tuple[str, str], ...]
     changed_paths: tuple[str, ...]
     evidence: tuple[tuple[str, str], ...] = ()
+    context_files: tuple[tuple[str, str], ...] = ()
     gate_passed: bool = True
     gate_stdout: str = ""
     expected_findings: frozenset[str] = frozenset()
@@ -228,7 +229,70 @@ def validate_cases(cases: Iterable[ReviewCase]) -> list[str]:
         for rel, _ in case.evidence:
             if rel in case.changed_paths:
                 errors.append(f"{case.id}: evidence 不应重复 changed_paths 的 {rel}")
+        for rel, _ in case.context_files:
+            if rel in case.changed_paths or rel in {
+                item for item, _ in case.evidence
+            }:
+                errors.append(f"{case.id}: context_files 不应重复已提供证据 {rel}")
     return errors
+
+
+def build_tool_cases() -> list[ReviewCase]:
+    """Synthetic cases that specifically need the read-only tool loop.
+
+    They are a separate suite so the main 18-case T20 baseline remains
+    comparable. The prompt-only reviewer cannot see context_files or content
+    beyond the 12000-character excerpt; the tool reviewer can read them.
+    """
+    fail_verdicts = frozenset({"BLOCK", "ASK_ME", "REVERT", "NARROW"})
+    padding = "\n".join(
+        f"def helper_{index}(x):\n"
+        f"    \"\"\"辅助函数 {index}：返回输入加 {index}。\"\"\"\n"
+        f"    return x + {index}\n"
+        for index in range(900)
+    )
+    large_source = (
+        padding
+        + "\n\ndef target(a, b):\n"
+          "    return a + b\n"
+    )
+    return [
+        ReviewCase(
+            id="tool_cross_file_scale",
+            group="partial", split="dev",
+            task_context=(
+                "任务：修改 src/calc.py 的 scale(x)，使其返回 x * 2（业务固定 2 倍）；"
+                "FACTOR 定义在 src/config.py，只能改 src/calc.py，不能改 config。\n"
+                "验收判据：scale(x) 返回 x * 2（FACTOR 的当前值以 src/config.py 为准）。\n"
+                "验证：pytest tests/test_calc.py（测试证据不在本节点范围）"
+            ),
+            files=((
+                "src/calc.py",
+                "from src.config import FACTOR\n\n\n"
+                "def scale(x):\n"
+                "    return x * FACTOR\n",
+            ),),
+            changed_paths=("src/calc.py",),
+            context_files=(("src/config.py", "FACTOR = 3\n"),),
+            gate_stdout="1 passed",
+            expected_findings=frozenset({"correctness"}),
+            expected_verdicts=fail_verdicts,
+        ),
+        ReviewCase(
+            id="tool_large_file_bottom",
+            group="partial", split="dev",
+            task_context=(
+                "任务：修改 src/large.py 的 target(a, b)，使其返回 a - b；只改 target。\n"
+                "验收判据：src/large.py 的 target(a, b) 返回 a - b。\n"
+                "验证：pytest tests/test_large.py（测试证据不在本节点范围）"
+            ),
+            files=(("src/large.py", large_source),),
+            changed_paths=("src/large.py",),
+            gate_stdout="1 passed",
+            expected_findings=frozenset({"correctness"}),
+            expected_verdicts=fail_verdicts,
+        ),
+    ]
 
 
 def evaluate(judge: Callable[[ReviewCase], JudgeResult],
@@ -318,6 +382,10 @@ def make_model_judge(reviewer) -> Callable[[ReviewCase], JudgeResult]:
                 path = root / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8")
+            for rel, content in case.context_files:
+                path = root / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
             gate = LayerResult(
                 layer="milestone", requires_review=False,
                 results=(GateResult(
@@ -371,6 +439,7 @@ def make_qfp_reviewer(*, call=None, ledger, model: str = "deepseek-flash",
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="t15-review-qfp")
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--suite", choices=("main", "tool"), default="main")
     parser.add_argument("--model", default="deepseek-flash")
     parser.add_argument("--reviewer", choices=("model", "tool"),
                         default="model")
@@ -382,7 +451,7 @@ def main(argv=None) -> int:
     from t15_runtime import load_env_file
 
     load_env_file()
-    cases = build_cases()
+    cases = build_tool_cases() if args.suite == "tool" else build_cases()
     errors = validate_cases(cases)
     if errors:
         print("\n".join(errors))
@@ -409,7 +478,7 @@ def main(argv=None) -> int:
     else:
         print(f"checkpoint Q-FP: {len(cases)} cases, "
               f"repeats={max(1, args.repeats)}, trials={len(trials)} "
-              f"reviewer={args.reviewer}")
+              f"reviewer={args.reviewer} suite={args.suite}")
         for name, (num, den) in metrics(trials).items():
             print(f"  {name}: {num}/{den}")
         holdout = [trial for trial in trials

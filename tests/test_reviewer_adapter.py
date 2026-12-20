@@ -160,3 +160,18 @@ def test_model_reviewer_marks_missing_evidence_without_leaking_outside_files(
     assert "tests/missing.py" in seen["user"]
     assert "../secret.txt" in seen["user"]
     assert "TOP-SECRET" not in seen["user"]
+
+
+def test_model_reviewer_marks_long_source_as_truncated(tmp_path):
+    request = _request(tmp_path)
+    long_source = "\n".join(f"value_{i} = {i}" for i in range(3000))
+    (tmp_path / "src" / "a.py").write_text(long_source, encoding="utf-8")
+    seen = {}
+
+    def call(system, user, budget):
+        seen["user"] = user
+        return {"text": json.dumps(REPORT, ensure_ascii=False)}
+
+    make_model_reviewer(call=call)(request)
+    assert '"truncated": true' in seen["user"]
+    assert "value_2999" not in seen["user"]

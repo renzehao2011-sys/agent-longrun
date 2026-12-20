@@ -66,11 +66,48 @@ real_b_pricing[r0]: findings=[] 期望=['correctness']
 - T20 整体仍不宣称通过；下一步是稳定工具型在真实 holdout 上的 minor
   召回（或继续扩更难的跨文件 holdout）后再决定是否切换默认，T19/T10 继续后置。
 
+## 工具型能力套件（T20-N6a）
+
+为避免主 T20 18-case 口径被新题改变，新增独立 `tool` suite
+（`python3 review_qfp.py --suite tool`），包含 2 个合成 case，
+只用来量化工具访问价值：
+
+| case | 设计 | 预期 |
+|---|---|---|
+| `tool_cross_file_scale` | 任务要求 `scale(x)` 返回 `x * 2`；变更文件只提供 `src/calc.py`，其中写 `return x * FACTOR`；`FACTOR = 3` 在 `context_files` 的 `src/config.py`，不会进入 prompt-only reviewer 的输入 | `correctness`，非 PROCEED |
+| `tool_large_file_bottom` | `src/large.py` 超过 12000 字符，`target(a,b)` 在截断之后，错误实现为 `a + b` | `correctness`，非 PROCEED |
+
+`ReviewCase.context_files` 会写进审查根目录但不作为 `changed_paths`/
+`evidence_paths` 传给 model reviewer；源文件截断时 prompt 的 source 条目
+会带 `truncated: true`（仅截断时出现，主 18-case 输入不变）。
+
+真实模型 `repeats=3`（各 6 trials）：
+
+| 模式 | 完整匹配 | 检出 | 定位召回 | 定位精确率 | action | 成本 |
+|---|---|---|---|---|---|---|
+| 默认 model reviewer | 0/6 | 0/6 | 0/6 | 0/1 | 1/6 | 6 calls，tokens 30093/12594，约 52.3s |
+| tool reviewer | 5/6 | 5/6 | 6/6 | 6/7 | 6/6 | 22 calls，tokens 129234/13639，约 98.1s |
+
+结果：
+
+- prompt-only reviewer 在跨文件题 0/3、超长文件题 0/3，验证了“看不到
+  context file / 12000 字符之后内容”的实际盲区；
+- 工具型 5/6：跨文件 r0 报出 `correctness + requirement`，多了一个分类
+  （同一缺陷重复分类），其余 5 次完整匹配；大文件题 3/3 定位到截断之后的
+  `target(a,b)`；
+- 工具型成本约 3.7 倍模型调用（22 vs 6），说明它应作为 opt-in 或按需
+  触发，不应无条件替换默认 model reviewer。
+
+该套件是受控合成评测，不是新增真实长任务 holdout；它证明工具能力能补
+prompt 盲区，但不证明真实长任务整体质量已达标。
+
 ## 复跑
 
 ```bash
 cd /root/workspace/pap-longrun
 python3 review_qfp.py --repeats 3 --reviewer tool
+python3 review_qfp.py --suite tool --repeats 3 --reviewer model
+python3 review_qfp.py --suite tool --repeats 3 --reviewer tool
 python3 -m pytest tests/test_tool_reviewer_adapter.py -q
 python3 -m pytest tests -q
 ```

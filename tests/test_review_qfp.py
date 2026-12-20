@@ -9,6 +9,7 @@ from cost_ledger import CostLedger
 from review_qfp import (
     JudgeResult,
     build_cases,
+    build_tool_cases,
     evaluate,
     failures,
     make_model_judge,
@@ -100,6 +101,25 @@ def test_real_holdout_expanded_to_ten_cases():
     for case in real:
         assert case.evidence and case.gate_stdout
         assert case.expected_verdicts == frozenset({"PROCEED"})
+
+
+def test_tool_suite_has_cross_file_and_large_file_cases():
+    cases = build_tool_cases()
+    assert validate_cases(cases) == []
+    by_id = {case.id: case for case in cases}
+    cross = by_id["tool_cross_file_scale"]
+    assert cross.context_files == (("src/config.py", "FACTOR = 3\n"),)
+    assert "FACTOR" in cross.task_context
+    assert "return x * FACTOR" in cross.files[0][1]
+    assert "x * 2" in cross.task_context
+    assert cross.changed_paths == ("src/calc.py",)
+
+    large = by_id["tool_large_file_bottom"]
+    source = large.files[0][1]
+    assert len(source) > 12000
+    assert source.index("def target(a, b):") > 12000
+    assert "return a + b" in source
+    assert not large.evidence and not large.context_files
 
 
 def test_qfp_model_judge_passes_evidence_paths_to_reviewer():

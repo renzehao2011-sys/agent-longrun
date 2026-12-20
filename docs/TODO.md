@@ -131,6 +131,39 @@ pitfall: 工具型有模型非确定性（QFP 54 中 B 漏 1 次，单独复测 
 constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输出；默认 reviewer 不改；T19/T10 继续后置；不改 agent-pap llm 入口。
 -->
 
+## T20-N6 后续（2026-12-20 登记）
+
+工具型 reviewer 已可用但没有达到替换默认标准；先补能区分工具能力的评测，
+再谈切换默认。主 T20 的 18-case 基线口径不因新增套件改变。
+
+| ID | 事项 | 说明/状态 |
+|---|---|---|
+| **T20-N6a** | **工具型能力套件** | ✅ 2026-12-20：新增独立 `--suite tool`（不动主 18-case 口径），含 `tool_cross_file_scale`（context_files `src/config.py` 不进 prompt）与 `tool_large_file_bottom`（超 12000 字符、target 在截断后）。真实 repeats=3：model 0/6（跨文件 0/3、大文件 0/3），tool 5/6（跨文件 r0 多报 requirement，大文件 3/3）；详见 `docs/TOOL_REVIEWER_EVALUATION.md`。 |
+| **T20-N6b** | **工具型 minor 召回稳定性** | 待做：工具型 B T3 在 QFP 3 次中漏 1 次（单独复测 5/5），工具能力套件又出现 1/6 多报 requirement；需更多 repeats/诊断并稳定后才评估替换默认；不删 case、不改 expected、不把歧义标签改成交好模型。 |
+| **T20-N6c** | **QFP severity 度量** | 待做：目前 QFP 只测 category/verdict，不测 severity；评估是否加入预期 severity 与指标，避免 minor/blocker 混同。 |
+| **T20-N6d** | **独立会话/DSH 子 agent 身份** | 后置：当前工具型是进程内受控工具循环，`reviewer.model/session` 仍由模型自报，不是独立进程子 agent；与 T19/T10 分开排期。 |
+
+<!-- handoff
+step: T20-n6-plan-registered
+progress: 用户要求整理待做后继续。已登记 T20-N6a..N6d：工具型能力套件（context_files/大文件，独立 suite，不改主 18-case 口径）、工具型 minor 召回稳定性、QFP severity 度量、独立会话/DSH 子 agent 身份。主 T20 当前默认 model 18-case 54/54；工具型 53/54，唯一失败 B T3 1/3。
+decision: 新增工具型能力套件作为独立 suite，不把会让默认 model 失败的题直接并入主 18-case 基线；先量化工具型相对优势，再决定默认切换。
+decision: 不在套件里改 expected 或删 A T2/调 prompt 迎合模型；跨文件/大文件题必须由题面+仓库证据确定标签。
+why: 当前 18-case 的真实文件都小于 12000 字符且无跨文件依赖，区分不出工具访问的价值；直接混入主基线会让 T20 口径混乱。
+pitfall: 新套件是合成/受控评测，不等于新增真实长任务 holdout；工具型仍有模型非确定性；仅大文件或跨文件单点差异不能证明真实长任务整体更好；原始真实启动脚本缺失、T15-F4 仍记录。
+constraint: 主 T20 18-case 口径不变；不宣称 T20 整体通过；T20-N6b/c/d 后做；T19/T10 继续后置。
+-->
+
+<!-- handoff
+step: T20-n6a-tool-suite
+progress: 完成 N6a 工具型能力套件：review_qfp 新增 ReviewCase.context_files、build_tool_cases()、--suite tool；context_files 写入审查根目录但不进 changed/evidence，prompt-only reviewer 看不到；model 源文件截断时 source 条目加 truncated:true（仅截断时出现，主 18-case 输入不变）。套件含 tool_cross_file_scale（任务 x*2，src/calc.py 用 x*FACTOR，config FACTOR=3 只在 context_files）和 tool_large_file_bottom（超 12000 字符，target 在截断后且实现 a+b 应 a-b）。真实 repeats=3：model 0/6（跨文件 0/3、大文件 0/3；大文件 r0 还误报 claim），tool 5/6（跨文件 r0 报 correctness+requirement 多分类，大文件 3/3；action 6/6）。tool 成本 22 calls、tokens 129234/13639、约 98.1s；model 6 calls、30093/12594、约 52.3s。
+decision: 能力套件独立于主 T20 18-case 基线，不改主口径，不把会让 model 失败的题并入默认门禁；套件只量化工具访问价值。
+decision: 不把 context_files 塞进 evidence_paths/prompt；只有工具型 reviewer 能额外读取，才能真实比较工具访问的价值。
+decision: 保留 tool 为 opt-in，不能因大文件/跨文件 5/6 就替换默认；工具型仍有分类不稳定和成本约为 3.7 倍的代价。
+why: 主 18-case 的所有真实文件都小于 12000 字符且无跨文件依赖，区分不出工具价值；能力套件证明工具能补 prompt 盲区，也暴露工具型仍非稳定默认。
+pitfall: 能力套件是合成受控评测，不是新增长任务 holdout；tool_large_file_bottom 用 900 个 helper 生成超长文件；tool 的 cross-file r0 多报 requirement 与 QFP 主基线 B 的 1 次漏报都提示工具型仍有模型非确定性；主 QFP 工具型 53/54 的评估仍是旧 prompt 下的结果，换 prompt 后需重跑才能比较。
+constraint: 主 T20 18-case 口径不变；不宣称 T20 整体通过；T20-N6b/c/d 后做；T19/T10 继续后置。
+-->
+
 ## 长程可用性待办（2026-12-20 整理）
 
 优先级从上到下：
