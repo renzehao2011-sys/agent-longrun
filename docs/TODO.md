@@ -33,6 +33,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查 + review-only 恢复 + 源码 pre/post 快照/回滚 + ReviewQueue/人工 accept/reject + t15_human 统一视图 + Decision 人工选择 + ASK_QUEUE D/A 回填 + 全链路成本 ledger + 阶段汇总/预警（真实单任务 token/耗时已验证）+ 只读 evidence paths + QFP 成本记账；3 条真实模型长任务已跑、O4 PROCEED、人工复核条件通过，详见 `T15_ACCEPTANCE.md`；checkpoint QFP 18-case 真实 54 trials 全指标通过（含 10 个真实 holdout，真实 holdout 42/42），真实语料仍来自 3 条长任务；工具型子 agent 未做） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 进行中（2026-12-21：`goal_drift.py` 状态引擎 + driver prepare/run_step/replan 接入 + REVISE/审批人工入口 + 测试/协议文档；尚未在 3 条真实长任务上重新跑完整轨迹） |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
+| **T22** | **全自动长程模式**（默认关闭，显式开启）：遇到会停机/等人审批/REVISE/澄清/决策点时不再问人，改为立刻写交接文档 → 开独立只读子 agent review 并决策 → 主 agent 对照校验后修改计划/测试节点并继续，直至 done_when 验收通过；接受与原设计一致性略降的代价，安全/保密/不可逆硬红线仍保留 | T15 + T19 + O4/T20（独立子 agent 依赖 T20-N6d/宿主能力） | 未开始 |
 
 ## 当前推荐路径
 
@@ -279,6 +280,88 @@ decision: 真实 smoke 暴露的“完成后 short planner 仍生成任务”先
 why: 第一次 smoke 失败不是 T19 误判，而是 short planner 看不到已完成任务且改写了 done_when；让提案结构化复制批准判据才能既不误报又不放宽门禁。
 pitfall: 真实模型仍可能不遵守 tasks=[] 规则，若继续改写 done_when T19 仍会阻断；真实 smoke 的 WARN 每次都会因为多 done_when 只映射 1 条而出现（当前按设计）；目前只跑了小任务，未重跑 3 条真实长任务。
 constraint: 不宣称 T19 验收完成；不改 accepted A/B/C 夹具；T20/T10 继续后置。
+-->
+
+## T22 全自动长程模式（2026-12-21 登记）
+
+目标：长程任务在显式开启全自动模式后不再向用户提问/等待人工点击；
+遇到原停止条件时自动写交接文档、让独立只读子 agent 审查决策、主 agent
+校验后修改计划/测试节点并继续，直到 `done_when` 验收标准满足。接受
+“与原想法/设计一致性可能略低”的代价，但不放弃审计与安全边界。
+
+### 触发与循环
+
+- 入口：driver/runtime/CLI 显式开关 `full_auto`（建议默认关闭，避免误用）；
+  开启后记录该 run 处于全自动模式。
+- 触发停止条件：现有人工/阻断状态（`review_blocked`、
+  `human_review_needed`、`decision_review_needed`、`progress_review_needed`、
+  `review_failed`、`revise_required`、`human_reproject_required`、
+  `needs_clarification`、`approval_required`、rework 等）命中时，
+  不再向人提问：立刻生成交接文档并进入子 agent 决策流程。
+- 预算/token/墙钟、不可逆操作、凭据/保密、外部副作用等安全硬上限不因
+  full_auto 自动放宽；命中时停止并可自动生成最终交接/失败报告，而不是
+  无限运行或静默越过。
+- 自动循环必须记录次数/成本上限，避免无界递归；所有决策、计划 revision、
+  测试修改、gate/review 结果写入事件日志和操作日志。
+
+### 必须生成的交接文档
+
+路径建议 `run_root/handoff/AUTO-<timestamp>.md`（同时在最终报告里给出
+绝对路径），至少包含：
+
+1. **现状**：run root、plan revision、NOW/任务状态、当前 stop status 与
+   触发原因、已执行步骤/成本摘要；
+2. **原 plan.md 本地绝对地址**及最近 `plan.history` 快照路径；
+3. **当前项目修改产物**：changed files、diff/patch 路径、测试文件、
+   gate 命令/退出码/输出摘要、review 归档路径、源码 pre/post 快照、
+   decision/ASK 队列相关项；
+4. **出现的问题与原因**：失败/阻断的具体证据、错误信息、已知根因和未知项；
+5. **决策点与候选选项**：每个决策点给至少 3 个候选选项（含利弊/风险/
+   预期结果），并明确写出“这些只是候选，不强制从中选择，可提出新方案或
+   第 4 个方案”；
+6. **约束与验收标准**：原始 goal、done_when、constraints、不能改的测试/
+   文件、budget、先前决策和假设；
+7. **给审查者的输出要求**：要求独立只读子 agent 返回具体决策/新方案、
+   理由、要改的文件/任务节点/测试、复验命令、预期验收结果、风险与未知项；
+   不要求它必须从候选选项中选。
+
+避免写入密钥、验证码、完整原始提示词/隐私内容；交接文档引用证据路径与
+摘要，不复制秘密。
+
+### 子 agent 审查与主 agent 校验
+
+- 开独立只读子 agent（要求独立上下文/伪造不了的 reviewer 身份，接入方式
+  依赖宿主或 T20-N6d），输入交接文档、plan.md、修改产物和测试/gate 结果；
+  它不直接改文件、不递归开 review。
+- 子 agent 返回结构化决策：选择或新提议、原因、具体方案、修改任务/测试
+  清单、复验命令、对 goal/done_when 的影响、置信度和未知项。
+- 主 agent 必须对照协议/证据校验：决定是否合法、是否需要新 plan
+  revision、是否触碰 protected fields、是否违反约束/安全红线、是否有
+  可复验命令；不合法或不合证据时把具体反馈退回子 agent（有上限），不能
+  直接照单执行。
+- 校验通过后，主 agent 修改计划/测试问题节点（按现有 PlanStore revision
+  与审批记录；全自动审批来源要记录为独立 reviewer + 原因，不静默伪装成
+  human）、重新运行 gate/review、继续执行，直到 done_when 满足并通过
+  验收检查。
+
+### 待实现拆分（实现时再细化）
+
+- `T22-a`：full_auto 配置/入口与停止状态到自动决策的状态机；
+- `T22-b`：交接文档生成器 + 产物清单/脱敏检查；
+- `T22-c`：独立子 agent reviewer 适配与结构化决策校验/反馈上限；
+- `T22-d`：主 agent 应用计划/测试修改、审批记录、revision、继续循环；
+- `T22-e`：预算/安全硬上限、循环上限、崩溃恢复与测试（含不选候选选项、
+  非法决策拒绝、不得自动越过保密/不可逆红线）。
+
+<!-- handoff
+step: T22-full-auto-mode-registered
+progress: 用户要求新增全自动长程模式待办。已登记 T22 主项及 T22-a..e 实现拆分：full_auto 显式开关；原停止条件命中时不再问人，立刻生成交接文档（现状、原 plan.md 本地绝对地址、当前修改产物、问题与原因、至少 3 个候选选项且明确不强制从中选/可提新方案、约束和验收标准、审查输出要求），开独立只读子 agent 审查决策，主 agent 对照校验后修改计划/测试节点并继续，直到 done_when 验收通过。尚未实现。
+decision: full_auto 作为显式 opt-in 默认关闭；接受与原始想法一致性略降的代价，但不放弃审计、revision、gate/review 和 secrecy/不可逆安全红线。
+decision: 交接文档的选项是候选不是强制菜单，子 agent 可提出新方案；候选至少给 3 个只是可选性提示。
+decision: 预算/墙钟/不可逆/保密硬上限仍可终止并输出最终交接/失败报告，不承诺无上限无限运行；所有自动决策要留事件与审批来源，不伪装成人类批准。
+why: 长程任务最耗时的是停在人工 gate；把停止点转成“写证据→独立审查→主 agent 校验→修改节点继续”的闭环，可在少问人的前提下保留可追溯性。
+pitfall: 全自动决策可能偏离原设计；子 agent 独立性/身份目前依赖宿主或 T20-N6d，不能把当前进程内 model/auto reviewer 冒充独立进程；自动审批 goal/done_when 需要明确记录来源；交接文档可能过大或泄密，必须引用路径/摘要并脱敏；需防无界循环和成本失控。
+constraint: 只登记待办，不开始实现；既有 T15/T19/T20 默认行为与已接受夹具不变；T19 真实长轨迹验证和 T20-N6d 仍是前置/联动项。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
