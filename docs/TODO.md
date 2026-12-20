@@ -27,10 +27,10 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O1** | **`plan.md` 状态模型与版本化**：goal/done_when/约束/budget、任务 DAG（hard/soft 依赖、verify、evidence、requirement_refs）、滚动窗口投影、原子写 + revision + 只追加事件日志；goal/done_when 修改需审批；每步 NOW 必映射到 done_when；崩溃可复原 | O0 | ✅ 2026-12-20 |
 | **O2** | **依赖 DAG 与调度器**：硬依赖由证据计算、软依赖排序；模型只提案，调度器校验无环/前驱满足/带理由与证据才能重排；限制重排频率（防抖）；就绪集计算 | O1 | ✅ 2026-12-20 |
 | **O3** | **门禁清单适配层**：manifest（名称/命令/范围/成本/副作用/判据）；三层执行（每步子集、里程碑全量、不可逆前全量+审查）；隔离副本；记录 commit/环境/退出码/耗时；不硬编码“17 道”；缺命令/崩溃算失败 | O0 | ✅ 2026-12-20 |
-| **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档+model reviewer adapter+任务范围/唯一 review_id/校验重试；3 条真实长任务 O4 PROCEED；人工复核/工具型真实子 agent/T20 校准待做） |
+| **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档+model reviewer adapter+任务范围/唯一 review_id/校验重试；3 条真实长任务 O4 PROCEED，人工复核按建议条件通过；工具型真实子 agent/T20 校准待做） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
-| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查；3 条真实模型长任务已跑并 O4 PROCEED；人工复核未做，详见 `T15_ACCEPTANCE.md`） |
+| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查 + review-only 恢复；3 条真实模型长任务已跑、O4 PROCEED、人工复核条件通过，详见 `T15_ACCEPTANCE.md`；T20/工具型子 agent/源码回滚未做） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 未开始 |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 
@@ -41,6 +41,34 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 2. **O4 剩余**：真实独立子 agent、T20 Q-FP 校准、人工升级通道在 T15 验收中接。
 3. **T19** 长程目标偏离；**T10** 并行子 agent（最后，等成本核算）。
 4. agent-pap 侧 D13/D14/D16 数据继续攒；H3 早期负结论复查按参考仓库另行排期。
+
+## 长程可用性待办（2026-12-20 整理）
+
+优先级从上到下：
+
+| ID | 事项 | 说明/状态 |
+|---|---|---|
+| **T15-R1** | **step 事务化** | review-only 恢复已做（`review.pending.json`），不重跑 executor；下一步补源码 pre-image 快照与回滚、review-blocked 的人工处理。 |
+| **T15-R2** | **统一人工入口** | `ReviewQueue` / `ASK_QUEUE` / `DecisionQueue` 统一查看、批准、驳回、要求返工；当前只能读 JSON 和日志。 |
+| **T15-R3** | **全链路成本** | 目前 budget 只统计 executor 返回的 tokens；planner/questioner/reviewer 的成本要统一记账、汇总和限额。 |
+| **O4-T20** | **T20 Q-FP 校准** | 校准 checkpoint reviewer，避免“总放行/总挑刺”；复用 agent-pap 的指标口径。 |
+| **O4-sub** | **工具型只读子 agent** | 当前 reviewer 是独立模型上下文，不是能读仓库/跑检查的工具型子 agent。 |
+| **T15-F1** | `Queue.put` 重复 id | 既有缺陷：对 in-flight/已完成 id 会重复建任务；按人工复核决定 deferred。 |
+| **T15-F2** | 队列并发上限文档/实现不一致 | 文档声称有并发上限，代码未实现；deferred。 |
+| **T15-F3** | `peak_surcharge` 旧口径 | `total_bill` 已按 base+service，`peak_surcharge` 及其 docstring 仍按 base_charge；deferred。 |
+| **T15-F4** | 验收夹具入库 | 当前 A/B/C 在 `/tmp`；需要固定脚本/夹具，避免不可复现。 |
+| **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
+
+<!-- handoff
+step: T15-human-review-resume
+progress: 用户按建议完成三条真实长任务的人工复核：A 接受 next_delay、两个 task_queue 既有缺陷 deferred；B 接受、peak_surcharge 旧口径 deferred；C 补 safe_div(6,2) 断言后 6 passed。driver 增加 review-only 恢复：gate 通过后、review 前写 review.pending.json，review 失败下次只重审不重跑 executor；pending 在成功 done 后删除。长程可用性待办已整理进 docs/TODO.md。
+decision: 人工复核结论虽条件通过，但 T15 整体仍不算完成；A/B 的历史 ASK_ME 和旧口径依赖作为后续 F1/F2/F3 保留，不静默擦除。
+decision: review.pending.json 只保存 task/evidence/changed_paths/decisions/note；review-only 恢复会重跑 step gate 但不再调用 executor；review 失败/blocked 保留 pending，成功 done 后删除。
+why: 长任务中最贵且最危险的是“代码已改对、审查失败后只能重跑 executor”；review-only 恢复把审查从执行中解耦，减少重做和重复副作用。
+pitfall: pending 只解决 review 失败后的恢复；源码 pre-image 自动回滚、review-blocked 人工批准通道、全链路 token 成本仍未做；pending 过期或任务 done 时会被忽略但不自动清理。
+pitfall: 真实长任务夹具仍在 /tmp，C 不是 T21 新金标；人工复核为条件通过，不能把 T15 标记为全面完成。
+constraint: 不把条件通过当 T20/真实子 agent/源码回滚已完成；下一步先补 source pre-image/rollback 与统一人工入口，T19/T10 后置。
+-->
 
 <!-- handoff
 step: T15-initial-planning-front-end

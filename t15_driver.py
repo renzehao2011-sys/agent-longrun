@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import pathlib
 import time
+import json
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Sequence
 
@@ -103,6 +104,7 @@ class ReplanOutcome:
 
 
 class T15Driver:
+    REVIEW_PENDING = "review.pending.json"
     def __init__(
         self,
         root: str | pathlib.Path,
@@ -156,6 +158,55 @@ class T15Driver:
             tokens=self.decision_tokens,
             started_at=self.started_at,
         )
+
+    def _pending_review_path(self) -> pathlib.Path:
+        return self.root / self.REVIEW_PENDING
+
+    def _write_pending_review(self, plan: Plan, task: Task,
+                              outcome: StepOutcome) -> None:
+        self._pending_review_path().write_text(json.dumps({
+            "plan_revision": plan.revision,
+            "task_id": task.id,
+            "changed_paths": list(outcome.changed_paths),
+            "evidence": list(outcome.evidence),
+            "decisions": DecisionQueue(outcome.decisions).to_dict(),
+            "note": outcome.note,
+        }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    def _read_pending_review(self, plan: Plan):
+        path = self._pending_review_path()
+        if not path.is_file():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return None
+        task_id = data.get("task_id")
+        task = next((item for item in plan.tasks
+                     if item.id == task_id), None)
+        if (data.get("plan_revision") != plan.revision
+                or task is None or task.status == "done"):
+            return None
+        decisions = tuple(
+            DecisionQueue.from_dict(data.get("decisions") or []).records)
+        outcome = StepOutcome(
+            ok=True,
+            evidence=tuple(data.get("evidence") or ()),
+            changed_paths=tuple(data.get("changed_paths") or ()),
+            decisions=decisions,
+            note=str(data.get("note", "")),
+            tokens_used=0,
+        )
+        return task, outcome
+
+    def _resume_pending_review(self, task: Task, outcome: StepOutcome):
+        self._pending_review_path().unlink(missing_ok=True)
+        original = self.executor
+        self.executor = lambda request: outcome
+        try:
+            return self.run_step()
+        finally:
+            self.executor = original
 
     def _budget_reason(self, plan: Plan) -> str:
         budget = plan.budget or {}
@@ -276,6 +327,9 @@ class T15Driver:
         if not self.store.exists():
             raise DriverError("没有 plan.md；先 prepare")
         plan = self.store.load()
+        pending = self._read_pending_review(plan)
+        if pending is not None:
+            return self._resume_pending_review(*pending)
         revision_before_step = plan.revision
         if all(task.status == "done" for task in plan.tasks):
             return StepRecord("idle", plan, reason="所有任务已完成")
@@ -366,6 +420,7 @@ class T15Driver:
             self.review_mode == "every_step"
             or all(item.status == "done" for item in updated.tasks))
         if should_review:
+            self._write_pending_review(plan, task, outcome)
             try:
                 review = run_checkpoint_review(
                     self.manifest, self.root,
@@ -410,6 +465,7 @@ class T15Driver:
             updated, actor="driver",
             note=outcome.note or f"completed {task.id}",
         )
+        self._pending_review_path().unlink(missing_ok=True)
         decision_answers = None
         self.decision_steps += 1
         self.decision_artifacts.update(outcome.changed_paths)

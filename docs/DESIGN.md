@@ -193,4 +193,7 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   done 后才跑 O4 全量审查；审查异常 fail-closed 为 `review_failed`。
 - O4 审查输入带 task_context 与唯一 review_id；reviewer 在 JSON/协议校验
   失败时带反馈重试，非 PROCEED 仍停任务。3 条真实模型长任务已记录在
-  [`T15_ACCEPTANCE.md`](./T15_ACCEPTANCE.md)，人工复核未做。
+  [`T15_ACCEPTANCE.md`](./T15_ACCEPTANCE.md)，人工复核按建议条件通过。
+- review-only 恢复 [`t15_driver.py`](../t15_driver.py)：gate 后、review 前把
+  task/evidence/changed_paths/decisions 写入 `review.pending.json`；review 失败
+  后下一次 `run_step` 只重审，不重跑 executor；成功 done 后删除。

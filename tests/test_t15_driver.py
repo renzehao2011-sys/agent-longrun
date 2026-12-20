@@ -229,6 +229,39 @@ def test_review_failure_is_fail_closed_and_task_stays_active(tmp_path):
     assert "reviewer unavailable" in record.reason
 
 
+def test_review_failure_resumes_review_without_reexecuting(tmp_path):
+    store = PlanStore(tmp_path)
+    executions = []
+    reviews = []
+
+    def executor(request):
+        executions.append(request.task.id)
+        return StepOutcome(ok=True, evidence=("ev",))
+
+    def reviewer(request):
+        reviews.append(request.node_id)
+        if len(reviews) == 1:
+            raise RuntimeError("temporary reviewer failure")
+        return _report()
+
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        executor, reviewer=reviewer,
+    )
+    assert _prepare(driver).status == "ready"
+    first = driver.run_step()
+    assert first.status == "review_failed"
+    assert executions == ["T1"]
+    assert (tmp_path / "review.pending.json").is_file()
+
+    second = driver.run_step()
+    assert second.status == "ok"
+    assert executions == ["T1"]
+    assert reviews == ["T1", "T1"]
+    assert store.load().tasks[0].status == "done"
+    assert not (tmp_path / "review.pending.json").exists()
+
+
 def test_short_replan_preserves_done_and_adds_next_tasks(tmp_path):
     store = PlanStore(tmp_path)
     done_task = Task("T1", status="done", done_when="D1",
