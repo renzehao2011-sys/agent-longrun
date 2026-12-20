@@ -144,3 +144,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - O4 审查 driver 已落 [`checkpoint_review.py`](../checkpoint_review.py)：
   key-node triggers、先跑 O3 再调注入的独立 reviewer、协议校验和
   `reviews/<id>.json` 归档；T20 校准、人工升级和真实子 agent 尚未接。
+- O5 错误集注册已落 [`error_registry.py`](../error_registry.py)：构造时 pin
+  error-dataset commit、只读查询/搜索、run 侧 candidate 写入、独立审查+人工审批门；
+  权威错误库不被自动写回。

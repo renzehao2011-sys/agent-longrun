@@ -28,11 +28,19 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O2** | **依赖 DAG 与调度器**：硬依赖由证据计算、软依赖排序；模型只提案，调度器校验无环/前驱满足/带理由与证据才能重排；限制重排频率（防抖）；就绪集计算 | O1 | ✅ 2026-12-20 |
 | **O3** | **门禁清单适配层**：manifest（名称/命令/范围/成本/副作用/判据）；三层执行（每步子集、里程碑全量、不可逆前全量+审查）；隔离副本；记录 commit/环境/退出码/耗时；不硬编码“17 道”；缺命令/崩溃算失败 | O0 | ✅ 2026-12-20 |
 | **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档已落；子 agent/T20 校准待做） |
-| **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | 未开始 |
+| **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
 | **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1 已落，driver 未开始） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 未开始 |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
+
+## 当前推荐路径
+
+1. **T15 driver**：把 planning_loop、plan_state、dag_scheduler、gate_adapter、
+   checkpoint_review、decision_gate 串成一个执行循环；先用注入的 planner/reviewer。
+2. **O4 剩余**：真实独立子 agent、T20 Q-FP 校准、人工升级通道在 T15 验收中接。
+3. **T19** 长程目标偏离；**T10** 并行子 agent（最后，等成本核算）。
+4. agent-pap 侧 D13/D14/D16 数据继续攒；H3 早期负结论复查按参考仓库另行排期。
 
 <!-- handoff
 step: T15-initial-planning-front-end
@@ -92,6 +100,18 @@ why: 按用户要求，先全量门禁再让子 agent 看原始证据并输出�
 pitfall: 归档目前是 JSON，不是 Markdown 摘要；实际子 agent 的会话身份和独立上下文仍需 T15/DSH 保证。
 pitfall: 没有递归守卫；reviewer 不应再调用 run_checkpoint_review，靠编排层约束。
 constraint: O4 尚未做 T20 Q-FP 校准、人工升级通道和真实子 agent；不能把“driver 能跑”说成“O4 完成”。
+-->
+
+<!-- handoff
+step: O5-error-registry
+progress: error_registry.py 已落并测 4 条：ErrorDataset pin commit + 只读查询/搜索、CandidateStore 只写 run 侧 error-candidates、Candidate 的原文/复现/commit/测试/门禁候选、require_merge_approval 要求独立审批+人工审批且不能同人；实际 error-dataset 可读取 31 条。
+decision: ErrorDataset 在构造时记录 git commit；查询只读 Markdown，按文本解析，不执行条目正文。
+decision: 运行过程只写 CandidateStore 的候选文件；权威 error-dataset 不在本模块自动写回，合并必须经过独立审查和人工审批门。
+decision: candidate 保留 tests/gate_commands 作为可自动化目标；实际晋升仍需审查和人工。
+why: 防止运行中把未复核发现直接写成权威错误；固定版本保证复现；合并前双审是用户既定要求。
+pitfall: require_merge_approval 只是许可门，不是自动写入/晋升；T15 不能把它当成已合并。
+pitfall: ErrorDataset 的 Markdown 解析只取标题/日期/级别/状态/模块；正文不解释执行，避免错误档案变成指令。
+constraint: 未改 error-dataset 仓库；pinning 依赖运行环境里的 git checkout。
 -->
 
 <!-- handoff
