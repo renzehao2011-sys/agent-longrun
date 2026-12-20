@@ -253,6 +253,9 @@ def test_review_failure_resumes_review_without_reexecuting(tmp_path):
     assert first.status == "review_failed"
     assert executions == ["T1"]
     assert (tmp_path / "review.pending.json").is_file()
+    assert [item.kind for item in driver.review_queue.open_items()] == [
+        "review_failed"
+    ]
 
     second = driver.run_step()
     assert second.status == "ok"
@@ -260,6 +263,7 @@ def test_review_failure_resumes_review_without_reexecuting(tmp_path):
     assert reviews == ["T1", "T1"]
     assert store.load().tasks[0].status == "done"
     assert not (tmp_path / "review.pending.json").exists()
+    assert driver.review_queue.open_items() == ()
 
 
 def test_source_rollback_restores_pre_image(tmp_path):
@@ -367,6 +371,31 @@ def test_human_reject_rolls_back_and_clears_pending(tmp_path):
     assert not (tmp_path / "review.pending.json").exists()
     assert driver.review_queue.open_items() == ()
     assert store.load().tasks[0].status == "active"
+
+
+def test_human_decision_override_reverts_plan_tasks(tmp_path):
+    decision = DecisionRecord(
+        id="D1", title="入口方案", question="A 还是 B？",
+        options=(Option("A", "A 路径"), Option("B", "B 路径")),
+        recommendation="A", impact="high", affected=("T1",),
+        rework={"B": ReworkEstimate(
+            unaffected=(), affected=("T1",), scope="small",
+            reason="退回入口改动",
+        )},
+    )
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), decisions=(decision,)),
+    )
+    assert _prepare(driver).status == "ready"
+    assert driver.run_step().status == "decision_review_needed"
+    resolved = driver.resolve_decision("D1", "B", "人工选择 B")
+    assert resolved.status == "overridden"
+    plan = store.load()
+    assert plan.now == "T1"
+    assert plan.tasks[0].status == "pending"
 
 
 def test_short_replan_preserves_done_and_adds_next_tasks(tmp_path):

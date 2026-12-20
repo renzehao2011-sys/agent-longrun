@@ -5,6 +5,8 @@
         --id HR-... --manifest gates.yaml --reason "已人工核对"
     python3 t15_human.py reject-review --root /path/to/repo \
         --id HR-... --reason "需要修改"
+    python3 t15_human.py decision-choose --root /path/to/repo \
+        --id D1 --choice B --reason "已人工判断"
 """
 from __future__ import annotations
 
@@ -13,8 +15,19 @@ import json
 import pathlib
 import sys
 
+from gate_adapter import GateManifest
 from human_queue import collect_human_items, render_human_items
+from plan_state import PlanStore
 from t15_review import main as review_main
+from t15_driver import StepOutcome, T15Driver
+
+
+def _driver(root: pathlib.Path) -> T15Driver:
+    return T15Driver(
+        root, PlanStore(root), GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=False, note="human decision CLI does not execute producer"),
+    )
 
 
 def main(argv=None) -> int:
@@ -32,6 +45,12 @@ def main(argv=None) -> int:
         child.add_argument("--reason", default="")
         child.add_argument("--manifest")
 
+    decision = sub.add_parser("decision-choose")
+    decision.add_argument("--root", required=True)
+    decision.add_argument("--id", required=True)
+    decision.add_argument("--choice", required=True)
+    decision.add_argument("--reason", default="")
+
     args = parser.parse_args(argv)
     if args.command == "list":
         items = collect_human_items(args.root)
@@ -40,6 +59,11 @@ def main(argv=None) -> int:
                              ensure_ascii=False, indent=2))
         else:
             print(render_human_items(items), end="")
+        return 0
+    if args.command == "decision-choose":
+        resolved = _driver(pathlib.Path(args.root).resolve()).resolve_decision(
+            args.id, args.choice, args.reason)
+        print(f"decision resolved: {resolved.id} = {resolved.status}")
         return 0
     action = "accept" if args.command == "accept-review" else "reject"
     review_args = ["--root", args.root, "--id", args.id,

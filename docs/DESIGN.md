@@ -206,7 +206,9 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   `accept` 用人工审批重审并标 done（blocker 不可覆盖），`reject` 回滚源码并清 pending。
 - 统一人工视图 [`human_queue.py`](../human_queue.py) / [`t15_human.py`](../t15_human.py)：
   `list` 聚合 ReviewQueue / DecisionQueue / ASK_QUEUE；review 的 accept/reject
-  也在这里转发；Decision/ASK 的直接批准操作待接。
+  也在这里转发；`decision-choose` 解析 DecisionRecord、必要时重算计划并回滚源码。
+- review_failed 也会写 `review.queue.json` 的 failed 项；下一次 review-only 恢复
+  成功后自动标 `auto_resolved`，人工能在统一视图看到失败的原始原因。
 - 全链路成本 [`cost_ledger.py`](../cost_ledger.py) / [`t15_costs.py`](../t15_costs.py)：
   runtime 为 planner/short_planner/questioner/executor/reviewer 包装 call，
   每次记录 token in/out、耗时、缓存与错误到 `cost.jsonl`；driver tokens

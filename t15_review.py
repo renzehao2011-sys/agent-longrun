@@ -46,8 +46,9 @@ def main(argv=None) -> int:
         queue = ReviewQueue(root)
         for item in queue.open_items():
             verdict = ((item.report or {}).get("verdict") or "")
-            print(f"{item.id}\ttask={item.task_id}\trev={item.plan_revision}"
-                  f"\tverdict={verdict}\treason={item.reason}")
+            print(f"{item.id}\tkind={item.kind}\ttask={item.task_id}"
+                  f"\trev={item.plan_revision}\tverdict={verdict}"
+                  f"\treason={item.reason}")
         return 0
     driver = _driver(root, getattr(args, "manifest", None))
     if args.command == "accept":

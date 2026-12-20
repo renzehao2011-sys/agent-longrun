@@ -299,6 +299,49 @@ class T15Driver:
         )
         return rolled
 
+    def resolve_decision(self, decision_id: str, choice: str,
+                         reason: str = ""):
+        """Resolve an open DecisionRecord after a human review.
+
+        Choosing a non-recommended option applies plan rework and source
+        rollback for affected/downstream tasks; choosing the recommendation
+        only closes the decision.
+        """
+        record = next((item for item in self.decision_queue.records
+                       if item.id == decision_id), None)
+        if record is None:
+            raise KeyError(decision_id)
+        resolved = self.decision_queue.resolve(
+            decision_id, choice, source="user")
+        plan = self.store.load()
+        outcome = None
+        rolled = RollbackOutcome()
+        if choice != record.recommendation:
+            outcome = apply_decision_rework(plan, record, choice)
+            if outcome.affected_tasks:
+                plan = self.store.save(
+                    outcome.plan, actor="user",
+                    note=f"user decision {decision_id} -> {choice}",
+                )
+                rolled = self.rollback_tasks(outcome.affected_tasks)
+        self._persist_decisions()
+        self.store.append_event("decision.resolved", actor="user", data={
+            "decision_id": decision_id,
+            "choice": choice,
+            "reason": reason,
+            "affected_tasks": list(outcome.affected_tasks) if outcome else [],
+            "rollback_restored": list(rolled.restored),
+            "rollback_conflicts": list(rolled.conflicts),
+        })
+        self.operation_log.record(
+            "decision.resolved",
+            zh=f"人工选择决策 {decision_id} = {choice}：{reason}；返工任务 {list(outcome.affected_tasks) if outcome else []}，源码回滚 restored={list(rolled.restored)}，conflicts={list(rolled.conflicts)}。",
+            en=f"Human resolved decision {decision_id} = {choice}: {reason}; rework tasks {list(outcome.affected_tasks) if outcome else []}, source rollback restored={list(rolled.restored)}, conflicts={list(rolled.conflicts)}.",
+            rollback_zh=self._rollback_hint(plan.revision)[0],
+            rollback_en=self._rollback_hint(plan.revision)[1],
+        )
+        return resolved
+
     def _source_history_path(self, task_id: str) -> pathlib.Path:
         safe = re.sub(r"[^A-Za-z0-9_.-]", "_", task_id)
         return self.root / self.SOURCE_HISTORY / f"{safe}.json"
@@ -649,6 +692,8 @@ class T15Driver:
                     review_id=f"R-{task.id}-{plan.revision}-{time.time_ns()}",
                 )
             except Exception as exc:  # fail closed; never mark done on a bad review
+                self.review_queue.add_failed(
+                    task.id, plan.revision, str(exc))
                 self.operation_log.record(
                     "step.review_failed",
                     zh=f"任务 {task.id} 的独立审查失败：{exc}",
@@ -660,6 +705,10 @@ class T15Driver:
                     "review_failed", plan, task.id, gate=gate,
                     reason=f"review failed: {exc}",
                 )
+            self.review_queue.auto_resolve(
+                task.id, plan.revision, "review_failed",
+                "review returned a report",
+            )
             self.operation_log.record(
                 "step.review",
                 zh=f"任务 {task.id} 的独立审查 verdict={review.report.get('verdict')}。",

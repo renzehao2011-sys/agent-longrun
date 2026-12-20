@@ -111,13 +111,37 @@ class ReviewQueue:
         self.save()
         return item
 
-    def open_for(self, task_id: str, plan_revision: int) -> HumanReviewItem | None:
+    def add_failed(self, task_id: str, plan_revision: int,
+                   error: str) -> HumanReviewItem:
         for item in self._items:
             if (item.status == "open" and item.task_id == task_id
                     and item.plan_revision == plan_revision
-                    and item.kind == "review_blocked"):
+                    and item.kind == "review_failed"):
+                return item
+        item = HumanReviewItem(
+            id=f"HR-{uuid.uuid4().hex[:8]}",
+            task_id=task_id,
+            plan_revision=plan_revision,
+            kind="review_failed",
+            report=None,
+            reason=error,
+            created_at=datetime.now().astimezone().isoformat(timespec="seconds"),
+        )
+        self._items.append(item)
+        self.save()
+        return item
+
+    def open_for_kind(self, task_id: str, plan_revision: int,
+                      kind: str) -> HumanReviewItem | None:
+        for item in self._items:
+            if (item.status == "open" and item.task_id == task_id
+                    and item.plan_revision == plan_revision
+                    and item.kind == kind):
                 return item
         return None
+
+    def open_for(self, task_id: str, plan_revision: int) -> HumanReviewItem | None:
+        return self.open_for_kind(task_id, plan_revision, "review_blocked")
 
     def resolve(self, item_id: str, resolution: str, reason: str = "") -> HumanReviewItem:
         item = self.get(item_id)
@@ -140,6 +164,21 @@ class ReviewQueue:
         updated = replace(item, status="open", resolution="", resolution_reason="",
                           resolved_at="")
         self._items = [updated if current.id == item_id else current
+                       for current in self._items]
+        self.save()
+        return updated
+
+    def auto_resolve(self, task_id: str, plan_revision: int,
+                     kind: str, reason: str = "") -> HumanReviewItem | None:
+        item = self.open_for_kind(task_id, plan_revision, kind)
+        if item is None:
+            return None
+        updated = replace(
+            item, status="resolved", resolution="auto_resolved",
+            resolution_reason=reason,
+            resolved_at=datetime.now().astimezone().isoformat(timespec="seconds"),
+        )
+        self._items = [updated if current.id == item.id else current
                        for current in self._items]
         self.save()
         return updated

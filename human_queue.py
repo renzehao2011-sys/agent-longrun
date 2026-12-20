@@ -50,9 +50,12 @@ def collect_human_items(root: str | pathlib.Path) -> tuple[HumanItem, ...]:
         report = review.report or {}
         items.append(HumanItem(
             kind="review", id=review.id,
-            title=f"{review.task_id} {report.get('verdict', '')}".strip(),
+            title=(
+                f"{review.task_id} {report.get('verdict', '')}".strip()
+                if report else f"{review.task_id} {review.kind}"
+            ),
             status="open",
-            detail=str(report.get("summary", "")),
+            detail=str(report.get("summary", "") or review.reason),
             task_id=review.task_id,
         ))
     store = DecisionStore(root_path)
