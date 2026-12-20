@@ -172,3 +172,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 用户否决后的 `decision_rework.py`：按 DecisionRecord.affected 和
   rework[choice].affected 定位任务，依赖图向下传播；受影响/下游任务退回
   pending、清 evidence，now 回到首个受影响任务；源码回滚仍不自动做。
+- 真实 executor 适配 [`agent_pap_executor.py`](../agent_pap_executor.py)：
+  调用 agent-pap 的 `runner.drive`/`compiler.compile_intent`，把 Result 转成
+  T15 StepOutcome；test_path 显式提供，模型调用可注入 stub。

@@ -37,9 +37,21 @@ T15 里重写 questioner/clarify 的内部规则。
 
 ### 暂未纳入
 
-- `pap.runner.drive` / `python3 -m pap.run_task`：执行入口尚未固定；
-  T15 真正执行前必须在本文补上允许的调用方式和返回结果契约；
 - T20/T21 工具只通过其公开检查命令/工具脚本被调用，不复制实现。
+
+### T15 执行入口（已纳入）
+
+- `pap.compiler.compile_intent(task)`；
+- `pap.runner.drive(root=, task=, ir=, mandate=, slot=, call=,
+  test_path=, model=, max_turns=, dry_run=)`；
+  - 必须传 `call`（测试用 stub）或由 adapter 构造 `pap.llm.call`；
+  - `runner.drive` 会修改目标 root，不修改 agent-pap；
+  - 使用 v_lean 时由 adapter 拼上 `pap.run_task.HINT`；
+- `pap.llm.call` 仅由 adapter/生产调用方用于真实模型；测试不联网；
+- `pap.run_task.HINT` 作为 v_lean 的协议格式提示复用，不复制文本。
+
+`agent_pap_executor.py` 封装上述入口：`runner.drive` 的 Result 转成
+`StepOutcome`（ok/evidence/changed_paths/tokens_used/note）。
 
 ## 3. 使用边界
 

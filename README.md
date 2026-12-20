@@ -8,7 +8,8 @@
 > replan 与 DecisionGate critical/batch/progress 已落并用真实 T9 测试；
 > 已加自然语言双语操作日志 `run.log.md` 和 `plan.history/` 回滚快照；
 > 决策队列持久化 `decisions.json`、headless ASSUME/ASK_QUEUE、
-> rounds/tokens/wall 预算基础与用户否决后的 plan 返工已加；真实验收尚未完成。
+> rounds/tokens/wall 预算基础、用户否决后的 plan 返工与 agent-pap executor
+> 适配已加；真实 planner/验收尚未完成。
 > 执行清单见 [docs/TODO.md](./docs/TODO.md)，设计见
 > [docs/DESIGN.md](./docs/DESIGN.md)，决策批处理协议见
 > [docs/DECISION_GATE_PROTOCOL.md](./docs/DECISION_GATE_PROTOCOL.md)，审查输出协议见

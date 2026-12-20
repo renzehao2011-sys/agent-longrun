@@ -30,7 +30,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档已落；子 agent/T20 校准待做） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
-| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决后 plan 返工；真实验收未做） |
+| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor 适配；真实 planner/验收未做） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 未开始 |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 
@@ -153,6 +153,17 @@ why: 落实用户“否决推荐方案后不要全量重来”的要求；把返
 pitfall: 不会自动还原源码，只重置 plan 状态；源码回滚仍依赖目标仓库 VCS/plan.history/审查归档。
 pitfall: 决策 rework 估算若没写 task id，只记录文件范围，不会自动定位任务。
 constraint: 不实现自动源码回滚；不影响 O4 真子 agent/T20 校准和 3 条真实长任务验收。
+-->
+
+<!-- handoff
+step: T15-agent-pap-executor
+progress: agent_pap_executor.py 已落：make_agent_pap_executor 用 agent-pap 的 runner.drive/compiler/llm/run_task.HINT 执行单个 T15 任务，返回 StepOutcome（ok/evidence/changed_paths/tokens_used/note）；真实 runner 在 tmp 仓库 + stub 模型下跑通 PASS。
+decision: executor 的 test_path 由调用方显式提供；task 标题需包含源码路径或调用方给 paths；T15 task.verify 不强制当 test_path。
+decision: 生产默认 call 走 pap.llm.call，测试注入 stub；runner.drive 用 v_lean+HINT，并修改目标 root。
+why: 把 T15 的 NOW 从注入 fake executor 推到 agent-pap 真正单任务闭环，向真实长任务靠近。
+pitfall: T15 的 planner 仍是注入回调，尚不会自动生成 PlanDraft；executor 也不能自动发现 test_path/多测试目标。
+pitfall: runner.drive 会改目标仓库文件；回滚仍需目标仓库 VCS/审查归档/plan 快照，T15 没有源码快照。
+constraint: 不实现真实模型调用、T20 校准或 3 条长任务验收；executor 适配器不覆盖多测试文件/多路径自动发现。
 -->
 
 <!-- handoff

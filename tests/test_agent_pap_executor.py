@@ -1,0 +1,44 @@
+"""T15 executor adapter: real agent-pap runner with a scripted model."""
+from __future__ import annotations
+
+import importlib
+
+from agent_pap import import_agent_pap
+from agent_pap_executor import make_agent_pap_executor
+from plan_state import Plan, Task
+from t15_driver import StepRequest
+
+
+def test_executor_runs_agent_pap_runner_and_returns_evidence(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "src" / "__init__.py").write_text("", encoding="utf-8")
+    (tmp_path / "src" / "a.py").write_text(
+        "def f():\n    return 1\n", encoding="utf-8")
+    (tmp_path / "tests" / "test_a.py").write_text(
+        "from src.a import f\n\ndef test_f():\n    assert f() == 2\n",
+        encoding="utf-8")
+
+    import_agent_pap()
+    envelope = importlib.import_module("pap.envelope")
+    text = envelope.emit(envelope.Envelope(
+        s="ok", conf=0.9, next="ME", intent="mutate",
+        tokens_used="200 / 1200", verify="PASS",
+        delta=["- mut: src/a.py#/f"], note="fix f",
+    )) + "```python\ndef f():\n    return 2\n```\n"
+    executor = make_agent_pap_executor(
+        test_path="tests/test_a.py",
+        call=lambda system, user, budget: {"text": text},
+    )
+    plan = Plan(
+        plan_id="P1", goal="修 f", done_when=("D1",),
+        tasks=(Task("T1", title="改 src/a.py 的 f 返回 2",
+                    verify="tests/test_a.py", done_when="D1"),),
+    )
+    outcome = executor(StepRequest(
+        root=tmp_path, plan=plan, task=plan.tasks[0], window={}))
+    assert outcome.ok
+    assert "PASS" in outcome.evidence[0]
+    assert "src/a.py" in outcome.changed_paths
+    assert (tmp_path / "src" / "a.py").read_text(
+        encoding="utf-8").endswith("return 2\n")

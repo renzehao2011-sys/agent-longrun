@@ -16,13 +16,17 @@ def test_public_entrypoints_and_signatures():
     sys.path.insert(0, str(root))
 
     import pap
-    from pap import clarify, context, questioner, store
+    from pap import clarify, compiler, context, llm, questioner, run_task, runner, store
 
     assert pap.__version__ == PINNED_VERSION
     assert callable(questioner.propose_ambiguity)
     assert callable(clarify.clarify)
     assert callable(store.connect)
     assert callable(context.ContextArchive)
+    assert callable(compiler.compile_intent)
+    assert callable(runner.drive)
+    assert callable(llm.call)
+    assert isinstance(run_task.HINT, str) and run_task.HINT
 
     qsig = inspect.signature(questioner.propose_ambiguity)
     csig = inspect.signature(clarify.clarify)
