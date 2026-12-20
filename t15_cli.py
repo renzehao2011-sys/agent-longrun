@@ -47,7 +47,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="t15")
     parser.add_argument("task")
     parser.add_argument("--root", required=True)
-    parser.add_argument("--test", required=True, help="target test file for runner")
+    parser.add_argument("--test", default=None, help="target test file for runner")
     parser.add_argument("--manifest", required=True, help="gate manifest YAML")
     parser.add_argument("--model", default="deepseek-flash")
     parser.add_argument("--slot", default="v_lean")
@@ -55,6 +55,8 @@ def main(argv=None) -> int:
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--no-review", action="store_true")
+    parser.add_argument("--review-mode", choices=("every_step", "milestone"),
+                        default="every_step")
     parser.add_argument("--path", action="append", default=None,
                         help="source path for executor (repeatable)")
     parser.add_argument("--env-file", default="/root/.config/pap/.env")
@@ -68,6 +70,7 @@ def main(argv=None) -> int:
         model=args.model, slot=args.slot, headless=args.headless,
         use_reviewer=not args.no_review,
         paths=tuple(args.path) if args.path else None,
+        review_mode=args.review_mode,
     )
     prepare_kwargs = {}
     if args.headless:
@@ -85,6 +88,13 @@ def main(argv=None) -> int:
     print(f"plan revision: {prepared.plan.revision}")
     for _ in range(max(1, args.steps)):
         record = runtime.run_step()
+        if record.status == "idle":
+            plan = runtime.driver.store.load()
+            if all(task.status == "done" for task in plan.tasks):
+                print("plan tasks complete")
+                print(f"plan: {root / 'plan.md'}")
+                print(f"log:  {root / 'run.log.md'}")
+                return 0
         print(
             f"step {record.task_id}: {record.status} "
             f"{record.reason}"

@@ -118,12 +118,16 @@ class T15Driver:
         operation_log: OperationLog | None = None,
         decision_store: DecisionStore | None = None,
         headless: bool = False,
+        review_mode: str = "every_step",
     ) -> None:
+        if review_mode not in ("every_step", "milestone"):
+            raise ValueError("review_mode must be every_step or milestone")
         self.root = pathlib.Path(root)
         self.store = store
         self.manifest = manifest
         self.executor = executor
         self.reviewer = reviewer
+        self.review_mode = review_mode
         self.short_planner = short_planner
         self.decision_queue = decision_queue or DecisionQueue()
         self.decision_reviewer = decision_reviewer
@@ -346,16 +350,41 @@ class T15Driver:
                 "gate_failed", plan, task.id, gate=gate,
                 reason="step gate failed",
             )
+        tasks = tuple(
+            replace(item, status="done",
+                    evidence=(*item.evidence, *outcome.evidence))
+            if item.id == task.id else item
+            for item in plan.tasks
+        )
+        updated = replace(plan, tasks=tasks)
+        ready = readiness(updated).ready
+        updated = replace(updated, now=ready[0] if ready else "")
         review = None
-        if self.reviewer is not None:
-            review = run_checkpoint_review(
-                self.manifest, self.root,
-                node_id=task.id, node_kind="key_node",
-                plan_revision=plan.revision,
-                reviewer=self.reviewer, layer="milestone",
-                trigger="marked_done",
-                changed_paths=outcome.changed_paths,
-            )
+        should_review = self.reviewer is not None and (
+            self.review_mode == "every_step"
+            or all(item.status == "done" for item in updated.tasks))
+        if should_review:
+            try:
+                review = run_checkpoint_review(
+                    self.manifest, self.root,
+                    node_id=task.id, node_kind="key_node",
+                    plan_revision=plan.revision,
+                    reviewer=self.reviewer, layer="milestone",
+                    trigger="marked_done",
+                    changed_paths=outcome.changed_paths,
+                )
+            except Exception as exc:  # fail closed; never mark done on a bad review
+                self.operation_log.record(
+                    "step.review_failed",
+                    zh=f"任务 {task.id} 的独立审查失败：{exc}",
+                    en=f"Independent review failed for task {task.id}: {exc}",
+                    rollback_zh=self._rollback_hint(plan.revision)[0],
+                    rollback_en=self._rollback_hint(plan.revision)[1],
+                )
+                return StepRecord(
+                    "review_failed", plan, task.id, gate=gate,
+                    reason=f"review failed: {exc}",
+                )
             self.operation_log.record(
                 "step.review",
                 zh=f"任务 {task.id} 的独立审查 verdict={review.report.get('verdict')}。",
@@ -369,15 +398,6 @@ class T15Driver:
                     review=review.report,
                     reason=f"review verdict: {review.report.get('verdict')}",
                 )
-        tasks = tuple(
-            replace(item, status="done",
-                    evidence=(*item.evidence, *outcome.evidence))
-            if item.id == task.id else item
-            for item in plan.tasks
-        )
-        updated = replace(plan, tasks=tasks)
-        ready = readiness(updated).ready
-        updated = replace(updated, now=ready[0] if ready else "")
         saved = self.store.save(
             updated, actor="driver",
             note=outcome.note or f"completed {task.id}",

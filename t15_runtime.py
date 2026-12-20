@@ -69,7 +69,7 @@ class T15Runtime:
 def build_t15_runtime(
     root: str | pathlib.Path,
     *,
-    test_path: str,
+    test_path: str | None = None,
     manifest: GateManifest,
     call: Callable[..., dict] | None = None,
     model: str = "deepseek-flash",
@@ -82,6 +82,7 @@ def build_t15_runtime(
     conn: Any = None,
     use_reviewer: bool = True,
     paths: Sequence[str] | None = None,
+    review_mode: str = "every_step",
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
     import_agent_pap()
@@ -108,6 +109,7 @@ def build_t15_runtime(
     driver = T15Driver(
         root_path, PlanStore(root_path), manifest, executor,
         reviewer=reviewer, short_planner=short, headless=headless,
+        review_mode=review_mode,
     )
     return T15Runtime(
         driver=driver, conn=conn, questioner=ask,

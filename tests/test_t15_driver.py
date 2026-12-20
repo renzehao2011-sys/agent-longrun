@@ -197,6 +197,38 @@ def test_review_block_leaves_task_active(tmp_path):
     assert plan.now == "T1"
 
 
+def test_milestone_review_waits_until_all_tasks_done(tmp_path):
+    store = PlanStore(tmp_path)
+    calls = []
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        reviewer=lambda request: calls.append(request.node_id) or _report(),
+        review_mode="milestone",
+    )
+    assert _prepare(driver).status == "ready"
+    assert driver.run_step().status == "ok"
+    assert calls == []
+    assert driver.run_step().status == "ok"
+    assert calls == ["T2"]
+
+
+def test_review_failure_is_fail_closed_and_task_stays_active(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        reviewer=lambda request: (_ for _ in ()).throw(
+            RuntimeError("reviewer unavailable")),
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "review_failed"
+    plan = store.load()
+    assert plan.tasks[0].status == "active"
+    assert "reviewer unavailable" in record.reason
+
+
 def test_short_replan_preserves_done_and_adds_next_tasks(tmp_path):
     store = PlanStore(tmp_path)
     done_task = Task("T1", status="done", done_when="D1",

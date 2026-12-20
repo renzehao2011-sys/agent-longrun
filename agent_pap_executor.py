@@ -2,15 +2,34 @@
 from __future__ import annotations
 
 import importlib
+import re
 from typing import Callable, Sequence
 
 from agent_pap import import_agent_pap
 from t15_driver import StepOutcome, StepRequest
 
 
+def _source_context(root, paths, *, per_file: int = 4000,
+                    total: int = 12000) -> str:
+    blocks = []
+    used = 0
+    for rel in paths:
+        path = root / rel
+        if not path.is_file() or used >= total:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        block = f"## {rel}\n{text[:min(per_file, total - used)]}\n"
+        blocks.append(block)
+        used += len(block)
+    return "\n".join(blocks)
+
+
 def make_agent_pap_executor(
     *,
-    test_path: str,
+    test_path: str | Callable[[StepRequest], str] | None = None,
     paths: Sequence[str] | None = None,
     model: str = "deepseek-flash",
     slot: str = "v_lean",
@@ -33,6 +52,8 @@ def make_agent_pap_executor(
 
     def execute(request: StepRequest) -> StepOutcome:
         task_text = request.task.title.strip() or request.task.id
+        if request.task.done_when:
+            task_text += "\n验收判据：" + request.task.done_when
         ir = compiler.compile_intent(task_text)
         scoped = tuple(paths) if paths is not None else tuple(
             ir.get("scope", {}).get("paths") or ())
@@ -43,13 +64,31 @@ def make_agent_pap_executor(
         mandate["intent"] = ir["intent"]
         mandate["scope"] = dict(mandate.get("scope") or {})
         mandate["scope"]["paths"] = list(scoped)
+        candidate = (test_path(request) if callable(test_path)
+                     else (test_path or ""))
+        if not candidate:
+            evidence_text = " ".join((
+                request.task.verify, request.task.done_when,
+                request.task.title,
+            ))
+            found_paths = [item for item in re.findall(
+                r"[\w./-]+\.py", evidence_text)
+                if (request.root / item).is_file()]
+            tests = [item for item in found_paths if "test" in item.lower()]
+            candidate = (tests or found_paths or [""])[0]
+        if not candidate:
+            raise ValueError("executor 没有 test_path：task.verify/title 未含测试文件")
+        context = _source_context(request.root, scoped)
+        runner_task = task_text
+        if context:
+            runner_task += f"\n\n当前目标文件内容（只读参考）：\n{context}"
         call_fn = call or (
             lambda system, user, budget: llm.call(
                 model, str(system).encode("utf-8"), user, budget))
         result = runner.drive(
-            root=request.root, task=task_text + hint,
+            root=request.root, task=runner_task + hint,
             ir=ir, mandate=mandate, slot=slot,
-            call=call_fn, test_path=test_path,
+            call=call_fn, test_path=candidate,
             model=model, max_turns=max_turns, dry_run=False,
         )
         changed = sorted({

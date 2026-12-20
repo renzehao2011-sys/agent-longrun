@@ -11,7 +11,8 @@
 > rounds/tokens/wall 预算基础、用户否决后的 plan 返工与 agent-pap executor
 > 适配、模型 planner adapter 与 model reviewer adapter 已加；真实模型调用/
 > 验收尚未完成；T15 runtime/CLI 已用真实模型跑通单任务 smoke（含 O4 审查），
-> 3 条真实长任务验收未做。
+> 真实长任务 A 的 T1/T2 已通过、T3 代码测试已过但 reviewer JSON 失败；
+> 3 条真实长任务验收/人工复核未做。
 > 执行清单见 [docs/TODO.md](./docs/TODO.md)，设计见
 > [docs/DESIGN.md](./docs/DESIGN.md)，决策批处理协议见
 > [docs/DECISION_GATE_PROTOCOL.md](./docs/DECISION_GATE_PROTOCOL.md)，审查输出协议见

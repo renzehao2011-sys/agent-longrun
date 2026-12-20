@@ -188,3 +188,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - [`t15_cli.py`](../t15_cli.py) 是真实单任务运行入口：加载 PAP env 文件、
   构建 runtime、初始规划确认、按 `--steps` 执行；真实模型单步 smoke
   已带 O4 审查跑通，但仍只是最小任务，不是 3 条长任务验收。
+- 长任务支持：executor 可从 task verify/title 自动选 test_path，runner task
+  带 done_when 与源文件节选；`T15Driver(review_mode="milestone")` 在所有任务
+  done 后才跑 O4 全量审查；审查异常 fail-closed 为 `review_failed`。
