@@ -5,12 +5,20 @@ import json
 import pathlib
 import time
 from collections import defaultdict
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Callable
 
 
 COST_FILE = "cost.jsonl"
 RUN_FILE = "cost.run"
+
+
+@dataclass
+class CostContext:
+    phase: str = "unknown"
+    task_id: str = ""
+    plan_revision: int = 0
 
 
 class CostLedger:
@@ -31,7 +39,7 @@ class CostLedger:
 
     def record(self, component: str, model: str, result: dict | None,
                elapsed_ms: float, *, ok: bool = True,
-               error: str = "") -> None:
+               error: str = "", context: CostContext | None = None) -> None:
         result = result if isinstance(result, dict) else {}
         entry = {
             "run_id": self.run_id,
@@ -45,6 +53,9 @@ class CostLedger:
             "elapsed_ms": round(float(elapsed_ms), 1),
             "ok": ok,
             "error": error,
+            "phase": context.phase if context else "",
+            "task_id": context.task_id if context else "",
+            "plan_revision": context.plan_revision if context else 0,
         }
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as handle:
@@ -80,6 +91,7 @@ class CostLedger:
                      "elapsed_ms": 0.0, "errors": 0})
         total = {"calls": 0, "tokens_in": 0, "tokens_out": 0,
                  "elapsed_ms": 0.0, "errors": 0}
+        stages: dict[str, dict] = {}
         for item in self.entries(run_id):
             key = str(item.get("component", "unknown"))
             component = components[key]
@@ -89,13 +101,36 @@ class CostLedger:
                 target["tokens_out"] += int(item.get("tokens_out", 0) or 0)
                 target["elapsed_ms"] += float(item.get("elapsed_ms", 0) or 0)
                 target["errors"] += 0 if item.get("ok", True) else 1
+            stage_key = (
+                f"{item.get('run_id', '')}|"
+                f"rev{item.get('plan_revision', 0)}|"
+                f"{item.get('phase', '')}|"
+                f"{item.get('task_id', '') or '-'}"
+            )
+            stage = stages.setdefault(stage_key, {
+                "run_id": item.get("run_id", ""),
+                "plan_revision": int(item.get("plan_revision", 0) or 0),
+                "phase": item.get("phase", ""),
+                "task_id": item.get("task_id", ""),
+                "calls": 0, "tokens_in": 0, "tokens_out": 0,
+                "elapsed_ms": 0.0, "errors": 0,
+            })
+            stage["calls"] += 1
+            stage["tokens_in"] += int(item.get("tokens_in", 0) or 0)
+            stage["tokens_out"] += int(item.get("tokens_out", 0) or 0)
+            stage["elapsed_ms"] += float(item.get("elapsed_ms", 0) or 0)
+            stage["errors"] += 0 if item.get("ok", True) else 1
         for value in (*components.values(), total):
             value["elapsed_ms"] = round(value["elapsed_ms"], 1)
-        return {"total": total, "by_component": dict(components)}
+        for value in stages.values():
+            value["elapsed_ms"] = round(value["elapsed_ms"], 1)
+        return {"total": total, "by_component": dict(components),
+                "by_stage": stages}
 
 
 def tracked_call(base: Callable[..., dict], ledger: CostLedger,
-                 component: str, model: str) -> Callable[..., dict]:
+                 component: str, model: str,
+                 context: CostContext | None = None) -> Callable[..., dict]:
     def call(system, user, budget):
         started = time.perf_counter()
         try:
@@ -103,11 +138,12 @@ def tracked_call(base: Callable[..., dict], ledger: CostLedger,
         except Exception as exc:
             ledger.record(
                 component, model, {}, (time.perf_counter() - started) * 1000,
-                ok=False, error=type(exc).__name__,
+                ok=False, error=type(exc).__name__, context=context,
             )
             raise
         ledger.record(
-            component, model, result, (time.perf_counter() - started) * 1000)
+            component, model, result, (time.perf_counter() - started) * 1000,
+            context=context)
         return result
 
     return call

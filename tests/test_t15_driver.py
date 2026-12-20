@@ -9,6 +9,7 @@ from decision_gate import (
     Option,
     ReworkEstimate,
 )
+from cost_ledger import CostLedger
 from decision_store import DecisionStore
 from gate_adapter import Gate, GateManifest
 from plan_state import Plan, PlanStore, Task
@@ -714,6 +715,22 @@ def test_budget_tokens_stops_next_step(tmp_path):
     record = driver.run_step()
     assert record.status == "budget_exhausted"
     assert "tokens" in record.reason
+
+
+def test_budget_token_warning_is_logged_once(tmp_path):
+    store = PlanStore(tmp_path)
+    ledger = CostLedger(tmp_path)
+    ledger.record("planner", "stub", {"tokens_out": 8}, 1.0)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        cost_ledger=ledger,
+    )
+    assert _prepare(
+        driver, draft=replace(_draft(), budget={"tokens": 10})).status == "ready"
+    assert driver.run_step().status == "ok"
+    log = (tmp_path / "run.log.md").read_text(encoding="utf-8")
+    assert "成本预警" in log
 
 
 def test_plan_draft_adds_task_done_when_to_global_criteria(tmp_path):

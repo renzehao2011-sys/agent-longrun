@@ -19,7 +19,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from ask_queue import append_assumed_decisions, mark_human_resolution
 from checkpoint_review import run_checkpoint_review
-from cost_ledger import CostLedger
+from cost_ledger import CostContext, CostLedger
 from dag_scheduler import readiness, validate_dag
 from decision_gate import DecisionQueue, DecisionRecord
 from decision_rework import apply_decision_rework, apply_requirement_rework
@@ -137,9 +137,13 @@ class T15Driver:
         headless: bool = False,
         review_mode: str = "every_step",
         cost_ledger: CostLedger | None = None,
+        cost_context: CostContext | None = None,
+        cost_warn_ratio: float = 0.8,
     ) -> None:
         if review_mode not in ("every_step", "milestone"):
             raise ValueError("review_mode must be every_step or milestone")
+        if not 0 < cost_warn_ratio <= 1:
+            raise ValueError("cost_warn_ratio must be in (0, 1]")
         self.root = pathlib.Path(root)
         self.store = store
         self.manifest = manifest
@@ -147,6 +151,9 @@ class T15Driver:
         self.reviewer = reviewer
         self.review_mode = review_mode
         self.cost_ledger = cost_ledger
+        self.cost_context = cost_context
+        self.cost_warn_ratio = cost_warn_ratio
+        self._budget_warned: set[tuple[int, str]] = set()
         self.short_planner = short_planner
         self.decision_queue = decision_queue or DecisionQueue()
         self.decision_reviewer = decision_reviewer
@@ -167,6 +174,14 @@ class T15Driver:
             self.started_at = state.started_at or time.time()
         self.operation_log = operation_log or OperationLog(self.root)
         self.review_queue = ReviewQueue(self.root)
+
+    def _set_cost_context(self, phase: str, task_id: str = "",
+                          plan_revision: int = 0) -> None:
+        if self.cost_context is None:
+            return
+        self.cost_context.phase = phase
+        self.cost_context.task_id = task_id
+        self.cost_context.plan_revision = plan_revision
 
     def _persist_decisions(self) -> None:
         self.decision_store.save(
@@ -496,6 +511,27 @@ class T15Driver:
             return f"wall {time.time() - self.started_at:.0f}s >= {wall}s"
         return ""
 
+    def _maybe_warn_budget(self, plan: Plan) -> None:
+        if self.cost_ledger is None:
+            return
+        tokens = (plan.budget or {}).get("tokens")
+        if tokens is None or int(tokens) <= 0:
+            return
+        spent = self.cost_ledger.total_tokens_out()
+        if spent < int(tokens) * self.cost_warn_ratio:
+            return
+        key = (plan.revision, "tokens")
+        if key in self._budget_warned:
+            return
+        self._budget_warned.add(key)
+        self.operation_log.record(
+            "budget.warning",
+            zh=f"成本预警：本 run 已用 {spent} / {tokens} tokens（比例阈值 {self.cost_warn_ratio:.0%}）。",
+            en=f"Cost warning: this run used {spent} / {tokens} tokens (ratio threshold {self.cost_warn_ratio:.0%}).",
+            rollback_zh=self._rollback_hint(plan.revision)[0],
+            rollback_en=self._rollback_hint(plan.revision)[1],
+        )
+
     def _rollback_hint(self, revision: int,
                        changed_paths: Sequence[str] = ()) -> tuple[str, str]:
         if revision > 0 and self.store.snapshot_path(revision).exists():
@@ -525,6 +561,7 @@ class T15Driver:
         max_questions: int | None = None,
         max_rounds: int = 3,
     ) -> PrepareOutcome:
+        self._set_cost_context("planning", "", 0)
         planning = run_initial_planning(
             task, self.root, conn,
             questioner=questioner, clarifier=clarifier,
@@ -602,8 +639,10 @@ class T15Driver:
         if not self.store.exists():
             raise DriverError("没有 plan.md；先 prepare")
         plan = self.store.load()
+        self._set_cost_context("step", "", plan.revision)
         pending = self._read_pending_review(plan)
         if pending is not None:
+            self._set_cost_context("step", pending[0].id, plan.revision)
             blocked = self.review_queue.open_for(
                 pending[0].id, plan.revision)
             if blocked is not None:
@@ -615,6 +654,7 @@ class T15Driver:
         revision_before_step = plan.revision
         if all(task.status == "done" for task in plan.tasks):
             return StepRecord("idle", plan, reason="所有任务已完成")
+        self._maybe_warn_budget(plan)
         budget_reason = self._budget_reason(plan)
         if budget_reason:
             self.operation_log.record(
@@ -629,6 +669,7 @@ class T15Driver:
         task = self._current_task(plan)
         if task is None:
             return StepRecord("idle", plan, reason="没有 ready/active 任务")
+        self._set_cost_context("step", task.id, plan.revision)
         blocked = self.review_queue.open_for(task.id, plan.revision)
         if blocked is not None:
             return StepRecord(
@@ -952,6 +993,7 @@ class T15Driver:
         if not self.store.exists():
             raise DriverError("没有 plan.md")
         plan = self.store.load()
+        self._set_cost_context("replan", "", plan.revision)
         if any(task.status == "active" for task in plan.tasks):
             raise DriverError("有 active 任务时不能 short replan")
         short = self.short_planner(ShortPlanRequest(

@@ -14,7 +14,7 @@ from typing import Any, Callable, Sequence
 
 from agent_pap import import_agent_pap
 from agent_pap_executor import make_agent_pap_executor
-from cost_ledger import CostLedger, tracked_call
+from cost_ledger import CostContext, CostLedger, tracked_call
 from gate_adapter import GateManifest
 from plan_state import PlanStore
 from planner_adapter import make_initial_planner, make_short_planner
@@ -53,6 +53,7 @@ class T15Runtime:
     initial_planner: Callable
     short_planner: Callable
     cost_ledger: CostLedger
+    cost_context: CostContext
 
     def prepare(self, task: str, *, confirm: Callable, **kwargs):
         return self.driver.prepare(
@@ -100,6 +101,7 @@ def build_t15_runtime(
     executor_name = executor_model or model
     reviewer_name = reviewer_model or model
     ledger = cost_ledger or CostLedger(root_path)
+    context = CostContext()
 
     def base_call(model_name):
         if call is not None:
@@ -108,15 +110,15 @@ def build_t15_runtime(
             model_name, str(system).encode("utf-8"), user, budget)
 
     initial_call = tracked_call(
-        base_call(initial_name), ledger, "planner", initial_name)
+        base_call(initial_name), ledger, "planner", initial_name, context)
     short_call = tracked_call(
-        base_call(short_name), ledger, "short_planner", short_name)
+        base_call(short_name), ledger, "short_planner", short_name, context)
     questioner_call = tracked_call(
-        base_call(initial_name), ledger, "questioner", initial_name)
+        base_call(initial_name), ledger, "questioner", initial_name, context)
     executor_call = tracked_call(
-        base_call(executor_name), ledger, "executor", executor_name)
+        base_call(executor_name), ledger, "executor", executor_name, context)
     reviewer_call = tracked_call(
-        base_call(reviewer_name), ledger, "reviewer", reviewer_name)
+        base_call(reviewer_name), ledger, "reviewer", reviewer_name, context)
 
     initial = make_initial_planner(
         call=initial_call, model=initial_name)
@@ -137,10 +139,11 @@ def build_t15_runtime(
         root_path, PlanStore(root_path), manifest, executor,
         reviewer=reviewer, short_planner=short, headless=headless,
         review_mode=review_mode, cost_ledger=ledger,
+        cost_context=context,
     )
     return T15Runtime(
         driver=driver, conn=conn, questioner=ask,
         clarify=clarify_mod.clarify,
         initial_planner=initial, short_planner=short,
-        cost_ledger=ledger,
+        cost_ledger=ledger, cost_context=context,
     )

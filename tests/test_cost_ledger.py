@@ -1,7 +1,7 @@
 """Append-only cost ledger for all T15 model-call components."""
 from __future__ import annotations
 
-from cost_ledger import CostLedger, tracked_call
+from cost_ledger import CostContext, CostLedger, tracked_call
 
 
 def test_tracked_call_records_tokens_and_component_summary(tmp_path):
@@ -56,3 +56,17 @@ def test_default_run_id_is_persistent_per_root(tmp_path):
     assert first.run_id == second.run_id
     assert (tmp_path / "cost.run").read_text(
         encoding="utf-8").strip() == first.run_id
+
+
+def test_tracked_call_records_stage_context(tmp_path):
+    ledger = CostLedger(tmp_path)
+    context = CostContext(phase="step", task_id="T1", plan_revision=2)
+    tracked_call(
+        lambda system, user, budget: {"tokens_out": 3},
+        ledger, "executor", "stub-model", context,
+    )("system", "user", 100)
+    stages = list(ledger.summary()["by_stage"].values())
+    assert stages[0]["phase"] == "step"
+    assert stages[0]["task_id"] == "T1"
+    assert stages[0]["plan_revision"] == 2
+    assert stages[0]["tokens_out"] == 3

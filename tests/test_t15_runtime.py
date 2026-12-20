@@ -82,6 +82,10 @@ def test_runtime_runs_prepare_step_with_stub_models(tmp_path):
     summary = runtime.cost_ledger.summary()
     assert {"questioner", "planner", "executor", "reviewer"} <= set(
         summary["by_component"])
+    stages = list(summary["by_stage"].values())
+    assert any(stage["phase"] == "planning" for stage in stages)
+    assert any(stage["phase"] == "step" and stage["task_id"] == "T1"
+               for stage in stages)
 
 
 def test_load_env_file_does_not_override_existing(tmp_path, monkeypatch):

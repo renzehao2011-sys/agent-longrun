@@ -34,6 +34,13 @@ def main(argv=None) -> int:
             f"tokens_out={values['tokens_out']} "
             f"elapsed_ms={values['elapsed_ms']} errors={values['errors']}"
         )
+    for key, values in summary["by_stage"].items():
+        print(
+            f"  stage {key}: calls={values['calls']} "
+            f"tokens_in={values['tokens_in']} "
+            f"tokens_out={values['tokens_out']} "
+            f"elapsed_ms={values['elapsed_ms']} errors={values['errors']}"
+        )
     return _threshold_exit(args, summary)
 
 
