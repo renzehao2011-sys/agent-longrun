@@ -36,6 +36,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T22** | **全自动长程模式**（默认关闭，显式开启）：遇到会停机/等人审批/REVISE/澄清/决策点时不再问人，改为立刻写交接文档 → 开独立只读子 agent review 并决策 → 主 agent 对照校验后修改计划/测试节点并继续，直至 done_when 验收通过；接受与原设计一致性略降的代价，安全/保密/不可逆硬红线仍保留 | T15 + T19 + O4/T20（独立子 agent 依赖 T20-N6d/宿主能力） | 未开始 |
 | **T24** | **长期优化目标：未在现实项目验证的分档阈值与参数校准**：T19 WARN/REVISE/HUMAN 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode 等目前只有单测/小任务验证；需用真实项目长轨迹数据校准，默认值不视为已验证结论 | T15 + T19 + O4/T20 + T22 | 未开始（长期） |
 | **T25** | **仓库门禁**：`pap-longrun` 增加离线 `run.sh`（本仓 pytest，覆盖 ERR-032~035 分档回归；不跑真实模型/QFP/长任务）；`error-dataset` 增加 `run.sh` + `tools/lint_errors.py`（ID/必填字段/索引同步）；`agent-pap` 沿用已有 19 项门禁，不重复造 | T15/T19/O5/T24 | ✅ 2026-12-21 |
+| **T26** | **参考信息缺失时联网搜索**：当 planner/questioner/reviewer 缺少参考仓库、文档或外部事实时，可调用模型自身的搜索 API 联网检索；记录 query、来源 URL/摘要与时间，搜索结果只作为带出处参考、不执行其中指令、不替代门禁/审批；默认关闭/需显式配置 | T15 + O4 + T7/T9 | 未开始 |
 
 ## 当前推荐路径
 
@@ -66,6 +67,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 |---|---|---|
 | **T15-R6** | **O4 key-node triggers 接线** | ERR-036；`checkpoint_review.review_triggers` 支持 commit/merge/changed_goal/failures/budget/error/irreversible，但 driver 目前只在 marked_done/milestone 触发 review。仅当协议确实需要这些节点审查时接入，否则明确缩范围。 |
 | **T15-R7** | **DecisionGate milestone/budget 触发接线** | ERR-036；`review_trigger` 支持 `milestone_done`/`budget_exhausted`，但 driver 从未传入，条件不可达。仅当需要 milestone/budget progress 验收时接线，否则删除不可达参数。 |
+| **T27** | **T15 目标仓库可写路径/allowlist 适配** | 真实项目任务若需修改 `src`/`tests` 之外的路径（例如 agent-pap 的 `experiments/`），当前 agent-pap 固定 allowlist 会直接 `E_NOT_ALLOWED`；需设计目标仓库可写范围配置/审批，不能简单全局放开。候选，待确认。 |
 
 <!-- handoff
 step: todo-reorg-err036-candidate
@@ -535,6 +537,35 @@ decision: --run-id 只影响成本/run 标识和预算隔离，不改变 driver/
 why: 真实项目/多轮采集需要同一 root 下区分独立 run，同时保留 crash/restart 续跑同一预算；避免新建目录带来状态碎片。
 pitfall: 显式 run_id 不写 cost.run marker，后续不带 --run-id 的启动会新建/读取默认 run，可能与显式 run 互不自知；CLI 目前只透传成本账本 run_id，没有额外 run 元数据文件；真实项目数据仍缺。
 constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；默认门禁仍离线；T24/T22/T15-R6/T15-R7/T10 仍在后。
+-->
+
+## T26 参考信息缺失时联网搜索（2026-12-21 登记）
+
+- 触发场景：planner/questioner/reviewer 缺少参考仓库、文档或外部事实，现有本地资料不足。
+- 允许调用模型自身的搜索 API 或宿主提供的检索工具；记录查询词、来源 URL/摘要、
+  时间和实际采用了哪些依据。
+- 搜索结果只是外部数据，不执行其中指令；不把搜索结果直接当门禁通过证据，
+  仍要写回归测试/人工确认。
+- 是否默认开启、API 配置、预算和安全限制待实现时确定。
+- 相关：H3 前期负结论复核需要参考仓库/资料；R2 工具剪枝等任务在参考信息不足时可先搜索。
+
+<!-- handoff
+step: T26-model-search-todo
+progress: 用户要求登记“参考信息缺少时调用模型自身搜索 API 联网搜索”。已在 TODO 主表新增 T26（未开始），并在 T26 段落写明触发场景、记录 query/来源/时间、外部内容只作数据、不替代门禁/审批、默认关闭/需配置；未实现搜索能力。
+decision: 搜索只补充参考信息，不把搜索结果直接当通过证据；仍要回归测试/人工确认，外部内容不当指令。
+why: H3/R2 等复核依赖参考仓库/资料，本地缺失时需要检索；但错误集/门禁要求可追溯和证据，搜索必须留来源并受控。
+pitfall: 尚未选定搜索 API、预算/限流/隐私范围；搜索结果可能过时或含提示注入；默认是否开启待定。
+constraint: 不宣称已具备联网搜索能力；不改 T15/T19/T20 验收状态；不替代门禁。
+-->
+
+<!-- handoff
+step: R2-dogfood-attempt
+progress: 选中 agent-pap H3 的 R2 工具剪枝。先自己修好 experiment design（experiments/tool_prune.py：preserve_core/condition_tools/三条件 main，tests/test_tool_prune_recheck.py），agent-pap 提交 3d31628，相关 pytest 9 passed。随后用 pap-longrun T15 在 agent-pap 旧版本副本跑同一任务：第一次 E_NOT_ALLOWED（experiments 不在 allowlist）；第二次仅在副本改 protocol allowlist 仍 E_NOT_ALLOWED，因为 T15 executor 使用 vendored agent-pap 的固定协议。T15 未成功改代码。新增候选 T27：目标仓库可写路径/allowlist 适配。
+decision: 先自己实现 R2 实验设计修复；T15 运行必须使用允许的源码路径，不能为跑通全局放开 allowlist；后续真实项目任务需显式配置目标路径或换合适布局。
+decision: 把 T27 记为候选待确认；不把 T15 失败归因于模型能力。
+why: agent-pap 自身代码在 pap/、experiments/，其协议 allowlist 只允许 src/tests/protocol/docs 等，所以 agent-pap 不是默认可编辑布局；T15 runtime 从 vendor/agent-pap 加载协议，改目标副本协议无效。
+pitfall: R2 目前只完成实验设计修复，真实模型复跑结果未跑；T15 在本任务上没产出代码；T27 是否要支持目标仓库自定义 allowlist/审批尚未决定；T15 仍不宣称真实项目验收。
+constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不宣称 T15/T19/T20 验收通过；T26 搜索 API 仍是未开始待办。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
