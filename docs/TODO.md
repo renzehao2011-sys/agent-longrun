@@ -27,10 +27,10 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O1** | **`plan.md` 状态模型与版本化**：goal/done_when/约束/budget、任务 DAG（hard/soft 依赖、verify、evidence、requirement_refs）、滚动窗口投影、原子写 + revision + 只追加事件日志；goal/done_when 修改需审批；每步 NOW 必映射到 done_when；崩溃可复原 | O0 | ✅ 2026-12-20 |
 | **O2** | **依赖 DAG 与调度器**：硬依赖由证据计算、软依赖排序；模型只提案，调度器校验无环/前驱满足/带理由与证据才能重排；限制重排频率（防抖）；就绪集计算 | O1 | ✅ 2026-12-20 |
 | **O3** | **门禁清单适配层**：manifest（名称/命令/范围/成本/副作用/判据）；三层执行（每步子集、里程碑全量、不可逆前全量+审查）；隔离副本；记录 commit/环境/退出码/耗时；不硬编码“17 道”；缺命令/崩溃算失败 | O0 | ✅ 2026-12-20 |
-| **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档+model reviewer adapter 已落；真实子 agent/T20 校准待做） |
+| **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档+model reviewer adapter+真实模型单步审查 smoke 已过；工具型真实子 agent/T20 校准待做） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
-| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + 端到端 stub 接线；真实模型/验收未做） |
+| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + runtime/CLI + 真实模型单任务 smoke（含 O4 审查）；3 条真实长任务/人工复核未做） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 未开始 |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 
@@ -196,6 +196,18 @@ decision: questioner 用同一 call 但传 initial_model，clarify 用 agent-pap
 why: 验证 T9/planner/runner/reviewer 四段真正能在一起跑，而不是各自单测。
 pitfall: 真实 API key/模型质量未验证；planner 输出的 verify→executor test_path 未自动映射；真实子 agent 尚未接。
 constraint: 不把 stub 端到端当成真实长任务验收；不实现 T20 校准、源码快照或真实模型调用测试。
+-->
+
+<!-- handoff
+step: T15-real-model-smoke
+progress: 真实模型单任务 smoke 已跑通：/tmp/t15-real-smoke2（no-review）与 /tmp/t15-real-review3（带 O4 model reviewer）均 prepare→executor→pytest→review→done；真实文件从 return 1 改为 2，reviews/R1.json/run.log.md 生成。新增 t15_cli.py、build_t15_runtime 的 use_reviewer/paths/env loader；真实 smoke 暴露并修复：planner 需要文件节选、禁止纯测试任务、task.done_when 并入全局判据、runner 无 targets 时 changed_paths 回退 scoped、reviewer 枚举写入 prompt。
+decision: planner 初始 prompt 提供 src/tests 文件节选；T15 planner 不生成只读/纯验证任务，测试统一由每步 O3 gate 跑。
+decision: driver 把 task.done_when 并集进 plan.done_when，兼容模型对判据的改写；短程 replan 同样处理。
+decision: runner mutation targets 为空但 result.ok 时，executor 用 task scope 作为 changed_paths，保证 O4 有产物清单。
+why: 真实模型输出不会严格逐字复制协议；这些兼容必须在 driver/adapters 层，而不是放宽 O4 报告校验。
+pitfall: 真实模型非确定性仍存在；test_path 仍显式传入；planner 输出 plan 的 verify 没自动映射 test_path；真实 smoke 只有 1 个简单任务，不是 3 条长任务验收。
+pitfall: 真实模型 reviewer 仍是独立上下文而非工具型子 agent；T20 校准、源码级回滚未做。
+constraint: 不把 smoke 当 T15 验收；不把 API key 写进仓库；后续真实运行前先 source /root/.config/pap/.env。
 -->
 
 <!-- handoff

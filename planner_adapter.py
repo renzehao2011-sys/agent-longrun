@@ -9,6 +9,8 @@ from __future__ import annotations
 import importlib
 import json
 import pathlib
+import re
+from dataclasses import replace
 from typing import Any, Callable, Mapping, Sequence
 
 from agent_pap import import_agent_pap
@@ -22,6 +24,9 @@ PLANNER_SYSTEM = (
     "你不执行、不改文件，只规划当前大步骤；不要编造仓库里没有的事实。\n"
     "每个任务必须可执行并有可验证的 done_when/verify；"
     "缺信息就写进 gaps，让上层继续问 T9 questioner。\n"
+    "T15 executor 是代码/文件修改执行器；每步之后 O3 gate 会运行验收。"
+    "不要单独规划只读取、只运行测试或纯验证任务；"
+    "把这类要求合并到修改任务的 verify/done_when。\n"
     "实际任务数按需要决定，不设固定数量。"
 )
 
@@ -121,6 +126,17 @@ def _tasks(raw: Any) -> tuple[Task, ...]:
     return tuple(_task(item) for item in raw)
 
 
+def _normalize_done_when(task: Task, done_when: tuple[str, ...]) -> Task:
+    if not task.done_when or task.done_when in done_when:
+        return task
+    match = re.match(r"^D(\d+)(?:\s*[：:].*)?$", task.done_when)
+    if match:
+        index = int(match.group(1)) - 1
+        if 0 <= index < len(done_when):
+            return replace(task, done_when=done_when[index])
+    return task
+
+
 def _files(root: pathlib.Path, limit: int = 40) -> list[str]:
     out = []
     for base in ("src", "tests"):
@@ -131,21 +147,48 @@ def _files(root: pathlib.Path, limit: int = 40) -> list[str]:
     return out[:limit]
 
 
+def _file_context(root: pathlib.Path, limit: int = 6,
+                  per_file: int = 2000, total: int = 8000) -> str:
+    blocks = []
+    used = 0
+    for item in _files(root):
+        path = root / item
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        remaining = total - used
+        if remaining <= 0:
+            break
+        block = f"## {item}\n{text[:min(per_file, remaining)]}\n"
+        blocks.append(block)
+        used += len(block)
+        if len(blocks) >= limit:
+            break
+    return "\n".join(blocks) or "（无源文件内容）"
+
+
 def build_initial_prompt(task: str, root: str | pathlib.Path, *,
                          plan: str, gaps: Sequence[str],
                          round_no: int, requirements_text: str) -> str:
     root = pathlib.Path(root)
     files = "\n".join(f"- {item}" for item in _files(root)) or "（无）"
+    context = _file_context(root)
     return (
         f"# 用户任务\n{task}\n\n"
         f"# 仓库文件\n{files}\n\n"
+        f"# 源文件内容（只读节选）\n{context}\n\n"
         f"# 已有 REQUIREMENTS\n{requirements_text or '（无）'}\n\n"
         f"# 当前计划\n{plan or '（无）'}\n\n"
         f"# 待补缺口\n{list(gaps)}\n\n"
         f"# 规划轮次\n{round_no}\n\n"
         f"# 输出契约\n{INITIAL_SCHEMA}\n"
         "只规划当前大步骤，任务要能交给 T15 executor；"
-        "如果还缺会影响下一个验收节点的信息，把缺口写进 gaps。"
+        "executor 只做代码/文件修改，测试由每步 O3 gate 自动跑；"
+        "不要单独生成只读/测试/纯验证任务。"
+        "文件内容已经提供；不要因为“执行时需要再读取确认”而写 gaps——"
+        "这种情况用读取任务覆盖即可。gaps 只放会影响验收目标/范围/用户决策、"
+        "且仓库文件无法回答的信息。"
     )
 
 
@@ -156,6 +199,8 @@ def build_short_prompt(request: ShortPlanRequest) -> str:
         f"# 当前滚动窗口\n{window}\n\n"
         f"# 输出契约\n{SHORT_SCHEMA}\n"
         "只给下一大步骤的新任务，旧 done 任务不要重复；"
+        "executor 只做代码/文件修改，测试由每步 O3 gate 自动跑；"
+        "不要单独生成只读/测试/纯验证任务。"
         "没有下一步就返回 tasks=[]；缺信息写 gaps。"
     )
 
@@ -163,12 +208,16 @@ def build_short_prompt(request: ShortPlanRequest) -> str:
 def parse_initial_plan(text: str) -> PlanDraft:
     raw = _json_object(text)
     try:
+        done_when = tuple(str(item) for item in (raw.get("done_when") or ()))
+        tasks = tuple(
+            _normalize_done_when(task, done_when)
+            for task in _tasks(raw.get("tasks") or []))
         return PlanDraft(
             plan=str(raw.get("plan", "")),
             gaps=tuple(str(item) for item in (raw.get("gaps") or ())),
             framework=str(raw.get("framework", "")),
             key_nodes=tuple(str(item) for item in (raw.get("key_nodes") or ())),
-            done_when=tuple(str(item) for item in (raw.get("done_when") or ())),
+            done_when=done_when,
             budget=dict(raw.get("budget") or {}),
             plan_id=str(raw.get("plan_id", "")),
             goal=str(raw.get("goal", "")),
@@ -178,17 +227,21 @@ def parse_initial_plan(text: str) -> PlanDraft:
             next=tuple(str(item) for item in (raw.get("next") or ())),
             blocked=tuple(str(item) for item in (raw.get("blocked") or ())),
             parked=tuple(str(item) for item in (raw.get("parked") or ())),
-            tasks=_tasks(raw.get("tasks") or []),
+            tasks=tasks,
         )
     except (TypeError, ValueError) as exc:
         raise PlannerOutputError(str(exc)) from exc
 
 
-def parse_short_plan(text: str) -> ShortPlan:
+def parse_short_plan(text: str,
+                     done_when: tuple[str, ...] = ()) -> ShortPlan:
     raw = _json_object(text)
     try:
+        tasks = tuple(
+            _normalize_done_when(task, done_when)
+            for task in _tasks(raw.get("tasks") or []))
         return ShortPlan(
-            tasks=_tasks(raw.get("tasks") or []),
+            tasks=tasks,
             big_step=str(raw.get("big_step", "")),
             now=str(raw.get("now", "")),
             next=tuple(str(item) for item in (raw.get("next") or ())),
@@ -226,6 +279,8 @@ def make_short_planner(call: Callable[..., dict] | None = None,
     def short_planner(request: ShortPlanRequest) -> ShortPlan:
         out = fn(PLANNER_SYSTEM, build_short_prompt(request), max_tokens)
         text = out.get("text", "") if isinstance(out, dict) else str(out)
-        return parse_short_plan(text)
+        window_done = tuple(
+            str(item) for item in (request.window.get("done_when") or ()))
+        return parse_short_plan(text, window_done)
 
     return short_planner

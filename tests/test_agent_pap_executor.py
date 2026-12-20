@@ -42,3 +42,36 @@ def test_executor_runs_agent_pap_runner_and_returns_evidence(tmp_path):
     assert "src/a.py" in outcome.changed_paths
     assert (tmp_path / "src" / "a.py").read_text(
         encoding="utf-8").endswith("return 2\n")
+
+
+def test_executor_falls_back_to_scoped_paths_when_runner_targets_empty(
+    tmp_path, monkeypatch
+):
+    import_agent_pap()
+    runner = importlib.import_module("pap.runner")
+
+    class Result:
+        ok = True
+        mutations = ()
+        verify = "PASS(1.000)"
+        turns = ()
+        tokens_out = 7
+
+        @staticmethod
+        def line():
+            return "fake runner"
+
+    monkeypatch.setattr(runner, "drive", lambda **kwargs: Result())
+    executor = make_agent_pap_executor(
+        test_path="tests/test_a.py",
+        call=lambda *args: {"text": "{}"},
+    )
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1",),
+        tasks=(Task("T1", title="改 src/a.py 的 f", done_when="D1"),),
+    )
+    outcome = executor(StepRequest(
+        root=tmp_path, plan=plan, task=plan.tasks[0], window={}))
+    assert outcome.ok
+    assert outcome.changed_paths == ("src/a.py",)
+    assert outcome.tokens_used == 7

@@ -493,6 +493,25 @@ def test_budget_tokens_stops_next_step(tmp_path):
     assert "tokens" in record.reason
 
 
+def test_plan_draft_adds_task_done_when_to_global_criteria(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    draft = replace(
+        _draft(), done_when=("D1",),
+        tasks=(
+            Task("T1", done_when="task-specific criterion", verify="pytest -q"),
+            Task("T2", hard_deps=("T1",), done_when="D2", verify="pytest -q"),
+        ),
+    )
+    assert _prepare(driver, draft=draft).status == "ready"
+    plan = store.load()
+    assert "task-specific criterion" in plan.done_when
+    assert "D2" in plan.done_when
+
+
 def test_user_override_reverts_plan_and_requires_rework(tmp_path):
     store = PlanStore(tmp_path)
     decision = DecisionRecord(

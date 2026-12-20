@@ -57,6 +57,11 @@ def make_agent_pap_executor(
             for mutation in result.mutations
             for target in (mutation.get("targets") or ())
         })
+        if result.ok and not changed:
+            # Some valid runner mutations (a full-file code block) do not
+            # populate mutation.targets. Keep O4's artifact list honest by
+            # falling back to the task's declared scope instead of nuking it.
+            changed = list(scoped)
         return StepOutcome(
             ok=result.ok,
             evidence=(f"verify:{result.verify}", f"turns:{len(result.turns)}"),

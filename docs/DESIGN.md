@@ -185,3 +185,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - [`t15_runtime.py`](../t15_runtime.py) 提供 `build_t15_runtime`，把真实
   agent-pap questioner/clarify、模型 planner、runner executor、model reviewer
   和 T15Driver 装配起来；有 stub 端到端测试，但真实模型验收未做。
+- [`t15_cli.py`](../t15_cli.py) 是真实单任务运行入口：加载 PAP env 文件、
+  构建 runtime、初始规划确认、按 `--steps` 执行；真实模型单步 smoke
+  已带 O4 审查跑通，但仍只是最小任务，不是 3 条长任务验收。

@@ -224,10 +224,16 @@ class T15Driver:
     def _plan_from_draft(draft: PlanDraft) -> Plan:
         if not draft.tasks:
             raise DriverError("initial PlanDraft 必须含 tasks")
+        done_when = tuple(dict.fromkeys((
+            *draft.done_when,
+            *(task.done_when for task in draft.tasks if task.done_when),
+        )))
+        if not done_when:
+            raise DriverError("initial PlanDraft 必须含 done_when")
         plan = validate_plan(Plan(
             plan_id=draft.plan_id,
             goal=draft.goal,
-            done_when=tuple(draft.done_when),
+            done_when=done_when,
             constraints=tuple(draft.constraints),
             budget=dict(draft.budget),
             big_step=draft.big_step,
@@ -237,8 +243,6 @@ class T15Driver:
             parked=tuple(draft.parked),
             tasks=tuple(draft.tasks),
         ))
-        if not plan.done_when:
-            raise DriverError("initial PlanDraft 必须含 done_when")
         return plan
 
     @staticmethod
@@ -566,6 +570,11 @@ class T15Driver:
         updated = replace(
             plan, tasks=done + tuple(short.tasks),
             big_step=short.big_step or plan.big_step,
+            done_when=tuple(dict.fromkeys((
+                *plan.done_when,
+                *(task.done_when for task in short.tasks
+                  if task.done_when),
+            ))),
             now=short.now, next=tuple(short.next),
             blocked=tuple(short.blocked), parked=tuple(short.parked),
         )

@@ -1,0 +1,100 @@
+"""Run one real T15 task on a target repository.
+
+This CLI loads the PAP env file, builds the real runtime, asks/confirms the
+initial plan, then executes at most ``--steps`` T15 steps. It is intentionally
+small; 3-task acceptance and unattended operating policy remain T15 work.
+"""
+from __future__ import annotations
+
+import argparse
+import pathlib
+import sys
+
+from gate_adapter import load_manifest
+from t15_runtime import build_t15_runtime, load_env_file
+
+
+def _ask(question):
+    print(f"\n{question.id}: {question.question}")
+    for index, option in enumerate(question.options, 1):
+        print(f"  {index}. {option}")
+    try:
+        answer = input("选择（可输入文字）> ").strip()
+    except EOFError:
+        return None
+    if answer.isdigit():
+        index = int(answer)
+        if 1 <= index <= len(question.options):
+            return question.options[index - 1]
+    return answer or None
+
+
+def _confirm(draft, *, yes: bool) -> bool:
+    print("\n=== 待确认的长程规划框架 ===")
+    print("framework:", draft.framework or draft.plan)
+    print("key_nodes:", list(draft.key_nodes))
+    for task in draft.tasks:
+        print(f"- {task.id}: {task.title} (verify={task.verify}, done_when={task.done_when})")
+    if yes:
+        return True
+    try:
+        return input("确认进入执行？[y/N] > ").strip().lower() in ("y", "yes")
+    except EOFError:
+        return False
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="t15")
+    parser.add_argument("task")
+    parser.add_argument("--root", required=True)
+    parser.add_argument("--test", required=True, help="target test file for runner")
+    parser.add_argument("--manifest", required=True, help="gate manifest YAML")
+    parser.add_argument("--model", default="deepseek-flash")
+    parser.add_argument("--slot", default="v_lean")
+    parser.add_argument("--steps", type=int, default=1)
+    parser.add_argument("--yes", action="store_true")
+    parser.add_argument("--headless", action="store_true")
+    parser.add_argument("--no-review", action="store_true")
+    parser.add_argument("--path", action="append", default=None,
+                        help="source path for executor (repeatable)")
+    parser.add_argument("--env-file", default="/root/.config/pap/.env")
+    args = parser.parse_args(argv)
+
+    load_env_file(args.env_file)
+    root = pathlib.Path(args.root).resolve()
+    manifest = load_manifest(args.manifest)
+    runtime = build_t15_runtime(
+        root, test_path=args.test, manifest=manifest,
+        model=args.model, slot=args.slot, headless=args.headless,
+        use_reviewer=not args.no_review,
+        paths=tuple(args.path) if args.path else None,
+    )
+    prepare_kwargs = {}
+    if args.headless:
+        prepare_kwargs["allow_assume"] = True
+    else:
+        prepare_kwargs["answerer"] = _ask
+    prepared = runtime.prepare(
+        args.task,
+        confirm=lambda draft: _confirm(draft, yes=args.yes),
+        **prepare_kwargs,
+    )
+    print(f"\nprepare: {prepared.status} {prepared.reason}")
+    if prepared.status != "ready":
+        return 2
+    print(f"plan revision: {prepared.plan.revision}")
+    for _ in range(max(1, args.steps)):
+        record = runtime.run_step()
+        print(
+            f"step {record.task_id}: {record.status} "
+            f"{record.reason}"
+        )
+        if record.status != "ok":
+            return 3
+    print(f"plan: {root / 'plan.md'}")
+    print(f"log:  {root / 'run.log.md'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

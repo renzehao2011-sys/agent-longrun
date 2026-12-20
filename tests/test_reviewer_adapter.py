@@ -61,6 +61,8 @@ def test_model_reviewer_prompt_has_raw_evidence_and_parses_report(tmp_path):
     assert "content_excerpt" in seen["user"]
     assert "sha256:" in seen["user"]
     assert "只读" in seen["system"] and "PROCEED" in seen["system"]
+    assert "test-evidence" in seen["system"]
+    assert "test-evidence" in seen["user"]
     assert seen["budget"] == 2200
 
 

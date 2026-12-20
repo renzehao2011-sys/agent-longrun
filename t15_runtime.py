@@ -7,9 +7,10 @@ production defaults use agent-pap's llm.call through each adapter.
 from __future__ import annotations
 
 import importlib
+import os
 import pathlib
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Sequence
 
 from agent_pap import import_agent_pap
 from agent_pap_executor import make_agent_pap_executor
@@ -18,6 +19,28 @@ from plan_state import PlanStore
 from planner_adapter import make_initial_planner, make_short_planner
 from reviewer_adapter import make_model_reviewer
 from t15_driver import T15Driver
+
+
+DEFAULT_ENV_FILE = "/root/.config/pap/.env"
+
+
+def load_env_file(path: str | pathlib.Path | None = None) -> pathlib.Path | None:
+    """Load KEY=VALUE lines without overriding already-set environment vars."""
+    source = pathlib.Path(path or os.environ.get("PAP_ENV_FILE", DEFAULT_ENV_FILE))
+    if not source.is_file():
+        return None
+    for raw in source.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[7:]
+        key, sep, value = line.partition("=")
+        if not sep or not key.strip():
+            continue
+        value = value.strip().strip('"').strip("'")
+        os.environ.setdefault(key.strip(), value)
+    return source
 
 
 @dataclass
@@ -57,6 +80,8 @@ def build_t15_runtime(
     slot: str = "v_lean",
     headless: bool = False,
     conn: Any = None,
+    use_reviewer: bool = True,
+    paths: Sequence[str] | None = None,
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
     import_agent_pap()
@@ -69,8 +94,10 @@ def build_t15_runtime(
         call=call, model=initial_model or model)
     short = make_short_planner(call=call, model=short_model or model)
     executor = make_agent_pap_executor(
-        test_path=test_path, call=call, model=executor_model or model, slot=slot)
-    reviewer = make_model_reviewer(call=call, model=reviewer_model or model)
+        test_path=test_path, paths=paths, call=call,
+        model=executor_model or model, slot=slot)
+    reviewer = (make_model_reviewer(call=call, model=reviewer_model or model)
+                if use_reviewer else None)
 
     def ask(task, root, *, plan="", gaps=None):
         return questioner_mod.propose_ambiguity(

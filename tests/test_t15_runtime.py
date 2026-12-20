@@ -3,10 +3,11 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 
 from agent_pap import import_agent_pap
 from gate_adapter import GateManifest
-from t15_runtime import build_t15_runtime
+from t15_runtime import build_t15_runtime, load_env_file
 
 
 PLAN = {
@@ -78,3 +79,20 @@ def test_runtime_runs_prepare_step_with_stub_models(tmp_path):
         encoding="utf-8").endswith("return 2\n")
     assert (tmp_path / "run.log.md").is_file()
     assert (tmp_path / "reviews" / "R1.json").is_file()
+
+
+def test_load_env_file_does_not_override_existing(tmp_path, monkeypatch):
+    path = tmp_path / ".env"
+    path.write_text(
+        "PAP_TEST_ENV_A=from-file\n"
+        "PAP_TEST_ENV_B='quoted'\n"
+        "export PAP_TEST_ENV_C=exported\n",
+        encoding="utf-8",
+    )
+    monkeypatch.delenv("PAP_TEST_ENV_A", raising=False)
+    monkeypatch.setenv("PAP_TEST_ENV_B", "existing")
+    monkeypatch.delenv("PAP_TEST_ENV_C", raising=False)
+    assert load_env_file(path) == path
+    assert os.environ["PAP_TEST_ENV_A"] == "from-file"
+    assert os.environ["PAP_TEST_ENV_B"] == "existing"
+    assert os.environ["PAP_TEST_ENV_C"] == "exported"
