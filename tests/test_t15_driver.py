@@ -14,6 +14,8 @@ from gate_adapter import Gate, GateManifest
 from plan_state import Plan, PlanStore, Task
 from planning_loop import PlanDraft
 from t15_driver import ShortPlan, StepOutcome, T15Driver
+from ask_queue import append_assumed_decisions
+from human_queue import collect_human_items
 
 
 @dataclass
@@ -396,6 +398,26 @@ def test_human_decision_override_reverts_plan_tasks(tmp_path):
     plan = store.load()
     assert plan.now == "T1"
     assert plan.tasks[0].status == "pending"
+
+
+def test_assumed_decision_can_be_backfilled_from_ask_queue(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    assert _prepare(driver).status == "ready"
+    decision = _decision("D1")
+    driver.decision_queue.add(decision)
+    driver.decision_queue.resolve("D1", "A", source="assume")
+    driver._persist_decisions()
+    append_assumed_decisions(
+        tmp_path / "ASK_QUEUE.md", (decision,), "headless")
+    resolved = driver.resolve_decision("D1", "B", "人工复核后改选")
+    assert resolved.status == "overridden"
+    ask = (tmp_path / "ASK_QUEUE.md").read_text(encoding="utf-8")
+    assert "人工回答：B" in ask and "状态：resolved" in ask
+    assert collect_human_items(tmp_path) == ()
 
 
 def test_short_replan_preserves_done_and_adds_next_tasks(tmp_path):

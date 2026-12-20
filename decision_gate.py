@@ -172,6 +172,17 @@ class DecisionQueue:
             ),
         )
 
+    def reopen_assumed(self, decision_id: str) -> DecisionRecord:
+        if decision_id not in self._records:
+            raise KeyError(decision_id)
+        decision = self._records[decision_id]
+        if decision.status != "confirmed" or decision.resolution_source != "assume":
+            raise ValueError(f"decision 不是可回填的 ASSUME：{decision_id}")
+        updated = replace(
+            decision, status="tentative", resolution_source="")
+        self._records[decision_id] = updated
+        return updated
+
     def resolve(self, decision_id: str, choice: str,
                 *, source: str = "user") -> DecisionRecord:
         if decision_id not in self._records:

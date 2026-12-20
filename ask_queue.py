@@ -34,3 +34,27 @@ def append_assumed_decisions(path: str | pathlib.Path,
         )
     path.write_text(text, encoding="utf-8")
     return path
+
+
+def mark_human_resolution(path: str | pathlib.Path, item_id: str,
+                          answer: str, reason: str = "") -> pathlib.Path:
+    """Append a human resolution to an existing ASK_QUEUE section once."""
+    path = pathlib.Path(path)
+    if not path.is_file():
+        return path
+    text = path.read_text(encoding="utf-8")
+    start = text.find(f"## {item_id}\n")
+    if start < 0:
+        return path
+    next_heading = text.find("\n## ", start + len(item_id) + 4)
+    end = next_heading if next_heading >= 0 else len(text)
+    section = text[start:end].rstrip()
+    if "- 状态：resolved" not in section:
+        section += (
+            f"\n- 人工回答：{answer}\n"
+            f"- 人工原因：{reason}\n"
+            "- 状态：resolved\n"
+        )
+        text = text[:start] + section + "\n\n" + text[end:].lstrip("\n")
+        path.write_text(text, encoding="utf-8")
+    return path

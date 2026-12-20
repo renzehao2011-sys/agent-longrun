@@ -5,7 +5,6 @@ import pathlib
 import re
 from dataclasses import asdict, dataclass
 
-from decision_gate import OPEN_STATUSES
 from decision_store import DecisionStore
 from review_queue import ReviewQueue
 
@@ -36,6 +35,8 @@ def _ask_items(root: pathlib.Path) -> tuple[HumanItem, ...]:
             continue
         item_id = lines[0].strip()
         body = "\n".join(lines[1:]).strip()
+        if "- 状态：resolved" in body:
+            continue
         items.append(HumanItem(
             kind="ask", id=item_id, title=item_id,
             status="assumed", detail=body,

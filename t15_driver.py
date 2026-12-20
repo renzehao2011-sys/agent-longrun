@@ -17,7 +17,7 @@ import copy
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Sequence
 
-from ask_queue import append_assumed_decisions
+from ask_queue import append_assumed_decisions, mark_human_resolution
 from checkpoint_review import run_checkpoint_review
 from cost_ledger import CostLedger
 from dag_scheduler import readiness, validate_dag
@@ -311,6 +311,9 @@ class T15Driver:
                        if item.id == decision_id), None)
         if record is None:
             raise KeyError(decision_id)
+        if (record.status == "confirmed"
+                and record.resolution_source == "assume"):
+            record = self.decision_queue.reopen_assumed(decision_id)
         resolved = self.decision_queue.resolve(
             decision_id, choice, source="user")
         plan = self.store.load()
@@ -325,6 +328,8 @@ class T15Driver:
                 )
                 rolled = self.rollback_tasks(outcome.affected_tasks)
         self._persist_decisions()
+        mark_human_resolution(
+            self.root / "ASK_QUEUE.md", decision_id, choice, reason)
         self.store.append_event("decision.resolved", actor="user", data={
             "decision_id": decision_id,
             "choice": choice,
