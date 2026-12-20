@@ -35,6 +35,17 @@ T15 里重写 questioner/clarify 的内部规则。
 
 当前 planning 切片尚未消费 T7；T15 driver 接入时按本契约登记。
 
+### T9 ASSUME 回填（已纳入）
+
+- `pap.requirements.fields(text, anchor)`：读取 `REQUIREMENTS.md` 的
+  question/answer/source；
+- `pap.requirements.set_answer(text, anchor, answer, source)`：只改回答/来源；
+- `pap.claims.append(conn, claim, kind=, ev=, root=)` 与
+  `pap.claims.Evidence(type, files, node=)`：记录人工回答 claim；
+- 只允许在 source=ASSUME 时回填；用户已答/已确认的 REQUIREMENTS 不覆盖；
+- 调用方还需写 `ASK_QUEUE.md` 的 resolved 标记（由
+  `requirement_backfill.py` 完成）。
+
 ### 暂未纳入
 
 - T20/T21 工具只通过其公开检查命令/工具脚本被调用，不复制实现。

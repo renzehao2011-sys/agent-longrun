@@ -78,3 +78,36 @@ def apply_decision_rework(plan: Plan, decision: DecisionRecord,
         scope=estimate.scope if estimate else "",
         reason=estimate.reason if estimate else "",
     )
+
+
+def apply_requirement_rework(plan: Plan,
+                             requirement_id: str) -> ReworkOutcome:
+    """Mark tasks that cite a changed requirement, and their dependants."""
+    direct = {
+        task.id for task in plan.tasks
+        if requirement_id in task.requirement_refs
+    }
+    affected = _downstream(plan, direct)
+    if not affected:
+        return ReworkOutcome(plan=plan)
+    tasks = tuple(
+        replace(task, status="pending", evidence=())
+        if task.id in affected else task
+        for task in plan.tasks
+    )
+    now = plan.now
+    if not now or now in affected:
+        now = next(task.id for task in plan.tasks if task.id in affected)
+    updated = replace(
+        plan, tasks=tasks, now=now,
+        next=tuple(item for item in plan.next if item not in affected),
+        blocked=tuple(item for item in plan.blocked if item not in affected),
+        parked=tuple(item for item in plan.parked if item not in affected),
+    )
+    validate_plan(updated)
+    return ReworkOutcome(
+        plan=updated,
+        affected_tasks=tuple(task.id for task in plan.tasks
+                             if task.id in affected),
+        reason=f"requirement changed: {requirement_id}",
+    )

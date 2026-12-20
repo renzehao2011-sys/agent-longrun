@@ -7,6 +7,8 @@
         --id HR-... --reason "需要修改"
     python3 t15_human.py decision-choose --root /path/to/repo \
         --id D1 --choice B --reason "已人工判断"
+    python3 t15_human.py ask-answer --root /path/to/repo \
+        --id A1 --answer "具体答案" --reason "人工回填"
 """
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ import sys
 from gate_adapter import GateManifest
 from human_queue import collect_human_items, render_human_items
 from plan_state import PlanStore
+from requirement_backfill import answer_assumed_requirement
 from t15_review import main as review_main
 from t15_driver import StepOutcome, T15Driver
 
@@ -51,6 +54,12 @@ def main(argv=None) -> int:
     decision.add_argument("--choice", required=True)
     decision.add_argument("--reason", default="")
 
+    ask = sub.add_parser("ask-answer")
+    ask.add_argument("--root", required=True)
+    ask.add_argument("--id", required=True)
+    ask.add_argument("--answer", required=True)
+    ask.add_argument("--reason", default="")
+
     args = parser.parse_args(argv)
     if args.command == "list":
         items = collect_human_items(args.root)
@@ -64,6 +73,17 @@ def main(argv=None) -> int:
         resolved = _driver(pathlib.Path(args.root).resolve()).resolve_decision(
             args.id, args.choice, args.reason)
         print(f"decision resolved: {resolved.id} = {resolved.status}")
+        return 0
+    if args.command == "ask-answer":
+        root_path = pathlib.Path(args.root).resolve()
+        result = answer_assumed_requirement(
+            root_path, args.id, args.answer, args.reason)
+        if (root_path / "plan.md").is_file():
+            rolled = _driver(root_path).invalidate_requirement(args.id)
+            print(f"requirement rework: restored={list(rolled.restored)} "
+                  f"conflicts={list(rolled.conflicts)}")
+        print(f"ask answer recorded: {result['question_id']} "
+              f"claim={result['claim_id']}")
         return 0
     action = "accept" if args.command == "accept-review" else "reject"
     review_args = ["--root", args.root, "--id", args.id,

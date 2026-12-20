@@ -22,7 +22,7 @@ from checkpoint_review import run_checkpoint_review
 from cost_ledger import CostLedger
 from dag_scheduler import readiness, validate_dag
 from decision_gate import DecisionQueue, DecisionRecord
-from decision_rework import apply_decision_rework
+from decision_rework import apply_decision_rework, apply_requirement_rework
 from decision_store import DecisionStore
 from gate_adapter import GateManifest, LayerResult, run_layer
 from operation_log import OperationLog
@@ -346,6 +346,34 @@ class T15Driver:
             rollback_en=self._rollback_hint(plan.revision)[1],
         )
         return resolved
+
+    def invalidate_requirement(self, requirement_id: str):
+        """Reopen plan tasks that cite a newly human-answered requirement."""
+        if not self.store.exists():
+            return RollbackOutcome()
+        plan = self.store.load()
+        outcome = apply_requirement_rework(plan, requirement_id)
+        if not outcome.affected_tasks:
+            return RollbackOutcome()
+        saved = self.store.save(
+            outcome.plan, actor="user",
+            note=f"requirement changed: {requirement_id}",
+        )
+        rolled = self.rollback_tasks(outcome.affected_tasks)
+        self.store.append_event("requirement.rework", actor="user", data={
+            "requirement_id": requirement_id,
+            "affected_tasks": list(outcome.affected_tasks),
+            "rollback_restored": list(rolled.restored),
+            "rollback_conflicts": list(rolled.conflicts),
+        })
+        self.operation_log.record(
+            "requirement.rework",
+            zh=f"人工回填需求 {requirement_id}，返工任务 {list(outcome.affected_tasks)}；plan revision {saved.revision}，源码回滚 restored={list(rolled.restored)}，conflicts={list(rolled.conflicts)}。",
+            en=f"Human requirement {requirement_id} changed; rework tasks {list(outcome.affected_tasks)}; plan revision {saved.revision}, source rollback restored={list(rolled.restored)}, conflicts={list(rolled.conflicts)}.",
+            rollback_zh=self._rollback_hint(plan.revision)[0],
+            rollback_en=self._rollback_hint(plan.revision)[1],
+        )
+        return rolled
 
     def _source_history_path(self, task_id: str) -> pathlib.Path:
         safe = re.sub(r"[^A-Za-z0-9_.-]", "_", task_id)

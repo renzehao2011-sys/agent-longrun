@@ -211,7 +211,8 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   成功后自动标 `auto_resolved`，人工能在统一视图看到失败的原始原因。
 - ASK_QUEUE D 类 ASSUME 可回填：`decision-choose` 会重开 `resolution_source=assume`
   的决策，走 rework/源码回滚，在 ASK_QUEUE 段标记人工回答与 resolved；
-  T9 A 类假设仍由 REQUIREMENTS/clarify 流程管理。
+  T9 A 类可由 `ask-answer` 以 source=user 写回 REQUIREMENTS、追加 claims，
+  标记 ASK_QUEUE resolved，并对引用该 requirement 的 plan 任务做 rework/回滚。
 - 全链路成本 [`cost_ledger.py`](../cost_ledger.py) / [`t15_costs.py`](../t15_costs.py)：
   runtime 为 planner/short_planner/questioner/executor/reviewer 包装 call，
   每次记录 token in/out、耗时、缓存与错误到 `cost.jsonl`；driver tokens
