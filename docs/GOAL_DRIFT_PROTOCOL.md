@@ -206,6 +206,14 @@ T15 + T19 + 默认 auto reviewer 分别跑 `t15_cli --headless --yes --run --ste
   T19 的成员映射检查不会判定这种“合法但重复”的规划，属于 planner 质量问题；
 - 这些剩余波动在 T15 planner/executor 侧，T22 全自动模式可作为后续承接。
 
+### T15-F4 一键复跑（2026-12-21）
+
+`tools/rerun_real.py` 实跑 A/B/C：A 三任务完成、30 tests 通过但 short
+planner 完成后返回 gaps 导致 `needs_clarification`；B completed（56 passed）、
+C completed（6 passed）。三条 `plan.events` 均无 `drift.*`（0 WARN /
+0 REVISE / 0 HUMAN），无预算预警，DecisionGate progress 触发 0 次；
+A 的停止不是 T19，accepted 夹具未变。
+
 ## 分档决策机制 review（2026-12-21）
 
 除 WARN 外逐项检查后，修复了以下类似“阈值恒真/死路/噪声”问题：

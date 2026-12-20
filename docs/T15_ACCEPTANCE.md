@@ -50,6 +50,22 @@ milestone / 12 steps）、保留每任务日志和 `summary.json`。它使用真
 会消耗 API，且不保证与 2026-12-20 的 accepted 产物逐字一致；运行结果不能
 自动算作 T15 整体验收通过。
 
+### 一键复跑实测（2026-12-21）
+
+用 `tools/rerun_real.py` 实跑 A/B/C（base `/tmp/t15-rerun-real-gMtd5o`）：
+
+- A：T1–T3 全部 done、30 passed，但 short planner 在全部任务完成后返回
+  gaps（“当前窗口内已无待执行修改任务……”），`run: needs_clarification`；
+- B：completed，56 passed；
+- C：completed，6 passed；
+- 三条 `plan.events` 均无 `drift.*`（0 WARN / 0 REVISE / 0 HUMAN），
+  `drift.state.json` 均为 active；`run.log.md` 无预算预警；
+  DecisionGate progress 触发 0 次；T19 不是 A 停止的原因。
+
+A 暴露的仍是 T15 short planner 完成判定的模型波动（非 T19），
+脚本按真实退出码汇总为 `all_completed=false`、返回 1；本次结果不改变
+accepted 夹具，也不构成 T15/T19/T20 整体验收通过。
+
 ## 人工复核结果（2026-12-20）
 
 按用户授权，按建议执行：

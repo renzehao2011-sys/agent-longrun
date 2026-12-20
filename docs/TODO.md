@@ -449,6 +449,14 @@ constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；T22/T1
 - critical 目前按 O6 协议打包全部 open decisions，暂不改；真实项目若证明
   会带来不必要的整体返工或审查膨胀，再作为 T24 的参数/策略优化项调整。
 
+### 首批真实轨迹数据（2026-12-21）
+
+`tools/rerun_real.py` 实跑 A/B/C：A 三任务/30 tests 完成但因 short planner
+gaps 返回 `needs_clarification`；B completed/56 passed；C completed/6 passed。
+三条均 0 次 T19 `drift.*`、0 预算预警、0 DecisionGate progress 触发；
+A 的停止不是 T19。数据量仍小（3 条夹具、无真实项目周期），只登记为 T24
+初始基线，不据此改阈值；A 的 short planner 波动是 T15 质量/完成判定问题。
+
 <!-- handoff
 step: tier-terminal-check-and-long-term-goals
 progress: 回应用户关于 T19 全任务完成“跳过检查”的质疑：改为终态检查——所有 done 任务的 done_when 必须命中已批准集合，命中则 idle 正常完成，若不命中则返回 revise_required，不把终态当真空；driver 在 all-done 前调用 drift.observe。新增终态失败/通过测试。另登记 T24 长期优化目标：把未在现实项目验证的 T19 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode、T22 全自动参数列为待真实项目数据校准的长期项；critical 仍按 O6 协议打包全部 open decisions，暂不改。
@@ -492,6 +500,16 @@ decision: 脚本自身不读 API key，继续由 t15_cli --env-file 加载；默
 why: T15-F4 的作用是可重复地重建初始工作区并按当前代码/模型复跑 A/B/C，而不是把历史偶然产物当成可逐字复现；日志与 summary 便于真实项目数据收集和 T24 校准。
 pitfall: 运行会消耗 API 且模型非确定性，不能保证 A/B/C 与 accepted 结果相同；脚本只复跑 A/B/C 当前默认任务，不新增真实项目语料；--dry-run 会重建工作区但不调用模型；T15-R6/T15-R7 仍是候选/ERR-036 Open。
 constraint: 不宣称 T15/T19/T20 整体验收通过；不改 accepted 夹具；真实模型/QFP/长任务不在默认门禁；T22/T24/T10 仍在后。
+-->
+
+<!-- handoff
+step: t15-f4-real-rerun-data
+progress: 用 tools/rerun_real.py 真实复跑 A/B/C（base /tmp/t15-rerun-real-gMtd5o）：A 三任务完成、30 passed，但 short planner 完成后返回 gaps 导致 needs_clarification；B completed/56 passed；C completed/6 passed。三条 plan.events 无 drift.*（0 WARN/REVISE/HUMAN），drift active，无预算预警，DecisionGate progress 触发 0 次；T19 不是 A 的停止原因，accepted 夹具未改。已在 T15_ACCEPTANCE、GOAL_DRIFT_PROTOCOL、T24 首批数据中记录。
+decision: 不把 A 的 needs_clarification 强行改成 completed，不归因 T19；它是 T15 short planner 完成判定的模型波动，保留为真实轨迹证据。
+decision: T24 只登记这批 A/B/C 数据为初始基线；样本仅 3 条夹具且 budget/progress 阈值未触发，不据此调整默认阈值。
+why: 真实数据用于以后校准 T19 阈值、预算预警和 progress 周期；现在缺少真实项目周期与足够触发样本，贸然调参会重复“无数据猜参数”的问题。
+pitfall: A 仍可能被 short planner gaps 阻塞；unmapped/WARN 与预算/progress 样本为 0，无法校准阈值；B/C 成功不等于 T15/T19/T20 整体验收通过；真实项目数据仍缺。
+constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；真实模型/QFP/长任务不在默认门禁；T22/T24/T15-R6/T15-R7 仍在后。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
