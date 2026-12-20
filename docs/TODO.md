@@ -39,21 +39,41 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 
 ## 当前推荐路径
 
-1. **先收尾 T15 长程可用性**：T15-R1–R4 已完成；当前最推荐先补
-   T15-R5 已完成（`--run`/`--max-steps` 调 `T15Driver.run` 自动续跑）；
-   T19 目标偏离代码/测试已落，待真实长轨迹观察，之后再看 T10。
-2. **T20 作为质量门禁保持现状**：N1–N7、N6c 已完成，默认 reviewer 为
-   auto（普通请求走原 model 判定，跨文件/截断按需预取证据），能力套件
-   auto 6/6；主 QFP 存在模型小概率波动，不追求单次 54/54 假稳定；
-   T20-N6d（独立进程/DSH 子 agent 身份）后置，不能把当前 auto 说成
-   独立子 agent。
-3. **夹具与成本**：A/B/C accepted 夹具和初始重建脚本已入库
-   （`acceptance/runs`）；原始真实模型一键复跑脚本仍缺（T15-F4）。
-   QFP 真实调用已记成本；成本数据库聚合/费用估算仍未做。
-4. **更长程**：T19 目标偏离（代码已落，待真实轨迹验证）；T10 并行子 agent（最后，等成本核算和并发
-   状态安全）。
-5. agent-pap 侧 D13/D14/D16 数据继续攒；H3 早期负结论复查按参考仓库
-   另行排期。
+1. **守住离线门禁基线（已完成，持续执行）**：`pap-longrun/./run.sh`
+   运行本仓测试（当前 156 passed），`error-dataset/./run.sh` 校验错误集
+   （当前 36 entries）；`agent-pap` 继续使用已有 19 项 `run.sh`。以后新增
+   分档/阈值机制先补回归测试，再接门禁。
+2. **下一步真实项目前的准备**：补 `T15-F4` 的一键真实任务复跑脚本，并
+   用真实项目/长轨迹收集 T19 的 WARN/REVISE/HUMAN、预算预警和
+   DecisionGate progress 数据；按 `T24` 校准阈值。当前门禁只保证离线
+   回归，不代表现实项目稳定。
+3. **可能的待做项（不阻塞主线）**：`T15-R6`（O4 key-node triggers）与
+   `T15-R7`（DecisionGate milestone/budget）对应 ERR-036；先确认协议是否
+   真的需要这些触发条件，再决定接线还是明确取消，见下方候选表。
+4. **T20/T19 边界**：T20 默认 auto 保持现状，不追单次 54/54；T19 在真实
+   项目长期验证前不宣称整体验收通过；`unmapped_streak` 仍按 observe 调用
+   次数计数，留待真实数据判断是否改成 distinct NOW key。
+5. **更长程**：T22 全自动模式在 T15-R6/T15-R7、独立子 agent（T20-N6d）
+   等条件明确后再做；T10 并行子 agent 最后，等成本核算和并发状态安全。
+
+## 可能的待做项（未确认，2026-12-21）
+
+以下项不进入当前推荐路径；需要真实项目/协议确认后再决定做或删。
+
+| ID | 事项 | 说明 |
+|---|---|---|
+| **T15-R6** | **O4 key-node triggers 接线** | ERR-036；`checkpoint_review.review_triggers` 支持 commit/merge/changed_goal/failures/budget/error/irreversible，但 driver 目前只在 marked_done/milestone 触发 review。仅当协议确实需要这些节点审查时接入，否则明确缩范围。 |
+| **T15-R7** | **DecisionGate milestone/budget 触发接线** | ERR-036；`review_trigger` 支持 `milestone_done`/`budget_exhausted`，但 driver 从未传入，条件不可达。仅当需要 milestone/budget progress 验收时接线，否则删除不可达参数。 |
+
+<!-- handoff
+step: todo-reorg-err036-candidate
+progress: 按用户要求整理待办：将 ERR-036 对应的 T15-R6（O4 key-node triggers 接线）和 T15-R7（DecisionGate milestone/budget 接线）从“长程可用性待办”移到“可能的待做项（未确认，2026-12-21）”，明确不阻塞主线；重写“当前推荐路径”为：1) 保持 pap-longrun/error-dataset 离线门禁；2) 真实项目前补 T15-F4 一键复跑并用真实项目数据校准 T24；3) 待确认再做 T15-R6/R7；4) T20/T19 保持边界不宣称整体通过；5) T22 条件明确后再做，T10 最后。
+decision: T15-R6/T15-R7 先记为可能的待做项，不在没有真实项目需求确认前投入接线；需要时再补集成测试并接入 pap-longrun/run.sh。
+decision: 当前优先真实项目验证/一键复跑（T15-F4）和阈值数据收集（T24），而不是继续增加未验证的分档机制。
+why: ERR-036 是协议声明与 driver 接线缺口，但是否需要这些 trigger 取决于真实长任务/项目需求；先建立门禁和真实数据反馈，避免继续在没有数据时猜范围。
+pitfall: T15-R6/T15-R7 仍是 ERR-036 Open，门禁当前不覆盖；T15-F4 仍缺一键真实任务复跑脚本；T24 仍是长期未开始；不能把候选表当成已承诺实现。
+constraint: 不宣称 T15/T19/T20 整体验收通过；不改 accepted 夹具；默认门禁不跑真实模型/QFP/长任务；T22/T10 仍在后。
+-->
 
 ## T20 下一步（2026-12-20）
 
@@ -448,7 +468,8 @@ constraint: 不宣称 T19/T15/T20 验收通过；不改 accepted 夹具；T22/T2
   文件/标题格式、日期/级别（S0-S3）/状态/模块字段、必要章节，以及根
   `README.md` 与 `errors/README.md` 索引同步；当前 36 条通过。
 - `agent-pap` 已有 19 项 `run.sh` 门禁，不新增重复门禁。
-- 尚未被门禁覆盖：ERR-036 的触发条件接线缺口（T15-R6/T15-R7）仍待做；
+- 尚未被门禁覆盖：ERR-036 的触发条件接线缺口（T15-R6/T15-R7）已列为
+  “可能的待做项（未确认）”，见上方候选表；
   error-dataset lint 只检查 ERR，不检查 AI-PAT/ADR（如有需要再扩）。
 
 <!-- handoff
@@ -478,8 +499,6 @@ constraint: 不宣称 T15/T19/T20 整体验收通过；真实模型/QFP/长任�
 | **T15-F2** | 队列并发上限文档/实现不一致 | 文档声称有并发上限，代码未实现；deferred。 |
 | **T15-F3** | `peak_surcharge` 旧口径 | `total_bill` 已按 base+service，`peak_surcharge` 及其 docstring 仍按 base_charge；deferred。 |
 | **T15-F4** | 验收夹具入库 | QFP holdout 所需真实源码与测试已入 `acceptance/real/src/`、`acceptance/real/tests/`；完整 accepted 运行夹具与初始工作区重建脚本已入 `acceptance/runs/`（含 MANIFEST/README）；原始真实模型启动命令未保留，仍缺一键复跑脚本；均已固定，不再只依赖 `/tmp`。 |
-| **T15-R6** | **O4 key-node triggers 接线** | 待做：`checkpoint_review.review_triggers` 支持 commit/merge/changed_goal/failures/budget/error/irreversible，但 T15Driver 目前只在 marked_done/milestone 触发 review；需接上或在协议/文档明确范围。 |
-| **T15-R7** | **DecisionGate milestone/budget 触发接线** | 待做：`review_trigger` 支持 `milestone_done`/`budget_exhausted`，T15Driver 从未传入，两条件实际不可达；需补接线或明确不使用。 |
 | **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
 
 <!-- handoff
