@@ -35,6 +35,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 | **T22** | **全自动长程模式**（默认关闭，显式开启）：遇到会停机/等人审批/REVISE/澄清/决策点时不再问人，改为立刻写交接文档 → 开独立只读子 agent review 并决策 → 主 agent 对照校验后修改计划/测试节点并继续，直至 done_when 验收通过；接受与原设计一致性略降的代价，安全/保密/不可逆硬红线仍保留 | T15 + T19 + O4/T20（独立子 agent 依赖 T20-N6d/宿主能力） | 未开始 |
 | **T24** | **长期优化目标：未在现实项目验证的分档阈值与参数校准**：T19 WARN/REVISE/HUMAN 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode 等目前只有单测/小任务验证；需用真实项目长轨迹数据校准，默认值不视为已验证结论 | T15 + T19 + O4/T20 + T22 | 未开始（长期） |
+| **T25** | **仓库门禁**：`pap-longrun` 增加离线 `run.sh`（本仓 pytest，覆盖 ERR-032~035 分档回归；不跑真实模型/QFP/长任务）；`error-dataset` 增加 `run.sh` + `tools/lint_errors.py`（ID/必填字段/索引同步）；`agent-pap` 沿用已有 19 项门禁，不重复造 | T15/T19/O5/T24 | ✅ 2026-12-21 |
 
 ## 当前推荐路径
 
@@ -436,6 +437,28 @@ decision: critical 保持 O6 协议“全部 open decisions 一起打包”；�
 why: 全 done 跳过会在最后一次任务完成到结束之间留下未检查终态；终态检查能以结构化方式补上且不制造 WARN 噪声；分档阈值缺少真实项目校准，先标记长期优化而非过度调参。
 pitfall: 终态检查只验证 done 任务映射，无法替代语义正确性验收；T24 方向未实现；T19 unmapped 仍按 observe 次数计数；T15-R6/R7 接线缺口仍在。
 constraint: 不宣称 T19/T15/T20 验收通过；不改 accepted 夹具；T22/T24/T10/T20-N6d 均为待做/长期项。
+-->
+
+## T25 仓库门禁（2026-12-21 实现）
+
+- `pap-longrun/run.sh`：运行 `python3 -m pytest tests -q`，只跑离线测试，
+  当前 156 passed；覆盖 ERR-032~035 的分档/终态/审批回归；不跑真实模型、
+  QFP 与 A/B/C 长任务。
+- `error-dataset/run.sh` → `tools/lint_errors.py`：检查 ERR 编号连续且唯一、
+  文件/标题格式、日期/级别（S0-S3）/状态/模块字段、必要章节，以及根
+  `README.md` 与 `errors/README.md` 索引同步；当前 36 条通过。
+- `agent-pap` 已有 19 项 `run.sh` 门禁，不新增重复门禁。
+- 尚未被门禁覆盖：ERR-036 的触发条件接线缺口（T15-R6/T15-R7）仍待做；
+  error-dataset lint 只检查 ERR，不检查 AI-PAT/ADR（如有需要再扩）。
+
+<!-- handoff
+step: repo-gates-implemented
+progress: 已实现仓库门禁：pap-longrun 新增离线 run.sh（python3 -m pytest tests -q，156 passed，覆盖 ERR-032~035 回归）；error-dataset 新增 run.sh + tools/lint_errors.py（检查 36 条 ERR 的编号/格式/字段/章节和两个索引同步，已通过），README 加门禁说明；agent-pap 沿用已有 19 项 run.sh，不重复新增。已登记 T25（✅）。
+decision: pap-longrun 门禁默认只跑离线 pytest，不把真实模型/QFP/长任务放进默认门禁，避免模型波动和成本污染正确性门禁；真实任务验收仍单独跑。
+decision: error-dataset 只做轻量文档 lint（ID/字段/索引），不做代码执行门禁；agent-pap 复用已有 19 项门禁。
+why: 本轮问题主要为 T19 分档判据/终态/审批和预算预警/progress 阈值回归，全部已有单测，统一离线门禁能防止再次漏跑；错误集需要保证新增条目和索引不再漂移。
+pitfall: ERR-036 的 O4 key-node triggers 与 DecisionGate milestone/budget 仍未接线，门禁尚不能覆盖该缺口（T15-R6/T15-R7）；error-dataset lint 当前只校验 ERR，不校验 AI-PAT/ADR；pap-longrun 根 pytest 仍会收 vendor 测试，门禁固定用 tests 目录。
+constraint: 不宣称 T15/T19/T20 整体验收通过；真实模型/QFP/长任务不在默认门禁；不改 accepted 夹具；T22/T24/T15-R6/T15-R7 仍待做。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
