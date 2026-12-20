@@ -25,7 +25,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 |---|---|---|---|
 | **O0** | **跨仓接口契约**：列出 agent-pap 公开入口与允许用法；固定版本（tag/commit）；确定引入方式（最小打包或只读 submodule，不复制源码）；契约 smoke test。产出 `docs/CONTRACT.md` | — | ✅ 2026-12-20（只读 submodule @ f3d4154，契约+smoke test） |
 | **O1** | **`plan.md` 状态模型与版本化**：goal/done_when/约束/budget、任务 DAG（hard/soft 依赖、verify、evidence、requirement_refs）、滚动窗口投影、原子写 + revision + 只追加事件日志；goal/done_when 修改需审批；每步 NOW 必映射到 done_when；崩溃可复原 | O0 | ✅ 2026-12-20 |
-| **O2** | **依赖 DAG 与调度器**：硬依赖由证据计算、软依赖排序；模型只提案，调度器校验无环/前驱满足/带理由与证据才能重排；限制重排频率（防抖）；就绪集计算 | O1 | 未开始 |
+| **O2** | **依赖 DAG 与调度器**：硬依赖由证据计算、软依赖排序；模型只提案，调度器校验无环/前驱满足/带理由与证据才能重排；限制重排频率（防抖）；就绪集计算 | O1 | ✅ 2026-12-20 |
 | **O3** | **门禁清单适配层**：manifest（名称/命令/范围/成本/副作用/判据）；三层执行（每步子集、里程碑全量、不可逆前全量+审查）；隔离副本；记录 commit/环境/退出码/耗时；不硬编码“17 道”；缺命令/崩溃算失败 | O0 | 未开始 |
 | **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议已落，driver 未开始） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | 未开始 |
@@ -57,6 +57,18 @@ why: T15 每个 NOW 必须能映射验收判据，且改目标必须留审批；
 pitfall: 任务表目前是渲染结果，不是可手改的唯一源；如果以后要支持手改表，需要同步修改 parse/render 并加往返测试。
 pitfall: 事件与 plan 不是单一事务；现在先保证原子 plan + append-only 事件，跨文件事务留给后续。
 constraint: O1 不实现 DAG 调度、就绪集、重排防抖（O2）；不实现 kill -9 后的事件重放（T15）。
+-->
+
+<!-- handoff
+step: O2-dag-scheduler
+progress: dag_scheduler.py 已落并测 7 条：硬依赖按 evidence 判定、软依赖只排序、就绪集、硬/软依赖无环检查、模型提案（只改软依赖/next）、reason/evidence 必填、前驱必须满足、debounce+新证据门、重排事件写日志。
+decision: 硬依赖是否满足由 evidence_ok(task) 判定，默认是 status=done 且有 evidence；不信任单看 status。
+decision: 模型不能改 hard_deps；只能改 soft_deps 与 next；apply 前校验 DAG 无环、next 是 pending 且硬前驱满足。
+decision: ReplanGate 默认 min_interval=1，且必须有至少一条上次没有的新 evidence；通过后把 replan.applied 写入事件日志。
+why: 防止模型为了“进展”跳过前驱或反复重排；把 reason/evidence/step 留在事件日志里便于追责。
+pitfall: ReplanGate 是进程内状态，未从事件日志重建；driver 重启后的 debounce 恢复仍待 T15。
+pitfall: apply_replan 的 next 只能选择当前 pending 任务；不能把 active/done/blocked 当 next。
+constraint: 不实现 O3 门禁执行、不实现 O4 子 agent 审查；不实现 T15 driver 的循环。
 -->
 
 <!-- handoff

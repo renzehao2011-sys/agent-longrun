@@ -135,3 +135,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   保存 goal/done_when/约束/budget/NOW/next/tasks，任务表由它渲染；原子写、
   revision、`plan.events.jsonl` 只追加事件、保护字段审批和 NOW→done_when 校验
   已有测试。
+- O2 调度已落 [`dag_scheduler.py`](../dag_scheduler.py)：证据判定硬依赖、
+  软依赖排序、就绪集、硬/软依赖环检查；模型只能提案软依赖/next，需
+  reason+evidence、前驱满足、debounce，且通过后写重排事件。
