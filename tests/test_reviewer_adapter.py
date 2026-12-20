@@ -64,6 +64,11 @@ def test_model_reviewer_prompt_has_raw_evidence_and_parses_report(tmp_path):
     assert "只读" in seen["system"] and "PROCEED" in seen["system"]
     assert "test-evidence" in seen["system"]
     assert "test-evidence" in seen["user"]
+    assert "门禁 status=fail" in seen["system"]
+    assert "若门禁 status=fail" in seen["user"]
+    assert "minor" in seen["system"]
+    assert "不要仅因此给" in seen["system"]
+    assert "12000" in seen["user"]
     assert seen["budget"] == 2200
 
 
@@ -116,3 +121,42 @@ def test_model_reviewer_uses_explicit_review_id_and_task_scope(tmp_path):
     out = make_model_reviewer(call=call)(request)
     assert out["review_id"] == "R-fixed-id"
     assert "只改 T3 的 next_delay" in seen["user"]
+
+
+def test_model_reviewer_shows_read_only_test_evidence_separately(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_a.py").write_text(
+        "from src.a import f\n\ndef test_f():\n    assert f() == 2\n",
+        encoding="utf-8")
+    seen = {}
+
+    def call(system, user, budget):
+        seen["user"] = user
+        return {"text": json.dumps(REPORT, ensure_ascii=False)}
+
+    request = replace(
+        _request(tmp_path), evidence_paths=("tests/test_a.py",))
+    make_model_reviewer(call=call)(request)
+    assert "# 只读测试/验证证据" in seen["user"]
+    assert "tests/test_a.py" in seen["user"]
+    assert "assert f() == 2" in seen["user"]
+    assert seen["user"].index("# 只读测试/验证证据") > seen["user"].index(
+        "# 原始文件证据")
+
+
+def test_model_reviewer_marks_missing_evidence_without_leaking_outside_files(
+        tmp_path):
+    (tmp_path / "secret.txt").write_text("TOP-SECRET", encoding="utf-8")
+    seen = {}
+
+    def call(system, user, budget):
+        seen["user"] = user
+        return {"text": json.dumps(REPORT, ensure_ascii=False)}
+
+    request = replace(
+        _request(tmp_path),
+        evidence_paths=("tests/missing.py", "../secret.txt"))
+    make_model_reviewer(call=call)(request)
+    assert "tests/missing.py" in seen["user"]
+    assert "../secret.txt" in seen["user"]
+    assert "TOP-SECRET" not in seen["user"]

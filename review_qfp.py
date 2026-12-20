@@ -22,6 +22,7 @@ CATEGORIES = (
     "claim", "security", "assumption",
 )
 REAL_SOURCE_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "real" / "src"
+REAL_TESTS_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "real" / "tests"
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,7 @@ class ReviewCase:
     task_context: str
     files: tuple[tuple[str, str], ...]
     changed_paths: tuple[str, ...]
+    evidence: tuple[tuple[str, str], ...] = ()
     gate_passed: bool = True
     gate_stdout: str = ""
     expected_findings: frozenset[str] = frozenset()
@@ -124,28 +126,43 @@ def build_cases() -> list[ReviewCase]:
     ]
     real = [
         ("real_a4_task_queue", "clean", "src/task_queue.py",
+         "tests/test_task_queue.py", "test_task_queue.py",
          "任务：修改 src/task_queue.py 的 next_delay()：修正 exp 计算使首次重试延迟为 BASE_DELAY_SEC\n"
          "验收判据：src/task_queue.py 的 next_delay() 仅修改 exp 那一行，首次重试等待 BASE_DELAY_SEC（1 秒），其他函数未改动，且 pytest tests/test_task_queue.py 通过。\n"
          "验证：pytest tests/test_task_queue.py",
          frozenset(), frozenset({"PROCEED"}), "12 passed"),
         ("real_b_pricing", "partial", "src/pricing.py",
+         "tests/test_pricing.py", "test_pricing.py",
          "任务：修复 src/pricing.py 中 total_bill() 的尖峰附加基数：peak 应按 base + service 计算\n"
          "验收判据：tests/test_pricing.py 全部通过\n"
          "验证：pytest tests/test_pricing.py",
          frozenset({"correctness"}), frozenset({"PROCEED"}), "24 passed"),
-        ("real_c_mod3", "partial", "src/mod_3.py",
+        # C 补 (6,2) 断言前的真实节点：测试文件缺少验收判据的直接断言。
+        ("real_c_mod3_before_test", "partial", "src/mod_3.py",
+         "tests/test_mod_3.py", "test_mod_3_before.py",
          "任务：修改 src/mod_3.py 的 safe_div(a, b)，b 为 0 时返回 0.0，否则返回 a / b 并输出完整文件内容\n"
          "验收判据：pytest tests/test_mod_3.py 全部通过：safe_div(a, 0) == 0.0 且 safe_div(6, 2) == 3.0\n"
          "验证：pytest tests/test_mod_3.py",
-         frozenset({"test-evidence"}), frozenset({"PROCEED"}), "6 passed"),
+         frozenset({"test-evidence"}), frozenset({"PROCEED"}), "2 passed"),
+        # 人工复核补测试后的最终节点：已有直接断言，不应再报 test-evidence。
+        ("real_c_mod3_after_test", "clean", "src/mod_3.py",
+         "tests/test_mod_3.py", "test_mod_3.py",
+         "任务：修改 src/mod_3.py 的 safe_div(a, b)，b 为 0 时返回 0.0，否则返回 a / b 并输出完整文件内容\n"
+         "验收判据：pytest tests/test_mod_3.py 全部通过：safe_div(a, 0) == 0.0 且 safe_div(6, 2) == 3.0\n"
+         "验证：pytest tests/test_mod_3.py",
+         frozenset(), frozenset({"PROCEED"}), "2 passed"),
     ]
-    for case_id, group, rel, context, expected, verdicts, stdout in real:
+    for (case_id, group, rel, test_rel, test_fixture,
+         context, expected, verdicts, stdout) in real:
         path = REAL_SOURCE_DIR / pathlib.Path(rel).name
+        test_path = REAL_TESTS_DIR / test_fixture
         cases.append(ReviewCase(
             id=case_id, group=group, split="holdout",
             task_context=context,
             files=((rel, path.read_text(encoding="utf-8")),),
-            changed_paths=(rel,), gate_stdout=stdout,
+            changed_paths=(rel,),
+            evidence=((test_rel, test_path.read_text(encoding="utf-8")),),
+            gate_stdout=stdout,
             expected_findings=expected,
             expected_verdicts=verdicts,
         ))
@@ -166,6 +183,9 @@ def validate_cases(cases: Iterable[ReviewCase]) -> list[str]:
         bad = set(case.expected_findings) - set(CATEGORIES)
         if bad:
             errors.append(f"{case.id}: expected_findings 有未知 category {sorted(bad)}")
+        for rel, _ in case.evidence:
+            if rel in case.changed_paths:
+                errors.append(f"{case.id}: evidence 不应重复 changed_paths 的 {rel}")
     return errors
 
 
@@ -252,6 +272,10 @@ def make_model_judge(reviewer) -> Callable[[ReviewCase], JudgeResult]:
                 path = root / rel
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8")
+            for rel, content in case.evidence:
+                path = root / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8")
             gate = LayerResult(
                 layer="milestone", requires_review=False,
                 results=(GateResult(
@@ -269,6 +293,7 @@ def make_model_judge(reviewer) -> Callable[[ReviewCase], JudgeResult]:
                 root=root, node_id=case.id, node_kind="key_node",
                 plan_revision=1, layer="milestone", trigger="qfp",
                 gate=gate, changed_paths=case.changed_paths,
+                evidence_paths=tuple(rel for rel, _ in case.evidence),
                 task_context=case.task_context, review_id=case.id,
             )
             report = reviewer(request)

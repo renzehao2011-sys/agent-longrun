@@ -3,7 +3,7 @@
 > 状态：O4 协议（2026-12-20）。供关键节点/里程碑的独立子 agent 审查使用。
 > 本协议规定顺序、输入、输出；driver/归档已在
 > [`checkpoint_review.py`](../checkpoint_review.py) 落地，真实子 agent 和
-> T20 质量校准尚未接。
+> T20 质量校准尚未完成（QFP 真实 holdout 校准进行中）。
 > 阈值、模型选择、命令清单属于配置，不写死在协议里。
 
 ## 1. 顺序：先全量门禁，再独立审查
@@ -22,11 +22,17 @@
 
 - 本节点的 diff / commit / 文件 hash；
 - 全量门禁的命令、退出码、stderr/输出摘要、证据 hash；
+- 只读证据路径 `evidence_paths`（测试文件、验证材料）；
 - 相关 REQUIREMENTS.md 锚点、claim、plan revision；
 - 需要检查的 DecisionRecord（尤其 tentative 假设的 confidence_basis）；
 - 节点 id、里程碑、允许范围、预算。
 
 报告必须绑定输入快照（commit/hash/plan revision），避免拿旧审查当新结论。
+
+`evidence_paths` 只用于核对验收判据和测试覆盖：审查者可以读取它们，
+但不能改文件。未提供的文件必须写进 `not_reviewed`/`unverified`，
+不能因为“测试文件没提供”就断言测试缺失；门禁 fail 本身仍是
+`test-evidence` 证据。
 
 ## 3. 输出：ReviewReport
 

@@ -54,6 +54,7 @@ class ReviewRequest:
     trigger: str
     gate: LayerResult
     changed_paths: tuple[str, ...] = ()
+    evidence_paths: tuple[str, ...] = ()
     task_context: str = ""
     review_id: str = ""
 
@@ -229,6 +230,7 @@ def run_checkpoint_review(
     reviewer: Callable[[ReviewRequest], Mapping[str, Any]],
     layer: str = "milestone",
     changed_paths: Sequence[str] = (),
+    evidence_paths: Sequence[str] = (),
     task_context: str = "",
     review_id: str = "",
     trigger: str = "",
@@ -250,6 +252,7 @@ def run_checkpoint_review(
         root=root_path, node_id=node_id, node_kind=node_kind,
         plan_revision=plan_revision, layer=layer, trigger=trigger,
         gate=gate, changed_paths=tuple(changed_paths),
+        evidence_paths=tuple(evidence_paths),
         task_context=task_context,
         review_id=review_id,
     )

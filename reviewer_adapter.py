@@ -33,6 +33,24 @@ REVIEWER_SYSTEM = (
     "实现行为与明确验收判据不符时优先报 correctness；requirement 用于"
     "需求缺失/冲突，不要用它替代实现错误。门禁已通过且 task_context 明确"
     "测试证据不在本节点范围时，不要额外报 test-evidence。\n"
+    "本次提供了只读测试/验证证据（evidence_paths）时，必须把验收判据中的"
+    "关键行为逐项对照测试文件的实际断言；只有确实缺少验收要求的直接用例或"
+    "断言时才报 test-evidence；测试文件已提供、通过且覆盖验收判据时不要报"
+    " test-evidence。门禁 status=fail 本身就是验证证据失败，必须报"
+    " test-evidence（除非 task_context 明确把测试证据排除在本节点范围），"
+    "不要改报 requirement 或 claim。门禁通过且未提供测试文件时，不得仅因"
+    "‘没有测试文件’报 test-evidence，把无法核对的内容写进"
+    " not_reviewed/unverified。\n"
+    "范围内发现的问题（包括 minor）都必须写进 findings；verdict=PROCEED "
+    "不代表可以省略 minor，也不能为了让结论显得干净而删掉已确认的小问题。"
+    "同一模块或同一语义口径下，与本次改动共享口径的未改函数/docstring/旧测试"
+    "若与 task_context 冲突，也属于范围内的 correctness（至少 minor），"
+    "即使测试通过或旧测试写着旧口径也要报出。\n"
+    "verdict 只由是否需要阻断或人工取舍决定：本节点实现满足验收且改动正确时，"
+    "同模块里可直接定位和修复的旧接口/docstring/旧测试口径不一致记为 minor"
+    " finding 并给 PROCEED（可在 summary 说明后续处理），不要仅因此给"
+    " ASK_ME；ASK_ME 留给真正需要用户在多个高影响方案间选择、需求缺失或"
+    "不可逆决策的情况。\n"
     "枚举必须精确使用：category 只能是 correctness / requirement / scope / "
     "test-evidence / claim / security / assumption；"
     "severity 只能是 blocker / major / minor；"
@@ -89,37 +107,75 @@ def _gate_dict(result: Any) -> dict:
     return vars(result)
 
 
+MAX_EXCERPT_CHARS = 12000
+MAX_BINARY_BYTES = 4000
+
+
+def _review_file(root: pathlib.Path, rel: str) -> dict:
+    """Read one evidence file without allowing paths outside the review root."""
+    base = root.resolve()
+    try:
+        path = (root / rel).resolve()
+        path.relative_to(base)
+    except (OSError, ValueError):
+        return {"path": rel, "exists": False, "error": "path outside review root"}
+    if not path.is_file():
+        return {"path": rel, "exists": False}
+    raw = path.read_bytes()
+    try:
+        text = raw.decode("utf-8")[:MAX_EXCERPT_CHARS]
+    except UnicodeDecodeError:
+        text = raw[:MAX_BINARY_BYTES].decode("utf-8", errors="replace")
+    digest = hashlib.sha256(raw).hexdigest()
+    return {
+        "path": rel, "content_hash": f"sha256:{digest}",
+        "content_excerpt": text,
+    }
+
+
 def _files(root: pathlib.Path,
-           changed_paths: tuple[str, ...]) -> tuple[list[dict], list[dict]]:
+           changed_paths: tuple[str, ...],
+           evidence_paths: tuple[str, ...] = (),
+           ) -> tuple[list[dict], list[dict], list[dict]]:
     artifacts = []
     source = []
     for rel in changed_paths:
-        path = root / rel
-        if not path.is_file():
-            source.append({"path": rel, "exists": False})
+        entry = _review_file(root, rel)
+        if "content_hash" in entry:
+            artifacts.append(
+                {"path": rel, "content_hash": entry["content_hash"]})
+        source.append(entry)
+    seen = set(changed_paths)
+    evidence = []
+    for rel in evidence_paths:
+        if rel in seen:
             continue
-        raw = path.read_bytes()
-        try:
-            text = raw.decode("utf-8")[:12000]
-        except UnicodeDecodeError:
-            text = raw[:4000].decode("utf-8", errors="replace")
-        digest = hashlib.sha256(raw).hexdigest()
-        artifacts.append({"path": rel, "content_hash": f"sha256:{digest}"})
-        source.append({
-            "path": rel, "content_hash": f"sha256:{digest}",
-            "content_excerpt": text,
-        })
-    return artifacts, source
+        seen.add(rel)
+        evidence.append(_review_file(root, rel))
+    return artifacts, source, evidence
 
 
 def build_review_prompt(request: ReviewRequest) -> str:
-    artifacts, source = _files(
-        pathlib.Path(request.root), tuple(request.changed_paths))
+    artifacts, source, evidence = _files(
+        pathlib.Path(request.root), tuple(request.changed_paths),
+        tuple(request.evidence_paths))
     gate = {
         "layer": request.gate.layer,
         "requires_review": request.gate.requires_review,
         "results": [_gate_dict(result) for result in request.gate.results],
     }
+    if evidence:
+        evidence_block = (
+            "# 只读测试/验证证据（evidence_paths；用于核对验收判据和测试覆盖）\n"
+            f"{json.dumps(evidence, ensure_ascii=False, indent=2)}\n\n"
+        )
+    else:
+        evidence_block = (
+            "# 只读测试/验证证据\n"
+            "本次未提供额外 evidence_paths。若门禁 status=fail，仍应报 "
+            "test-evidence；若门禁通过，不要仅因未提供测试文件而报 "
+            "test-evidence，无法核对的内容写进 not_reviewed/unverified。\n\n"
+        )
     return (
         f"# 节点\nid={request.node_id} kind={request.node_kind} "
         f"plan_revision={request.plan_revision} trigger={request.trigger} "
@@ -129,8 +185,9 @@ def build_review_prompt(request: ReviewRequest) -> str:
         f"# 全量门禁原始结果\n{json.dumps(gate, ensure_ascii=False, indent=2)}\n\n"
         f"# 当前节点产物清单（必须出现在 artifacts）\n"
         f"{json.dumps(artifacts, ensure_ascii=False, indent=2)}\n\n"
-        f"# 原始文件证据（只读；每文件截断到 4000 字符）\n"
+        f"# 原始文件证据（只读；每文件最多 {MAX_EXCERPT_CHARS} 字符）\n"
         f"{json.dumps(source, ensure_ascii=False, indent=2)}\n\n"
+        f"{evidence_block}"
         f"# 输出契约\n{REVIEW_SCHEMA}\n"
         "findings 可以为空；即使 findings 为空，artifacts 也必须列出"
         "当前节点的产物（path + content_hash）。\n"

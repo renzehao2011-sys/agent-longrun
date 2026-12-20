@@ -117,6 +117,25 @@ class RollbackOutcome:
     conflicts: tuple[str, ...] = ()
 
 
+def review_evidence_paths(root: pathlib.Path, task: Task,
+                          changed_paths: Sequence[str] = ()) -> tuple[str, ...]:
+    """Files named by verify/done_when that the reviewer may read as evidence."""
+    text = " ".join((task.verify, task.done_when, task.title))
+    found: list[str] = []
+    base = root.resolve()
+    for item in re.findall(r"[\w./-]+\.py", text):
+        if item in changed_paths or item in found:
+            continue
+        try:
+            path = (root / item).resolve()
+            path.relative_to(base)
+        except (OSError, ValueError):
+            continue
+        if path.is_file():
+            found.append(item)
+    return tuple(found)
+
+
 class T15Driver:
     REVIEW_PENDING = "review.pending.json"
     SOURCE_HISTORY = "source.history"
@@ -763,6 +782,8 @@ class T15Driver:
                         f"验收判据：{task.done_when}\n"
                         f"验证：{task.verify}"
                     ),
+                    evidence_paths=review_evidence_paths(
+                        self.root, task, outcome.changed_paths),
                     review_id=f"R-{task.id}-{plan.revision}-{time.time_ns()}",
                 )
             except Exception as exc:  # fail closed; never mark done on a bad review

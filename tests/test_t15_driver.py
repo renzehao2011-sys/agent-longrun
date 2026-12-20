@@ -183,6 +183,37 @@ def test_driver_calls_reviewer_after_gate_before_done(tmp_path):
     assert store.load().tasks[0].status == "done"
 
 
+def test_driver_passes_verify_test_file_as_read_only_evidence(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_a.py").write_text(
+        "def test_a():\n    assert True\n", encoding="utf-8")
+    store = PlanStore(tmp_path)
+    seen = {}
+
+    def reviewer(request):
+        seen["evidence_paths"] = request.evidence_paths
+        return _report()
+
+    draft = replace(
+        _draft(),
+        tasks=(
+            Task("T1", status="pending", done_when="D1",
+                 verify="pytest tests/test_a.py"),
+            Task("T2", status="pending", hard_deps=("T1",),
+                 done_when="D2", verify="pytest -q"),
+        ),
+    )
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",)),
+        reviewer=reviewer,
+    )
+    assert _prepare(driver, draft=draft).status == "ready"
+    assert driver.run_step().status == "ok"
+    assert seen["evidence_paths"] == ("tests/test_a.py",)
+
+
 def test_review_block_leaves_task_active(tmp_path):
     store = PlanStore(tmp_path)
     driver = T15Driver(
