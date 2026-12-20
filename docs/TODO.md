@@ -246,7 +246,7 @@ constraint: 不改变默认 --steps 语义；不宣称 T15/T20 整体验收通�
 | **T19-b** | **T15Driver 接入** | ✅ 2026-12-21：prepare 初始化 baseline；run_step 执行前检查 NOW，WARN 写事件/日志后继续，REVISE/HUMAN 返回 `revise_required`/`human_reproject_required` 且不执行 executor/gate/review；重启从状态文件恢复。 |
 | **T19-c** | **REVISE 与审批入口** | ✅ 2026-12-21：`T15Driver.submit_revise`、`t15_human.py drift-revise`、CLI 阻断提示已接；改 goal/done_when 仍走 `PlanStore.save(approval=...)`；headless 不隐式批准；REVISE 后 done_when 审批变更达 2 次转 HUMAN。 |
 | **T19-d** | **planner/short_planner 提案拦截** | ✅ 2026-12-21：`replan` 保存前用 `unmapped_tasks` 检查提案 done_when 是否命中已批准集合；不命中返回 `revise_required`、写 `drift.proposal_unmapped`，不写 plan。 |
-| **T19-e** | **验证与协议文档** | ✅ 2026-12-21：新增 `tests/test_goal_drift.py`（11 条，含连续未映射跨重启、WARN 去重、审批/REVISE/HUMAN、driver 阻断、replan 拦截、A/B/C 初始快照不误报、人工 CLI）；新增 `docs/GOAL_DRIFT_PROTOCOL.md`。真实长轨迹重跑仍待观察。 |
+| **T19-e** | **验证与协议文档** | ✅ 2026-12-21：新增 `tests/test_goal_drift.py`（11 条，含连续未映射跨重启、WARN 去重、审批/REVISE/HUMAN、driver 阻断、replan 拦截、A/B/C 初始快照不误报、人工 CLI）；新增 `docs/GOAL_DRIFT_PROTOCOL.md`。真实测试：4 个 driver 场景全部按预期（正常 WARN 后完成；提案偏离 REVISE 后审批恢复；连续未映射阻断；2 次审批 done_when 变更 HUMAN）；真实模型小任务首次完成后因 short planner 改写 done_when 被 T19 阻断，补 short planner 展示全部任务/证据、逐字复用 done_when 规则并调整 replan 检查顺序后第二次 completed。仍不是 3 条真实长任务重跑。 |
 
 <!-- handoff
 step: T19-plan-registered
@@ -269,6 +269,16 @@ decision: 不修改 accepted A/B/C 夹具；真实长轨迹尚未重跑，T19 �
 why: T15 已有 done_when 与审批/revision，T19 需要的是确定性漂移监控和阻断；把 REVISE 与审批分开（记录说明不改变 plan，改保护字段必须 approval）可审计且可恢复。
 pitfall: WARN 条件在当前 Task.done_when 单字符串模型下会频繁成立，去重只能降低日志噪声；HUMAN 状态目前无自动 reset-human 命令，只能人工重新立项/后续补入口；`drift.state.json` 状态依赖 plan.history/plan.events，手工删改会改变判定；真实长轨迹的 WARN/REVISE 频次未知。
 constraint: 不宣称 T19 验收通过直到真实长轨迹观察完成；不改 T15 已接受夹具；T20 默认 auto 与 N6d/T10 继续后置。
+-->
+
+<!-- handoff
+step: T19-real-smoke-and-planner-fix
+progress: 按真实结果修了两处：planner_adapter.build_short_prompt 现在展示全部任务状态/evidence，并要求新任务 done_when 逐字复用窗口 done_when 或 Dn 序号；T15Driver.replan 先查 done 任务 id 冲突，再查 T19 unmapped，错误信息带具体 done_when。测试结果：4 个 driver 场景符合预期（S1 正常多标准 WARN 2 次后 completed；S2 short planner 改 done_when 触发 revise_required，submit_revise+approval 后恢复；S3 连续未映射第 2 步在 executor 前阻断；S4 两次审批 done_when 变更转 human_reproject_required）；真实模型小任务首次已完成 T1 后被 short planner 改写 done_when（多加“函数体”）触发 revise_required，修 prompt 后第二次 completed。完整 tests 148 passed。
+decision: T19 继续坚持精确映射，不为 short planner 的措辞改写放宽或引入语义相似度；改由 short planner prompt 复制已批准 done_when 或 Dn 序号。
+decision: 真实 smoke 暴露的“完成后 short planner 仍生成任务”先通过显示全部已完成任务/证据与明确 tasks=[] 规则缓解，不静默忽略模型提案；重复 done 任务 id 仍 fail-loud。
+why: 第一次 smoke 失败不是 T19 误判，而是 short planner 看不到已完成任务且改写了 done_when；让提案结构化复制批准判据才能既不误报又不放宽门禁。
+pitfall: 真实模型仍可能不遵守 tasks=[] 规则，若继续改写 done_when T19 仍会阻断；真实 smoke 的 WARN 每次都会因为多 done_when 只映射 1 条而出现（当前按设计）；目前只跑了小任务，未重跑 3 条真实长任务。
+constraint: 不宣称 T19 验收完成；不改 accepted A/B/C 夹具；T20/T10 继续后置。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）

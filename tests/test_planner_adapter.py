@@ -91,3 +91,27 @@ def test_short_planner_returns_new_tasks_and_gaps():
     assert short.gaps == ()
     empty = parse_short_plan('{"tasks":[],"gaps":["缺信息"]}')
     assert empty.tasks == () and empty.gaps == ("缺信息",)
+
+
+def test_short_planner_prompt_shows_completed_tasks_and_exact_done_when_rule():
+    seen = {}
+    request = ShortPlanRequest(
+        root=pathlib.Path("."),
+        plan=Plan(
+            plan_id="P1", goal="g", done_when=("D1", "D2"),
+            tasks=(Task("T1", status="done", done_when="D1",
+                        evidence=("ev",)),),
+        ),
+        window={"now": "", "done_when": ["D1", "D2"]},
+        reason="window_exhausted",
+    )
+
+    def call(system, user, budget):
+        seen["user"] = user
+        return {"text": json.dumps({"tasks": []})}
+
+    make_short_planner(call=call)(request)
+    assert "全部任务状态与证据" in seen["user"]
+    assert "T1 [done]" in seen["user"]
+    assert "逐字复制" in seen["user"]
+    assert "tasks=[]" in seen["user"]

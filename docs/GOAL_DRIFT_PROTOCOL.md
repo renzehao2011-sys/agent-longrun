@@ -113,3 +113,22 @@ NOW 映射到 done_when 必须同时满足：
 - 不改变 T20 默认 auto reviewer、不改变 T15 已接受的 A/B/C 夹具。
 - 语义漂移（任务文字变了但 done_when 未变）不在本协议范围内；T19 只做
   结构化映射，不做语义推测。
+
+## 实测记录（2026-12-21）
+
+1. 4 个 driver 场景全部符合预期：
+   - 正常双 done_when 任务：2 次 WARN，无 REVISE，正常完成；
+   - short planner 提案新 done_when：先 `revise_required` 不保存；经
+     `submit_revise(..., done_when=..., approval=...)` 后恢复并完成 T2；
+   - 连续未映射（limit=2）：第 2 步在 executor 前阻断为 `revise_required`；
+   - 两次带审批的 done_when 变更：返回 `human_reproject_required`。
+2. 真实模型小任务 smoke：
+   - 第一次：T1 正常完成，但完成后 short planner 仍生成任务并改写
+     done_when（多加“函数体”），T19 正确阻断为 `revise_required`；
+   - 调整：`build_short_prompt` 展示全部任务状态/证据，并要求新任务
+     `done_when` 逐字复制窗口 done_when 或写 Dn 序号；`replan` 先检查已 done
+     任务 id 冲突，再检查 T19 unmapped；
+   - 第二次：T1 完成 + WARN 记录后 `run: completed`。
+
+仍待做：在 3 条真实长任务上重跑并观察 WARN/REVISE 的实际频次；真实模型仍
+可能不遵守 `tasks=[]` 规则，届时 T19 继续 fail-closed。

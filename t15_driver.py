@@ -1115,11 +1115,20 @@ class T15Driver:
         if not short.tasks:
             return ReplanOutcome(
                 "completed", plan, (), "short planner returned no more tasks")
+        done = tuple(task for task in plan.tasks if task.status == "done")
+        done_ids = {task.id for task in done}
+        new_ids = {task.id for task in short.tasks}
+        if done_ids & new_ids:
+            raise DriverError("short plan 与已完成任务 id 冲突")
         unmapped = self.drift.unmapped_tasks(plan, short.tasks)
         if unmapped:
+            details = "; ".join(
+                f"{task.id} done_when={task.done_when!r}"
+                for task in short.tasks if task.id in unmapped
+            )
             message = (
                 "short plan 任务 done_when 未命中已批准集合："
-                + ", ".join(unmapped) + "；需要 REVISE 或审批"
+                + details + "；需要 REVISE 或审批"
             )
             self.store.append_event(
                 "drift.proposal_unmapped", actor="driver",
@@ -1132,12 +1141,6 @@ class T15Driver:
                 rollback_en=self._rollback_hint(plan.revision)[1],
             )
             return ReplanOutcome("revise_required", plan, (), message)
-
-        done = tuple(task for task in plan.tasks if task.status == "done")
-        done_ids = {task.id for task in done}
-        new_ids = {task.id for task in short.tasks}
-        if done_ids & new_ids:
-            raise DriverError("short plan 与已完成任务 id 冲突")
         updated = replace(
             plan, tasks=done + tuple(short.tasks),
             big_step=short.big_step or plan.big_step,
