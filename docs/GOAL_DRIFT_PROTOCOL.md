@@ -17,7 +17,7 @@
 - `status`：`active` / `revise_required` / `human_reproject_required`；
 - `revise_history`：每次 REVISE 的说明、plan revision、时间；
 - `done_when_changes_after_revise`：REVISE 之后带审批的 `done_when` 变化次数；
-- `last_warn_key`：WARN 去重键（plan revision + NOW + 映射标准）。
+- `last_warn_key`：WARN 去重键（用于“已批准 done_when 偏离初始基线”告警）。
 
 ## 映射规则（不做语义相似度）
 
@@ -42,9 +42,13 @@ NOW 映射到 done_when 必须同时满足：
 
 | 档 | 判据 | 动作 |
 |---|---|---|
-| WARN | approved done_when 多于 1 条，当前 NOW 只精确映射到 1 条 | 同一 `revision + NOW + 标准` 只记一次 `drift.warn` 和操作日志，继续执行 |
+| WARN | ① approved `done_when` 与初始基线不同（有审批变更）；或 ② unmapped 连续 1..limit-1 步（还没到 REVISE） | 记录 `drift.warn` 和操作日志后继续；目标变更告警按新的 approved 集合去重一次，unmapped 每步告警 |
 | REVISE | 连续 3 步 unmapped（可配置） | driver 在执行 executor 前返回 `revise_required`，不跑 gate/review/不改源码；要求写 `REVISE:` 说明 |
 | HUMAN | REVISE 之后带审批的 `done_when` 变化达到 2 次（可配置） | 返回 `human_reproject_required` 停机；人工重新立项/审批，不自动批准 |
+
+> 旧版 WARN 规则“多 done_when 中 NOW 只映射 1 条”已移除：当前 O1 用
+> 单字符串 `Task.done_when` 且校验 NOW 必须映射到 `plan.done_when`，
+> 导致正常多标准任务每步都会命中，变成无意义噪声。
 
 ## 审批与 REVISE 入口
 
@@ -95,7 +99,7 @@ NOW 映射到 done_when 必须同时满足：
 
 `tests/test_goal_drift.py` 覆盖：
 
-- 精确映射与 WARN 去重；
+- 正常多标准映射不 WARN；基线 done_when 变更 WARN 去重；unmapped 早期 WARN；
 - 连续 3 步 unmapped → REVISE，重启后保持；
 - REVISE 后两次审批 done_when 变化 → HUMAN；
 - `unmapped_tasks` 提案检查；
@@ -148,6 +152,8 @@ T15 + T19 + 默认 auto reviewer 分别跑 `t15_cli --headless --yes --run --ste
 
 - 三条真实任务都没有被 T19 误拦；每个任务完成前只映射到 1 条
   done_when（共 7 条），按协议记一次 WARN 后继续，未触发 REVISE；
+- 注意：以上验证是在旧 WARN 规则下跑的，3 次 WARN 来自已移除的
+  “NOW 只映射 1 条”判据；修复后的单测确认普通多标准任务不再 WARN。
 - C 的任务/源码/测试都已完成，但所有任务完成后的 short planner 偶发返回
   gaps（复调同一请求又返回 `tasks=[]`），导致 `T15Driver.run` 返回
   `needs_clarification` 而非 completed；这是 T15 短程重规划的模型波动，

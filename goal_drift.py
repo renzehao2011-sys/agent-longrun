@@ -30,7 +30,8 @@ class GoalDriftError(ValueError):
 class DriftPolicy:
     unmapped_limit: int = 3
     done_when_change_limit: int = 2
-    warn_partial_mapping: bool = True
+    warn_on_unmapped: bool = True
+    warn_on_target_change: bool = True
 
 
 @dataclass
@@ -208,24 +209,28 @@ class GoalDriftMonitor:
                 plan_revision=plan.revision,
             )
         mapped, unmapped_reason = self._map_now(plan, state)
+        target_changed = (
+            state.approved_done_when != state.baseline_done_when
+        )
+        target_key = "target:" + "|".join(state.approved_done_when)
+        target_warn = (
+            self.policy.warn_on_target_change
+            and target_changed
+            and state.last_warn_key != target_key
+        )
         if mapped:
             state.unmapped_streak = 0
-            if (self.policy.warn_partial_mapping
-                    and len(state.approved_done_when) > 1
-                    and len(mapped) == 1):
-                key = f"{plan.revision}:{plan.now}:{mapped[0]}"
-                if state.last_warn_key != key:
-                    state.last_warn_key = key
-                    self._save_state(state)
-                    return DriftReport(
-                        LEVEL_WARN,
-                        reason=(f"当前 NOW {plan.now} 只映射到 1 条 done_when"
-                                f"（共 {len(state.approved_done_when)} 条）：{mapped[0]}"),
-                        mapped=mapped,
-                        unmapped_streak=state.unmapped_streak,
-                        done_when_changes_after_revise=state.done_when_changes_after_revise,
-                        plan_revision=plan.revision,
-                    )
+            if target_warn:
+                state.last_warn_key = target_key
+                self._save_state(state)
+                return DriftReport(
+                    LEVEL_WARN,
+                    reason="已批准的 done_when 偏离初始计划基线，需留意目标变化",
+                    mapped=mapped,
+                    unmapped_streak=state.unmapped_streak,
+                    done_when_changes_after_revise=state.done_when_changes_after_revise,
+                    plan_revision=plan.revision,
+                )
             self._save_state(state)
             return DriftReport(
                 LEVEL_OK,
@@ -249,6 +254,16 @@ class GoalDriftMonitor:
                 plan_revision=plan.revision,
             )
         self._save_state(state)
+        if self.policy.warn_on_unmapped:
+            return DriftReport(
+                LEVEL_WARN,
+                reason=(f"未映射 {state.unmapped_streak}/{self.policy.unmapped_limit}："
+                        f"{unmapped_reason}"),
+                mapped=(),
+                unmapped_streak=state.unmapped_streak,
+                done_when_changes_after_revise=state.done_when_changes_after_revise,
+                plan_revision=plan.revision,
+            )
         return DriftReport(
             LEVEL_OK,
             reason=(f"未映射 {state.unmapped_streak}/{self.policy.unmapped_limit}："

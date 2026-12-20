@@ -36,16 +36,30 @@ def _seed(tmp_path, plan=None):
     return store, store.save(plan or _plan(), actor="seed")
 
 
-def test_monitor_maps_exactly_and_dedupes_warn(tmp_path):
+def test_monitor_normal_multi_criteria_does_not_warn(tmp_path):
     store, saved = _seed(tmp_path)
     monitor = GoalDriftMonitor(tmp_path, store=store)
-    warn = monitor.observe(saved)
-    assert warn.level == LEVEL_WARN
-    assert warn.mapped == ("D1",)
+    first = monitor.observe(saved)
+    assert first.level == LEVEL_OK
+    assert first.mapped == ("D1",)
     second = monitor.observe(saved)
     assert second.level == LEVEL_OK
     state = monitor.load_state()
     assert state is not None and state.unmapped_streak == 0
+
+
+def test_monitor_warns_when_approved_done_when_changes_from_baseline(tmp_path):
+    store, saved = _seed(tmp_path)
+    monitor = GoalDriftMonitor(tmp_path, store=store)
+    monitor.initialize(saved, overwrite=True)
+    changed = store.save(
+        replace(saved, done_when=("D1", "D2", "D3")),
+        actor="human", approval="user-ok",
+    )
+    report = monitor.observe(changed)
+    assert report.level == LEVEL_WARN
+    assert "基线" in report.reason
+    assert monitor.observe(changed).level == LEVEL_OK
 
 
 def test_monitor_three_unmapped_steps_survive_restart_and_revise(tmp_path):
@@ -54,8 +68,8 @@ def test_monitor_three_unmapped_steps_survive_restart_and_revise(tmp_path):
     monitor.initialize(saved, overwrite=True)
     # Simulate a legacy/manually-edited plan whose NOW no longer maps.
     unmapped = replace(saved, done_when=("D2",))
-    assert monitor.observe(unmapped).level == LEVEL_OK
-    assert monitor.observe(unmapped).level == LEVEL_OK
+    assert monitor.observe(unmapped).level == LEVEL_WARN
+    assert monitor.observe(unmapped).level == LEVEL_WARN
     blocked = monitor.observe(unmapped)
     assert blocked.level == LEVEL_REVISE
     assert blocked.unmapped_streak == 3
@@ -67,7 +81,7 @@ def test_monitor_three_unmapped_steps_survive_restart_and_revise(tmp_path):
     assert state.status == "active"
     assert state.unmapped_streak == 0
     assert state.revise_history[0]["reason"].startswith("REVISE:")
-    assert monitor.observe(saved).level == LEVEL_WARN
+    assert monitor.observe(saved).level == LEVEL_OK
 
 
 def test_done_when_changes_after_revise_require_human(tmp_path):
@@ -99,7 +113,7 @@ def test_unmapped_tasks_checks_approved_set(tmp_path):
     assert unmapped == ("T3",)
 
 
-def test_driver_warns_and_still_executes(tmp_path):
+def test_driver_normal_multi_criteria_does_not_warn(tmp_path):
     store, saved = _seed(tmp_path)
     executed = []
 
@@ -111,7 +125,7 @@ def test_driver_warns_and_still_executes(tmp_path):
     record = driver.run_step()
     assert record.status == "ok"
     assert executed == ["T1"]
-    assert any(event.kind == "drift.warn" for event in store.events())
+    assert not any(event.kind == "drift.warn" for event in store.events())
 
 
 @pytest.mark.parametrize("level,status,event_kind", [
@@ -210,4 +224,4 @@ def test_accepted_run_initial_snapshots_map_now(tmp_path):
         monitor.initialize(plan, overwrite=True)
         report = monitor.observe(plan)
         assert report.mapped, (run, report)
-        assert report.level in (LEVEL_OK, LEVEL_WARN), (run, report)
+        assert report.level == LEVEL_OK, (run, report)
