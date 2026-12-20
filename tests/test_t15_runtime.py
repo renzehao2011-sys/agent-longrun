@@ -78,7 +78,7 @@ def test_runtime_runs_prepare_step_with_stub_models(tmp_path):
     assert (tmp_path / "src" / "a.py").read_text(
         encoding="utf-8").endswith("return 2\n")
     assert (tmp_path / "run.log.md").is_file()
-    assert (tmp_path / "reviews" / "R1.json").is_file()
+    assert list((tmp_path / "reviews").glob("*.json"))
 
 
 def test_load_env_file_does_not_override_existing(tmp_path, monkeypatch):

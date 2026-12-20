@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -67,6 +68,51 @@ def test_model_reviewer_prompt_has_raw_evidence_and_parses_report(tmp_path):
 
 
 def test_model_reviewer_bad_json_raises(tmp_path):
-    reviewer = make_model_reviewer(call=lambda *args: {"text": "no json"})
+    reviewer = make_model_reviewer(
+        call=lambda *args: {"text": "no json"}, retries=0)
     with pytest.raises(ReviewerOutputError):
         reviewer(_request(tmp_path))
+
+
+def test_model_reviewer_retries_bad_json_once(tmp_path):
+    calls = {"n": 0}
+
+    def call(*args):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return {"text": "no json"}
+        return {"text": json.dumps(REPORT, ensure_ascii=False)}
+
+    out = make_model_reviewer(call=call, retries=1)(_request(tmp_path))
+    assert out["verdict"] == "PROCEED"
+    assert calls["n"] == 2
+
+
+def test_model_reviewer_retries_invalid_contract(tmp_path):
+    bad = dict(REPORT, reviewer={"model": "x", "session": "s", "readonly": False})
+    calls = {"n": 0}
+
+    def call(*args):
+        calls["n"] += 1
+        return {"text": json.dumps(bad if calls["n"] == 1 else REPORT,
+                                   ensure_ascii=False)}
+
+    out = make_model_reviewer(call=call, retries=1)(_request(tmp_path))
+    assert out["reviewer"]["readonly"] is True
+    assert calls["n"] == 2
+
+
+def test_model_reviewer_uses_explicit_review_id_and_task_scope(tmp_path):
+    seen = {}
+
+    def call(system, user, budget):
+        seen["user"] = user
+        return {"text": json.dumps(REPORT, ensure_ascii=False)}
+
+    request = replace(
+        _request(tmp_path), review_id="R-fixed-id",
+        task_context="任务：只改 T3 的 next_delay；其他缺陷范围外。",
+    )
+    out = make_model_reviewer(call=call)(request)
+    assert out["review_id"] == "R-fixed-id"
+    assert "只改 T3 的 next_delay" in seen["user"]

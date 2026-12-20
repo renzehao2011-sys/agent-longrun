@@ -14,7 +14,11 @@ from dataclasses import asdict, is_dataclass
 from typing import Any, Callable, Mapping
 
 from agent_pap import import_agent_pap
-from checkpoint_review import ReviewRequest
+from checkpoint_review import (
+    ReviewRequest,
+    ReviewValidationError,
+    validate_review_report,
+)
 
 REVIEWER_SYSTEM = (
     "你是 agent-pap 的独立只读审查者，不是生产者。\n"
@@ -29,6 +33,9 @@ REVIEWER_SYSTEM = (
     "assumption_check.status 只能是 intact / weakened / invalidated / unknown。\n"
     "必须给出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、"
     "正确部分保留、假设检查、human_required 和 verdict。\n"
+    "只对当前节点任务范围内的改动和直接影响下 verdict；"
+    "范围外的既有缺陷写进 not_reviewed/unverified，"
+    "除非本次改动使其恶化，否则不要因此阻塞当前节点。\n"
     "有 blocker、门禁 fail 或 assumption invalidated 时 verdict 不能是 PROCEED。"
 )
 
@@ -106,7 +113,10 @@ def build_review_prompt(request: ReviewRequest) -> str:
     }
     return (
         f"# 节点\nid={request.node_id} kind={request.node_kind} "
-        f"plan_revision={request.plan_revision} trigger={request.trigger}\n\n"
+        f"plan_revision={request.plan_revision} trigger={request.trigger} "
+        f"review_id={request.review_id or '由你生成'}\n\n"
+        f"# 本节点任务与允许范围\n"
+        f"{request.task_context or '（未提供；按仓库证据审查）'}\n\n"
         f"# 全量门禁原始结果\n{json.dumps(gate, ensure_ascii=False, indent=2)}\n\n"
         f"# 当前节点产物清单（必须出现在 artifacts）\n"
         f"{json.dumps(artifacts, ensure_ascii=False, indent=2)}\n\n"
@@ -142,12 +152,35 @@ def _json_object(text: str) -> Mapping:
 
 def make_model_reviewer(call: Callable[..., dict] | None = None,
                         model: str = "deepseek-flash",
-                        max_tokens: int = 2200) -> Callable[[ReviewRequest], Mapping]:
+                        max_tokens: int = 2200,
+                        retries: int = 2) -> Callable[[ReviewRequest], Mapping]:
     fn = call or _default_call(model)
 
     def reviewer(request: ReviewRequest) -> Mapping:
-        out = fn(REVIEWER_SYSTEM, build_review_prompt(request), max_tokens)
-        text = out.get("text", "") if isinstance(out, dict) else str(out)
-        return _json_object(text)
+        base_prompt = build_review_prompt(request)
+        prompt = base_prompt
+        last_error: Exception | None = None
+        for attempt in range(max(0, retries) + 1):
+            out = fn(REVIEWER_SYSTEM, prompt, max_tokens)
+            text = out.get("text", "") if isinstance(out, dict) else str(out)
+            try:
+                report = _json_object(text)
+                if request.review_id:
+                    report = dict(report)
+                    report["review_id"] = request.review_id
+                validate_review_report(report, gate_passed=request.gate.passed)
+                return report
+            except (ReviewerOutputError, ReviewValidationError) as exc:
+                last_error = exc
+                if attempt >= max(0, retries):
+                    raise
+                prompt = (
+                    base_prompt
+                    + "\n\n# 上一次输出未通过校验\n"
+                    + str(exc)
+                    + "\n请只返回修正后的 JSON 对象；上一条输出节选：\n"
+                    + text[:4000]
+                )
+        raise last_error or ReviewerOutputError("reviewer returned no report")
 
     return reviewer

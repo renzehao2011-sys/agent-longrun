@@ -191,3 +191,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 长任务支持：executor 可从 task verify/title 自动选 test_path，runner task
   带 done_when 与源文件节选；`T15Driver(review_mode="milestone")` 在所有任务
   done 后才跑 O4 全量审查；审查异常 fail-closed 为 `review_failed`。
+- O4 审查输入带 task_context 与唯一 review_id；reviewer 在 JSON/协议校验
+  失败时带反馈重试，非 PROCEED 仍停任务。3 条真实模型长任务已记录在
+  [`T15_ACCEPTANCE.md`](./T15_ACCEPTANCE.md)，人工复核未做。

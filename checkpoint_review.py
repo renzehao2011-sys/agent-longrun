@@ -54,6 +54,8 @@ class ReviewRequest:
     trigger: str
     gate: LayerResult
     changed_paths: tuple[str, ...] = ()
+    task_context: str = ""
+    review_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -227,6 +229,8 @@ def run_checkpoint_review(
     reviewer: Callable[[ReviewRequest], Mapping[str, Any]],
     layer: str = "milestone",
     changed_paths: Sequence[str] = (),
+    task_context: str = "",
+    review_id: str = "",
     trigger: str = "",
     isolate: bool = True,
 ) -> ReviewOutcome:
@@ -246,6 +250,8 @@ def run_checkpoint_review(
         root=root_path, node_id=node_id, node_kind=node_kind,
         plan_revision=plan_revision, layer=layer, trigger=trigger,
         gate=gate, changed_paths=tuple(changed_paths),
+        task_context=task_context,
+        review_id=review_id,
     )
     report = validate_review_report(
         reviewer(request), gate_passed=gate.passed)

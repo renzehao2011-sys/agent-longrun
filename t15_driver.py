@@ -277,6 +277,8 @@ class T15Driver:
             raise DriverError("没有 plan.md；先 prepare")
         plan = self.store.load()
         revision_before_step = plan.revision
+        if all(task.status == "done" for task in plan.tasks):
+            return StepRecord("idle", plan, reason="所有任务已完成")
         budget_reason = self._budget_reason(plan)
         if budget_reason:
             self.operation_log.record(
@@ -372,6 +374,12 @@ class T15Driver:
                     reviewer=self.reviewer, layer="milestone",
                     trigger="marked_done",
                     changed_paths=outcome.changed_paths,
+                    task_context=(
+                        f"任务：{task.title}\n"
+                        f"验收判据：{task.done_when}\n"
+                        f"验证：{task.verify}"
+                    ),
+                    review_id=f"R-{task.id}-{plan.revision}-{time.time_ns()}",
                 )
             except Exception as exc:  # fail closed; never mark done on a bad review
                 self.operation_log.record(
