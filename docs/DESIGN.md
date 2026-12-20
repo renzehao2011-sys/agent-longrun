@@ -141,3 +141,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - O3 门禁适配已落 [`gate_adapter.py`](../gate_adapter.py)：manifest 声明
   命令/范围/成本/副作用/判据；step 子集、milestone 全量、irreversible 全量+
   requires_review；每个 gate 隔离副本执行并记录 commit/env/退出码/耗时。
+- O4 审查 driver 已落 [`checkpoint_review.py`](../checkpoint_review.py)：
+  key-node triggers、先跑 O3 再调注入的独立 reviewer、协议校验和
+  `reviews/<id>.json` 归档；T20 校准、人工升级和真实子 agent 尚未接。
