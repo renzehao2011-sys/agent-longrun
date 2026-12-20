@@ -157,4 +157,5 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   `run` 在窗口耗尽时调用 replan，空新任务表示本轮目标完成。
 - T15 driver 已接 O6 运行期批处理：每步可收集 DecisionRecord，critical/batch
   时调用注入的 decision_reviewer；用户选择写 confirmed/overridden 和
-  decision.reviewed 事件；progress 触发与决策持久化尚未接。
+  decision.reviewed 事件；step/artifact 计数到阈值时走 progress 验收，不硬塞
+  决策；决策持久化与用户否决后的重算/回滚尚未接。

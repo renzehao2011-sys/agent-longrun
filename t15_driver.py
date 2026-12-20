@@ -107,6 +107,8 @@ class T15Driver:
         short_planner: Callable[[ShortPlanRequest], ShortPlan] | None = None,
         decision_queue: DecisionQueue | None = None,
         decision_reviewer: Callable[..., Mapping[str, str]] | None = None,
+        decision_step_limit: int | None = None,
+        decision_artifact_limit: int | None = None,
     ) -> None:
         self.root = pathlib.Path(root)
         self.store = store
@@ -116,6 +118,10 @@ class T15Driver:
         self.short_planner = short_planner
         self.decision_queue = decision_queue or DecisionQueue()
         self.decision_reviewer = decision_reviewer
+        self.decision_step_limit = decision_step_limit
+        self.decision_artifact_limit = decision_artifact_limit
+        self.decision_steps = 0
+        self.decision_artifacts: set[str] = set()
 
     def prepare(
         self,
@@ -258,10 +264,23 @@ class T15Driver:
             note=outcome.note or f"completed {task.id}",
         )
         decision_answers = None
+        self.decision_steps += 1
+        self.decision_artifacts.update(outcome.changed_paths)
         for decision in outcome.decisions:
             self.decision_queue.add(decision)
-        trigger = self.decision_queue.trigger()
-        if trigger.kind in ("critical", "batch"):
+        trigger = self.decision_queue.trigger(
+            steps=self.decision_steps,
+            step_limit=self.decision_step_limit,
+            artifacts=len(self.decision_artifacts),
+            artifact_limit=self.decision_artifact_limit,
+        )
+        if trigger.kind != "none":
+            if trigger.kind == "progress" and self.decision_reviewer is None:
+                return StepRecord(
+                    "progress_review_needed", saved, task.id, gate=gate,
+                    review=review.report if review is not None else None,
+                    reason=trigger.reason,
+                )
             if self.decision_reviewer is None:
                 return StepRecord(
                     "decision_review_needed", saved, task.id, gate=gate,
@@ -275,7 +294,9 @@ class T15Driver:
                 choice = answers.get(decision.id, decision.recommendation)
                 self.decision_queue.resolve(decision.id, choice)
                 decision_answers[decision.id] = choice
-            self.store.append_event("decision.reviewed", actor="user", data={
+            event_kind = ("decision.progress_reviewed"
+                          if trigger.kind == "progress" else "decision.reviewed")
+            self.store.append_event(event_kind, actor="user", data={
                 "trigger": trigger.kind,
                 "reason": trigger.reason,
                 "answers": decision_answers,

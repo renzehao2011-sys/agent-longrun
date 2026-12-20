@@ -325,3 +325,41 @@ def test_critical_decision_without_reviewer_stops_for_review(tmp_path):
     assert record.status == "decision_review_needed"
     assert "critical" in record.reason
     assert driver.decision_queue.records[0].status == "tentative"
+
+
+def test_step_limit_progress_review_has_no_decisions(tmp_path):
+    store = PlanStore(tmp_path)
+    seen = []
+
+    def review_progress(package):
+        seen.append(package)
+        return {}
+
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",)),
+        decision_step_limit=1, decision_reviewer=review_progress,
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "ok"
+    assert seen[0].trigger.kind == "progress"
+    assert seen[0].decisions == ()
+    assert seen[0].trigger.pending_not_due == ()
+    assert any(event.kind == "decision.progress_reviewed"
+               for event in store.events())
+
+
+def test_progress_without_reviewer_stops_for_progress_check(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",)),
+        decision_artifact_limit=1,
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "progress_review_needed"
+    assert store.load().tasks[0].status == "done"
