@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Mapping, Sequence
 
+from dag_scheduler import readiness
 from plan_state import Plan, PlanStore, Task, parse_plan
 
 DRIFT_FILE = "drift.state.json"
@@ -39,6 +40,7 @@ class DriftState:
     baseline_goal: str = ""
     baseline_done_when: tuple[str, ...] = ()
     approved_done_when: tuple[str, ...] = ()
+    approved_done_when_revision: int = 0
     unmapped_streak: int = 0
     status: str = "active"
     revise_history: list[dict[str, Any]] = field(default_factory=list)
@@ -50,6 +52,7 @@ class DriftState:
             "baseline_goal": self.baseline_goal,
             "baseline_done_when": list(self.baseline_done_when),
             "approved_done_when": list(self.approved_done_when),
+            "approved_done_when_revision": self.approved_done_when_revision,
             "unmapped_streak": self.unmapped_streak,
             "status": self.status,
             "revise_history": list(self.revise_history),
@@ -63,6 +66,8 @@ class DriftState:
             baseline_goal=str(data.get("baseline_goal") or ""),
             baseline_done_when=tuple(data.get("baseline_done_when") or ()),
             approved_done_when=tuple(data.get("approved_done_when") or ()),
+            approved_done_when_revision=int(
+                data.get("approved_done_when_revision") or 0),
             unmapped_streak=int(data.get("unmapped_streak") or 0),
             status=str(data.get("status") or "active"),
             revise_history=list(data.get("revise_history") or []),
@@ -155,8 +160,12 @@ class GoalDriftMonitor:
         ]
         if done_when_changes:
             latest = max(done_when_changes, key=lambda event: event.revision)
-            if latest.data.get("approval"):
-                state.approved_done_when = plan.done_when
+            if (latest.data.get("approval")
+                    and latest.revision > state.approved_done_when_revision):
+                source = self._plan_at_revision(plan, latest.revision)
+                if source is not None:
+                    state.approved_done_when = source.done_when
+                    state.approved_done_when_revision = latest.revision
         if state.revise_history:
             floor = min(
                 int(item.get("plan_revision", 0) or 0)
@@ -171,15 +180,34 @@ class GoalDriftMonitor:
         if state.done_when_changes_after_revise >= self.policy.done_when_change_limit:
             state.status = LEVEL_HUMAN
 
+    def _plan_at_revision(self, plan: Plan, revision: int) -> Plan | None:
+        if revision == plan.revision:
+            return plan
+        snapshot = self.store.snapshot_path(revision)
+        if not snapshot.is_file():
+            return None
+        try:
+            return parse_plan(snapshot.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return None
+
     # ── mapping and level evaluation ──────────────────────
 
     @staticmethod
-    def _map_now(plan: Plan, state: DriftState) -> tuple[tuple[str, ...], str]:
-        if not plan.now:
-            return (), "plan.now 为空"
-        task = next((item for item in plan.tasks if item.id == plan.now), None)
+    def _effective_task(plan: Plan) -> Task | None:
+        by_id = {item.id: item for item in plan.tasks}
+        if plan.now:
+            current = by_id.get(plan.now)
+            if current is not None and current.status != "done":
+                return current
+        ready = readiness(plan).ready
+        return by_id.get(ready[0]) if ready else None
+
+    @classmethod
+    def _map_now(cls, plan: Plan, state: DriftState) -> tuple[tuple[str, ...], str]:
+        task = cls._effective_task(plan)
         if task is None:
-            return (), f"now 指向不存在的任务 {plan.now}"
+            return (), "没有可执行的 NOW 任务"
         if not task.done_when:
             return (), f"任务 {task.id} 没有 done_when"
         if task.done_when not in plan.done_when:
@@ -205,6 +233,16 @@ class GoalDriftMonitor:
                 LEVEL_REVISE,
                 reason="连续未映射步骤达到阈值，需要写 REVISE: 说明",
                 unmapped_streak=state.unmapped_streak,
+                done_when_changes_after_revise=state.done_when_changes_after_revise,
+                plan_revision=plan.revision,
+            )
+        if all(task.status == "done" for task in plan.tasks):
+            state.unmapped_streak = 0
+            self._save_state(state)
+            return DriftReport(
+                LEVEL_OK,
+                reason="所有任务已完成，无需目标映射检查",
+                unmapped_streak=0,
                 done_when_changes_after_revise=state.done_when_changes_after_revise,
                 plan_revision=plan.revision,
             )
@@ -306,6 +344,26 @@ class GoalDriftMonitor:
         })
         state.unmapped_streak = 0
         state.status = "active"
+        state.last_warn_key = ""
+        self._save_state(state)
+        return state
+
+    def reset_human(self, reason: str, plan: Plan) -> DriftState:
+        """Explicitly re-project: accept current plan as the new baseline."""
+        reason = (reason or "").strip()
+        if not reason:
+            raise GoalDriftError("重新立项说明不能为空")
+        state = self.initialize(plan)
+        if state.status != LEVEL_HUMAN:
+            raise GoalDriftError("只有 human_reproject_required 状态可以重新立项")
+        state.baseline_goal = plan.goal
+        state.baseline_done_when = plan.done_when
+        state.approved_done_when = plan.done_when
+        state.approved_done_when_revision = plan.revision
+        state.unmapped_streak = 0
+        state.status = "active"
+        state.revise_history = []
+        state.done_when_changes_after_revise = 0
         state.last_warn_key = ""
         self._save_state(state)
         return state

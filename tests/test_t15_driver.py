@@ -613,6 +613,29 @@ def test_step_limit_progress_review_has_no_decisions(tmp_path):
                for event in store.events())
 
 
+def test_progress_threshold_does_not_retrigger_every_step(tmp_path):
+    store = PlanStore(tmp_path)
+    seen = []
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        decision_step_limit=2,
+        decision_reviewer=lambda package: seen.append(package) or {},
+    )
+    tasks = tuple(
+        Task(f"T{i}", status="pending",
+             done_when="D1" if i % 2 else "D2", verify="pytest -q")
+        for i in range(1, 5)
+    )
+    assert _prepare(
+        driver, draft=replace(_draft(), tasks=tasks)).status == "ready"
+    assert driver.run_step().status == "ok"
+    assert driver.run_step().status == "ok"
+    assert len(seen) == 1
+    assert driver.run_step().status == "ok"
+    assert len(seen) == 1
+
+
 def test_progress_without_reviewer_stops_for_progress_check(tmp_path):
     store = PlanStore(tmp_path)
     driver = T15Driver(
@@ -760,8 +783,9 @@ def test_budget_token_warning_is_logged_once(tmp_path):
     assert _prepare(
         driver, draft=replace(_draft(), budget={"tokens": 10})).status == "ready"
     assert driver.run_step().status == "ok"
+    assert driver.run_step().status == "ok"
     log = (tmp_path / "run.log.md").read_text(encoding="utf-8")
-    assert "成本预警" in log
+    assert log.count("成本预警") == 1
 
 
 def test_plan_draft_adds_task_done_when_to_global_criteria(tmp_path):

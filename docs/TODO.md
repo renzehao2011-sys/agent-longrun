@@ -394,6 +394,17 @@ pitfall: 全自动决策可能偏离原设计；子 agent 独立性/身份目前
 constraint: 只登记待办，不开始实现；既有 T15/T19/T20 默认行为与已接受夹具不变；T19 真实长轨迹验证和 T20-N6d 仍是前置/联动项。
 -->
 
+<!-- handoff
+step: tier-decision-review-fixes
+progress: 用户要求 review 所有分档决策机制并修复同类问题：T19 REVISE 使用 driver 同款有效 NOW（now 为空时用 readiness ready[0]）且全 done 不计数；T19 HUMAN 用 approved_done_when_revision 只信任最新批准事件对应快照，拒绝后续手工改 plan，并新增 reset_human/driver.reproject/t15_human drift-reproject，HUMAN 下 submit_revise 拒绝。T15 预算预警 key 从 (plan.revision,tokens) 改为 (tokens 预算, warn_ratio)，避免每步重报；DecisionGate progress 引入持久化 progress_steps/progress_artifacts 基线，一次 progress 验收后重置，避免达到阈值后每步重复触发。新增/更新测试后 tests 154 passed。
+decision: 不为 REVISE 放宽阈值或加语义；用 driver 一致的有效 NOW 避免假 unmapped；全 done 跳过映射。
+decision: HUMAN 不是不可恢复死路，但必须人工显式 reproject；自动 submit_revise 不能假装清除 HUMAN。
+decision: 所有类似“达到阈值后永久为真”的分档告警/复审改为按预算/周期/新事件去重，不靠日志折叠掩盖。
+why: 阈值若对正常路径恒真或达到后永久为真，会制造噪声/额外模型调用并掩盖真实偏离；HUMAN 死路和手工 plan 信任问题会破坏审计边界。
+pitfall: T19 unmapped streak 仍按 observe 次数语义；O4 key-node triggers 与 DecisionGate milestone/budget 仍是接线缺口（T15-R6/R7）；T22/T10/T20-N6d 未做；新增 reproject 仅单测。
+constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；T22/T10/T20-N6d 继续后置。
+-->
+
 ## 长程可用性待办（2026-12-20 整理）
 
 优先级从上到下：
@@ -411,6 +422,8 @@ constraint: 只登记待办，不开始实现；既有 T15/T19/T20 默认行为�
 | **T15-F2** | 队列并发上限文档/实现不一致 | 文档声称有并发上限，代码未实现；deferred。 |
 | **T15-F3** | `peak_surcharge` 旧口径 | `total_bill` 已按 base+service，`peak_surcharge` 及其 docstring 仍按 base_charge；deferred。 |
 | **T15-F4** | 验收夹具入库 | QFP holdout 所需真实源码与测试已入 `acceptance/real/src/`、`acceptance/real/tests/`；完整 accepted 运行夹具与初始工作区重建脚本已入 `acceptance/runs/`（含 MANIFEST/README）；原始真实模型启动命令未保留，仍缺一键复跑脚本；均已固定，不再只依赖 `/tmp`。 |
+| **T15-R6** | **O4 key-node triggers 接线** | 待做：`checkpoint_review.review_triggers` 支持 commit/merge/changed_goal/failures/budget/error/irreversible，但 T15Driver 目前只在 marked_done/milestone 触发 review；需接上或在协议/文档明确范围。 |
+| **T15-R7** | **DecisionGate milestone/budget 触发接线** | 待做：`review_trigger` 支持 `milestone_done`/`budget_exhausted`，T15Driver 从未传入，两条件实际不可达；需补接线或明确不使用。 |
 | **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
 
 <!-- handoff

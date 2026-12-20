@@ -12,6 +12,8 @@
     python3 t15_human.py drift-revise --root /path/to/repo \
         --reason "明确 REVISE 说明" [--approval "人工审批"] \
         [--goal "新目标"] [--done-when "判据1" --done-when "判据2"]
+    python3 t15_human.py drift-reproject --root /path/to/repo \
+        --reason "人工重新立项说明"
 """
 from __future__ import annotations
 
@@ -71,6 +73,10 @@ def main(argv=None) -> int:
                        help="replace done_when list (repeatable)")
     drift.add_argument("--approval", default=None)
 
+    reproject = sub.add_parser("drift-reproject")
+    reproject.add_argument("--root", required=True)
+    reproject.add_argument("--reason", required=True)
+
     args = parser.parse_args(argv)
     if args.command == "list":
         items = collect_human_items(args.root)
@@ -105,6 +111,11 @@ def main(argv=None) -> int:
             approval=args.approval,
         )
         print(f"drift revise recorded: plan revision {saved.revision}")
+        return 0
+    if args.command == "drift-reproject":
+        saved = _driver(pathlib.Path(args.root).resolve()).reproject(
+            args.reason)
+        print(f"drift baseline reset: plan revision {saved.revision}")
         return 0
     action = "accept" if args.command == "accept-review" else "reject"
     review_args = ["--root", args.root, "--id", args.id,

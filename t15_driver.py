@@ -190,6 +190,8 @@ class T15Driver:
         self.decision_artifact_limit = decision_artifact_limit
         self.decision_steps = 0
         self.decision_artifacts: set[str] = set()
+        self.progress_steps_base = 0
+        self.progress_artifacts_base = 0
         self.decision_tokens = 0
         self.started_at = time.time()
         self.decision_store = decision_store or DecisionStore(self.root)
@@ -199,6 +201,8 @@ class T15Driver:
             self.decision_queue = state.queue
             self.decision_steps = state.steps
             self.decision_artifacts = set(state.artifacts)
+            self.progress_steps_base = state.progress_steps
+            self.progress_artifacts_base = state.progress_artifacts
             self.decision_tokens = state.tokens
             self.started_at = state.started_at or time.time()
         self.operation_log = operation_log or OperationLog(self.root)
@@ -221,6 +225,8 @@ class T15Driver:
             artifacts=tuple(sorted(self.decision_artifacts)),
             tokens=self.decision_tokens,
             started_at=self.started_at,
+            progress_steps=self.progress_steps_base,
+            progress_artifacts=self.progress_artifacts_base,
         )
 
     def _pending_review_path(self) -> pathlib.Path:
@@ -551,7 +557,7 @@ class T15Driver:
         spent = self.cost_ledger.total_tokens_out()
         if spent < int(tokens) * self.cost_warn_ratio:
             return
-        key = (plan.revision, "tokens")
+        key = (int(tokens), round(float(self.cost_warn_ratio), 6))
         if key in self._budget_warned:
             return
         self._budget_warned.add(key)
@@ -890,9 +896,11 @@ class T15Driver:
             self.decision_queue.add(decision)
         self._persist_decisions()
         trigger = self.decision_queue.trigger(
-            steps=self.decision_steps,
+            steps=max(0, self.decision_steps - self.progress_steps_base),
             step_limit=self.decision_step_limit,
-            artifacts=len(self.decision_artifacts),
+            artifacts=max(
+                0, len(self.decision_artifacts)
+                - self.progress_artifacts_base),
             artifact_limit=self.decision_artifact_limit,
         )
         if trigger.kind != "none":
@@ -918,6 +926,7 @@ class T15Driver:
                     rollback_zh=self._rollback_hint(plan.revision)[0],
                     rollback_en=self._rollback_hint(plan.revision)[1],
                 )
+                self._reset_progress_bases()
                 self._persist_decisions()
             elif self.decision_reviewer is None:
                 if self.headless and trigger.kind == "batch":
@@ -986,6 +995,8 @@ class T15Driver:
                     rollback_zh=self._rollback_hint(plan.revision)[0],
                     rollback_en=self._rollback_hint(plan.revision)[1],
                 )
+                if trigger.kind == "progress":
+                    self._reset_progress_bases()
                 self._persist_decisions()
                 if overrides:
                     reworked = saved
@@ -1068,7 +1079,10 @@ class T15Driver:
         if not reason:
             raise DriverError("REVISE 需要非空说明")
         plan = self.store.load()
-        self.drift.initialize(plan)
+        state = self.drift.initialize(plan)
+        if state.status == LEVEL_HUMAN:
+            raise DriverError(
+                "当前为 human_reproject_required；请先 drift-reproject 重新立项")
         revised = plan
         if goal is not None or done_when is not None:
             revised = replace(
@@ -1094,6 +1108,32 @@ class T15Driver:
             rollback_en=self._rollback_hint(plan.revision)[1],
         )
         return saved
+
+    def _reset_progress_bases(self) -> None:
+        self.progress_steps_base = self.decision_steps
+        self.progress_artifacts_base = len(self.decision_artifacts)
+
+    def reproject(self, reason: str) -> Plan:
+        """Human accepts current plan as the new goal-drift baseline."""
+        if not self.store.exists():
+            raise DriverError("没有 plan.md")
+        reason = (reason or "").strip()
+        if not reason:
+            raise DriverError("重新立项需要非空说明")
+        plan = self.store.load()
+        self.drift.initialize(plan)
+        self.drift.reset_human(reason, plan)
+        self.store.append_event(
+            "drift.reproject", actor="human",
+            data={"reason": reason, "plan_revision": plan.revision})
+        self.operation_log.record(
+            "drift.reproject",
+            zh=f"人工重新立项并重置目标基线：{reason}（plan revision {plan.revision}）。",
+            en=f"Human re-projected and reset goal baseline: {reason} (plan revision {plan.revision}).",
+            rollback_zh=self._rollback_hint(plan.revision)[0],
+            rollback_en=self._rollback_hint(plan.revision)[1],
+        )
+        return plan
 
     def replan(self, *, reason: str = "big_step_done") -> ReplanOutcome:
         if self.short_planner is None:

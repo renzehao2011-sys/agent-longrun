@@ -48,6 +48,42 @@ def test_monitor_normal_multi_criteria_does_not_warn(tmp_path):
     assert state is not None and state.unmapped_streak == 0
 
 
+def test_monitor_uses_ready_task_when_plan_now_is_empty(tmp_path):
+    store, saved = _seed(tmp_path, _plan(now=""))
+    monitor = GoalDriftMonitor(tmp_path, store=store)
+    report = monitor.observe(saved)
+    assert report.level == LEVEL_OK
+    assert report.mapped == ("D1",)
+
+
+def test_monitor_ignores_all_done_plans(tmp_path):
+    plan = _plan(
+        now="", tasks=(Task("T1", status="done", done_when="D1",
+                            evidence=("ev",)),),
+    )
+    store, saved = _seed(tmp_path, plan)
+    monitor = GoalDriftMonitor(tmp_path, store=store)
+    report = monitor.observe(saved)
+    assert report.level == LEVEL_OK
+    assert report.unmapped_streak == 0
+
+
+def test_approved_done_when_sync_does_not_accept_later_manual_edit(tmp_path):
+    store, saved = _seed(tmp_path)
+    monitor = GoalDriftMonitor(tmp_path, store=store)
+    monitor.initialize(saved, overwrite=True)
+    approved = store.save(
+        replace(saved, done_when=("D1", "D2", "D3")),
+        actor="human", approval="user-ok",
+    )
+    monitor.observe(approved)
+    manual = replace(approved, done_when=("D1", "D2", "D3", "D4"))
+    monitor.observe(manual)
+    state = monitor.load_state()
+    assert state.approved_done_when == ("D1", "D2", "D3")
+    assert state.approved_done_when_revision == approved.revision
+
+
 def test_monitor_warns_when_approved_done_when_changes_from_baseline(tmp_path):
     store, saved = _seed(tmp_path)
     monitor = GoalDriftMonitor(tmp_path, store=store)
@@ -101,6 +137,12 @@ def test_done_when_changes_after_revise_require_human(tmp_path):
     blocked = monitor.observe(third)
     assert blocked.level == LEVEL_HUMAN
     assert blocked.done_when_changes_after_revise == 2
+
+    reset = monitor.reset_human("人工重新立项", third)
+    assert reset.status == "active"
+    assert reset.baseline_done_when == third.done_when
+    assert reset.revise_history == []
+    assert monitor.observe(third).level == LEVEL_OK
 
 
 def test_unmapped_tasks_checks_approved_set(tmp_path):
@@ -206,6 +248,26 @@ def test_human_cli_records_drift_revise(tmp_path, capsys):
     assert state is not None
     assert state.revise_history[0]["reason"].startswith("REVISE:")
     assert "drift revise recorded" in capsys.readouterr().out
+
+
+def test_driver_reproject_clears_human_block(tmp_path):
+    store, _saved = _seed(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    driver.drift.initialize(store.load(), overwrite=True)
+    driver.submit_revise("调整一", done_when=("D1", "D2", "D3"),
+                         approval="a")
+    driver.submit_revise("调整二", done_when=("D1", "D2", "D3", "D4"),
+                         approval="b")
+    assert driver.run_step().status == "human_reproject_required"
+    with pytest.raises(Exception, match="human_reproject_required"):
+        driver.submit_revise("继续改", goal="新目标")
+    plan = driver.reproject("人工重新立项")
+    assert plan.revision == store.load().revision
+    assert driver.run_step().status == "ok"
+    assert driver.drift.load_state().status == "active"
 
 
 def test_accepted_run_initial_snapshots_map_now(tmp_path):

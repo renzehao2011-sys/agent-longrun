@@ -18,6 +18,8 @@ class DecisionState:
     artifacts: tuple[str, ...] = ()
     tokens: int = 0
     started_at: float = 0.0
+    progress_steps: int = 0
+    progress_artifacts: int = 0
 
 
 class DecisionStore:
@@ -31,7 +33,8 @@ class DecisionStore:
 
     def save(self, queue: DecisionQueue, *, steps: int = 0,
              artifacts: tuple[str, ...] = (), tokens: int = 0,
-             started_at: float = 0.0) -> None:
+             started_at: float = 0.0, progress_steps: int = 0,
+             progress_artifacts: int = 0) -> None:
         payload = {
             "version": 1,
             "decisions": queue.to_dict(),
@@ -39,6 +42,8 @@ class DecisionStore:
             "artifacts": list(artifacts),
             "tokens": int(tokens),
             "started_at": float(started_at),
+            "progress_steps": int(progress_steps),
+            "progress_artifacts": int(progress_artifacts),
         }
         self.root.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(
@@ -69,4 +74,6 @@ class DecisionStore:
             artifacts=tuple(payload.get("artifacts", ())),
             tokens=int(payload.get("tokens", 0)),
             started_at=float(payload.get("started_at", 0.0)),
+            progress_steps=int(payload.get("progress_steps", 0)),
+            progress_artifacts=int(payload.get("progress_artifacts", 0)),
         )

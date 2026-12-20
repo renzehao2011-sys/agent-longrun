@@ -13,6 +13,8 @@
   `plan.history/plan-r0001.md` 读取）；
 - `approved_done_when`：当前有效的已批准标准；只有带 `approval` 的
   `plan.updated` 事件才能更新它；
+- `approved_done_when_revision`：已经同步过的最新批准事件 revision，
+  防止后续手工改 plan.md 被误当成已批准；
 - `unmapped_streak`：连续未映射步数，跨重启保留；
 - `status`：`active` / `revise_required` / `human_reproject_required`；
 - `revise_history`：每次 REVISE 的说明、plan revision、时间；
@@ -35,6 +37,10 @@ NOW 映射到 done_when 必须同时满足：
 - `short_planner` 提案保存前（新 `done_when` 不在已批准集合时返回
   `revise_required`，不写入 plan）；
 - 审批 revision 后同步 approved 集合。
+
+NOW 使用 driver 同一个有效任务规则：`plan.now` 指向未完成任务时用它，否则
+取 `readiness(plan).ready[0]`；因此 `plan.now` 为空但存在 ready 任务时不会
+再被误判为 unmapped。所有任务 done 时跳过映射检查。
 
 ## 三档规则
 
@@ -62,9 +68,17 @@ NOW 映射到 done_when 必须同时满足：
   ```bash
   python3 t15_human.py drift-revise --root <repo> \
       --reason "为什么修改范围" [--goal "新目标"] \
-      [--done-when "判据1" --done-when "判据2"] \
+  [--done-when "判据1" --done-when "判据2"] \
       [--approval "人工审批记录"]
   ```
+- HUMAN 重新立项入口：
+  ```bash
+  python3 t15_human.py drift-reproject --root <repo> \
+      --reason "为什么重新立项"
+  ```
+  调用 `T15Driver.reproject`/`GoalDriftMonitor.reset_human`，把当前 plan
+  作为新基线并清空 revise 计数；只允许在 `human_reproject_required` 状态
+  执行。HUMAN 状态下直接 `drift-revise` 会被拒绝。
 - CLI 在 `run_step`/`run` 遇到 `revise_required` /
   `human_reproject_required` 时打印对应恢复提示并返回非 0；headless 不自动
   批准目标修改。
@@ -108,6 +122,11 @@ NOW 映射到 done_when 必须同时满足：
 - `submit_revise` 改 goal 无 approval 抛 `ApprovalRequired`，有 approval 才保存；
 - 人工 CLI `drift-revise` 记录；
 - accepted A/B/C 初始 plan 快照的 NOW 均精确映射，无 REVISE/HUMAN 误报。
+- `plan.now` 为空但有 ready 任务时使用 ready 任务映射；全 done 不计数；
+- 已批准 done_when 同步有 revision 去重，后续手工改 plan.md 不被信任；
+- HUMAN 可经 `reset_human`/`reproject` 显式重新立项，HUMAN 下直接
+  `submit_revise` 被拒绝；
+- 预算预警和 DecisionGate progress 阈值不再达到后每步重复触发（见文末）。
 
 ## 当前边界
 
@@ -182,3 +201,36 @@ T15 + T19 + 默认 auto reviewer 分别跑 `t15_cli --headless --yes --run --ste
 - C 正常 complete；注意该次计划把 T1 的 done_when 重复赋给了 T2/T3，
   T19 的成员映射检查不会判定这种“合法但重复”的规划，属于 planner 质量问题；
 - 这些剩余波动在 T15 planner/executor 侧，T22 全自动模式可作为后续承接。
+
+## 分档决策机制 review（2026-12-21）
+
+除 WARN 外逐项检查后，修复了以下类似“阈值恒真/死路/噪声”问题：
+
+- **T19 REVISE**：
+  - 原 `_map_now` 只看 `plan.now`，但 driver 在 `now` 为空时会用
+    `readiness().ready[0]` 执行；合法 plan 可能被连续记 unmapped。已改为
+    使用同一有效任务规则；全任务 done 直接跳过检查。
+  - 残余语义：`unmapped_streak` 按 `observe` 调用次数计数，失败重试同一
+    NOW 也会累计；当前正常 plan 不产生 unmapped，暂未改，后续如需严格按
+    distinct NOW 可加 step key。
+- **T19 HUMAN**：
+  - 原 `_sync_changes` 在最新批准事件后直接把当前 `plan.done_when` 当
+    approved，可能把后续手改 plan.md 误认为已批准；已增加
+    `approved_done_when_revision`，只处理新批准事件 revision 对应的快照。
+  - HUMAN 状态此前无恢复入口且 `submit_revise` 会表面清状态后再次被挡住；
+    新增 `drift-reproject`/`reset_human`，并拒绝 HUMAN 下直接 `drift-revise`。
+- **预算预警（T15）**：`_maybe_warn_budget` 原 key 是
+  `(plan.revision, "tokens")`；plan revision 每步变化，阈值一旦达到每步
+  重复写告警。已改为按 `(tokens 预算, warn_ratio)` 去重。
+- **DecisionGate progress（O6）**：`decision_step_limit`/
+  `decision_artifact_limit` 原为累计值，达到后每个后续步骤都重新触发
+  progress 复审；已在 decisions.json 持久化 progress 基线，并在一次
+  progress 验收完成后重置基线，使阈值按周期重新计数。
+- **未改但目前发现的接线缺口**：
+  - O4 `checkpoint_review.review_triggers` 的 key-node triggers
+    （commit/merge/changed_goal/failures/budget/error/irreversible）没有接入
+    T15Driver；当前只在 marked_done/milestone 时调用 review。
+  - DecisionGate `review_trigger` 支持 `milestone_done`/`budget_exhausted`
+    参数，但 T15Driver 从未传入；这两个 progress 触发条件实际未生效。
+  - `critical` 按 O6 协议把全部 open decisions 一起打包，不是“误带
+    non-critical”，本轮未改。
