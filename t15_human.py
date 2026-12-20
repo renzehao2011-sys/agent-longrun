@@ -1,0 +1,53 @@
+"""One entry for viewing all human queues, with review actions.
+
+    python3 t15_human.py list --root /path/to/repo
+    python3 t15_human.py accept-review --root /path/to/repo \
+        --id HR-... --manifest gates.yaml --reason "已人工核对"
+    python3 t15_human.py reject-review --root /path/to/repo \
+        --id HR-... --reason "需要修改"
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import pathlib
+import sys
+
+from human_queue import collect_human_items, render_human_items
+from t15_review import main as review_main
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(prog="t15-human")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    listing = sub.add_parser("list")
+    listing.add_argument("--root", required=True)
+    listing.add_argument("--json", action="store_true")
+
+    for name in ("accept-review", "reject-review"):
+        child = sub.add_parser(name)
+        child.add_argument("--root", required=True)
+        child.add_argument("--id", required=True)
+        child.add_argument("--reason", default="")
+        child.add_argument("--manifest")
+
+    args = parser.parse_args(argv)
+    if args.command == "list":
+        items = collect_human_items(args.root)
+        if args.json:
+            print(json.dumps([item.to_dict() for item in items],
+                             ensure_ascii=False, indent=2))
+        else:
+            print(render_human_items(items), end="")
+        return 0
+    action = "accept" if args.command == "accept-review" else "reject"
+    review_args = ["--root", args.root, "--id", args.id,
+                   "--reason", args.reason]
+    if args.manifest:
+        review_args += ["--manifest", args.manifest]
+    return review_main([action, *review_args])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

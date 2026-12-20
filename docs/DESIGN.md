@@ -204,3 +204,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 人工审查入口 [`review_queue.py`](../review_queue.py) / [`t15_review.py`](../t15_review.py)：
   O4 verdict 非 PROCEED 时写 `review.queue.json`；`t15_review.py list` 查看，
   `accept` 用人工审批重审并标 done（blocker 不可覆盖），`reject` 回滚源码并清 pending。
+- 统一人工视图 [`human_queue.py`](../human_queue.py) / [`t15_human.py`](../t15_human.py)：
+  `list` 聚合 ReviewQueue / DecisionQueue / ASK_QUEUE；review 的 accept/reject
+  也在这里转发；Decision/ASK 的直接批准操作待接。
