@@ -36,3 +36,15 @@ def test_tracked_call_records_failure(tmp_path):
     summary = ledger.summary()
     assert summary["total"]["errors"] == 1
     assert summary["by_component"]["reviewer"]["errors"] == 1
+
+
+def test_run_id_separates_cost_entries(tmp_path):
+    first = CostLedger(tmp_path, run_id="run-a")
+    tracked_call(
+        lambda system, user, budget: {"tokens_out": 5},
+        first, "planner", "stub-model",
+    )("system", "user", 100)
+    second = CostLedger(tmp_path, run_id="run-b")
+    assert second.total_tokens_out() == 0
+    assert second.summary("run-a")["total"]["tokens_out"] == 5
+    assert first.total_tokens_out("run-b") == 0

@@ -13,11 +13,14 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="t15-costs")
     parser.add_argument("--root", required=True)
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--run-id")
+    parser.add_argument("--warn-tokens", type=int)
+    parser.add_argument("--max-tokens", type=int)
     args = parser.parse_args(argv)
-    summary = CostLedger(pathlib.Path(args.root)).summary()
+    summary = CostLedger(pathlib.Path(args.root)).summary(args.run_id)
     if args.json:
         print(json.dumps(summary, ensure_ascii=False, indent=2))
-        return 0
+        return _threshold_exit(args, summary)
     total = summary["total"]
     print(
         f"calls={total['calls']} tokens_in={total['tokens_in']} "
@@ -31,6 +34,18 @@ def main(argv=None) -> int:
             f"tokens_out={values['tokens_out']} "
             f"elapsed_ms={values['elapsed_ms']} errors={values['errors']}"
         )
+    return _threshold_exit(args, summary)
+
+
+def _threshold_exit(args, summary: dict) -> int:
+    tokens = int(summary["total"]["tokens_out"])
+    if args.max_tokens is not None and tokens >= args.max_tokens:
+        print(f"COST EXCEEDED: tokens_out={tokens} >= {args.max_tokens}",
+              file=sys.stderr)
+        return 2
+    if args.warn_tokens is not None and tokens >= args.warn_tokens:
+        print(f"COST WARNING: tokens_out={tokens} >= {args.warn_tokens}",
+              file=sys.stderr)
     return 0
 
 

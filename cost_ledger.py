@@ -14,15 +14,18 @@ COST_FILE = "cost.jsonl"
 
 class CostLedger:
     def __init__(self, root: str | pathlib.Path,
-                 filename: str = COST_FILE) -> None:
+                 filename: str = COST_FILE,
+                 run_id: str | None = None) -> None:
         self.root = pathlib.Path(root)
         self.path = self.root / filename
+        self.run_id = run_id or f"run-{time.time_ns()}"
 
     def record(self, component: str, model: str, result: dict | None,
                elapsed_ms: float, *, ok: bool = True,
                error: str = "") -> None:
         result = result if isinstance(result, dict) else {}
         entry = {
+            "run_id": self.run_id,
             "ts": datetime.now().astimezone().isoformat(timespec="seconds"),
             "component": component,
             "model": model,
@@ -39,7 +42,7 @@ class CostLedger:
             handle.write(json.dumps(entry, ensure_ascii=False) + "\n")
             handle.flush()
 
-    def entries(self) -> list[dict]:
+    def entries(self, run_id: str | None = None) -> list[dict]:
         if not self.path.is_file():
             return []
         out = []
@@ -51,20 +54,24 @@ class CostLedger:
             except json.JSONDecodeError:
                 continue
             if isinstance(item, dict):
+                if run_id is not None and item.get("run_id") != run_id:
+                    continue
                 out.append(item)
         return out
 
-    def total_tokens_out(self) -> int:
+    def total_tokens_out(self, run_id: str | None = None) -> int:
+        if run_id is None:
+            run_id = self.run_id
         return sum(int(item.get("tokens_out", 0) or 0)
-                   for item in self.entries())
+                   for item in self.entries(run_id))
 
-    def summary(self) -> dict:
+    def summary(self, run_id: str | None = None) -> dict:
         components: dict[str, dict] = defaultdict(
             lambda: {"calls": 0, "tokens_in": 0, "tokens_out": 0,
                      "elapsed_ms": 0.0, "errors": 0})
         total = {"calls": 0, "tokens_in": 0, "tokens_out": 0,
                  "elapsed_ms": 0.0, "errors": 0}
-        for item in self.entries():
+        for item in self.entries(run_id):
             key = str(item.get("component", "unknown"))
             component = components[key]
             for target in (component, total):
