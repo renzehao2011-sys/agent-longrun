@@ -13,6 +13,7 @@ import time
 import json
 import base64
 import re
+import copy
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Sequence
 
@@ -26,6 +27,7 @@ from gate_adapter import GateManifest, LayerResult, run_layer
 from operation_log import OperationLog
 from plan_state import Plan, PlanStore, Task, project_window, validate_plan
 from planning_loop import PlanDraft, PlanningResult, run_initial_planning
+from review_queue import HumanReviewItem, ReviewQueue
 
 
 class DriverError(RuntimeError):
@@ -161,6 +163,7 @@ class T15Driver:
             self.decision_tokens = state.tokens
             self.started_at = state.started_at or time.time()
         self.operation_log = operation_log or OperationLog(self.root)
+        self.review_queue = ReviewQueue(self.root)
 
     def _persist_decisions(self) -> None:
         self.decision_store.save(
@@ -219,6 +222,79 @@ class T15Driver:
             return self.run_step()
         finally:
             self.executor = original
+
+    @staticmethod
+    def _human_override_reviewer(item: HumanReviewItem, reason: str):
+        base = copy.deepcopy(dict(item.report or {}))
+
+        def reviewer(request):
+            report = copy.deepcopy(base)
+            report["review_id"] = request.review_id
+            report["reviewer"] = {
+                "model": "human", "session": f"human:{item.id}",
+                "readonly": True,
+            }
+            report["verdict"] = "PROCEED"
+            report["human_required"] = False
+            report["summary"] = (
+                f"HUMAN ACCEPT ({item.id}): {reason or 'no reason recorded'} | "
+                + str(base.get("summary", ""))
+            )
+            return report
+
+        return reviewer
+
+    def accept_review(self, item_id: str, reason: str = ""):
+        """Human accepts an open review block; rerun only the review stage."""
+        item = self.review_queue.get(item_id)
+        if item.status != "open":
+            raise DriverError(f"review item is not open: {item_id}")
+        report = item.report or {}
+        if not report:
+            raise DriverError("review item has no report; retry review instead")
+        blockers = [
+            finding for finding in (report.get("findings") or ())
+            if finding.get("severity") == "blocker"
+        ]
+        if blockers:
+            raise DriverError("human accept cannot override blocker findings")
+        plan = self.store.load()
+        pending = self._read_pending_review(plan)
+        if pending is None or pending[0].id != item.task_id \
+                or plan.revision != item.plan_revision:
+            raise DriverError("no matching pending review for this item")
+        self.review_queue.resolve(item_id, "accepted", reason)
+        original = self.reviewer
+        self.reviewer = self._human_override_reviewer(item, reason)
+        try:
+            result = self.run_step()
+        except Exception:
+            self.review_queue.reopen(item_id)
+            raise
+        if result.status != "ok":
+            self.review_queue.reopen(item_id)
+        return result
+
+    def reject_review(self, item_id: str, reason: str = ""):
+        """Human requests changes: resolve the item, roll source back, clear review."""
+        item = self.review_queue.get(item_id)
+        if item.status != "open":
+            raise DriverError(f"review item is not open: {item_id}")
+        plan = self.store.load()
+        pending = self._read_pending_review(plan)
+        if pending is None or pending[0].id != item.task_id:
+            raise DriverError("no matching pending review for this item")
+        self.review_queue.resolve(item_id, "changes_requested", reason)
+        rolled = self.rollback_tasks((item.task_id,))
+        self._pending_review_path().unlink(missing_ok=True)
+        self.operation_log.record(
+            "human.review_rejected",
+            zh=f"人工要求修改 {item.task_id}（{item_id}）：{reason}；源码回滚 restored={list(rolled.restored)}，conflicts={list(rolled.conflicts)}。",
+            en=f"Human requested changes for {item.task_id} ({item_id}): {reason}; source rollback restored={list(rolled.restored)}, conflicts={list(rolled.conflicts)}.",
+            rollback_zh=self._rollback_hint(plan.revision)[0],
+            rollback_en=self._rollback_hint(plan.revision)[1],
+        )
+        return rolled
 
     def _source_history_path(self, task_id: str) -> pathlib.Path:
         safe = re.sub(r"[^A-Za-z0-9_.-]", "_", task_id)
@@ -447,6 +523,13 @@ class T15Driver:
         plan = self.store.load()
         pending = self._read_pending_review(plan)
         if pending is not None:
+            blocked = self.review_queue.open_for(
+                pending[0].id, plan.revision)
+            if blocked is not None:
+                return StepRecord(
+                    "human_review_needed", plan, pending[0].id,
+                    reason=blocked.id,
+                )
             return self._resume_pending_review(*pending)
         revision_before_step = plan.revision
         if all(task.status == "done" for task in plan.tasks):
@@ -465,6 +548,11 @@ class T15Driver:
         task = self._current_task(plan)
         if task is None:
             return StepRecord("idle", plan, reason="没有 ready/active 任务")
+        blocked = self.review_queue.open_for(task.id, plan.revision)
+        if blocked is not None:
+            return StepRecord(
+                "human_review_needed", plan, task.id, reason=blocked.id,
+            )
         active_plan = self._activate(plan, task)
         if active_plan != plan:
             plan = self.store.save(
@@ -586,6 +674,11 @@ class T15Driver:
                     )
                     if not rolled.conflicts:
                         self._pending_review_path().unlink(missing_ok=True)
+                else:
+                    self.review_queue.add_blocked(
+                        task.id, plan.revision, review.report,
+                        reason=f"review verdict: {review.report.get('verdict')}",
+                    )
                 return StepRecord(
                     "review_blocked", plan, task.id, gate=gate,
                     review=review.report,

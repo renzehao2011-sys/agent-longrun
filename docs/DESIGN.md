@@ -201,3 +201,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   pre/post bytes，写 `source.history/<task>.json`；review=REVERT 或用户否决
   后按任务依赖回滚；仅当当前文件仍等于最新受影响任务 post-image 才回滚，
   否则报冲突不覆盖。
+- 人工审查入口 [`review_queue.py`](../review_queue.py) / [`t15_review.py`](../t15_review.py)：
+  O4 verdict 非 PROCEED 时写 `review.queue.json`；`t15_review.py list` 查看，
+  `accept` 用人工审批重审并标 done（blocker 不可覆盖），`reject` 回滚源码并清 pending。

@@ -313,6 +313,62 @@ def test_review_revert_rolls_back_source(tmp_path):
     assert not (tmp_path / "review.pending.json").exists()
 
 
+def test_human_accept_resumes_blocked_review_without_executor(tmp_path):
+    executions = []
+
+    def executor(request):
+        executions.append(request.task.id)
+        return StepOutcome(ok=True, evidence=("ev",))
+
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()), executor,
+        reviewer=lambda request: _report(verdict="ASK_ME"),
+    )
+    assert _prepare(driver).status == "ready"
+    first = driver.run_step()
+    assert first.status == "review_blocked"
+    item = driver.review_queue.open_items()[0]
+    assert executions == ["T1"]
+
+    second = driver.accept_review(item.id, "范围与实现已人工核对")
+    assert second.status == "ok"
+    assert executions == ["T1"]
+    assert store.load().tasks[0].status == "done"
+    assert driver.review_queue.open_items() == ()
+    assert not (tmp_path / "review.pending.json").exists()
+
+
+def test_human_reject_rolls_back_and_clears_pending(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    path = src / "a.py"
+    path.write_text("old\n", encoding="utf-8")
+
+    def executor(request):
+        path.write_text("new\n", encoding="utf-8")
+        return StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",),
+            pre_images=(("src/a.py", b"old\n"),),
+            post_images=(("src/a.py", b"new\n"),),
+        )
+
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()), executor,
+        reviewer=lambda request: _report(verdict="ASK_ME"),
+    )
+    assert _prepare(driver).status == "ready"
+    assert driver.run_step().status == "review_blocked"
+    item = driver.review_queue.open_items()[0]
+    rolled = driver.reject_review(item.id, "需要改实现")
+    assert rolled.restored == ("src/a.py",)
+    assert path.read_text(encoding="utf-8") == "old\n"
+    assert not (tmp_path / "review.pending.json").exists()
+    assert driver.review_queue.open_items() == ()
+    assert store.load().tasks[0].status == "active"
+
+
 def test_short_replan_preserves_done_and_adds_next_tasks(tmp_path):
     store = PlanStore(tmp_path)
     done_task = Task("T1", status="done", done_when="D1",
