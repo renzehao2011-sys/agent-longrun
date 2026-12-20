@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from decision_gate import DecisionQueue, DecisionRecord, Option
+from decision_store import DecisionStore
 from gate_adapter import Gate, GateManifest
 from plan_state import Plan, PlanStore, Task
 from planning_loop import PlanDraft
@@ -382,3 +383,26 @@ def test_driver_writes_bilingual_operation_log_with_rollback(tmp_path):
     assert "任务 T1 完成" in log and "Task T1 completed" in log
     assert "**回滚提示（中文）**" in log and "**Rollback (English)**" in log
     assert "plan.history/plan-r" in log
+
+
+def test_driver_persists_and_restores_decision_state(tmp_path):
+    store = PlanStore(tmp_path)
+    first = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), decisions=(
+                _decision("D1", impact="high"),)),
+    )
+    assert _prepare(first).status == "ready"
+    assert first.run_step().status == "decision_review_needed"
+    persisted = DecisionStore(tmp_path).load()
+    assert [d.id for d in persisted.queue.records] == ["D1"]
+    assert persisted.steps == 1
+
+    # A fresh driver in the same run root reloads the open decision and counters.
+    second = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    assert [d.id for d in second.decision_queue.records] == ["D1"]
+    assert second.decision_steps == 1

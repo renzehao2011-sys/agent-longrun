@@ -5,7 +5,7 @@
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import asdict, dataclass, field, replace
 from typing import Mapping
 
 PROTOCOL_VERSION = "decision-gate-v1"
@@ -190,6 +190,68 @@ class DecisionQueue:
             if record.id in answers:
                 resolved.append(self.resolve(record.id, answers[record.id]))
         return tuple(resolved)
+
+    def to_dict(self) -> list[dict]:
+        return [_record_to_dict(record) for record in self.records]
+
+    @classmethod
+    def from_dict(cls, raw: list[dict],
+                  *, batch_size: int = 3) -> "DecisionQueue":
+        if not isinstance(raw, list):
+            raise ValueError("decision queue must be a list")
+        return cls(tuple(_record_from_dict(item) for item in raw),
+                   batch_size=batch_size)
+
+
+def _record_to_dict(record: DecisionRecord) -> dict:
+    return asdict(record)
+
+
+def _record_from_dict(raw: Mapping) -> DecisionRecord:
+    if not isinstance(raw, Mapping):
+        raise ValueError("decision record must be an object")
+    return DecisionRecord(
+        id=raw["id"],
+        title=raw["title"],
+        question=raw["question"],
+        options=tuple(
+            Option(
+                id=item["id"], summary=item["summary"],
+                pros=tuple(item.get("pros") or ()),
+                cons=tuple(item.get("cons") or ()),
+            )
+            for item in raw["options"]
+        ),
+        recommendation=raw["recommendation"],
+        confidence=raw.get("confidence", "medium"),
+        confidence_basis=tuple(
+            BasisRef(
+                kind=item["kind"], ref=item["ref"],
+                snapshot=item.get("snapshot", ""),
+                checkable=bool(item.get("checkable", True)),
+            )
+            for item in (raw.get("confidence_basis") or ())
+        ),
+        confidence_summary=raw.get("confidence_summary", ""),
+        basis_status=raw.get("basis_status", "unknown"),
+        impact=raw.get("impact", "medium"),
+        reversibility=raw.get("reversibility", "local"),
+        affected=tuple(raw.get("affected") or ()),
+        assumption=raw.get("assumption", ""),
+        status=raw.get("status", "tentative"),
+        mode=raw.get("mode", "batchable"),
+        batch_id=raw.get("batch_id", ""),
+        review_by=raw.get("review_by", ""),
+        rework={
+            key: ReworkEstimate(
+                unaffected=tuple(value.get("unaffected") or ()),
+                affected=tuple(value.get("affected") or ()),
+                scope=value.get("scope", "small"),
+                reason=value.get("reason", ""),
+            )
+            for key, value in (raw.get("rework") or {}).items()
+        },
+    )
 
 
 def compute_basis_status(

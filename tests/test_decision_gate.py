@@ -1,6 +1,8 @@
 """DecisionGate v1：依据重算、触发优先级与三层返工。"""
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from decision_gate import (
@@ -135,3 +137,11 @@ def test_decision_queue_priority_and_duplicate_id():
     assert queue.trigger().kind == "critical"
     with pytest.raises(ValueError, match="重复"):
         queue.add(_d("D1"))
+
+
+def test_decision_queue_json_roundtrip_keeps_status_and_rework():
+    queue = DecisionQueue((_d("D1"), _d("D2", status="overridden")))
+    payload = queue.to_dict()
+    json.dumps(payload, ensure_ascii=False)
+    restored = DecisionQueue.from_dict(payload)
+    assert restored.records == queue.records

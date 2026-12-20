@@ -163,3 +163,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   每个操作有本地时间、中文和英文说明以及双语回滚提示；`PlanStore` 把旧
   plan 存入 `plan.history/plan-rNNNN.md`，日志可指向这些快照；源码回滚仍靠
   目标仓库版本控制/审查归档。
+- 决策持久化 [`decision_store.py`](../decision_store.py)：`decisions.json`
+  原子保存队列、steps、artifacts；driver 重启默认加载，`DecisionQueue.to_dict/
+  from_dict` 保留 DecisionRecord 的选项、basis 和 rework。

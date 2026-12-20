@@ -7,7 +7,7 @@
 > 适配与 O5 错误集注册已落；T15 初始规划、driver 切片、review hook、短程
 > replan 与 DecisionGate critical/batch/progress 已落并用真实 T9 测试；
 > 已加自然语言双语操作日志 `run.log.md` 和 `plan.history/` 回滚快照；
-> 预算、决策持久化与真实验收尚未完成。
+> 决策队列持久化 `decisions.json` 已加；headless、预算与真实验收尚未完成。
 > 执行清单见 [docs/TODO.md](./docs/TODO.md)，设计见
 > [docs/DESIGN.md](./docs/DESIGN.md)，决策批处理协议见
 > [docs/DECISION_GATE_PROTOCOL.md](./docs/DECISION_GATE_PROTOCOL.md)，审查输出协议见

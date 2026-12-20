@@ -15,6 +15,7 @@ from typing import Any, Callable, Mapping, Sequence
 from checkpoint_review import run_checkpoint_review
 from dag_scheduler import readiness, validate_dag
 from decision_gate import DecisionQueue, DecisionRecord
+from decision_store import DecisionStore
 from gate_adapter import GateManifest, LayerResult, run_layer
 from operation_log import OperationLog
 from plan_state import Plan, PlanStore, Task, project_window, validate_plan
@@ -111,6 +112,7 @@ class T15Driver:
         decision_step_limit: int | None = None,
         decision_artifact_limit: int | None = None,
         operation_log: OperationLog | None = None,
+        decision_store: DecisionStore | None = None,
     ) -> None:
         self.root = pathlib.Path(root)
         self.store = store
@@ -124,7 +126,20 @@ class T15Driver:
         self.decision_artifact_limit = decision_artifact_limit
         self.decision_steps = 0
         self.decision_artifacts: set[str] = set()
+        self.decision_store = decision_store or DecisionStore(self.root)
+        if decision_queue is None and self.decision_store.exists():
+            state = self.decision_store.load()
+            self.decision_queue = state.queue
+            self.decision_steps = state.steps
+            self.decision_artifacts = set(state.artifacts)
         self.operation_log = operation_log or OperationLog(self.root)
+
+    def _persist_decisions(self) -> None:
+        self.decision_store.save(
+            self.decision_queue,
+            steps=self.decision_steps,
+            artifacts=tuple(sorted(self.decision_artifacts)),
+        )
 
     def _rollback_hint(self, revision: int,
                        changed_paths: Sequence[str] = ()) -> tuple[str, str]:
@@ -329,6 +344,7 @@ class T15Driver:
         self.decision_artifacts.update(outcome.changed_paths)
         for decision in outcome.decisions:
             self.decision_queue.add(decision)
+        self._persist_decisions()
         trigger = self.decision_queue.trigger(
             steps=self.decision_steps,
             step_limit=self.decision_step_limit,
@@ -344,6 +360,7 @@ class T15Driver:
                     rollback_zh=self._rollback_hint(plan.revision)[0],
                     rollback_en=self._rollback_hint(plan.revision)[1],
                 )
+                self._persist_decisions()
                 return StepRecord(
                     "progress_review_needed", saved, task.id, gate=gate,
                     review=review.report if review is not None else None,
@@ -357,6 +374,7 @@ class T15Driver:
                     rollback_zh=self._rollback_hint(plan.revision)[0],
                     rollback_en=self._rollback_hint(plan.revision)[1],
                 )
+                self._persist_decisions()
                 return StepRecord(
                     "decision_review_needed", saved, task.id, gate=gate,
                     review=review.report if review is not None else None,
@@ -383,6 +401,7 @@ class T15Driver:
                 rollback_zh=self._rollback_hint(plan.revision)[0],
                 rollback_en=self._rollback_hint(plan.revision)[1],
             )
+            self._persist_decisions()
         self.operation_log.record(
             "step.done",
             zh=f"任务 {task.id} 完成，plan revision {saved.revision}；evidence={list(outcome.evidence)}。",
@@ -390,6 +409,7 @@ class T15Driver:
             rollback_zh=self._rollback_hint(plan.revision, outcome.changed_paths)[0],
             rollback_en=self._rollback_hint(plan.revision, outcome.changed_paths)[1],
         )
+        self._persist_decisions()
         return StepRecord(
             "ok", saved, task.id, gate=gate,
             review=review.report if review is not None else None,
