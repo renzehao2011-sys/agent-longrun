@@ -1,8 +1,7 @@
 # O0 跨仓接口契约
 
-> 状态：2026-12-20，进行中。当前已有 read-only checkout 桥和 smoke test；
-> 最小打包 / 只读 submodule 的最终分发方式尚未落定（本机尝试 submodule
-> 拉取时网络阻塞，未保留半成品）。
+> 状态：2026-12-20，O0 ✅。引入方式定为**只读 git submodule**
+> `vendor/agent-pap`，不再复制源码；smoke test 和真实 T9 集成测试都通过。
 
 ## 1. 固定版本
 
@@ -10,10 +9,11 @@
 |---|---|
 | agent-pap `__version__` | `1.6.1` |
 | reference commit | `f3d41545f8ed52bb26b337b913d5b010f514cc22` |
-| 固定方式 | 只读 checkout；测试用 `AGENT_PAP_ROOT` 指向，不复制源码 |
+| 固定方式 | 只读 git submodule `vendor/agent-pap`（`.gitmodules` + gitlink） |
 
 本仓依赖 `pap-longrun → agent-pap`；反向不允许。当前只在测试/桥接层
-读取 agent-pap，不修改它、不把 `pap/` 源码复制进来。
+读取 agent-pap，不修改它、不把 `pap/` 源码复制进来。`AGENT_PAP_ROOT`
+仅作为本地开发覆盖，默认使用 submodule。
 
 ## 2. 允许的公开入口
 
@@ -53,9 +53,9 @@ T15 里重写 questioner/clarify 的内部规则。
 
 ```bash
 cd pap-longrun
-AGENT_PAP_ROOT=/root/workspace/agent-pap \
-  python3 -m pytest tests/test_contract_smoke.py \
-                  tests/test_t9_integration.py -q
+git submodule update --init --recursive
+python3 -m pytest tests/test_contract_smoke.py \
+                tests/test_t9_integration.py -q
 ```
 
 smoke test 检查：
@@ -65,8 +65,9 @@ smoke test 检查：
   `answerer`/`allow_assume`/`max_questions`；
 - 真实 T9 questioner/clarify 能通过 planning_loop 完成两轮规划。
 
-## 5. 后续待定
+## 5. 已决定
 
-- 最小打包：给 agent-pap 提供可固定版本的安装入口；
-- 或只读 submodule：在 pap-longrun 固定 gitlink；
-- 两者选定并跑通后，才能把 O0 标为完成并把 `AGENT_PAP_ROOT` 降为开发兜底。
+- 用只读 submodule 固定 agent-pap；不复制源码、不反向依赖；
+- 更新 agent-pap 时先在 submodule 里升级到明确 commit，再改本契约的
+  reference commit 和一整套 smoke/集成测试；
+- 最小打包保留为以后可选项，不在 O0 实现。

@@ -1,8 +1,7 @@
-"""O0 development bridge to the read-only agent-pap checkout.
+"""O0 bridge to the read-only agent-pap submodule.
 
-The final distribution method (minimal package or pinned submodule) is still
-open; until it is fixed, callers point at a read-only checkout with
-AGENT_PAP_ROOT. No agent-pap source is copied into this repository.
+The pinned checkout lives at vendor/agent-pap. AGENT_PAP_ROOT is a local
+development override; no agent-pap source is copied into this repository.
 """
 from __future__ import annotations
 

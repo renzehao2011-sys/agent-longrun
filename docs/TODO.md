@@ -23,7 +23,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 
 | 项 | 任务 | 依赖 | 状态 |
 |---|---|---|---|
-| **O0** | **跨仓接口契约**：列出 agent-pap 公开入口与允许用法；固定版本（tag/commit）；确定引入方式（最小打包或只读 submodule，不复制源码）；契约 smoke test。产出 `docs/CONTRACT.md` | — | 进行中（契约+smoke test 已落；当前只读 checkout 桥，打包/子模块待定） |
+| **O0** | **跨仓接口契约**：列出 agent-pap 公开入口与允许用法；固定版本（tag/commit）；确定引入方式（最小打包或只读 submodule，不复制源码）；契约 smoke test。产出 `docs/CONTRACT.md` | — | ✅ 2026-12-20（只读 submodule @ f3d4154，契约+smoke test） |
 | **O1** | **`plan.md` 状态模型与版本化**：goal/done_when/约束/budget、任务 DAG（hard/soft 依赖、verify、evidence、requirement_refs）、滚动窗口投影、原子写 + revision + 只追加事件日志；goal/done_when 修改需审批；每步 NOW 必映射到 done_when；崩溃可复原 | O0 | ✅ 2026-12-20 |
 | **O2** | **依赖 DAG 与调度器**：硬依赖由证据计算、软依赖排序；模型只提案，调度器校验无环/前驱满足/带理由与证据才能重排；限制重排频率（防抖）；就绪集计算 | O1 | 未开始 |
 | **O3** | **门禁清单适配层**：manifest（名称/命令/范围/成本/副作用/判据）；三层执行（每步子集、里程碑全量、不可逆前全量+审查）；隔离副本；记录 commit/环境/退出码/耗时；不硬编码“17 道”；缺命令/崩溃算失败 | O0 | 未开始 |
@@ -57,6 +57,17 @@ why: T15 每个 NOW 必须能映射验收判据，且改目标必须留审批；
 pitfall: 任务表目前是渲染结果，不是可手改的唯一源；如果以后要支持手改表，需要同步修改 parse/render 并加往返测试。
 pitfall: 事件与 plan 不是单一事务；现在先保证原子 plan + append-only 事件，跨文件事务留给后续。
 constraint: O1 不实现 DAG 调度、就绪集、重排防抖（O2）；不实现 kill -9 后的事件重放（T15）。
+-->
+
+<!-- handoff
+step: O0-contract
+progress: 只读 git submodule vendor/agent-pap 已固定到 f3d41545f8ed52bb26b337b913d5b010f514cc22；CONTRACT.md 写明公开入口/使用边界；contract smoke test 与真实 T9 集成测试通过。
+decision: 选只读 submodule 而不是最小打包；agent-pap 版本用 commit 固定，AGENT_PAP_ROOT 只作开发覆盖。
+decision: T15 只能通过 questioner/clarify/store/ContextArchive 等公开入口读取 agent-pap；不复制源码、不反向依赖。
+why: 需要固定版本且不复制源码；submodule 已在网络中成功拉取。
+pitfall: 用 submodule 的 gitlink 时不要执行 git add 修改 vendor 内文件；升级必须更新 .gitmodules 对应 commit 与 reference commit。
+pitfall: 测试不会运行真实模型；真实模型调用仍需另记账。
+constraint: 当前契约还没覆盖 runner.drive/run_task 执行入口；T15 真正执行前必须补契约。
 -->
 
 ## 跨仓前置状态
