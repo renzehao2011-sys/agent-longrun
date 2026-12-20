@@ -19,6 +19,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 from ask_queue import append_assumed_decisions
 from checkpoint_review import run_checkpoint_review
+from cost_ledger import CostLedger
 from dag_scheduler import readiness, validate_dag
 from decision_gate import DecisionQueue, DecisionRecord
 from decision_rework import apply_decision_rework
@@ -135,6 +136,7 @@ class T15Driver:
         decision_store: DecisionStore | None = None,
         headless: bool = False,
         review_mode: str = "every_step",
+        cost_ledger: CostLedger | None = None,
     ) -> None:
         if review_mode not in ("every_step", "milestone"):
             raise ValueError("review_mode must be every_step or milestone")
@@ -144,6 +146,7 @@ class T15Driver:
         self.executor = executor
         self.reviewer = reviewer
         self.review_mode = review_mode
+        self.cost_ledger = cost_ledger
         self.short_planner = short_planner
         self.decision_queue = decision_queue or DecisionQueue()
         self.decision_reviewer = decision_reviewer
@@ -408,8 +411,10 @@ class T15Driver:
         if rounds is not None and self.decision_steps >= int(rounds):
             return f"rounds {self.decision_steps} >= {rounds}"
         tokens = budget.get("tokens")
-        if tokens is not None and self.decision_tokens >= int(tokens):
-            return f"tokens {self.decision_tokens} >= {tokens}"
+        spent = (self.cost_ledger.total_tokens_out()
+                 if self.cost_ledger is not None else self.decision_tokens)
+        if tokens is not None and spent >= int(tokens):
+            return f"tokens {spent} >= {tokens}"
         wall = budget.get("wall", budget.get("wall_sec"))
         if wall is not None and time.time() - self.started_at >= float(wall):
             return f"wall {time.time() - self.started_at:.0f}s >= {wall}s"

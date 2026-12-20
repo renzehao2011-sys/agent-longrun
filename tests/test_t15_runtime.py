@@ -79,6 +79,9 @@ def test_runtime_runs_prepare_step_with_stub_models(tmp_path):
         encoding="utf-8").endswith("return 2\n")
     assert (tmp_path / "run.log.md").is_file()
     assert list((tmp_path / "reviews").glob("*.json"))
+    summary = runtime.cost_ledger.summary()
+    assert {"questioner", "planner", "executor", "reviewer"} <= set(
+        summary["by_component"])
 
 
 def test_load_env_file_does_not_override_existing(tmp_path, monkeypatch):

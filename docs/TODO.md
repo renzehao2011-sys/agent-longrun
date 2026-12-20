@@ -30,7 +30,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档+model reviewer adapter+任务范围/唯一 review_id/校验重试；3 条真实长任务 O4 PROCEED，人工复核按建议条件通过；工具型真实子 agent/T20 校准待做） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
-| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查 + review-only 恢复 + 源码 pre/post 快照/回滚 + ReviewQueue/人工 accept/reject + t15_human 统一视图；3 条真实模型长任务已跑、O4 PROCEED、人工复核条件通过，详见 `T15_ACCEPTANCE.md`；T20/工具型子 agent 未做） |
+| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查 + review-only 恢复 + 源码 pre/post 快照/回滚 + ReviewQueue/人工 accept/reject + t15_human 统一视图 + 全链路成本 ledger；3 条真实模型长任务已跑、O4 PROCEED、人工复核条件通过，详见 `T15_ACCEPTANCE.md`；T20/工具型子 agent 未做） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 未开始 |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 
@@ -50,7 +50,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 |---|---|---|
 | **T15-R1** | **step 事务化** | review-only 恢复（`review.pending.json`）+ 源码 pre/post 快照与回滚已做（REVERT/决策覆盖按 post-image 安全回滚）+ review-blocked/review.queue 人工处理已接；剩余：review_failed 的独立人工队列视图。 |
 | **T15-R2** | **统一人工入口** | `t15_human.py list` 已聚合 Review/Decision/ASK 三类队列，`accept-review`/`reject-review` 已接 ReviewQueue；对 Decision/ASK 的直接批准/回填操作还没统一。 |
-| **T15-R3** | **全链路成本** | 目前 budget 只统计 executor 返回的 tokens；planner/questioner/reviewer 的成本要统一记账、汇总和限额。 |
+| **T15-R3** | **全链路成本** | `cost.jsonl` 已记录 planner/short_planner/questioner/executor/reviewer 的 token、耗时、缓存、错误；`t15_costs.py` 汇总；driver 的 tokens 预算改为读 ledger 总量；仍缺阈值预警/分阶段摘要/成本数据库聚合。 |
 | **O4-T20** | **T20 Q-FP 校准** | 校准 checkpoint reviewer，避免“总放行/总挑刺”；复用 agent-pap 的指标口径。 |
 | **O4-sub** | **工具型只读子 agent** | 当前 reviewer 是独立模型上下文，不是能读仓库/跑检查的工具型子 agent。 |
 | **T15-F1** | `Queue.put` 重复 id | 既有缺陷：对 in-flight/已完成 id 会重复建任务；按人工复核决定 deferred。 |
@@ -58,6 +58,17 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T15-F3** | `peak_surcharge` 旧口径 | `total_bill` 已按 base+service，`peak_surcharge` 及其 docstring 仍按 base_charge；deferred。 |
 | **T15-F4** | 验收夹具入库 | 当前 A/B/C 在 `/tmp`；需要固定脚本/夹具，避免不可复现。 |
 | **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
+
+<!-- handoff
+step: T15-cost-ledger
+progress: cost_ledger.py + t15_costs.py 已落：runtime 为 planner/short_planner/questioner/executor/reviewer 包 tracked_call，记录每次 token in/out、耗时、缓存、错误到 cost.jsonl；T15Runtime 暴露 ledger；T15Driver 增加 cost_ledger 并让 tokens 预算优先用 ledger 总量；stub runtime 测试确认四类组件均被记账。
+decision: token 预算是 plan 的运行期总消耗，优先读 cost.jsonl 全链路 tokens_out；没有 ledger 的旧 driver 仍用 decision_tokens，保持现有测试兼容。
+decision: ledger 只记数值元数据，不写 prompt、密钥或响应正文；每个组件用独立 label 便于汇总。
+why: 真实长跑的预算若只数 executor 会漏掉 planner/questioner/reviewer，成本会低估；先让每一笔调用可见，再谈限额与预警。
+pitfall: 还没有成本阈值预警、按 task/revision 的阶段汇总、缓存命中金额；ledger 是 append-only JSONL，跨 run 汇总会混在一起；当前 wall/token 预算只用 tokens，wall 仍按 driver 开始时间。
+pitfall: test 用 stub 返回无 token，ledger 值为 0，不能拿测试验证真实计费；真实 key 调用尚未重跑。
+constraint: 不把成本 ledger 当财务账单；不修改 agent-pap 的 llm 入口；T20/工具型子 agent 仍后置。
+-->
 
 <!-- handoff
 step: T15-human-view

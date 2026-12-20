@@ -207,3 +207,7 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 统一人工视图 [`human_queue.py`](../human_queue.py) / [`t15_human.py`](../t15_human.py)：
   `list` 聚合 ReviewQueue / DecisionQueue / ASK_QUEUE；review 的 accept/reject
   也在这里转发；Decision/ASK 的直接批准操作待接。
+- 全链路成本 [`cost_ledger.py`](../cost_ledger.py) / [`t15_costs.py`](../t15_costs.py)：
+  runtime 为 planner/short_planner/questioner/executor/reviewer 包装 call，
+  每次记录 token in/out、耗时、缓存与错误到 `cost.jsonl`；driver tokens
+  预算优先读 ledger 总量。

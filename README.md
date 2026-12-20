@@ -13,6 +13,7 @@
 > 验收尚未完成；T15 runtime/CLI 已用真实模型跑通单任务 smoke（含 O4 审查），
 > 3 条真实模型长任务已跑完且 O4 PROCEED，人工复核按建议条件通过。
 > 运行记录见 `docs/T15_ACCEPTANCE.md`。
+> 已加全链路 `cost.jsonl` 记账和 `t15_costs.py` 汇总。
 > 执行清单见 [docs/TODO.md](./docs/TODO.md)，设计见
 > [docs/DESIGN.md](./docs/DESIGN.md)，决策批处理协议见
 > [docs/DECISION_GATE_PROTOCOL.md](./docs/DECISION_GATE_PROTOCOL.md)，审查输出协议见

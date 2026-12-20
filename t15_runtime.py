@@ -14,6 +14,7 @@ from typing import Any, Callable, Sequence
 
 from agent_pap import import_agent_pap
 from agent_pap_executor import make_agent_pap_executor
+from cost_ledger import CostLedger, tracked_call
 from gate_adapter import GateManifest
 from plan_state import PlanStore
 from planner_adapter import make_initial_planner, make_short_planner
@@ -51,6 +52,7 @@ class T15Runtime:
     clarify: Callable
     initial_planner: Callable
     short_planner: Callable
+    cost_ledger: CostLedger
 
     def prepare(self, task: str, *, confirm: Callable, **kwargs):
         return self.driver.prepare(
@@ -83,36 +85,62 @@ def build_t15_runtime(
     use_reviewer: bool = True,
     paths: Sequence[str] | None = None,
     review_mode: str = "every_step",
+    cost_ledger: CostLedger | None = None,
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
     import_agent_pap()
+    llm_mod = importlib.import_module("pap.llm")
     clarify_mod = importlib.import_module("pap.clarify")
     questioner_mod = importlib.import_module("pap.questioner")
     store_mod = importlib.import_module("pap.store")
     if conn is None:
         conn = store_mod.connect(root_path / "app.db")
+    initial_name = initial_model or model
+    short_name = short_model or model
+    executor_name = executor_model or model
+    reviewer_name = reviewer_model or model
+    ledger = cost_ledger or CostLedger(root_path)
+
+    def base_call(model_name):
+        if call is not None:
+            return call
+        return lambda system, user, budget: llm_mod.call(
+            model_name, str(system).encode("utf-8"), user, budget)
+
+    initial_call = tracked_call(
+        base_call(initial_name), ledger, "planner", initial_name)
+    short_call = tracked_call(
+        base_call(short_name), ledger, "short_planner", short_name)
+    questioner_call = tracked_call(
+        base_call(initial_name), ledger, "questioner", initial_name)
+    executor_call = tracked_call(
+        base_call(executor_name), ledger, "executor", executor_name)
+    reviewer_call = tracked_call(
+        base_call(reviewer_name), ledger, "reviewer", reviewer_name)
+
     initial = make_initial_planner(
-        call=call, model=initial_model or model)
-    short = make_short_planner(call=call, model=short_model or model)
+        call=initial_call, model=initial_name)
+    short = make_short_planner(call=short_call, model=short_name)
     executor = make_agent_pap_executor(
-        test_path=test_path, paths=paths, call=call,
-        model=executor_model or model, slot=slot)
-    reviewer = (make_model_reviewer(call=call, model=reviewer_model or model)
+        test_path=test_path, paths=paths, call=executor_call,
+        model=executor_name, slot=slot)
+    reviewer = (make_model_reviewer(call=reviewer_call, model=reviewer_name)
                 if use_reviewer else None)
 
     def ask(task, root, *, plan="", gaps=None):
         return questioner_mod.propose_ambiguity(
             task, root, plan=plan, gaps=gaps,
-            call=call, model=initial_model or model,
+            call=questioner_call, model=initial_name,
         )
 
     driver = T15Driver(
         root_path, PlanStore(root_path), manifest, executor,
         reviewer=reviewer, short_planner=short, headless=headless,
-        review_mode=review_mode,
+        review_mode=review_mode, cost_ledger=ledger,
     )
     return T15Runtime(
         driver=driver, conn=conn, questioner=ask,
         clarify=clarify_mod.clarify,
         initial_planner=initial, short_planner=short,
+        cost_ledger=ledger,
     )
