@@ -31,7 +31,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
 | **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查 + review-only 恢复 + 源码 pre/post 快照/回滚 + ReviewQueue/人工 accept/reject + t15_human 统一视图 + Decision 人工选择 + ASK_QUEUE D/A 回填 + 全链路成本 ledger + 阶段汇总/预警（真实单任务 token/耗时已验证）+ 只读 evidence paths + QFP 成本记账；3 条真实模型长任务已跑、O4 PROCEED、人工复核条件通过，详见 `T15_ACCEPTANCE.md`；checkpoint QFP 18-case 真实 54 trials 全指标通过（含 10 个真实 holdout，真实 holdout 42/42），真实语料仍来自 3 条长任务；工具型子 agent 未做） |
-| **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 进行中（2026-12-21：`goal_drift.py` 状态引擎 + driver prepare/run_step/replan 接入 + REVISE/审批人工入口 + 测试/协议文档；尚未在 3 条真实长任务上重新跑完整轨迹） |
+| **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 进行中（2026-12-21：状态引擎+driver/人工入口+测试/协议文档；3 条真实长任务验证无 T19 误拦、每任务 1 次 WARN、无 REVISE/HUMAN；C 全部任务/测试完成后 short planner 偶发 gaps 导致 needs_clarification，属 T15 波动；已透出 RunResult.reason） |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 | **T22** | **全自动长程模式**（默认关闭，显式开启）：遇到会停机/等人审批/REVISE/澄清/决策点时不再问人，改为立刻写交接文档 → 开独立只读子 agent review 并决策 → 主 agent 对照校验后修改计划/测试节点并继续，直至 done_when 验收通过；接受与原设计一致性略降的代价，安全/保密/不可逆硬红线仍保留 | T15 + T19 + O4/T20（独立子 agent 依赖 T20-N6d/宿主能力） | 未开始 |
 
@@ -247,7 +247,7 @@ constraint: 不改变默认 --steps 语义；不宣称 T15/T20 整体验收通�
 | **T19-b** | **T15Driver 接入** | ✅ 2026-12-21：prepare 初始化 baseline；run_step 执行前检查 NOW，WARN 写事件/日志后继续，REVISE/HUMAN 返回 `revise_required`/`human_reproject_required` 且不执行 executor/gate/review；重启从状态文件恢复。 |
 | **T19-c** | **REVISE 与审批入口** | ✅ 2026-12-21：`T15Driver.submit_revise`、`t15_human.py drift-revise`、CLI 阻断提示已接；改 goal/done_when 仍走 `PlanStore.save(approval=...)`；headless 不隐式批准；REVISE 后 done_when 审批变更达 2 次转 HUMAN。 |
 | **T19-d** | **planner/short_planner 提案拦截** | ✅ 2026-12-21：`replan` 保存前用 `unmapped_tasks` 检查提案 done_when 是否命中已批准集合；不命中返回 `revise_required`、写 `drift.proposal_unmapped`，不写 plan。 |
-| **T19-e** | **验证与协议文档** | ✅ 2026-12-21：新增 `tests/test_goal_drift.py`（11 条，含连续未映射跨重启、WARN 去重、审批/REVISE/HUMAN、driver 阻断、replan 拦截、A/B/C 初始快照不误报、人工 CLI）；新增 `docs/GOAL_DRIFT_PROTOCOL.md`。真实测试：4 个 driver 场景全部按预期（正常 WARN 后完成；提案偏离 REVISE 后审批恢复；连续未映射阻断；2 次审批 done_when 变更 HUMAN）；真实模型小任务首次完成后因 short planner 改写 done_when 被 T19 阻断，补 short planner 展示全部任务/证据、逐字复用 done_when 规则并调整 replan 检查顺序后第二次 completed。仍不是 3 条真实长任务重跑。 |
+| **T19-e** | **验证与协议文档** | ✅ 2026-12-21：新增 `tests/test_goal_drift.py`（11 条）、`docs/GOAL_DRIFT_PROTOCOL.md`。4 个 driver 场景符合预期；真实模型小任务 smoke 修复后 completed；3 条真实长任务 A/B/C 重跑：A/B completed（30/56 tests passed），C 任务与 6 tests 完成但 short planner 偶发 gaps 返回 needs_clarification；T19 均只记 WARN、无误拦/REVISE/HUMAN；已把 RunResult.reason/gaps 透出 CLI。 |
 
 <!-- handoff
 step: T19-plan-registered
@@ -270,6 +270,16 @@ decision: 不修改 accepted A/B/C 夹具；真实长轨迹尚未重跑，T19 �
 why: T15 已有 done_when 与审批/revision，T19 需要的是确定性漂移监控和阻断；把 REVISE 与审批分开（记录说明不改变 plan，改保护字段必须 approval）可审计且可恢复。
 pitfall: WARN 条件在当前 Task.done_when 单字符串模型下会频繁成立，去重只能降低日志噪声；HUMAN 状态目前无自动 reset-human 命令，只能人工重新立项/后续补入口；`drift.state.json` 状态依赖 plan.history/plan.events，手工删改会改变判定；真实长轨迹的 WARN/REVISE 频次未知。
 constraint: 不宣称 T19 验收通过直到真实长轨迹观察完成；不改 T15 已接受夹具；T20 默认 auto 与 N6d/T10 继续后置。
+-->
+
+<!-- handoff
+step: T19-three-real-task-validation
+progress: 真实重跑 A/B/C 三条长任务验证 T19：A completed（30 passed）、B completed（56 passed）、C 三项任务与 6 passed 均完成但 short planner 完成后偶发返回 gaps 使 run=needs_clarification；三条各 3 次 drift.warn、无 REVISE/HUMAN、无误拦。C 复调 short planner 返回 tasks=[]，确认是模型波动而非 T19。调整：T15Driver.RunResult 增加 reason 字段并透出 short planner gaps 到 t15_cli 输出；docs/GOAL_DRIFT_PROTOCOL 记录验证结果。
+decision: T19 在当前真实长任务上保持 fail-open 的 WARN（不阻断），没有发现需要放宽精确映射的证据；不要把 C 的 needs_clarification 归因给 T19。
+decision: 不修改 short planner 完成判定为强行 completed；保留 needs_clarification，交后续 T22 全自动模式或人工澄清处理；只补上停止原因/gaps 可观测性。
+why: 三条真实任务都按结构映射工作；C 的退出 3 是 T15 在全部任务 done 后调用 short planner 的模型波动，T19 只是 WARN；CLI 原先只显示 needs_clarification 无法定位，透出 reason 能减少排障成本。
+pitfall: C 并非真实“验收到可交付”状态，因为 run 返回 needs_clarification；T15/T19 仍未宣称验收通过；WARN 每次多 done_when 只映射 1 条会记录（3 任务 3 次），是当前协议行为；short planner 仍可能不守 tasks=[]。
+constraint: 不宣称 T15/T19/T20 整体验收通过；不改变 accepted 夹具；T22 尚未实现；T10/T20-N6d 继续后置。
 -->
 
 <!-- handoff

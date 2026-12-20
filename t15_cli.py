@@ -105,7 +105,8 @@ def main(argv=None) -> int:
                 f"step {record.task_id}: {record.status} "
                 f"{record.reason}"
             )
-        print(f"run: {result.status}")
+        reason = getattr(result, "reason", "")
+        print(f"run: {result.status}" + (f" — {reason}" if reason else ""))
         if result.status != "completed":
             if result.status == "revise_required":
                 print("目标偏离阻断：请用 t15_human.py drift-revise "

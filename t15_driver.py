@@ -86,6 +86,7 @@ class RunResult:
     status: str
     plan: Plan
     steps: tuple[StepRecord, ...] = ()
+    reason: str = ""
 
 
 @dataclass(frozen=True)
@@ -1110,7 +1111,7 @@ class T15Driver:
         if short.gaps:
             return ReplanOutcome(
                 "needs_clarification", plan, tuple(short.gaps),
-                "short planner reported gaps",
+                "short planner reported gaps: " + "; ".join(short.gaps),
             )
         if not short.tasks:
             return ReplanOutcome(
@@ -1174,21 +1175,29 @@ class T15Driver:
                     and self.short_planner is not None:
                 replanned = self.replan(reason="window_exhausted")
                 if replanned.status == "completed":
-                    return RunResult("completed", replanned.plan, tuple(records))
+                    return RunResult(
+                        "completed", replanned.plan, tuple(records),
+                        replanned.reason)
                 if replanned.status != "ready":
                     return RunResult(
-                        replanned.status, replanned.plan, tuple(records))
+                        replanned.status, replanned.plan, tuple(records),
+                        replanned.reason)
             record = self.run_step()
             records.append(record)
             if record.status != "ok":
                 break
         plan = self.store.load()
+        reason = ""
         if all(task.status == "done" for task in plan.tasks):
             status = "completed" if self.short_planner is None else "needs_replan"
+            if status == "needs_replan":
+                reason = "all current tasks done; short planner needed"
         elif self._budget_reason(plan):
             status = "budget_exhausted"
+            reason = self._budget_reason(plan)
         elif records and records[-1].status != "ok":
             status = records[-1].status
+            reason = records[-1].reason
         else:
             status = "running"
-        return RunResult(status, plan, tuple(records))
+        return RunResult(status, plan, tuple(records), reason)

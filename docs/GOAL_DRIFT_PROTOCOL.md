@@ -132,3 +132,27 @@ NOW 映射到 done_when 必须同时满足：
 
 仍待做：在 3 条真实长任务上重跑并观察 WARN/REVISE 的实际频次；真实模型仍
 可能不遵守 `tasks=[]` 规则，届时 T19 继续 fail-closed。
+
+## 三条真实长任务验证（2026-12-21）
+
+用 `acceptance/runs/reproduce_initial.py` 重建 A/B/C 初始工作区，以当前
+T15 + T19 + 默认 auto reviewer 分别跑 `t15_cli --headless --yes --run --steps 12 --review-mode milestone`：
+
+| 任务 | 结果 | 测试 | T19 |
+|---|---|---|---|
+| A | `run: completed` | 30 passed | 3 次 WARN，0 次 REVISE/HUMAN |
+| B | `run: completed` | 56 passed | 3 次 WARN，0 次 REVISE/HUMAN |
+| C | 三项任务均 done、`needs_clarification` | 6 passed | 3 次 WARN，0 次 REVISE/HUMAN |
+
+结论：
+
+- 三条真实任务都没有被 T19 误拦；每个任务完成前只映射到 1 条
+  done_when（共 7 条），按协议记一次 WARN 后继续，未触发 REVISE；
+- C 的任务/源码/测试都已完成，但所有任务完成后的 short planner 偶发返回
+  gaps（复调同一请求又返回 `tasks=[]`），导致 `T15Driver.run` 返回
+  `needs_clarification` 而非 completed；这是 T15 短程重规划的模型波动，
+  不是 T19 阻断；
+- 已把 `RunResult.reason` 及 short planner gaps 透出到 CLI，避免只看到
+  `run: needs_clarification` 不知道原因；
+- T22 全自动模式未来会把这这类 `needs_clarification` 停止条件转成交接文档
+  + 子 agent 决策，当前不实现。
