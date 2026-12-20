@@ -30,7 +30,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档已落；子 agent/T20 校准待做） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
-| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver 第一切片；短程 replan/review/DecisionGate/预算/真实验收未做） |
+| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver 第一切片 + review hook；短程 replan/DecisionGate/预算/真实验收未做） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 未开始 |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 
@@ -64,6 +64,17 @@ why: 先把 T9→O1/O2/O3 的最小执行闭环接通，后面再插 O4 review�
 pitfall: now 的推进是 readiness 选任务，不是完整短程递归规划；不要当成滚动 planner 已落。
 pitfall: 本切片没有在 driver 里调用 reviewer；O4 driver 仍需 T15/DSH 注入并接 key-node 触发。
 constraint: 不跑真实模型；测试注入 executor/planning callbacks；T15 验收仍缺 3 个真实长任务、预算/墙钟/崩溃恢复。
+-->
+
+<!-- handoff
+step: T15-driver-review-hook
+progress: T15Driver 增加可选 reviewer；任务过 step gate 后、标 done 前调用 O4 run_checkpoint_review（milestone 全量门禁 + reviewer）；PROCEED 才标 done，BLOCK/ASK_ME/NARROW 返回 review_blocked 且任务保持 active；报告归档 reviews/<id>.json。
+decision: reviewer 由 T15/DSH 注入，driver 不自己创建子 agent；无 reviewer 时保持原有执行路径。
+decision: 审查失败不落 done；plan 停在 active，等修复/人工；step gate 与 review 的 milestone 门禁都记录/归档。
+why: 让关键节点先全量门禁再由独立 reviewer 复核，避免 driver 只信 executor/自陈。
+pitfall: 每个 done 任务都会触发一次全量 review gate，成本可能高；后续要按 key-node trigger 过滤。
+pitfall: 当前 reviewer 仍是注入函数；真实独立上下文、T20 校准和人工升级未接。
+constraint: 不实现 T20 Q-FP 校准；不把 review hook 说成 O4 完整完成。
 -->
 
 <!-- handoff

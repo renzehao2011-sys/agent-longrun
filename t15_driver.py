@@ -12,6 +12,7 @@ import pathlib
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Mapping, Sequence
 
+from checkpoint_review import run_checkpoint_review
 from dag_scheduler import readiness
 from gate_adapter import GateManifest, LayerResult, run_layer
 from plan_state import Plan, PlanStore, Task, project_window, validate_plan
@@ -52,6 +53,7 @@ class StepRecord:
     plan: Plan
     task_id: str = ""
     gate: LayerResult | None = None
+    review: Mapping[str, Any] | None = None
     reason: str = ""
 
 
@@ -69,11 +71,13 @@ class T15Driver:
         store: PlanStore,
         manifest: GateManifest,
         executor: Callable[[StepRequest], StepOutcome],
+        reviewer: Callable[..., Mapping[str, Any]] | None = None,
     ) -> None:
         self.root = pathlib.Path(root)
         self.store = store
         self.manifest = manifest
         self.executor = executor
+        self.reviewer = reviewer
 
     def prepare(
         self,
@@ -187,6 +191,21 @@ class T15Driver:
                 "gate_failed", plan, task.id, gate=gate,
                 reason="step gate failed",
             )
+        review = None
+        if self.reviewer is not None:
+            review = run_checkpoint_review(
+                self.manifest, self.root,
+                node_id=task.id, node_kind="key_node",
+                plan_revision=plan.revision,
+                reviewer=self.reviewer, layer="milestone",
+                trigger="marked_done",
+            )
+            if review.report.get("verdict") != "PROCEED":
+                return StepRecord(
+                    "review_blocked", plan, task.id, gate=gate,
+                    review=review.report,
+                    reason=f"review verdict: {review.report.get('verdict')}",
+                )
         tasks = tuple(
             replace(item, status="done",
                     evidence=(*item.evidence, *outcome.evidence))
@@ -202,6 +221,7 @@ class T15Driver:
         )
         return StepRecord(
             "ok", saved, task.id, gate=gate,
+            review=review.report if review is not None else None,
             reason=outcome.note,
         )
 

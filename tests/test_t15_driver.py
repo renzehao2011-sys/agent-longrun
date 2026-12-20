@@ -45,6 +45,25 @@ def _prepare(driver, *, confirm=True):
     )
 
 
+def _report(*, review_id="R1", verdict="PROCEED"):
+    return {
+        "protocol": "checkpoint-review-v1",
+        "review_id": review_id,
+        "reviewer": {"model": "stub", "session": "s1", "readonly": True},
+        "node": {"id": "T1", "kind": "key_node", "plan_revision": 1},
+        "gate": {"status": "pass", "evidence_refs": ["gate:1"]},
+        "artifacts": [{"path": "src/a.py", "content_hash": "sha256:x"}],
+        "findings": [],
+        "preserve": [],
+        "assumption_check": [],
+        "not_reviewed": [],
+        "unverified": [],
+        "human_required": False,
+        "verdict": verdict,
+        "summary": "reviewed",
+    }
+
+
 def test_prepare_then_two_steps_complete(tmp_path):
     store = PlanStore(tmp_path)
     seen = []
@@ -117,3 +136,42 @@ def test_rejected_plan_is_not_saved(tmp_path):
     outcome = _prepare(driver, confirm=False)
     assert outcome.status == "rejected"
     assert not store.exists()
+
+
+def test_driver_calls_reviewer_after_gate_before_done(tmp_path):
+    store = PlanStore(tmp_path)
+    seen = []
+
+    def reviewer(request):
+        seen.append((request.node_id, request.trigger, request.gate))
+        return _report()
+
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",)),
+        reviewer=reviewer,
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "ok" and record.review["verdict"] == "PROCEED"
+    assert seen[0][0] == "T1" and seen[0][1] == "marked_done"
+    assert (tmp_path / "reviews" / "R1.json").is_file()
+    assert store.load().tasks[0].status == "done"
+
+
+def test_review_block_leaves_task_active(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",)),
+        reviewer=lambda request: _report(verdict="BLOCK"),
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "review_blocked"
+    assert record.review["verdict"] == "BLOCK"
+    plan = store.load()
+    assert plan.tasks[0].status == "active"
+    assert plan.now == "T1"

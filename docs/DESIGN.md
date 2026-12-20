@@ -150,3 +150,5 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - T15 driver 第一切片已落 [`t15_driver.py`](../t15_driver.py)：初始规划
   PlanDraft 转 plan_state 并保存；按 readiness/now 执行注入的 executor；用
   evidence 和 O3 step gate 判 done；完成后推进下一个 now，run 可串多步。
+  driver 还可在标 done 前注入 reviewer，走 O4 的 milestone 全量门禁+审查；
+  verdict 非 PROCEED 时保持 active，审查报告归档到 `reviews/`。
