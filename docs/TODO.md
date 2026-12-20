@@ -43,6 +43,29 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 4. **更长程**：T19 目标偏离；T10 并行子 agent（最后，等成本核算和并发状态安全）。
 5. agent-pap 侧 D13/D14/D16 数据继续攒；H3 早期负结论复查按参考仓库另行排期。
 
+## T20 下一步（2026-12-20）
+
+在 T20 稳定前不进入工具型 reviewer。
+
+| ID | 事项 | 说明 |
+|---|---|---|
+| **T20-N1** | **冻结真实 holdout 标签** | B 的 `peak_surcharge` minor 建议保留 `correctness` 预期；C 拆成 before-test（`test-evidence`）与 after-test（无 finding），人工确认后再跑。 |
+| **T20-N2** | **补 evidence paths** | `ReviewRequest` 加只读 evidence paths；reviewer 同时看 changed source、测试文件、gate 输出；T15 driver 传 `task.verify`/测试证据；有测试证据时不再报 `test-evidence`。 |
+| **T20-N3** | **校准 prompt** | 范围内 minor 即使 verdict=PROCEED 也要报；无 claim/decision 输入不因缺失报 claim/assumption；实现不符优先 correctness，不用 requirement 替代。 |
+| **T20-N4** | **重跑 QFP** | N1–N3 后跑 11+ cases × repeats≥3；目标是真实 holdout 稳定，不得把 expected 改成当前模型输出以“过门”。 |
+| **T20-N5** | **扩真实语料/工具型 reviewer** | T20 稳定后扩更多真实 plan/diff holdout，再接工具型只读 reviewer；T19/T10 继续后置。 |
+
+<!-- handoff
+step: T20-next-actions
+progress: 当前 pap-longrun 104 passed；checkpoint QFP 11-case（8 合成 + 3 真实 holdout）真实 33 trials 为 29/33：FP 0/15、检出 14/18、action 33/33、holdout 17/21。合成 8-case 全过；真实 B 的 peak_surcharge minor 仅 1/3 命中，真实 C 的 test-evidence 3/3 漏报。T20 尚未通过。待做已登记为 T20-N1..N5：先冻结 B/C 标签、给 O4/QFP 加只读 evidence paths、校准 minor/claim/test-evidence prompt，再重跑 QFP；T20 稳定后才接工具型 reviewer。
+decision: B 的 peak_surcharge 仍按 correctness minor 预期；C 必须拆成补测试前（test-evidence）和补测试后（无 finding），不能继续用旧标签。
+decision: reviewer 必须能看测试证据；ReviewRequest 增加只读 evidence paths；不能把“测试文件没提供”当成测试缺失。
+decision: 不把 expected 改成模型当前输出；holdout 的失败保留，先人工确认标签再调 prompt。
+why: 合成 8-case 全过但真实 holdout 漏 minor，说明还缺真实证据和标签校准；工具型 reviewer 会放大错误的审查，所以先稳定 T20。
+pitfall: C 后补 (6,2) 测试使旧 test-evidence 标签可能过时；B 的 minor 是否必须报告需人工确认；QFP 真实调用尚未计入 cost ledger；T15-F4 只把 3 个源文件放进 acceptance/real，完整夹具/脚本仍在 /tmp。
+constraint: 不宣称 T20 通过；T20 未稳定前不做工具型 reviewer、T19 或 T10。
+-->
+
 ## 长程可用性待办（2026-12-20 整理）
 
 优先级从上到下：
@@ -59,7 +82,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T15-F1** | `Queue.put` 重复 id | 既有缺陷：对 in-flight/已完成 id 会重复建任务；按人工复核决定 deferred。 |
 | **T15-F2** | 队列并发上限文档/实现不一致 | 文档声称有并发上限，代码未实现；deferred。 |
 | **T15-F3** | `peak_surcharge` 旧口径 | `total_bill` 已按 base+service，`peak_surcharge` 及其 docstring 仍按 base_charge；deferred。 |
-| **T15-F4** | 验收夹具入库 | 当前 A/B/C 在 `/tmp`；需要固定脚本/夹具，避免不可复现。 |
+| **T15-F4** | 验收夹具入库 | 3 个真实源码已作为 QFP holdout 存入 `acceptance/real/src/`；完整 A/B/C 仓库/测试/生成脚本仍在 `/tmp`，需要固定。 |
 | **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
 
 <!-- handoff
