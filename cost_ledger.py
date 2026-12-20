@@ -10,6 +10,7 @@ from typing import Callable
 
 
 COST_FILE = "cost.jsonl"
+RUN_FILE = "cost.run"
 
 
 class CostLedger:
@@ -18,7 +19,15 @@ class CostLedger:
                  run_id: str | None = None) -> None:
         self.root = pathlib.Path(root)
         self.path = self.root / filename
-        self.run_id = run_id or f"run-{time.time_ns()}"
+        if run_id is None:
+            marker = self.root / RUN_FILE
+            if marker.is_file():
+                run_id = marker.read_text(encoding="utf-8").strip() or None
+            if run_id is None:
+                run_id = f"run-{time.time_ns()}"
+                marker.parent.mkdir(parents=True, exist_ok=True)
+                marker.write_text(run_id + "\n", encoding="utf-8")
+        self.run_id = run_id
 
     def record(self, component: str, model: str, result: dict | None,
                elapsed_ms: float, *, ok: bool = True,

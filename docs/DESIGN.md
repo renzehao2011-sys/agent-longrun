@@ -210,4 +210,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 全链路成本 [`cost_ledger.py`](../cost_ledger.py) / [`t15_costs.py`](../t15_costs.py)：
   runtime 为 planner/short_planner/questioner/executor/reviewer 包装 call，
   每次记录 token in/out、耗时、缓存与错误到 `cost.jsonl`；driver tokens
-  预算优先读 ledger 本 run 总量；支持 run_id 隔离与 warn/max token 阈值。
+  预算优先读 ledger 本 run 总量；支持 run_id 隔离与 warn/max token 阈值；
+  默认 run_id 持久化在 `cost.run`，同一 root 重启后延续，独立新 run 用新
+  root 或显式 run_id。

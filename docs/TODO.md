@@ -36,11 +36,12 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 
 ## 当前推荐路径
 
-1. **T15 driver**：把 planning_loop、plan_state、dag_scheduler、gate_adapter、
-   checkpoint_review、decision_gate 串成一个执行循环；先用注入的 planner/reviewer。
-2. **O4 剩余**：真实独立子 agent、T20 Q-FP 校准、人工升级通道在 T15 验收中接。
-3. **T19** 长程目标偏离；**T10** 并行子 agent（最后，等成本核算）。
-4. agent-pap 侧 D13/D14/D16 数据继续攒；H3 早期负结论复查按参考仓库另行排期。
+1. **先把“可恢复”补完整**：restart 后 token budget/run_id 连续性已补（T15-R4）；还剩 review_failed 人工队列、Decision/ASK 写操作；不要先把短程 planner 和 CLI 扩成更复杂的自动化。
+2. **把验收夹具和成本阶段摘要入库**：A/B/C 固定夹具（T15-F4）；按 task/plan revision
+   的成本汇总和运行中预警。
+3. **O4 质量**：T20 Q-FP 校准、真实工具型只读 reviewer。
+4. **更长程**：T19 目标偏离；T10 并行子 agent（最后，等成本核算和并发状态安全）。
+5. agent-pap 侧 D13/D14/D16 数据继续攒；H3 早期负结论复查按参考仓库另行排期。
 
 ## 长程可用性待办（2026-12-20 整理）
 
@@ -51,6 +52,8 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T15-R1** | **step 事务化** | review-only 恢复（`review.pending.json`）+ 源码 pre/post 快照与回滚已做（REVERT/决策覆盖按 post-image 安全回滚）+ review-blocked/review.queue 人工处理已接；剩余：review_failed 的独立人工队列视图。 |
 | **T15-R2** | **统一人工入口** | `t15_human.py list` 已聚合 Review/Decision/ASK 三类队列，`accept-review`/`reject-review` 已接 ReviewQueue；对 Decision/ASK 的直接批准/回填操作还没统一。 |
 | **T15-R3** | **全链路成本** | `cost.jsonl` 已记录 planner/short_planner/questioner/executor/reviewer 的 token、耗时、缓存、错误；`t15_costs.py` 汇总并支持 `--run-id`/`--warn-tokens`/`--max-tokens`；driver tokens 预算读 ledger 本 run 总量；真实单任务验证：4 calls、tokens_in=2807、tokens_out=2141、约 10s。仍缺 driver 运行中预警、按 task/plan revision 的阶段汇总、成本数据库聚合。 |
+| **T15-R4** | **restart 后 token budget 连续性** | review 发现并修复：默认 `run_id` 写入 `cost.run`，同一 root 重启后继续同一 run/预算；新独立 run 需要新 root 或显式 run_id（尚未加 CLI 参数）。 |
+| **T15-R5** | **CLI 长程 loop** | `t15_cli.py` 仍逐次 `run_step`；`T15Driver.run` 的短程 planner 自动续跑未从 CLI 暴露；需要 `--run/--max-steps` 或明确文档。 |
 | **O4-T20** | **T20 Q-FP 校准** | 校准 checkpoint reviewer，避免“总放行/总挑刺”；复用 agent-pap 的指标口径。 |
 | **O4-sub** | **工具型只读子 agent** | 当前 reviewer 是独立模型上下文，不是能读仓库/跑检查的工具型子 agent。 |
 | **T15-F1** | `Queue.put` 重复 id | 既有缺陷：对 in-flight/已完成 id 会重复建任务；按人工复核决定 deferred。 |
@@ -58,6 +61,16 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T15-F3** | `peak_surcharge` 旧口径 | `total_bill` 已按 base+service，`peak_surcharge` 及其 docstring 仍按 base_charge；deferred。 |
 | **T15-F4** | 验收夹具入库 | 当前 A/B/C 在 `/tmp`；需要固定脚本/夹具，避免不可复现。 |
 | **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
+
+<!-- handoff
+step: T15-review-2026-12-20
+progress: review 了当前实现与文档；修正 README 的过时“真实模型未跑通”表述；按当前实际重排“当前推荐路径”；确认/记录剩余风险并新增 T15-R4/R5；修复 restart 后 cost run_id 不一致：默认 run_id 写入 cost.run，同 root 重启继续同一 run/预算；t15_costs 的离线阈值和真实成本验证记录保持。
+decision: 同一 root 视为同一 run，cost.run 持久化默认 run_id；新独立 run 需新 root 或显式 run_id（CLI 还没暴露独立新 run 参数）。
+decision: T15-R4 修复只解决成本 run 连续性，不改变“run 预算按本 run 总 tokens”的口径；T15-R5 CLI 长程 loop 暂不扩，先保持 run_step 简单入口。
+why: review 发现真正会咬人的是“重启后 token 预算清零”，比再加 CLI 自动化更优先；文档里的旧状态也会误导下一轮。
+pitfall: review_failed 仍没有人工队列视图；Decision/ASK 只有统一查看没有写操作；成本缺运行中预警和 task/revision 阶段汇总；验收夹具仍在 /tmp。
+constraint: 不把文档重排当功能完成；T20/工具型子 agent/T19/T10 未做。
+-->
 
 <!-- handoff
 step: T15-cost-validation

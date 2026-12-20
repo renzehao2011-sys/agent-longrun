@@ -9,8 +9,8 @@
 > 已加自然语言双语操作日志 `run.log.md` 和 `plan.history/` 回滚快照；
 > 决策队列持久化 `decisions.json`、headless ASSUME/ASK_QUEUE、
 > rounds/tokens/wall 预算基础、用户否决后的 plan 返工与 agent-pap executor
-> 适配、模型 planner adapter 与 model reviewer adapter 已加；真实模型调用/
-> 验收尚未完成；T15 runtime/CLI 已用真实模型跑通单任务 smoke（含 O4 审查），
+> 适配、模型 planner adapter 与 model reviewer adapter 已加；真实模型调用
+> 已跑通：单任务 smoke + 3 条长任务（含 O4 审查），
 > 3 条真实模型长任务已跑完且 O4 PROCEED，人工复核按建议条件通过。
 > 运行记录见 `docs/T15_ACCEPTANCE.md`。
 > 已加全链路 `cost.jsonl` 记账和 `t15_costs.py` 汇总。

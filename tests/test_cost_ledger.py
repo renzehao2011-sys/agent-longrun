@@ -48,3 +48,11 @@ def test_run_id_separates_cost_entries(tmp_path):
     assert second.total_tokens_out() == 0
     assert second.summary("run-a")["total"]["tokens_out"] == 5
     assert first.total_tokens_out("run-b") == 0
+
+
+def test_default_run_id_is_persistent_per_root(tmp_path):
+    first = CostLedger(tmp_path)
+    second = CostLedger(tmp_path)
+    assert first.run_id == second.run_id
+    assert (tmp_path / "cost.run").read_text(
+        encoding="utf-8").strip() == first.run_id
