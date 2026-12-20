@@ -31,7 +31,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
 | **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查 + review-only 恢复 + 源码 pre/post 快照/回滚 + ReviewQueue/人工 accept/reject + t15_human 统一视图 + Decision 人工选择 + ASK_QUEUE D/A 回填 + 全链路成本 ledger + 阶段汇总/预警（真实单任务 token/耗时已验证）+ 只读 evidence paths + QFP 成本记账；3 条真实模型长任务已跑、O4 PROCEED、人工复核条件通过，详见 `T15_ACCEPTANCE.md`；checkpoint QFP 18-case 真实 54 trials 全指标通过（含 10 个真实 holdout，真实 holdout 42/42），真实语料仍来自 3 条长任务；工具型子 agent 未做） |
-| **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 进行中（2026-12-21：状态引擎+driver/人工入口+测试/协议文档；3 条真实长任务验证无 T19 误拦、无 REVISE/HUMAN；旧 WARN 规则每任务误报，已改为“基线变化/未映射早期”才 WARN；C 全部任务/测试完成后 short planner 偶发 gaps 导致 needs_clarification，属 T15 波动；已透出 RunResult.reason） |
+| **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 进行中（2026-12-21：状态引擎+driver/人工入口+测试/协议文档；修复 WARN 噪声后复跑 A/B/C 均 0 WARN、无 T19 误拦/REVISE/HUMAN；A 遇 executor E_BAD_SOURCE、B 遇 short planner gaps、C completed；剩余波动在 T15 planner/executor 侧） |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 | **T22** | **全自动长程模式**（默认关闭，显式开启）：遇到会停机/等人审批/REVISE/澄清/决策点时不再问人，改为立刻写交接文档 → 开独立只读子 agent review 并决策 → 主 agent 对照校验后修改计划/测试节点并继续，直至 done_when 验收通过；接受与原设计一致性略降的代价，安全/保密/不可逆硬红线仍保留 | T15 + T19 + O4/T20（独立子 agent 依赖 T20-N6d/宿主能力） | 未开始 |
 
@@ -280,6 +280,16 @@ decision: 不修改 short planner 完成判定为强行 completed；保留 needs
 why: 三条真实任务都按结构映射工作；C 的退出 3 是 T15 在全部任务 done 后调用 short planner 的模型波动，T19 只是 WARN；CLI 原先只显示 needs_clarification 无法定位，透出 reason 能减少排障成本。
 pitfall: C 并非真实“验收到可交付”状态，因为 run 返回 needs_clarification；T15/T19 仍未宣称验收通过；WARN 每次多 done_when 只映射 1 条会记录（3 任务 3 次），是当前协议行为；short planner 仍可能不守 tasks=[]。
 constraint: 不宣称 T15/T19/T20 整体验收通过；不改变 accepted 夹具；T22 尚未实现；T10/T20-N6d 继续后置。
+-->
+
+<!-- handoff
+step: T19-warn-fix-revalidation
+progress: 修复 WARN 判据后复跑验证：4 个无模型 driver 场景正常（正常多标准 0 WARN、提案 REVISE、连续未映射先 WARN 后 REVISE、两次审批变更 HUMAN）；真实重跑 A/B/C：A failed（T3 executor E_BAD_SOURCE，28 passed/2 failed）、B needs_clarification（3 任务 done、56 passed，short planner 仍返回 gaps）、C completed（6 passed）；三条 drift.warn 均 0、无 REVISE/HUMAN/误拦。C 计划将 T1 done_when 重复赋给 T2/T3，属 planner 质量，不是 T19 成员映射能拦的范围。全量 tests 149 passed。
+decision: WARN 修复验证充分，无需再改 T19 映射/阈值；真实波动归因到 T15 planner/executor，保留 fail-closed 不强行 completed。
+decision: 不再为正常任务生成 WARN；基线/早期未映射 WARN 保持。
+why: 三轮真实复跑证明旧 WARN 噪声消失，且 T19 没有误拦；A/B 的停止原因是模型执行/短程规划质量而非目标偏离。
+pitfall: A 的 executor 失败可在重试/换模型后恢复；B 的 short planner gaps 可能持续，后续交 T22 全自动模式处理；C 计划 criterion 重复是 planner 需修的问题；未宣称 T15/T19/T20 验收通过。
+constraint: 不改 accepted 夹具；不宣称整体验收通过；T22/T10/T20-N6d 继续后置。
 -->
 
 <!-- handoff

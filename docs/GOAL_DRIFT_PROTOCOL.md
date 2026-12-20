@@ -162,3 +162,23 @@ T15 + T19 + 默认 auto reviewer 分别跑 `t15_cli --headless --yes --run --ste
   `run: needs_clarification` 不知道原因；
 - T22 全自动模式未来会把这这类 `needs_clarification` 停止条件转成交接文档
   + 子 agent 决策，当前不实现。
+
+### 修复 WARN 后复跑（2026-12-21）
+
+重新用 `reproduce_initial.py` 生成全新 A/B/C 工作区，按同样参数复跑：
+
+| 任务 | run 结果 | 测试 | drift.warn | T19 阻断 |
+|---|---|---|---|---|
+| A | `failed`（T3 executor `E_BAD_SOURCE`） | 28 passed, 2 failed | 0 | 无 |
+| B | `needs_clarification`（short planner gaps：只读校验说明） | 56 passed | 0 | 无 |
+| C | `completed` | 6 passed | 0 | 无 |
+
+结论：
+
+- WARN 噪声修复生效：三条真实任务均 0 次 `drift.warn`，T19 无误拦/REVISE/HUMAN；
+- A 的失败是 T15 executor 多次 `bad_source_retry` 后 `E_BAD_SOURCE`，不是 T19；
+- B 三项任务/测试均完成，但 short planner 返回 gaps（模型仍可能偏离
+  `tasks=[]` 规则），`needs_clarification` 保留并透出原因；
+- C 正常 complete；注意该次计划把 T1 的 done_when 重复赋给了 T2/T3，
+  T19 的成员映射检查不会判定这种“合法但重复”的规划，属于 planner 质量问题；
+- 这些剩余波动在 T15 planner/executor 侧，T22 全自动模式可作为后续承接。
