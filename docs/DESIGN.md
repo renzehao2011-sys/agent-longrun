@@ -182,3 +182,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - O4 model reviewer 适配 [`reviewer_adapter.py`](../reviewer_adapter.py)：
   独立只读模型上下文读取节点、全量门禁原始结果、changed_paths 的文件
   hash/节选，按 checkpoint-review-v1 JSON 输出；报告仍由 O4 driver 校验。
+- [`t15_runtime.py`](../t15_runtime.py) 提供 `build_t15_runtime`，把真实
+  agent-pap questioner/clarify、模型 planner、runner executor、model reviewer
+  和 T15Driver 装配起来；有 stub 端到端测试，但真实模型验收未做。

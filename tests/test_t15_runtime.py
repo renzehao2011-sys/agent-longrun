@@ -1,0 +1,80 @@
+"""End-to-end T15 wiring with real questioner/clarify/planner/runner/reviewer adapters."""
+from __future__ import annotations
+
+import importlib
+import json
+
+from agent_pap import import_agent_pap
+from gate_adapter import GateManifest
+from t15_runtime import build_t15_runtime
+
+
+PLAN = {
+    "plan_id": "P1", "goal": "修 f", "done_when": ["D1"],
+    "constraints": [], "budget": {"rounds": 2}, "big_step": "S1",
+    "now": "T1", "next": [], "blocked": [], "parked": [],
+    "tasks": [{
+        "id": "T1", "title": "改 src/a.py 的 f 返回 2",
+        "status": "pending", "done_when": "D1",
+        "verify": "tests/test_a.py",
+    }],
+    "framework": "F1", "key_nodes": ["M1"], "gaps": [],
+    "plan": "先改 f 再验收",
+}
+
+REPORT = {
+    "protocol": "checkpoint-review-v1", "review_id": "R1",
+    "reviewer": {"model": "stub", "session": "independent", "readonly": True},
+    "node": {"id": "T1", "kind": "key_node", "plan_revision": 1},
+    "gate": {"status": "pass", "evidence_refs": ["gate:1"]},
+    "artifacts": [{"path": "src/a.py", "content_hash": "sha256:x"}],
+    "findings": [], "preserve": [], "assumption_check": [],
+    "not_reviewed": [], "unverified": [],
+    "human_required": False, "verdict": "PROCEED",
+    "summary": "ok",
+}
+
+
+def _repo(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "src" / "__init__.py").write_text("", encoding="utf-8")
+    (tmp_path / "src" / "a.py").write_text(
+        "def f():\n    return 1\n", encoding="utf-8")
+    (tmp_path / "tests" / "test_a.py").write_text(
+        "from src.a import f\n\ndef test_f():\n    assert f() == 2\n",
+        encoding="utf-8")
+
+
+def test_runtime_runs_prepare_step_with_stub_models(tmp_path):
+    _repo(tmp_path)
+    import_agent_pap()
+    envelope = importlib.import_module("pap.envelope")
+    envelope_text = envelope.emit(envelope.Envelope(
+        s="ok", conf=0.9, next="ME", intent="mutate",
+        tokens_used="200 / 1200", verify="PASS",
+        delta=["- mut: src/a.py#/f"], note="fix f",
+    )) + "```python\ndef f():\n    return 2\n```\n"
+
+    def call(system, user, budget):
+        if "需求澄清 questioner" in system:
+            return {"text": '{"ambiguity":[]}'}
+        if "长程 T15 的 planner" in system:
+            return {"text": json.dumps(PLAN, ensure_ascii=False)}
+        if "独立只读审查者" in system:
+            return {"text": json.dumps(REPORT, ensure_ascii=False)}
+        return {"text": envelope_text}
+
+    runtime = build_t15_runtime(
+        tmp_path, test_path="tests/test_a.py",
+        manifest=GateManifest(gates=()), call=call,
+    )
+    prepared = runtime.prepare("改 src/a.py 的 f 返回 2", confirm=lambda d: True)
+    assert prepared.status == "ready"
+    record = runtime.run_step()
+    assert record.status == "ok"
+    assert runtime.driver.store.load().tasks[0].status == "done"
+    assert (tmp_path / "src" / "a.py").read_text(
+        encoding="utf-8").endswith("return 2\n")
+    assert (tmp_path / "run.log.md").is_file()
+    assert (tmp_path / "reviews" / "R1.json").is_file()
