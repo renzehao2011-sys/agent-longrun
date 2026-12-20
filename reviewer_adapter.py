@@ -36,6 +36,8 @@ REVIEWER_SYSTEM = (
     "只对当前节点任务范围内的改动和直接影响下 verdict；"
     "范围外的既有缺陷写进 not_reviewed/unverified，"
     "除非本次改动使其恶化，否则不要因此阻塞当前节点。\n"
+    "输入没有提供 claim/decision 记录时，不要把‘没有记录’本身报成"
+    " claim/assumption finding；把缺失写进 not_reviewed/unverified。\n"
     "有 blocker、门禁 fail 或 assumption invalidated 时 verdict 不能是 PROCEED。"
 )
 

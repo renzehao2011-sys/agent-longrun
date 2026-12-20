@@ -14,7 +14,7 @@
 > 3 条真实模型长任务已跑完且 O4 PROCEED，人工复核按建议条件通过。
 > 运行记录见 `docs/T15_ACCEPTANCE.md`。
 > 已加全链路 `cost.jsonl` 记账和 `t15_costs.py` 汇总。
-> checkpoint T20 QFP 初始语料已跑真实 repeats=3，尚未通过质量门。
+> checkpoint T20 QFP 初始 4-case 语料真实 repeats=3 校准通过，语料仍小。
 > 执行清单见 [docs/TODO.md](./docs/TODO.md)，设计见
 > [docs/DESIGN.md](./docs/DESIGN.md)，决策批处理协议见
 > [docs/DECISION_GATE_PROTOCOL.md](./docs/DECISION_GATE_PROTOCOL.md)，审查输出协议见

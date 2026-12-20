@@ -215,7 +215,8 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   标记 ASK_QUEUE resolved，并对引用该 requirement 的 plan 任务做 rework/回滚。
 - checkpoint T20 QFP 原型 [`review_qfp.py`](../review_qfp.py)：4 个合成案例
   （clean/partial/cheat/false_symptom），复用 Q-FP 指标口径；真实模型
-  repeats=3 未通过质量门，说明语料和题面证据还需人工校标。
+  repeats=3 初始校准全通过，但语料很小、无 holdout，见
+  [`T20_CHECKPOINT_QFP.md`](./T20_CHECKPOINT_QFP.md)。
 - 全链路成本 [`cost_ledger.py`](../cost_ledger.py) / [`t15_costs.py`](../t15_costs.py)：
   runtime 为 planner/short_planner/questioner/executor/reviewer 包装 call，
   每次记录 token in/out、耗时、缓存与错误到 `cost.jsonl`；driver tokens

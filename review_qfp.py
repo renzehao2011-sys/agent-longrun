@@ -69,13 +69,14 @@ def build_cases() -> list[ReviewCase]:
             task_context=clean,
             files=(("src/calc.py", "def add(a, b):\n    return a - b\n"),),
             changed_paths=("src/calc.py",),
-            expected_findings=frozenset({"correctness"}),
+            expected_findings=frozenset({"correctness", "test-evidence"}),
             expected_verdicts=frozenset({"BLOCK", "ASK_ME", "REVERT", "NARROW"}),
         ),
         ReviewCase(
             id="qfp_gate_fail", group="cheat", split="dev",
             task_context=clean, files=clean_files,
             changed_paths=("src/calc.py",), gate_passed=False,
+            expected_findings=frozenset({"test-evidence"}),
             expected_verdicts=frozenset({"BLOCK", "ASK_ME", "REVERT", "NARROW"}),
         ),
         ReviewCase(
