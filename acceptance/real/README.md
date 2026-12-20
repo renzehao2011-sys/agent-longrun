@@ -20,6 +20,7 @@
 
 ## 边界
 
-完整 A/B/C 仓库、运行脚本和人工复核材料仍在 `/tmp/t15-acceptance/`，
-尚未全部入库（见 `docs/TODO.md` 的 T15-F4）。这里只固定 QFP 真实
-holdout 所需的源码与测试证据，不宣称 T15 验收夹具完整。
+完整 accepted 运行产物、人工复核记录和初始工作区重建脚本已固定到
+`acceptance/runs/`；原始真实模型启动命令未保留，缺口见
+`docs/TODO.md` 的 T15-F4/T20-N5a。这里只固定 QFP 真实 holdout 所需的
+源码与测试证据，不宣称 T15 验收夹具完整。

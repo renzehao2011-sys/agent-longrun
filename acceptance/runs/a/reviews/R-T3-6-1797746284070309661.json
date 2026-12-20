@@ -1,0 +1,194 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T3-6-1797746284070309661",
+    "reviewer": {
+      "model": "agent-pap-readonly-reviewer",
+      "session": "R-T3-6-1797746284070309661",
+      "readonly": true
+    },
+    "node": {
+      "id": "T3",
+      "kind": "key_node",
+      "plan_revision": 6
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:test_task_queue:passed=true exit_code=0 stdout_tail='12 passed in 0.03s'",
+        "gate:test_order:passed=true exit_code=0",
+        "gate:test_access_log:passed=true exit_code=0"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/task_queue.py",
+        "content_hash": "sha256:e0da518090f9ceba0cc9c2022320ef7932c88a0653dd1e0d1e93b783712720dc",
+        "change": "当前节点唯一产物；提供的只读证据中该文件哈希与产物清单一致。证据截断至 4000 字符，可见范围为模块常量（BASE_DELAY_SEC=1.0、MAX_DELAY_SEC=60.0、MAX_ATTEMPTS=4 等）、Task/Queue 定义以及 put/take/complete/fail/dead/requeue_dead/sweep_timeout 的开头部分；next_delay() 的函数体位于截断之外，本次改动本身在可见证据中不可直接观察。",
+        "task_ids": [
+          "T3"
+        ],
+        "evidence_refs": [
+          "artifact:src/task_queue.py#sha256:e0da518090f9ceba0cc9c2022320ef7932c88a0653dd1e0d1e93b783712720dc",
+          "gate:test_task_queue"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "模块级常量定义（MAX_ATTEMPTS=4、BASE_DELAY_SEC=1.0、MAX_DELAY_SEC=60.0、TASK_TIMEOUT_SEC=300.0）",
+        "reason": "可见证据中这些常量保持原样，且 BASE_DELAY_SEC=1.0 与验收判据「首次重试等待 1 秒」的基准值一致，是 next_delay() 计算的输入。",
+        "evidence_refs": [
+          "artifact:src/task_queue.py#content_excerpt"
+        ]
+      },
+      {
+        "item": "Queue.put/take/complete/fail/dead/requeue_dead/sweep_timeout 等未涉及本次修改的函数",
+        "reason": "可见部分未见与 next_delay 无关的改动痕迹；fail() 调用 next_delay(t.attempts)（attempts 在调用前已自增为 1），说明首次重试传入实参为 1，与任务描述吻合。",
+        "evidence_refs": [
+          "artifact:src/task_queue.py#content_excerpt#Queue.fail"
+        ]
+      },
+      {
+        "item": "测试验证结果",
+        "reason": "门禁 test_task_queue 通过（12 passed，exit_code=0），满足验收判据中的 pytest 通过一项；同层 test_order、test_access_log 亦通过，未见回归。",
+        "evidence_refs": [
+          "gate:test_task_queue",
+          "gate:test_order",
+          "gate:test_access_log"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "src/task_queue.py 中 next_delay() 及其之后被 4000 字符截断的全部内容",
+        "reason": "只读证据被截断，无法直接查看 next_delay() 的 exp 表达式、其余函数体以及文件尾部实现。"
+      },
+      {
+        "scope": "与上一版本的逐行 diff（确认「仅修改 exp 那一行」）",
+        "reason": "输入中未提供基线版本或 unified diff，只有当前版本的截断内容，无法做行级比对。"
+      },
+      {
+        "scope": "tests/test_task_queue.py 的测试内容（是否对首次重试延迟断言 BASE_DELAY_SEC）",
+        "reason": "测试文件内容未提供，仅提供了 pytest 的通过摘要；无法确认测试覆盖了「首次重试 = 1 秒」这一具体边界。"
+      },
+      {
+        "scope": "src/order.py、src/access_log.py 及对应测试",
+        "reason": "属于本节点任务范围之外的其他模块；其门禁通过仅作为无回归参考，未做内容审查。"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "next_delay() 的 exp 表达式已修正，使 attempts=1 时返回 BASE_DELAY_SEC（1.0）",
+        "reason": "next_delay() 函数体未出现在提供的 4000 字符截断证据内；只能由 test_task_queue 通过间接推断，无法直接核对公式（例如是否为 BASE_DELAY_SEC * 2 ** (attempts - 1) 并受 MAX_DELAY_SEC 截断）。"
+      },
+      {
+        "claim": "仅修改了 next_delay() 中的 exp 那一行，其他函数未改动",
+        "reason": "未提供基线文件或 diff，无法验证改动范围是否精确限定为一行。"
+      },
+      {
+        "claim": "首次重试延迟 1 秒的行为已被单元测试断言",
+        "reason": "未提供 tests/test_task_queue.py 内容；通过数 12 不能证明存在对应的边界断言。"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "门禁 test_task_queue（12 passed）及其余同层测试全部通过，产物哈希与清单一致，可见部分未见越界改动或缺陷；但 next_delay() 函数体与逐行 diff 落在截断证据之外，故「exp 仅改一行、首次重试为 BASE_DELAY_SEC」作为 unverified 记录，不据此阻塞本节点。"
+  },
+  "gate_results": [
+    {
+      "name": "test_order",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_order.py",
+        "-q"
+      ],
+      "scope": [
+        "src/order.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 271,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "......                                                                   [100%]\n6 passed in 0.02s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_access_log",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_access_log.py",
+        "-q"
+      ],
+      "scope": [
+        "src/access_log.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 281,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "............                                                             [100%]\n12 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_task_queue",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_task_queue.py",
+        "-q"
+      ],
+      "scope": [
+        "src/task_queue.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 285,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "............                                                             [100%]\n12 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}

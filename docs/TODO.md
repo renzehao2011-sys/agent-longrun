@@ -78,6 +78,37 @@ pitfall: C-before 测试文件是还原样本，原文件未保留；QFP 真实�
 constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输出；T20-N5 未做前不做工具型 reviewer，T19/T10 继续后置；不改 agent-pap llm 入口。
 -->
 
+## T20-N5 拆分（2026-12-20 登记）
+
+顺序固定为：先固定夹具并补 QFP 成本记录，再扩真实 holdout 语料；
+真实 holdout 稳定后才评估工具型只读 reviewer。
+
+| ID | 事项 | 说明/状态 |
+|---|---|---|
+| **T20-N5a** | **完整 A/B/C 夹具入库**（并入 T15-F4） | ✅ 2026-12-20：accepted 运行产物已入 `acceptance/runs/`（a/b/c：plan、events、decisions、gates、reviews、run.log、源码、测试；排除缓存与空 `app.db`），附 `MANIFEST.sha256`、`README.md` 与 `reproduce_initial.py`（从 agent-pap 金标/step_run 重建初始失败工作区）。原始真实模型启动命令未保留，仍记作缺口。 |
+| **T20-N5b** | **QFP 真实调用计入 cost ledger** | 待做：`review_qfp.py` 的真实模型调用接入 `CostLedger`，记录 reviewer 调用的 tokens/耗时/错误；不改变 QFP 指标口径。 |
+| **T20-N5c** | **扩真实 holdout 语料** | 待做：从 A/B/C 的 T1/T2/里程碑补真实 plan/diff 证据和独立标签，目标真实 holdout ≥8–10 case；expected 不按模型输出改；扩语料后重跑 12+ case × repeats≥3。 |
+| **T20-N5d** | **工具型只读 reviewer** | 等 N5c 稳定后评估：只读文件/检查能力，保留协议校验与 fail-closed；T19/T10 继续后置。 |
+
+<!-- handoff
+step: T20-n5-split-registered
+progress: 用户要求先登记后续推荐再开始做。已在 TODO 登记 T20-N5a..N5d：完整夹具入库（并入 T15-F4）、QFP 真实调用记账、扩真实 holdout 语料到 ≥8-10 case、最后评估工具型只读 reviewer。T15-F4 现状：QFP holdout 所需源码/测试已入 acceptance/real/，完整 A/B/C 运行目录仍在 /tmp/t15-acceptance（a4/b/c 为 accepted 版本，另有 a/a2/a3 旧尝试）。
+decision: 下一步先从 N5a 开始，把 a4/b/c accepted 运行产物固定进仓库；真实 holdout 只有 4 case，N5c 暂不接工具型 reviewer。
+why: 完整夹具是复跑 QFP/审查器和后续扩语料的共同基础；/tmp 会被清理，先固定才能防止证据丢失。
+pitfall: /tmp/t15-acceptance 里还有 a/a2/a3 旧尝试，不能把旧尝试当 accepted 夹具；仓库内已有 acceptance/real/src、acceptance/real/tests 与本次将新增的 acceptance/runs 需避免重复/不一致；生成脚本目前未在 /tmp 找到，若确实未保留要在 README 标明缺口。
+constraint: 不把旧尝试 a/a2/a3 混入 accepted 夹具；不把 expected 改成模型输出；T20 整体仍不宣称通过；N5d 工具型 reviewer 及 T19/T10 继续后置。
+-->
+
+<!-- handoff
+step: T20-n5a-fixtures-archived
+progress: 完成 N5a：把 /tmp/t15-acceptance 的 accepted 运行目录 a4/b/c 复制为 acceptance/runs/a、b、c（排除 __pycache__/.pytest_cache/pyc 和空 app.db），保留 plan/plan.events/plan.history/decisions.json/gates.yaml/run.log/reviews/task.txt/src/tests；生成 MANIFEST.sha256（62+ 文件，含 README 与重建脚本）并在 README 记录来源、排除项、人工复核事实、校验命令和初始/最终测试计数（初始 A 5 failed/25 passed、B 6 failed/50 passed、C 4 failed/2 passed；最终 30/56/6 passed）。新增 reproduce_initial.py，从 vendor/agent-pap 金标 g21..g26 和 step_run broken 定义重建 A/B/C 初始失败工作区；新增 tests/test_acceptance_runs.py 校验 manifest 与重建脚本。docs/T15_ACCEPTANCE.md 的证据路径改为 acceptance/runs。
+decision: accepted 夹具只收 a4/b/c，不收旧尝试 a/a2/a3；空 app.db 不入库并在 README 说明。
+decision: 原始真实模型启动/setup 命令没有保存，明确记缺口；用 reproduce_initial.py 重建的是初始任务工作区，不冒充真实模型运行复现。
+why: /tmp 可能被清理；manifest+重建脚本让后续扩语料和 QFP 复跑有可验证的固定基础，同时不伪造未保存的原始脚本。
+pitfall: reproduce_initial.py 的 A/B 依赖 vendor/agent-pap 金标、C 的 before 测试依赖 acceptance/real/tests/test_mod_3_before.py；金标或该样本变化会导致重建不匹配。仓内 acceptance/real 与 acceptance/runs 是用途不同的两份证据，不要互相替代。MANIFEST 需在修改 acceptance/runs 内任何文件后重新生成。
+constraint: 不改 accepted 最终源码/测试/审查归档；不宣称完整一键真实模型复跑已完成；T20-N5b/c/d 仍需继续，T20 整体不宣称通过。
+-->
+
 ## 长程可用性待办（2026-12-20 整理）
 
 优先级从上到下：
@@ -94,7 +125,7 @@ constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输�
 | **T15-F1** | `Queue.put` 重复 id | 既有缺陷：对 in-flight/已完成 id 会重复建任务；按人工复核决定 deferred。 |
 | **T15-F2** | 队列并发上限文档/实现不一致 | 文档声称有并发上限，代码未实现；deferred。 |
 | **T15-F3** | `peak_surcharge` 旧口径 | `total_bill` 已按 base+service，`peak_surcharge` 及其 docstring 仍按 base_charge；deferred。 |
-| **T15-F4** | 验收夹具入库 | QFP holdout 所需真实源码与测试已入 `acceptance/real/src/`、`acceptance/real/tests/`（含 C 补断言前还原样本，来源见 `acceptance/real/README.md`）；完整 A/B/C 仓库/生成脚本仍在 `/tmp/t15-acceptance/`，需要固定。 |
+| **T15-F4** | 验收夹具入库 | QFP holdout 所需真实源码与测试已入 `acceptance/real/src/`、`acceptance/real/tests/`；完整 accepted 运行夹具与初始工作区重建脚本已入 `acceptance/runs/`（含 MANIFEST/README）；原始真实模型启动命令未保留，仍缺一键复跑脚本；均已固定，不再只依赖 `/tmp`。 |
 | **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
 
 <!-- handoff

@@ -1,0 +1,231 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R1",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "R1",
+      "readonly": true
+    },
+    "node": {
+      "id": "T3",
+      "kind": "key_node",
+      "plan_revision": 7
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate.test_order.pass",
+        "gate.test_access_log.pass",
+        "gate.test_task_queue.pass"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/task_queue.py",
+        "content_hash": "sha256:e0da518090f9ceba0cc9c2022320ef7932c88a0653dd1e0d1e93b783712720dc",
+        "change": "任务队列模块：入队、取到期任务、完成/失败重排、死信回收、超时回收（excerpt 在 sweep_timeout 处截断）。本节点唯一产物，三个门禁测试均 pass（test_task_queue 12 passed）。",
+        "task_ids": [
+          "T3"
+        ],
+        "evidence_refs": [
+          "artifact.src/task_queue.py",
+          "gate.test_task_queue.pass"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "correctness",
+        "severity": "major",
+        "location": "src/task_queue.py#Queue.put",
+        "wrong": "put() 只检查 self._by_id 与 self._dead 去重。正在运行的任务在 take() 中被 del self._by_id[tid]，已完成任务只存在 self._done 列表。因此对 in-flight 或已完成的 task_id 再次调用 put() 会新建一个同 id 的 Task，并压入堆。",
+        "why": "in-flight 重复入队会让同 id 任务被 take() 二次执行，且 self._running 是 dict[id]->Task，第二次 take() 会覆盖原运行中任务的登记，原任务的 complete()/fail() 会操作到新实例，导致重复执行与状态丢失；已完成 id 再 put() 会重新跑一遍，与 put() 文档「同 id 重复入队直接返回已有的那个，不重排」的承诺不一致。",
+        "fix": "在 put() 中同时检查运行中的 self._running 与已完成记录（例如把 _done 改为 dict[str, Task] 或维护 _seen_ids 集合）；对 in-flight 返回现有任务，对已完成 id 明确选择「返回原任务且不重排」或「禁止重复入队并抛出/返回 None」，并同步文档字符串。",
+        "reverify": "python3 -m pytest tests/test_task_queue.py -q；并新增用例：take() 后同 id 再 put() 断言 size()==0 且再次 take() 返回 None；complete() 后同 id 再 put() 按选定语义断言。",
+        "evidence_refs": [
+          "artifact.src/task_queue.py"
+        ],
+        "related_decision": ""
+      },
+      {
+        "id": "F2",
+        "category": "requirement",
+        "severity": "major",
+        "location": "src/task_queue.py#模块文档字符串 / Queue.__init__ / Queue.take",
+        "wrong": "模块文档声明「带指数退避重试、并发上限、超时清理」。在可见证据中 Queue.__init__ 无并发上限参数，take() 无任何 in-flight 上限判断，并发上限未实现。",
+        "why": "调用方按文档以为存在并发上限，实际 take() 会无限制地把到期任务标为 running，可能超出预期的并发/资源约束；且门禁 test_task_queue 12 passed 无法证明该需求存在，存在文档-实现不一致且测试未必覆盖的缺口。",
+        "fix": "二选一并留下证据：要么在 Queue.__init__ 增加 max_in_flight（默认值明确，如 None 表示不限）并在 take() 达到上限时返回 None，同时补测试；要么修正模块文档字符串删去「并发上限」描述，避免误导。",
+        "reverify": "python3 -m pytest tests/test_task_queue.py -q；若实现上限，新增用例：max_in_flight=1 时第二次 take() 返回 None，complete() 后可再 take()。",
+        "evidence_refs": [
+          "artifact.src/task_queue.py",
+          "gate.test_task_queue.pass"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "逻辑时钟 now()/advance() 与 based on self._now 的 due 比较",
+        "reason": "单测不依赖真实 sleep，边界可确定复现",
+        "evidence_refs": [
+          "artifact.src/task_queue.py"
+        ]
+      },
+      {
+        "item": "fail() 中 attempts 递增、达到 MAX_ATTEMPTS 进死信并返回 False，否则按 next_delay 重排并返回 True",
+        "reason": "返回值语义与文档一致，main 分支逻辑清晰（next_delay 数值本身见 unverified）",
+        "evidence_refs": [
+          "artifact.src/task_queue.py"
+        ]
+      },
+      {
+        "item": "requeue_dead() 清零 attempts/last_error 并重新入堆",
+        "reason": "死信人工回收路径自洽",
+        "evidence_refs": [
+          "artifact.src/task_queue.py"
+        ]
+      },
+      {
+        "item": "门禁三项 pytest 全 pass（6/12/12 passed，exit_code 0）",
+        "reason": "本节点范围测试 test_task_queue 通过，无失败证据",
+        "evidence_refs": [
+          "gate.test_order.pass",
+          "gate.test_access_log.pass",
+          "gate.test_task_queue.pass"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "src/task_queue.py 4000 字符截断之后的内容（next_delay 函数体、sweep_timeout 函数体、可能存在的后续类/函数）",
+        "reason": "原始证据按 4000 字符截断，无法读取"
+      },
+      {
+        "scope": "tests/test_task_queue.py 内容",
+        "reason": "未提供测试源码，只能看到 12 passed 的汇总输出"
+      },
+      {
+        "scope": "src/order.py、src/access_log.py 及其测试",
+        "reason": "不属于本节点产物清单（T3 产物仅 src/task_queue.py），门禁结果仅作参考"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "指数退避延迟满足 base=1s、上限 60s 的指数增长",
+        "reason": "next_delay 定义未出现在可见摘录中，无法核对 BASE_DELAY_SEC/MAX_DELAY_SEC 的实际使用与钳制"
+      },
+      {
+        "claim": "sweep_timeout 能正确回收超过 TASK_TIMEOUT_SEC 的运行中任务并返回被收走 id 列表",
+        "reason": "sweep_timeout 函数体被截断，只看到 limit 计算与 victims 开头"
+      },
+      {
+        "claim": "任务队列确无并发上限实现",
+        "reason": "可见的 Queue.__init__/take() 无上限逻辑，但文件后半段被截断，无法排除截断后存在上限实现或子类；F2 结论限定于可见代码与文档不一致"
+      },
+      {
+        "claim": "是否存在与本节点相关的决策/假设记录（decision_id）可供 assumption_check",
+        "reason": "输入未提供任何 decisions 列表，assumption_check 只能留空"
+      }
+    ],
+    "human_required": true,
+    "verdict": "ASK_ME",
+    "summary": "门禁三项全 pass、无 blocker，但发现两处 major：put() 对 in-flight/已完成 id 会重复建任务并与文档承诺冲突，模块文档声明的「并发上限」在可见实现中缺失；需人工确认语义（尤其是并发上限是补实现还是改文档），故 ASK_ME，文件截断部分的退避与超时逻辑未复核。"
+  },
+  "gate_results": [
+    {
+      "name": "test_order",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_order.py",
+        "-q"
+      ],
+      "scope": [
+        "src/order.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 267,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "......                                                                   [100%]\n6 passed in 0.02s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_access_log",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_access_log.py",
+        "-q"
+      ],
+      "scope": [
+        "src/access_log.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 277,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "............                                                             [100%]\n12 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_task_queue",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_task_queue.py",
+        "-q"
+      ],
+      "scope": [
+        "src/task_queue.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 283,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "............                                                             [100%]\n12 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}

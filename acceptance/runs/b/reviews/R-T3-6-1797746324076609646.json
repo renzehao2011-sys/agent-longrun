@@ -1,0 +1,219 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T3-6-1797746324076609646",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "R-T3-6-1797746324076609646",
+      "readonly": true
+    },
+    "node": {
+      "id": "T3",
+      "kind": "key_node",
+      "plan_revision": 6
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:test_pricing:pass:24 passed",
+        "gate:test_report:pass:14 passed",
+        "gate:test_shapes:pass:18 passed"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/pricing.py",
+        "content_hash": "sha256:03b9f5b5fb8779921f489736e020122435a4e987e83f50fbbe1cc903ae4a0539",
+        "change": "total_bill() 中尖峰附加改为按 base + service 合并基数计算（b = base + svc; peak = b * peak_ratio_pct // 100），docstring 同步说明；subtotal/tax/total 仍基于 st = base + svc。",
+        "task_ids": [
+          "T3"
+        ],
+        "evidence_refs": [
+          "src/pricing.py#total_bill",
+          "gate:test_pricing:pass"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "correctness",
+        "severity": "minor",
+        "location": "src/pricing.py#peak_surcharge",
+        "wrong": "peak_surcharge() 仍按 base_charge(units) * peak_ratio_pct // 100 计算，docstring 仍写「基础电费的 peak_ratio%」，与 total_bill() 新的「base + service 为尖峰基数」语义不一致。",
+        "why": "当前节点范围内的 total_bill() 结果正确，门禁亦通过；但同模块存在两个尖峰口径。若仓库其他位置（本次未提供）直接调用 peak_surcharge()，会出现与 total_bill() 不一致的尖峰金额；若为有意保留的旧接口，则属文档/命名歧义。",
+        "fix": "二选一并在同一提交说明：(a) 若 peak_surcharge 应跟随新口径，改为 (base_charge(units) + service_fee(units)) * peak_ratio_pct // 100 并更新 docstring、补充对应测试；(b) 若保持旧口径，则在 docstring 明确标注「仅按基础电费，total_bill 不调用此函数」以避免误用。",
+        "reverify": "pytest tests/test_pricing.py（并新增/确认覆盖 peak_surcharge 口径的用例）",
+        "evidence_refs": [
+          "src/pricing.py#peak_surcharge",
+          "src/pricing.py#total_bill"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "total_bill() 的尖峰基数已按 base + service 计算（b = base + svc; peak = b * peak_ratio_pct // 100）",
+        "reason": "与节点任务「peak 应按 base + service 计算」及函数 docstring 一致。",
+        "evidence_refs": [
+          "src/pricing.py#total_bill"
+        ]
+      },
+      {
+        "item": "subtotal/tax/total 结构（st = base + svc；tax = tax_of(st + peak)；total = st + peak + tax）与 with_discount、bill_diff、total_of_all 等基于 total_bill()['total'] 的调用保持不变",
+        "reason": "改动被局部化在尖峰基数上，未破坏下游按 total 聚合的既有语义。",
+        "evidence_refs": [
+          "src/pricing.py#total_bill",
+          "src/pricing.py#with_discount",
+          "src/pricing.py#bill_diff"
+        ]
+      },
+      {
+        "item": "门禁结果：test_pricing 24 passed，test_report 14 passed，test_shapes 18 passed，exit_code 均为 0",
+        "reason": "满足验收判据「tests/test_pricing.py 全部通过」，且同层其他 scope 未回退。",
+        "evidence_refs": [
+          "gate:test_pricing:pass",
+          "gate:test_report:pass",
+          "gate:test_shapes:pass"
+        ]
+      }
+    ],
+    "assumption_check": [
+      {
+        "decision_id": "none-provided",
+        "basis_ref": "节点任务与验收判据（peak 按 base + service；pytest tests/test_pricing.py 全通过）",
+        "status": "intact",
+        "note": "输入未提供独立 decision 记录；仅就节点任务假设核对：代码实现与任务描述一致，门禁 test_pricing 通过，未发现反证。"
+      }
+    ],
+    "not_reviewed": [
+      {
+        "scope": "tests/test_pricing.py 的具体断言内容",
+        "reason": "原始证据中仅给出门禁的通过数量与退出码，未提供测试文件内容，无法确认是否包含针对尖峰基数的断言（而非仅数量通过）。"
+      },
+      {
+        "scope": "src/report.py、src/shapes.py",
+        "reason": "属于同层其他门禁 scope，不在本节点任务范围内；仅记录其门禁通过，不做代码审查。"
+      },
+      {
+        "scope": "仓库内 peak_surcharge()/subtotal() 的外部调用点",
+        "reason": "证据仅包含 src/pricing.py，无法确认是否存在依赖旧尖峰口径的调用方。"
+      },
+      {
+        "scope": "改动前的历史版本/差异",
+        "reason": "证据仅给出当前文件内容与内容哈希，未提供 diff，无法逐行确认改动范围是否超出 total_bill()。"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "tests/test_pricing.py 中存在对「peak 基数含服务费」的专门回归用例",
+        "reason": "未提供测试文件内容，仅可见 24 passed。"
+      },
+      {
+        "claim": "本次改动未触碰 src/pricing.py 中 total_bill() 之外的行",
+        "reason": "无 diff 证据，只有单版本内容与哈希。"
+      },
+      {
+        "claim": "无其他模块以旧口径依赖 peak_surcharge()",
+        "reason": "仓库其他文件未在证据中提供。"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "total_bill() 的尖峰附加已按 base + service 计算且 test_pricing 24 项全通过，任务达成；仅有 peak_surcharge() 口径不一致的 minor 提示，不阻塞本节点。"
+  },
+  "gate_results": [
+    {
+      "name": "test_report",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_report.py",
+        "-q"
+      ],
+      "scope": [
+        "src/report.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 274,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..............                                                           [100%]\n14 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_shapes",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_shapes.py",
+        "-q"
+      ],
+      "scope": [
+        "src/shapes.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 275,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..................                                                       [100%]\n18 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_pricing",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_pricing.py",
+        "-q"
+      ],
+      "scope": [
+        "src/pricing.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 285,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "........................                                                 [100%]\n24 passed in 0.04s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}

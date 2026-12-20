@@ -1,0 +1,25 @@
+gates:
+  - name: test_order
+    command: ["python3", "-m", "pytest", "tests/test_order.py", "-q"]
+    scope: ["src/order.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_access_log
+    command: ["python3", "-m", "pytest", "tests/test_access_log.py", "-q"]
+    scope: ["src/access_log.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_task_queue
+    command: ["python3", "-m", "pytest", "tests/test_task_queue.py", "-q"]
+    scope: ["src/task_queue.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120

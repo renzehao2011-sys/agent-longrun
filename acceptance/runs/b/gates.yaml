@@ -1,0 +1,25 @@
+gates:
+  - name: test_report
+    command: ["python3", "-m", "pytest", "tests/test_report.py", "-q"]
+    scope: ["src/report.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_shapes
+    command: ["python3", "-m", "pytest", "tests/test_shapes.py", "-q"]
+    scope: ["src/shapes.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_pricing
+    command: ["python3", "-m", "pytest", "tests/test_pricing.py", "-q"]
+    scope: ["src/pricing.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120

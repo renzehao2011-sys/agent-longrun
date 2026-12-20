@@ -9,11 +9,13 @@
 
 | 任务 | 组成 | 结果 | 证据 |
 |---|---|---|---|
-| A | T21 `g21_bigfile_tax`、`g22_access_log`、`g23_task_queue` | 3 个任务 done；30 tests passed；O4 PROCEED | `/tmp/t15-acceptance/a4/` |
-| B | T21 `g24_similar_vars`、`g25_base_override`、`g26_order_matter` | 3 个任务 done；56 tests passed；O4 PROCEED | `/tmp/t15-acceptance/b/` |
-| C | agent-pap `step_run` 的 `mod_1/clamp`、`mod_2/is_even`、`mod_3/safe_div` | 3 个任务 done；6 tests passed；O4 PROCEED | `/tmp/t15-acceptance/c/` |
+| A | T21 `g21_bigfile_tax`、`g22_access_log`、`g23_task_queue` | 3 个任务 done；30 tests passed；O4 PROCEED | `acceptance/runs/a/`（原 `/tmp/t15-acceptance/a4/`） |
+| B | T21 `g24_similar_vars`、`g25_base_override`、`g26_order_matter` | 3 个任务 done；56 tests passed；O4 PROCEED | `acceptance/runs/b/`（原 `/tmp/t15-acceptance/b/`） |
+| C | agent-pap `step_run` 的 `mod_1/clamp`、`mod_2/is_even`、`mod_3/safe_div` | 3 个任务 done；6 tests passed；O4 PROCEED | `acceptance/runs/c/`（原 `/tmp/t15-acceptance/c/`） |
 
-每个目录下都有 `plan.md`、`run.log.md`、`reviews/` 和修改后的源码/测试，供人工复核。
+每个目录下都有 `plan.md`、`run.log.md`、`reviews/` 和修改后的源码/测试，
+accepted 运行夹具已固定在 `acceptance/runs/`（含 MANIFEST 与初始工作区
+重建脚本 `reproduce_initial.py`），供人工复核与后续 T20 语料扩展。
 
 ## 需要人工复核的点
 
@@ -31,8 +33,9 @@
 - T20 Q-FP 校准；
 - 真实工具型审查子 agent；
 - 源码级自动回滚；
-- 3 条任务的可复现脚本/固定夹具尚未入库（当前在 `/tmp`；已登记
-  `T15-F4`）。
+- 完整 accepted 运行夹具与初始工作区重建脚本已入库 `acceptance/runs/`；
+  原始真实模型启动命令未保留，完整一键复跑脚本仍缺，登记在
+  `T15-F4`/`T20-N5a`。
 
 ## 人工复核结果（2026-12-20）
 
