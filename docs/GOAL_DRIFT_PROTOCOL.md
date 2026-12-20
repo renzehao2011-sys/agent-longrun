@@ -40,7 +40,10 @@ NOW 映射到 done_when 必须同时满足：
 
 NOW 使用 driver 同一个有效任务规则：`plan.now` 指向未完成任务时用它，否则
 取 `readiness(plan).ready[0]`；因此 `plan.now` 为空但存在 ready 任务时不会
-再被误判为 unmapped。所有任务 done 时跳过映射检查。
+再被误判为 unmapped。所有任务 done 时执行**终态检查**：所有 done 任务的
+`done_when` 必须命中已批准集合；通过则 driver 返回 idle，不通过返回
+`revise_required`，不留下从最后一次任务完成到结束的检查空档。终态检查只
+验证结构化映射，不替代 gate/O4 的语义验收。
 
 ## 三档规则
 
@@ -122,7 +125,8 @@ NOW 使用 driver 同一个有效任务规则：`plan.now` 指向未完成任务
 - `submit_revise` 改 goal 无 approval 抛 `ApprovalRequired`，有 approval 才保存；
 - 人工 CLI `drift-revise` 记录；
 - accepted A/B/C 初始 plan 快照的 NOW 均精确映射，无 REVISE/HUMAN 误报。
-- `plan.now` 为空但有 ready 任务时使用 ready 任务映射；全 done 不计数；
+- `plan.now` 为空但有 ready 任务时使用 ready 任务映射；全 done 执行
+  终态 done_when 映射检查；
 - 已批准 done_when 同步有 revision 去重，后续手工改 plan.md 不被信任；
 - HUMAN 可经 `reset_human`/`reproject` 显式重新立项，HUMAN 下直接
   `submit_revise` 被拒绝；
@@ -209,7 +213,7 @@ T15 + T19 + 默认 auto reviewer 分别跑 `t15_cli --headless --yes --run --ste
 - **T19 REVISE**：
   - 原 `_map_now` 只看 `plan.now`，但 driver 在 `now` 为空时会用
     `readiness().ready[0]` 执行；合法 plan 可能被连续记 unmapped。已改为
-    使用同一有效任务规则；全任务 done 直接跳过检查。
+    使用同一有效任务规则；全任务 done 执行终态 done_when 映射检查。
   - 残余语义：`unmapped_streak` 按 `observe` 调用次数计数，失败重试同一
     NOW 也会累计；当前正常 plan 不产生 unmapped，暂未改，后续如需严格按
     distinct NOW 可加 step key。

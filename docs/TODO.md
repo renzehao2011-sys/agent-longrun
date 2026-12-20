@@ -34,6 +34,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 进行中（2026-12-21：状态引擎+driver/人工入口+测试/协议文档；修复 WARN 噪声后复跑 A/B/C 均 0 WARN、无 T19 误拦/REVISE/HUMAN；A 遇 executor E_BAD_SOURCE、B 遇 short planner gaps、C completed；剩余波动在 T15 planner/executor 侧） |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 | **T22** | **全自动长程模式**（默认关闭，显式开启）：遇到会停机/等人审批/REVISE/澄清/决策点时不再问人，改为立刻写交接文档 → 开独立只读子 agent review 并决策 → 主 agent 对照校验后修改计划/测试节点并继续，直至 done_when 验收通过；接受与原设计一致性略降的代价，安全/保密/不可逆硬红线仍保留 | T15 + T19 + O4/T20（独立子 agent 依赖 T20-N6d/宿主能力） | 未开始 |
+| **T24** | **长期优化目标：未在现实项目验证的分档阈值与参数校准**：T19 WARN/REVISE/HUMAN 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode 等目前只有单测/小任务验证；需用真实项目长轨迹数据校准，默认值不视为已验证结论 | T15 + T19 + O4/T20 + T22 | 未开始（长期） |
 
 ## 当前推荐路径
 
@@ -403,6 +404,38 @@ decision: 所有类似“达到阈值后永久为真”的分档告警/复审改
 why: 阈值若对正常路径恒真或达到后永久为真，会制造噪声/额外模型调用并掩盖真实偏离；HUMAN 死路和手工 plan 信任问题会破坏审计边界。
 pitfall: T19 unmapped streak 仍按 observe 次数语义；O4 key-node triggers 与 DecisionGate milestone/budget 仍是接线缺口（T15-R6/R7）；T22/T10/T20-N6d 未做；新增 reproject 仅单测。
 constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；T22/T10/T20-N6d 继续后置。
+-->
+
+## T24 长期优化目标（2026-12-21 登记）
+
+项目尚未在现实项目中长期运行；下面这些参数/分档机制目前最多只有单测、
+合成场景或几条短真实任务验证，不能当成经过真实项目校准的经验值。
+先记录为长期优化目标，不在没有数据时继续猜调默认值。
+
+| 领域 | 尚未完全验证的参数/机制 | 需要的数据与优化方向 |
+|---|---|---|
+| T19 目标偏离 | `DriftPolicy.unmapped_limit=3`、`done_when_change_limit=2`、WARN 目标变更/未映射早期规则、HUMAN 重新立项流程 | 真实长任务中 WARN/REVISE/HUMAN 的触发频次、误报/漏报；按项目调整阈值和 warning 级别 |
+| 预算/成本 | `cost_warn_ratio=0.8`、plan 的 tokens/rounds/wall 预算值、`t15_costs` 离线阈值、QFP/T15 成本口径与费用估算 | 真实项目 token/耗时/费用分布；校准预警阈值、预算建议和成本归因 |
+| DecisionGate/O6 | `decision_batch_size=3`、`decision_step_limit`/`decision_artifact_limit`、progress 周期基线、`milestone_done`/`budget_exhausted` 触发接线（T15-R7）、critical 打包全部 open decisions 的策略 | 真实长任务决策密度和返工成本；校准 batch/progress 周期，评估 critical 是否应只打包相关决策 |
+| O4/T20 审查 | `failure_threshold=3`、`budget_threshold_ratio=0.5`、key-node triggers 接线（T15-R6）、`review_mode=every_step/milestone`、QFP 语料与 auto/工具型 reviewer 的使用比例 | 真实项目审查成本、误报/漏报、关键节点分布；决定默认 review 模式与触发阈值 |
+| T22 全自动模式 | full_auto 的停止条件覆盖、子 agent 审查轮次/成本/循环上限、交接文档是否充分 | T22 实现后先影子运行/小项目验证，再逐步扩大自动决策范围 |
+
+原则：
+
+- 任何阈值调整先记录数据来源、基线、对比方式，不在单次模型输出上拍脑袋；
+- 不为了减少告警或通过门禁改 expected/删 case；把噪声和数据不足分开记录；
+- critical 目前按 O6 协议打包全部 open decisions，暂不改；真实项目若证明
+  会带来不必要的整体返工或审查膨胀，再作为 T24 的参数/策略优化项调整。
+
+<!-- handoff
+step: tier-terminal-check-and-long-term-goals
+progress: 回应用户关于 T19 全任务完成“跳过检查”的质疑：改为终态检查——所有 done 任务的 done_when 必须命中已批准集合，命中则 idle 正常完成，若不命中则返回 revise_required，不把终态当真空；driver 在 all-done 前调用 drift.observe。新增终态失败/通过测试。另登记 T24 长期优化目标：把未在现实项目验证的 T19 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode、T22 全自动参数列为待真实项目数据校准的长期项；critical 仍按 O6 协议打包全部 open decisions，暂不改。
+decision: 终态不是跳过，而是检查所有 done 任务的 done_when 映射；不检查高层 done_when 覆盖率（会因 O1 合并出大量正常重复项而噪声），最终语义正确性仍由 gate/O4 验收。
+decision: 参数默认值不视为现实项目验证结论；T24 只登记长期优化目标，不在没有真实项目数据时继续猜调。
+decision: critical 保持 O6 协议“全部 open decisions 一起打包”；若真实数据证明不合理，纳入 T24 重新评估。
+why: 全 done 跳过会在最后一次任务完成到结束之间留下未检查终态；终态检查能以结构化方式补上且不制造 WARN 噪声；分档阈值缺少真实项目校准，先标记长期优化而非过度调参。
+pitfall: 终态检查只验证 done 任务映射，无法替代语义正确性验收；T24 方向未实现；T19 unmapped 仍按 observe 次数计数；T15-R6/R7 接线缺口仍在。
+constraint: 不宣称 T19/T15/T20 验收通过；不改 accepted 夹具；T22/T24/T10/T20-N6d 均为待做/长期项。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）

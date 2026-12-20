@@ -690,8 +690,6 @@ class T15Driver:
                 )
             return self._resume_pending_review(*pending)
         revision_before_step = plan.revision
-        if all(task.status == "done" for task in plan.tasks):
-            return StepRecord("idle", plan, reason="所有任务已完成")
         drift = self.drift.observe(plan)
         if drift.level == LEVEL_WARN:
             self.store.append_event(
@@ -724,6 +722,8 @@ class T15Driver:
                 rollback_en=self._rollback_hint(plan.revision)[1],
             )
             return StepRecord(status, plan, reason=drift.reason)
+        if all(task.status == "done" for task in plan.tasks):
+            return StepRecord("idle", plan, reason="所有任务已完成")
         self._maybe_warn_budget(plan)
         budget_reason = self._budget_reason(plan)
         if budget_reason:

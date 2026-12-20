@@ -238,10 +238,30 @@ class GoalDriftMonitor:
             )
         if all(task.status == "done" for task in plan.tasks):
             state.unmapped_streak = 0
+            invalid = tuple(
+                task.id for task in plan.tasks
+                if (not task.done_when
+                    or task.done_when not in plan.done_when
+                    or task.done_when not in state.approved_done_when)
+            )
+            if invalid:
+                state.status = LEVEL_REVISE
+                self._save_state(state)
+                return DriftReport(
+                    LEVEL_REVISE,
+                    reason=("终态检查失败：done 任务 done_when 未命中已批准集合："
+                            + ", ".join(invalid)),
+                    unmapped_streak=state.unmapped_streak,
+                    done_when_changes_after_revise=state.done_when_changes_after_revise,
+                    plan_revision=plan.revision,
+                )
             self._save_state(state)
             return DriftReport(
                 LEVEL_OK,
-                reason="所有任务已完成，无需目标映射检查",
+                reason="终态检查通过：所有 done 任务都映射到已批准 done_when",
+                mapped=tuple(sorted({
+                    task.done_when for task in plan.tasks
+                })),
                 unmapped_streak=0,
                 done_when_changes_after_revise=state.done_when_changes_after_revise,
                 plan_revision=plan.revision,

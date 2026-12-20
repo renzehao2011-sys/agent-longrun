@@ -68,6 +68,41 @@ def test_monitor_ignores_all_done_plans(tmp_path):
     assert report.unmapped_streak == 0
 
 
+def test_monitor_terminal_check_blocks_done_task_with_unapproved_mapping(tmp_path):
+    store, saved = _seed(tmp_path)
+    monitor = GoalDriftMonitor(tmp_path, store=store)
+    monitor.initialize(saved, overwrite=True)
+    bad = replace(
+        saved, now="",
+        tasks=(Task("T1", status="done", done_when="D9",
+                    evidence=("ev",)),),
+    )
+    report = monitor.observe(bad)
+    assert report.level == LEVEL_REVISE
+    assert "终态检查" in report.reason
+
+
+def test_driver_runs_terminal_drift_check_before_idle(tmp_path):
+    plan = _plan(
+        now="", tasks=(Task("T1", status="done", done_when="D1",
+                            evidence=("ev",)),),
+    )
+    store, _saved = _seed(tmp_path, plan)
+
+    class BlockingTerminalDrift:
+        def observe(self, plan):
+            return DriftReport(LEVEL_REVISE, reason="terminal blocked")
+
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        drift_monitor=BlockingTerminalDrift(),
+    )
+    record = driver.run_step()
+    assert record.status == "revise_required"
+    assert record.reason == "terminal blocked"
+
+
 def test_approved_done_when_sync_does_not_accept_later_manual_edit(tmp_path):
     store, saved = _seed(tmp_path)
     monitor = GoalDriftMonitor(tmp_path, store=store)
