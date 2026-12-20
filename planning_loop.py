@@ -20,6 +20,8 @@ import pathlib
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Sequence
 
+from plan_state import Task
+
 PLANNING_LOOP_VERSION = "t15-planning-v1"
 
 
@@ -33,6 +35,15 @@ class PlanDraft:
     key_nodes: tuple[str, ...] = ()
     done_when: tuple[str, ...] = ()
     budget: Mapping[str, int] = field(default_factory=dict)
+    plan_id: str = ""
+    goal: str = ""
+    constraints: tuple[str, ...] = ()
+    big_step: str = ""
+    now: str = ""
+    next: tuple[str, ...] = ()
+    blocked: tuple[str, ...] = ()
+    parked: tuple[str, ...] = ()
+    tasks: tuple[Task, ...] = ()
 
 
 @dataclass(frozen=True)

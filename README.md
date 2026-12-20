@@ -3,8 +3,9 @@
 **PAP 长程编排层**：长程自规划、自执行、检查点自审查。
 
 > **状态（2026-12-20）**：设计已定；O0 只读 submodule 契约、O6 DecisionGate
-> v1、O4 审查输出协议与 driver、O1 plan.md 状态模型、O2 DAG 调度、O3 门禁适配与 O5 错误集注册已落；T15 初始规划接线
-> （planning_loop）已落并用真实 T9 测试；driver 尚未实现。
+> v1、O4 审查输出协议与 driver、O1 plan.md 状态模型、O2 DAG 调度、O3 门禁
+> 适配与 O5 错误集注册已落；T15 初始规划接线（planning_loop）和 driver 第一
+> 切片（t15_driver）已落并用真实 T9 测试；完整 driver/验收尚未完成。
 > 执行清单见 [docs/TODO.md](./docs/TODO.md)，设计见
 > [docs/DESIGN.md](./docs/DESIGN.md)，决策批处理协议见
 > [docs/DECISION_GATE_PROTOCOL.md](./docs/DECISION_GATE_PROTOCOL.md)，审查输出协议见

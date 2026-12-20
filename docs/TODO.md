@@ -30,7 +30,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档已落；子 agent/T20 校准待做） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
-| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1 已落，driver 未开始） |
+| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver 第一切片；短程 replan/review/DecisionGate/预算/真实验收未做） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 未开始 |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 
@@ -44,15 +44,26 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 
 <!-- handoff
 step: T15-initial-planning-front-end
-progress: planning_loop.py 已落：T9 questioner/clarify -> planner -> gap check -> 再问 -> 用户确认 plan framework；真实 agent-pap questioner/clarify 集成测试通过；T15 driver、plan.md、DAG、O1–O5 尚未开始。
+progress: planning_loop.py 已落：T9 questioner/clarify -> planner -> gap check -> 再问 -> 用户确认 plan framework；真实 agent-pap questioner/clarify 集成测试通过；本切片当时 T15 driver 尚未开始，后续 driver 切片另记。
 decision: 首个垂直切片只做长程初始规划与用户确认，不执行；调用形状直接兼容 T9 的 questioner(plan,gaps)/clarify，planner 由 T15 注入。
 decision: 用户确认用显式 confirm 回调；无人值守必须由调用方显式提供 auto-approve 记录，不能隐式批准。
 decision: 每轮把 current_plan/current_gaps 传给 questioner；有 gaps 不执行；达到 max_rounds 或 clarify 失败返回 blocked，用户拒绝返回 rejected。
 why: T9 的 questioner/clarify 已可用，T15 driver 的其余前置 O1–O5 还没实现；先把最危险的「问不清就执行」和「用户没确认就执行」做成可测试的边界。
 pitfall: questioner 输出/planner 输出格式错误必须 fail-loud；clarify 失败不能在循环里吞掉。
 pitfall: 测试若用真实 agent-pap 是临时 sibling 路径，O0 必须固定公开入口和版本，不能把这个当最终依赖。
-constraint: 还不能声称 T15 可执行；planning_loop 不执行、不写 plan.md、不跑门禁、不做审查；这些仍归 T15 driver + O1–O5。
+constraint: 本切片只做初始规划，不执行、不写 plan.md、不跑门禁、不做审查；driver 切片已另行落地，见 T15-driver-first-slice。
 constraint: 不改 agent-pap T9 的 clarify/questioner 入口；真实模型调用默认编译器档，测试注入 stub。
+-->
+
+<!-- handoff
+step: T15-driver-first-slice
+progress: t15_driver.py 已落并测 4 条：prepare 把 PlanDraft 转成 plan_state 的 Plan 并保存；run_step 选择 ready/now、注入 executor、收 evidence、跑 O3 step gate、缺证据或 gate fail 不标 done；完成后用 readiness 选下一个 now；run(max_steps) 串多步。
+decision: PlanDraft 扩展 tasks/goal/plan_id/constraints/now/next 等字段；prepare 只接受 ready 且用户 confirm 过的 draft；confirm 仍是硬门。
+decision: step gate 使用 O3 step 层和 changed_paths；无 changed_paths 时 gates 为空；单任务 done 必须有 executor evidence。
+why: 先把 T9→O1/O2/O3 的最小执行闭环接通，后面再插 O4 review、O6 DecisionGate、短程 replan 和预算。
+pitfall: now 的推进是 readiness 选任务，不是完整短程递归规划；不要当成滚动 planner 已落。
+pitfall: 本切片没有在 driver 里调用 reviewer；O4 driver 仍需 T15/DSH 注入并接 key-node 触发。
+constraint: 不跑真实模型；测试注入 executor/planning callbacks；T15 验收仍缺 3 个真实长任务、预算/墙钟/崩溃恢复。
 -->
 
 <!-- handoff
