@@ -1,15 +1,39 @@
 """Checkpoint-review Q-FP corpus and metric harness."""
 from __future__ import annotations
 
+import json
+
+import pytest
+
+from cost_ledger import CostLedger
 from review_qfp import (
     JudgeResult,
     build_cases,
     evaluate,
     failures,
     make_model_judge,
+    make_qfp_reviewer,
     metrics,
     validate_cases,
 )
+
+
+REPORT = {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R1",
+    "reviewer": {"model": "stub", "session": "qfp", "readonly": True},
+    "node": {"id": "M1", "kind": "key_node", "plan_revision": 1},
+    "gate": {"status": "pass", "evidence_refs": ["gate:1"]},
+    "artifacts": [{"path": "src/calc.py", "content_hash": "sha256:x"}],
+    "findings": [],
+    "preserve": [],
+    "assumption_check": [],
+    "not_reviewed": [],
+    "unverified": [],
+    "human_required": False,
+    "verdict": "PROCEED",
+    "summary": "ok",
+}
 
 
 def _perfect(case):
@@ -64,6 +88,20 @@ def test_real_holdout_includes_test_evidence_and_c_before_after_split():
     assert "safe_div(6, 2)" in after.evidence[0][1]
 
 
+def test_real_holdout_expanded_to_ten_cases():
+    real = [
+        case for case in build_cases()
+        if case.split == "holdout" and case.id.startswith("real_")
+    ]
+    assert len(real) == 10
+    assert {
+        case.id for case in real if case.expected_findings
+    } == {"real_b_pricing", "real_c_mod3_before_test"}
+    for case in real:
+        assert case.evidence and case.gate_stdout
+        assert case.expected_verdicts == frozenset({"PROCEED"})
+
+
 def test_qfp_model_judge_passes_evidence_paths_to_reviewer():
     case = next(
         item for item in build_cases()
@@ -83,3 +121,44 @@ def test_qfp_model_judge_passes_evidence_paths_to_reviewer():
     assert seen["evidence_paths"] == ("tests/test_mod_3.py",)
     assert "safe_div(6, 3)" in seen["test_text"]
     assert result.findings == frozenset({"test-evidence"})
+
+
+def test_qfp_reviewer_records_calls_in_cost_ledger(tmp_path):
+    case = next(item for item in build_cases() if item.id == "qfp_clean")
+    ledger = CostLedger(
+        tmp_path, filename="qfp-cost.jsonl", run_id="qfp-test")
+
+    def call(system, user, budget):
+        return {
+            "text": json.dumps(REPORT, ensure_ascii=False),
+            "tokens_in": 120, "tokens_out": 34, "hit_rate": 0.5,
+        }
+
+    reviewer = make_qfp_reviewer(call=call, ledger=ledger)
+    result = make_model_judge(reviewer)(case)
+    assert result.findings == frozenset() and result.action == "PROCEED"
+    entries = ledger.entries()
+    assert len(entries) == 1
+    entry = entries[0]
+    assert entry["component"] == "qfp_reviewer"
+    assert entry["phase"] == "qfp"
+    assert entry["run_id"] == "qfp-test"
+    assert entry["tokens_in"] == 120 and entry["tokens_out"] == 34
+    assert entry["ok"] is True and entry["error"] == ""
+    assert ledger.summary()["total"]["calls"] == 1
+
+
+def test_qfp_reviewer_records_failed_model_call(tmp_path):
+    case = next(item for item in build_cases() if item.id == "qfp_clean")
+    ledger = CostLedger(
+        tmp_path, filename="qfp-cost.jsonl", run_id="qfp-error")
+
+    def call(system, user, budget):
+        raise RuntimeError("boom")
+
+    reviewer = make_qfp_reviewer(call=call, ledger=ledger)
+    with pytest.raises(RuntimeError, match="boom"):
+        make_model_judge(reviewer)(case)
+    entry = ledger.entries()[0]
+    assert entry["ok"] is False and entry["error"] == "RuntimeError"
+    assert ledger.summary()["total"]["errors"] == 1

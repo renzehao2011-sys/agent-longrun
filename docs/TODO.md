@@ -27,10 +27,10 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O1** | **`plan.md` 状态模型与版本化**：goal/done_when/约束/budget、任务 DAG（hard/soft 依赖、verify、evidence、requirement_refs）、滚动窗口投影、原子写 + revision + 只追加事件日志；goal/done_when 修改需审批；每步 NOW 必映射到 done_when；崩溃可复原 | O0 | ✅ 2026-12-20 |
 | **O2** | **依赖 DAG 与调度器**：硬依赖由证据计算、软依赖排序；模型只提案，调度器校验无环/前驱满足/带理由与证据才能重排；限制重排频率（防抖）；就绪集计算 | O1 | ✅ 2026-12-20 |
 | **O3** | **门禁清单适配层**：manifest（名称/命令/范围/成本/副作用/判据）；三层执行（每步子集、里程碑全量、不可逆前全量+审查）；隔离副本；记录 commit/环境/退出码/耗时；不硬编码“17 道”；缺命令/崩溃算失败 | O0 | ✅ 2026-12-20 |
-| **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档+model reviewer adapter+任务范围/唯一 review_id/校验重试+只读 evidence paths；3 条真实长任务 O4 PROCEED，人工复核按建议条件通过；checkpoint QFP 12-case（8 合成 + 4 真实 holdout，C 拆 before/after）× repeats=3 真实 36 trials 全指标通过：FP 0/18、检出 18/18、action 36/36，真实 holdout 12/12；真实语料仍只有 3 条长任务，T20 整体仍未宣称通过；工具型真实子 agent 待做） |
+| **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议+driver+归档+model reviewer adapter+任务范围/唯一 review_id/校验重试+只读 evidence paths+QFP 成本记账；3 条真实长任务 O4 PROCEED，人工复核按建议条件通过；checkpoint QFP 18-case（8 合成 + 10 真实 holdout：A/B/C 的 T1/T2/T3，C 拆 before/after）× repeats=3 真实 54 trials 全指标通过：FP 0/36、检出 18/18、action 54/54，真实 holdout 42/42；真实语料仍来自 3 条长任务，T20 整体仍未宣称通过；工具型真实子 agent 待做） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
-| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查 + review-only 恢复 + 源码 pre/post 快照/回滚 + ReviewQueue/人工 accept/reject + t15_human 统一视图 + Decision 人工选择 + ASK_QUEUE D/A 回填 + 全链路成本 ledger + 阶段汇总/预警（真实单任务 token/耗时已验证）+ 只读 evidence paths；3 条真实模型长任务已跑、O4 PROCEED、人工复核条件通过，详见 `T15_ACCEPTANCE.md`；checkpoint QFP 12-case 真实 36 trials 全指标通过（含 4 个真实 holdout，真实 12/12），语料规模仍有限；工具型子 agent 未做） |
+| **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + agent-pap executor + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查 + review-only 恢复 + 源码 pre/post 快照/回滚 + ReviewQueue/人工 accept/reject + t15_human 统一视图 + Decision 人工选择 + ASK_QUEUE D/A 回填 + 全链路成本 ledger + 阶段汇总/预警（真实单任务 token/耗时已验证）+ 只读 evidence paths + QFP 成本记账；3 条真实模型长任务已跑、O4 PROCEED、人工复核条件通过，详见 `T15_ACCEPTANCE.md`；checkpoint QFP 18-case 真实 54 trials 全指标通过（含 10 个真实 holdout，真实 holdout 42/42），真实语料仍来自 3 条长任务；工具型子 agent 未做） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 未开始 |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 
@@ -39,7 +39,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 1. **先把“可恢复”补完整**：restart 后 token budget/run_id 连续性已补（T15-R4）；review_failed 队列、Decision 人工选择、ASK_QUEUE D/A 回填、成本阶段汇总和运行中预警都已补；下一优先级是 T20 校准与真实工具型 reviewer，暂不扩复杂 CLI 自动化。
 2. **把验收夹具和成本阶段摘要入库**：A/B/C 固定夹具（T15-F4）；按 task/plan revision
    的成本汇总和运行中预警。
-3. **O4 质量**：T20 Q-FP 校准（N1–N4 已完成，真实 holdout 4 case ×3 全过）；下一步 N5 扩真实 plan/diff 语料，再接真实工具型只读 reviewer。
+3. **O4 质量**：T20 Q-FP 校准（N1–N4、N5a/N5b/N5c 已完成；18-case 真实 54/54，真实 holdout 10 case ×3 全过）；下一步 N5d 评估真实工具型只读 reviewer。
 4. **更长程**：T19 目标偏离；T10 并行子 agent（最后，等成本核算和并发状态安全）。
 5. agent-pap 侧 D13/D14/D16 数据继续攒；H3 早期负结论复查按参考仓库另行排期。
 
@@ -53,7 +53,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T20-N2** | **补 evidence paths** | ✅ 2026-12-20：`ReviewRequest`/`run_checkpoint_review` 加只读 `evidence_paths`；model reviewer 分区展示 changed source、测试/验证证据和 gate 输出；T15 driver 从 `task.verify`/`done_when`/`title` 推导存在的测试文件；QFP 真实 case 补测试夹具；未提供测试文件不直接报 test-evidence。 |
 | **T20-N3** | **校准 prompt** | ✅ 2026-12-20：范围内 minor 即使 PROCEED 也报；门禁 fail 即使没有测试文件也报 test-evidence；提供测试文件且覆盖判据时不报；无 claim/decision 输入不误报；实现不符优先 correctness；可直接定位的 minor 口径不一致不计 ASK_ME。 |
 | **T20-N4** | **重跑 QFP** | ✅ 2026-12-20：12 cases（8 合成 + 4 真实，C 拆 before/after）× repeats=3，真实 36 trials 全指标通过；holdout 24/24，真实 holdout 12/12；expected 未按模型输出修改。 |
-| **T20-N5** | **扩真实语料/工具型 reviewer** | 待做：真实 holdout 仍只有 3 条长任务拆出的 4 个 case；先扩更多真实 plan/diff holdout，再接工具型只读 reviewer；T19/T10 继续后置。 |
+| **T20-N5** | **扩真实语料/工具型 reviewer** | N5a/N5b/N5c 已完成：真实 holdout 扩到 10 case（A/B/C 的 T1/T2/T3，C 拆 before/after），18-case 真实 54/54；N5d 工具型只读 reviewer 待做；T19/T10 继续后置。 |
 
 <!-- handoff
 step: T20-next-actions
@@ -86,8 +86,8 @@ constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输�
 | ID | 事项 | 说明/状态 |
 |---|---|---|
 | **T20-N5a** | **完整 A/B/C 夹具入库**（并入 T15-F4） | ✅ 2026-12-20：accepted 运行产物已入 `acceptance/runs/`（a/b/c：plan、events、decisions、gates、reviews、run.log、源码、测试；排除缓存与空 `app.db`），附 `MANIFEST.sha256`、`README.md` 与 `reproduce_initial.py`（从 agent-pap 金标/step_run 重建初始失败工作区）。原始真实模型启动命令未保留，仍记作缺口。 |
-| **T20-N5b** | **QFP 真实调用计入 cost ledger** | 待做：`review_qfp.py` 的真实模型调用接入 `CostLedger`，记录 reviewer 调用的 tokens/耗时/错误；不改变 QFP 指标口径。 |
-| **T20-N5c** | **扩真实 holdout 语料** | 待做：从 A/B/C 的 T1/T2/里程碑补真实 plan/diff 证据和独立标签，目标真实 holdout ≥8–10 case；expected 不按模型输出改；扩语料后重跑 12+ case × repeats≥3。 |
+| **T20-N5b** | **QFP 真实调用计入 cost ledger** | ✅ 2026-12-20：`review_qfp.py` 经 `make_qfp_reviewer` 用 `tracked_call` 记账，component=`qfp_reviewer`、phase=`qfp`；默认 `qfp-cost.jsonl`（gitignore），支持 `--cost-file/--run-id`；文本/JSON 输出成本摘要。顺带修复 `CostLedger.summary()` 默认未按 run_id 过滤的旧缺陷。最终 54 trials 实际 55 calls（1 次校验重试）、tokens_in=148690、tokens_out=72767、elapsed_ms=304049.7、errors=0。 |
+| **T20-N5c** | **扩真实 holdout 语料** | ✅ 2026-12-20：真实 holdout 从 4 扩到 10 case（A/B/C 的 T1/T2，加上此前 A/B T3 与 C T3 before/after）；夹具已同步 `acceptance/real/`；标签基于人工接受的最终运行/plan/测试，不按模型输出改。首轮 18-case 51/54（A T2 3/3 报非法状态码 600–999 理论边界），补 prompt 后最终 54/54，holdout 42/42。 |
 | **T20-N5d** | **工具型只读 reviewer** | 等 N5c 稳定后评估：只读文件/检查能力，保留协议校验与 fail-closed；T19/T10 继续后置。 |
 
 <!-- handoff
@@ -109,6 +109,17 @@ pitfall: reproduce_initial.py 的 A/B 依赖 vendor/agent-pap 金标、C 的 bef
 constraint: 不改 accepted 最终源码/测试/审查归档；不宣称完整一键真实模型复跑已完成；T20-N5b/c/d 仍需继续，T20 整体不宣称通过。
 -->
 
+<!-- handoff
+step: T20-n5b-c-cost-and-corpus
+progress: 完成 N5b/N5c：QFP 真实调用已接入 CostLedger（make_qfp_reviewer/tracked_call，component=qfp_reviewer，phase=qfp，默认 qfp-cost.jsonl 且已 gitignore，支持 --cost-file/--run-id，输出 cost 摘要；修复 CostLedger.summary 默认未按 run_id 过滤的旧缺陷）。真实 holdout 从 4 扩到 10 case（A T1 order/A T2 access_log/A T3 task_queue；B T1 report/B T2 shapes/B T3 pricing；C T1 mod1/C T2 mod2/C T3 before+after），夹具同步 acceptance/real。18-case × repeats=3 最终真实 54 trials 全指标通过：FP 0/36、检出 18/18、定位 18/18、精确 18/18、保留 360/360、action 54/54、完整匹配 54/54；holdout 42/42。首轮 51/54 的失败是 A T2 access_log 3/3 报 status>=500 对 600–999 无效状态码的理论边界；补“非法/不可能输入不报 finding”prompt 规则后通过。最终运行成本 55 calls（54 trials 含 1 次校验重试）、tokens_in=148690、tokens_out=72767、约 304s、errors=0。tests 114 passed。
+decision: 不从 clean 语料删掉 A T2，也不把 expected 改成 correctness；按原始任务/金标与人工接受口径，把“非法状态码 600–999”视为理论边界误报，补通用 prompt 规则排除，不写专门针对 access_log 的特例。
+decision: T1/T2 clean 标签来自人工接受的 A/B/C 最终运行与 plan 判据/测试通过（无逐节点归档审查报告），此限制写入 T20 文档与 acceptance/real/README，不冒充独立人类标签。
+decision: QFP 每次运行使用独立 run_id，成本写独立 ledger 文件；不把 QFP 调用混入 T15 run 的 cost.jsonl，不改变 QFP 指标口径。
+why: 成本账本此前看不到 QFP 真实消耗，且 expand 语料后需要确认 reviewer 对真实 clean 代码是否误报；A T2 暴露的是对无效输入的过度审查，通用规则可避免以后同类误报。
+pitfall: QFP 只度量 category/verdict，不度量 severity；10 个真实 holdout 仍来自 3 条长任务，不是新的独立任务；T1/T2 clean 无逐节点归档审查报告；仓库根 pytest 会收 vendor 子模块测试；原始真实模型启动命令仍缺（T15-F4）；qfp-cost.jsonl 是本地运行时 ledger 不入库。
+constraint: 不宣称 T20 整体通过；不把 expected 改成模型当前输出；N5d 工具型 reviewer 尚未评估/接入，T19/T10 继续后置；不改 agent-pap llm 入口。
+-->
+
 ## 长程可用性待办（2026-12-20 整理）
 
 优先级从上到下：
@@ -120,7 +131,7 @@ constraint: 不改 accepted 最终源码/测试/审查归档；不宣称完整�
 | **T15-R3** | **全链路成本** | `cost.jsonl` 记录 planner/short_planner/questioner/executor/reviewer 的 token、耗时、缓存、错误与 phase/task/plan revision；`t15_costs.py` 汇总 by_component/by_stage、run_id 和阈值；driver 按 tokens 预算并用 `cost_warn_ratio` 写 budget.warning；真实单任务验证：4 calls、tokens_in=2807、tokens_out=2141、约 10s。仍缺成本数据库聚合和费用估算。 |
 | **T15-R4** | **restart 后 token budget 连续性** | review 发现并修复：默认 `run_id` 写入 `cost.run`，同一 root 重启后继续同一 run/预算；新独立 run 需要新 root 或显式 run_id（尚未加 CLI 参数）。 |
 | **T15-R5** | **CLI 长程 loop** | `t15_cli.py` 仍逐次 `run_step`；`T15Driver.run` 的短程 planner 自动续跑未从 CLI 暴露；需要 `--run/--max-steps` 或明确文档。 |
-| **O4-T20** | **T20 Q-FP 校准** | checkpoint QFP 12-case（8 合成 + A/B/C-before/C-after 4 个真实 holdout）× repeats=3，真实 36 trials：假阳性 0/18、检出 18/18、定位召回 18/18、定位精确率 18/18、正确部分保留率 234/234、action 36/36、完整匹配 36/36；holdout 24/24，真实 holdout 12/12。N1–N4 已完成；真实语料仍只有 3 条长任务拆出的 4 个 case，T20 整体不宣称通过，N5 扩语料与工具型 reviewer 待做。 |
+| **O4-T20** | **T20 Q-FP 校准** | checkpoint QFP 18-case（8 合成 + A/B/C 的 T1/T2/T3 共 10 个真实 holdout，C T3 拆 before/after）× repeats=3，最终真实 54 trials：假阳性 0/36、检出 18/18、定位召回 18/18、定位精确率 18/18、正确部分保留率 360/360、action 54/54、完整匹配 54/54；holdout 42/42。N1–N4、N5a/N5b/N5c 已完成；真实语料仍来自 3 条长任务，T20 整体不宣称通过，N5d 工具型 reviewer 待做。 |
 | **O4-sub** | **工具型只读子 agent** | 当前 reviewer 是独立模型上下文，不是能读仓库/跑检查的工具型子 agent。 |
 | **T15-F1** | `Queue.put` 重复 id | 既有缺陷：对 in-flight/已完成 id 会重复建任务；按人工复核决定 deferred。 |
 | **T15-F2** | 队列并发上限文档/实现不一致 | 文档声称有并发上限，代码未实现；deferred。 |

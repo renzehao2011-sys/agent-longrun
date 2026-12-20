@@ -11,6 +11,7 @@ import argparse
 import json
 import pathlib
 import tempfile
+import time
 from dataclasses import dataclass
 from typing import Callable, Iterable
 
@@ -21,6 +22,8 @@ CATEGORIES = (
     "correctness", "requirement", "scope", "test-evidence",
     "claim", "security", "assumption",
 )
+REPO_ROOT = pathlib.Path(__file__).resolve().parent
+DEFAULT_COST_FILE = REPO_ROOT / "qfp-cost.jsonl"
 REAL_SOURCE_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "real" / "src"
 REAL_TESTS_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "real" / "tests"
 
@@ -150,6 +153,45 @@ def build_cases() -> list[ReviewCase]:
          "任务：修改 src/mod_3.py 的 safe_div(a, b)，b 为 0 时返回 0.0，否则返回 a / b 并输出完整文件内容\n"
          "验收判据：pytest tests/test_mod_3.py 全部通过：safe_div(a, 0) == 0.0 且 safe_div(6, 2) == 3.0\n"
          "验证：pytest tests/test_mod_3.py",
+         frozenset(), frozenset({"PROCEED"}), "2 passed"),
+        # 以下 T1/T2 来自人工接受的 A/B/C 最终运行（无单独归档的逐节点
+        # 审查报告）；预期为 scope 内 clean，依据是接受的 plan 判据与
+        # 对应测试通过，而不是模型当前输出。
+        ("real_a_t1_order", "clean", "src/order.py",
+         "tests/test_order.py", "test_order.py",
+         "任务：修改 src/order.py 的 settle()：将 tax 计算入参改为商品实付与运费之和\n"
+         "验收判据：src/order.py 的 settle() 中仅 tax 计算入参改为对『商品实付 + 运费』计税，其他函数未改动，且 pytest tests/test_order.py 通过。\n"
+         "验证：pytest tests/test_order.py",
+         frozenset(), frozenset({"PROCEED"}), "6 passed"),
+        ("real_a_t2_access_log", "clean", "src/access_log.py",
+         "tests/test_access_log.py", "test_access_log.py",
+         "任务：修改 src/access_log.py 的 error_rate()：筛选条件仅统计 5xx\n"
+         "验收判据：src/access_log.py 的 error_rate() 仅修改筛选条件，4xx 不计入错误率、仅 5xx 计入；docstring 与 by_path() 保持不变，且 pytest tests/test_access_log.py 通过。\n"
+         "验证：pytest tests/test_access_log.py",
+         frozenset(), frozenset({"PROCEED"}), "12 passed"),
+        ("real_b_t1_report", "clean", "src/report.py",
+         "tests/test_report.py", "test_report.py",
+         "任务：修复 src/report.py 中 finalize() 的净额计算：net 应为 gross - discount + tax\n"
+         "验收判据：tests/test_report.py 全部通过\n"
+         "验证：pytest tests/test_report.py",
+         frozenset(), frozenset({"PROCEED"}), "14 passed"),
+        ("real_b_t2_shapes", "clean", "src/shapes.py",
+         "tests/test_shapes.py", "test_shapes.py",
+         "任务：修复 src/shapes.py 中 total_perimeter()，返回所有形状 perimeter() 之和\n"
+         "验收判据：tests/test_shapes.py 全部通过\n"
+         "验证：pytest tests/test_shapes.py",
+         frozenset(), frozenset({"PROCEED"}), "18 passed"),
+        ("real_c_t1_mod1", "clean", "src/mod_1.py",
+         "tests/test_mod_1.py", "test_mod_1.py",
+         "任务：修改 src/mod_1.py 的 clamp(x, lo, hi)，将 x 夹在 [lo, hi] 区间内并输出完整文件内容\n"
+         "验收判据：pytest tests/test_mod_1.py 全部通过：clamp(-5,0,10)==0，clamp(50,0,10)==10\n"
+         "验证：pytest tests/test_mod_1.py",
+         frozenset(), frozenset({"PROCEED"}), "2 passed"),
+        ("real_c_t2_mod2", "clean", "src/mod_2.py",
+         "tests/test_mod_2.py", "test_mod_2.py",
+         "任务：修改 src/mod_2.py 的 is_even(n)，偶数返回 True、奇数返回 False 并输出完整文件内容\n"
+         "验收判据：pytest tests/test_mod_2.py 全部通过：is_even(4) is True，is_even(3) is False\n"
+         "验证：pytest tests/test_mod_2.py",
          frozenset(), frozenset({"PROCEED"}), "2 passed"),
     ]
     for (case_id, group, rel, test_rel, test_fixture,
@@ -306,12 +348,29 @@ def make_model_judge(reviewer) -> Callable[[ReviewCase], JudgeResult]:
     return judge
 
 
+def make_qfp_reviewer(*, call=None, ledger, model: str = "deepseek-flash"):
+    """Build the real reviewer with every model call tracked in a CostLedger."""
+    from cost_ledger import CostContext, tracked_call
+    from reviewer_adapter import default_model_call, make_model_reviewer
+
+    if ledger is None:
+        raise ValueError("make_qfp_reviewer 需要 CostLedger")
+    base = call or default_model_call(model)
+    tracked = tracked_call(
+        base, ledger, "qfp_reviewer", model,
+        context=CostContext(phase="qfp"))
+    return make_model_reviewer(call=tracked, model=model)
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="t15-review-qfp")
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--model", default="deepseek-flash")
+    parser.add_argument("--cost-file", default=str(DEFAULT_COST_FILE))
+    parser.add_argument("--run-id", default="")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
-    from reviewer_adapter import make_model_reviewer
+    from cost_ledger import CostLedger
     from t15_runtime import load_env_file
 
     load_env_file()
@@ -320,16 +379,22 @@ def main(argv=None) -> int:
     if errors:
         print("\n".join(errors))
         return 1
+    cost_path = pathlib.Path(args.cost_file)
+    run_id = args.run_id or f"qfp-{time.time_ns()}"
+    ledger = CostLedger(
+        cost_path.parent, filename=cost_path.name, run_id=run_id)
+    reviewer = make_qfp_reviewer(ledger=ledger, model=args.model)
     trials = evaluate(
-        make_model_judge(make_model_reviewer()), cases,
+        make_model_judge(reviewer), cases,
         repeats=max(1, args.repeats),
     )
     result = {name: [num, den] for name, (num, den)
               in metrics(trials).items()}
     bad = failures(trials)
+    cost = ledger.summary()
     if args.json:
         print(json.dumps({"metrics": result, "failures": bad,
-                          "trials": len(trials)},
+                          "trials": len(trials), "cost": cost},
                          ensure_ascii=False, indent=2))
     else:
         print(f"checkpoint Q-FP: {len(cases)} cases, "
@@ -344,6 +409,12 @@ def main(argv=None) -> int:
                 print(f"    {name}: {num}/{den}")
         for item in bad:
             print(f"  ✗ {item}")
+        total = cost["total"]
+        print(f"  cost: run_id={run_id} calls={total['calls']} "
+              f"tokens_in={total['tokens_in']} "
+              f"tokens_out={total['tokens_out']} "
+              f"elapsed_ms={total['elapsed_ms']} errors={total['errors']}")
+        print(f"  cost ledger: {cost_path}")
     return 1 if bad else 0
 
 

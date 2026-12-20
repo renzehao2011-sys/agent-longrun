@@ -86,6 +86,8 @@ class CostLedger:
                    for item in self.entries(run_id))
 
     def summary(self, run_id: str | None = None) -> dict:
+        if run_id is None:
+            run_id = self.run_id
         components: dict[str, dict] = defaultdict(
             lambda: {"calls": 0, "tokens_in": 0, "tokens_out": 0,
                      "elapsed_ms": 0.0, "errors": 0})

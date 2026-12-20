@@ -46,6 +46,8 @@ def test_run_id_separates_cost_entries(tmp_path):
     )("system", "user", 100)
     second = CostLedger(tmp_path, run_id="run-b")
     assert second.total_tokens_out() == 0
+    assert second.summary()["total"]["calls"] == 0
+    assert first.summary()["total"]["calls"] == 1
     assert second.summary("run-a")["total"]["tokens_out"] == 5
     assert first.total_tokens_out("run-b") == 0
 

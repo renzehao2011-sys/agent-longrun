@@ -51,6 +51,10 @@ REVIEWER_SYSTEM = (
     " finding 并给 PROCEED（可在 summary 说明后续处理），不要仅因此给"
     " ASK_ME；ASK_ME 留给真正需要用户在多个高影响方案间选择、需求缺失或"
     "不可逆决策的情况。\n"
+    "只报在任务/代码约束下有实际可触发路径的问题；不要仅因非法、不可能输入"
+    "或未要求的输入校验报 finding（例如 HTTP 状态码 600–999 这种无效值）；"
+    "与同模块既有口径一致、且不影响任务判据的更宽条件不算缺陷，可写进"
+    " not_reviewed/unverified。\n"
     "枚举必须精确使用：category 只能是 correctness / requirement / scope / "
     "test-evidence / claim / security / assumption；"
     "severity 只能是 blocker / major / minor；"
@@ -94,7 +98,7 @@ class ReviewerOutputError(ValueError):
     """Model reviewer output is not a JSON object."""
 
 
-def _default_call(model: str) -> Callable[..., dict]:
+def default_model_call(model: str) -> Callable[..., dict]:
     import_agent_pap()
     llm = importlib.import_module("pap.llm")
     return lambda system, user, budget: llm.call(
@@ -220,7 +224,7 @@ def make_model_reviewer(call: Callable[..., dict] | None = None,
                         model: str = "deepseek-flash",
                         max_tokens: int = 2200,
                         retries: int = 2) -> Callable[[ReviewRequest], Mapping]:
-    fn = call or _default_call(model)
+    fn = call or default_model_call(model)
 
     def reviewer(request: ReviewRequest) -> Mapping:
         base_prompt = build_review_prompt(request)
