@@ -26,7 +26,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O0** | **跨仓接口契约**：列出 agent-pap 公开入口与允许用法；固定版本（tag/commit）；确定引入方式（最小打包或只读 submodule，不复制源码）；契约 smoke test。产出 `docs/CONTRACT.md` | — | ✅ 2026-12-20（只读 submodule @ f3d4154，契约+smoke test） |
 | **O1** | **`plan.md` 状态模型与版本化**：goal/done_when/约束/budget、任务 DAG（hard/soft 依赖、verify、evidence、requirement_refs）、滚动窗口投影、原子写 + revision + 只追加事件日志；goal/done_when 修改需审批；每步 NOW 必映射到 done_when；崩溃可复原 | O0 | ✅ 2026-12-20 |
 | **O2** | **依赖 DAG 与调度器**：硬依赖由证据计算、软依赖排序；模型只提案，调度器校验无环/前驱满足/带理由与证据才能重排；限制重排频率（防抖）；就绪集计算 | O1 | ✅ 2026-12-20 |
-| **O3** | **门禁清单适配层**：manifest（名称/命令/范围/成本/副作用/判据）；三层执行（每步子集、里程碑全量、不可逆前全量+审查）；隔离副本；记录 commit/环境/退出码/耗时；不硬编码“17 道”；缺命令/崩溃算失败 | O0 | 未开始 |
+| **O3** | **门禁清单适配层**：manifest（名称/命令/范围/成本/副作用/判据）；三层执行（每步子集、里程碑全量、不可逆前全量+审查）；隔离副本；记录 commit/环境/退出码/耗时；不硬编码“17 道”；缺命令/崩溃算失败 | O0 | ✅ 2026-12-20 |
 | **O4** | **检查点审查协议**：关键节点/里程碑先跑 O3 全量门禁，再交给独立只读子 agent；按[协议](./CHECKPOINT_REVIEW_PROTOCOL.md)输出当前节点产物清单、哪里错/为什么错/怎么改/怎么复验、正确部分保留、假设 basis 检查、verdict；不递归审查者；审查归档；人工升级；用 `T20` 校准质量 | O0 + O3 + agent-pap T20 | 进行中（协议已落，driver 未开始） |
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | 未开始 |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
@@ -69,6 +69,17 @@ why: 防止模型为了“进展”跳过前驱或反复重排；把 reason/evid
 pitfall: ReplanGate 是进程内状态，未从事件日志重建；driver 重启后的 debounce 恢复仍待 T15。
 pitfall: apply_replan 的 next 只能选择当前 pending 任务；不能把 active/done/blocked 当 next。
 constraint: 不实现 O3 门禁执行、不实现 O4 子 agent 审查；不实现 T15 driver 的循环。
+-->
+
+<!-- handoff
+step: O3-gate-adapter
+progress: gate_adapter.py 已落并测 6 条：YAML manifest、step/milestone/irreversible 选择、每 gate 临时副本隔离、commit/env/exit_code/elapsed/输出尾部记录、missing/timeout/nonzero/error 都算失败；示例 gates.example.yaml 两道门，不硬编码数量。
+decision: manifest 由 target 配置，字段 name/command/scope/cost/side_effect/criteria/pass_exit_codes/timeout_s；step 按 changed_paths 的 fnmatch 选子集，milestone/irreversible 全量。
+decision: 每个 gate 在临时副本跑；缺命令=missing，超时=timeout，非期望退出码=fail，复制/启动异常=error，全部 passed=False。
+why: 门禁清单不能硬编码；隔离副本避免检查本身改坏目标；记录 commit/env/exit/time 留追责。
+pitfall: 临时副本不完整共享网络/外部状态；通过绝对路径写外部文件不受副本保护，命令必须受 manifest 约束。
+pitfall: irreversible 只返回 requires_review=True；真正子 agent 审查仍归 O4 driver，不是 O3 自动完成。
+constraint: O3 不跑 O4 审查、不读 error-dataset、不实现 T15 driver；缺命令/崩溃不能当通过。
 -->
 
 <!-- handoff

@@ -138,3 +138,6 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - O2 调度已落 [`dag_scheduler.py`](../dag_scheduler.py)：证据判定硬依赖、
   软依赖排序、就绪集、硬/软依赖环检查；模型只能提案软依赖/next，需
   reason+evidence、前驱满足、debounce，且通过后写重排事件。
+- O3 门禁适配已落 [`gate_adapter.py`](../gate_adapter.py)：manifest 声明
+  命令/范围/成本/副作用/判据；step 子集、milestone 全量、irreversible 全量+
+  requires_review；每个 gate 隔离副本执行并记录 commit/env/退出码/耗时。

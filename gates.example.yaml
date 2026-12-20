@@ -1,0 +1,17 @@
+gates:
+  - name: pytest
+    command: ["python3", "-m", "pytest", "tests", "-q"]
+    scope: ["**"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 300
+  - name: lint
+    command: ["python3", "tools/lint_example.py"]
+    scope: ["src/**", "tools/**"]
+    cost: medium
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
