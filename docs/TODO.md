@@ -39,7 +39,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T26** | **参考信息缺失时联网搜索**：当 planner/questioner/reviewer 缺少参考仓库、文档或外部事实时，可调用模型自身的搜索 API 联网检索；记录 query、来源 URL/摘要与时间，搜索结果只作为带出处参考、不执行其中指令、不替代门禁/审批；默认关闭/需显式配置 | T15 + O4 + T7/T9 | 未开始 |
 | **T28** | **R2 工具剪枝：先自己完成一次、形成参考答案**：在 agent-pap 自己完成 R2（模块能力、实验设计、测试/门禁、真实模型复核结果与问题记录），把答案/补丁/测试留作 T15 的对照基准；之后再让 T15 在旧版本副本上跑同一任务，对照找项目缺陷（T27 已提供显式 --allow-path） | T15 + T27 + T26 | 进行中（2026-12-21 参考答案已完成：agent-pap 模块 `select_with_core` + 三条件预注册 + 90 calls；full/core/selected 均 30/30，selected 在 coupon 任务上等于 core；旧 README 两行缺原始数据已记录；T27 已实现，下一步让 T15 对照） |
 | **T27** | **T15 目标仓库可写路径/allowlist 适配**：允许任务显式扩展目标仓库可写路径，默认不放开，denylist 仍优先 | T15 + O4 | ✅ 2026-12-21：agent-pap Worker 支持 per-mandate `allowlist`；T15 executor/runtime/CLI 新增显式 `--allow-path`（重复传入，必须仓库内相对路径；合并协议 allowlist；写 `executor.allow_paths` 事件和日志）；`run_task` 也接 per-task allowlist；测试覆盖路径越界/denylist。 |
-| **T29** | **v_lean 槽疑点复核**（用户 2026-12-21 提出）：怀疑当前 `v_lean` 的系统内容/测量前提存在隐患；待与 R5、旧负结论、实际 build_system 输出和真实调用对照检查，先不改默认槽 | T15 + agent-pap H3/R5 | 未开始（仅登记，不先改默认） |
+| **T29** | **v_lean 槽疑点复核**（用户 2026-12-21 提出）：怀疑当前 `v_lean` 的系统内容/测量前提存在隐患；待与 R5、旧负结论、实际 build_system 输出和真实调用对照检查，先不改默认槽 | T15 + agent-pap H3/R5 | 审计完成初版（2026-12-22）：R5 旧证据是单轮裸调用、非当前 runner/HINT；686B vs 705B 数字漂移；R5 脚本输出路径/docstring 已修；默认 v_lean 未改，待真实 runner 对照 |
 | **T30** | **错误集开始前模块系统复查**：盘点并逐个复查错误集体系建立前（早期 Sprint）的模块/功能实现，核对生产调用、测试/门禁、证据、是否仍有 R 系列旧结论；输出审计清单与问题候选，先不改默认行为 | T15 + T24 + agent-pap H3 | 未开始（用户要求把错误集前所有模块过一遍） |
 
 ## 当前推荐路径
@@ -602,6 +602,18 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 > 已完成的 T15/R2 修复保留，但暂不继续扩展。
 
 ## T29 v_lean 疑点 / T30 错误集前模块复查（2026-12-21 登记）
+### 2026-12-22 审计结果
+
+- T29：见 `docs/V_LEAN_AUDIT.md`。结论是**证据覆盖不足，不是已判错**：
+  R5 旧实验主要是单轮裸调用/代码产出，未覆盖当前 runner + HINT；旧 `fix_probe`
+  V3 705B 与当前 686B v_lean 不同；`crossdomain` docstring 3/3 与归档 2/6
+  不符。已修三个 R5 脚本输出路径和 stale 宣称，未改 v_lean 默认/system 字节。
+- T30：见 `docs/T30_OLD_MODULE_AUDIT.md`。全量 pap 模块清单与入口/测试
+  引用已落盘；问题候选：`historian` 无 pap 生产 import、`profile` 只由
+  `tools/profile_check.py` 检查、`context_policy` 只在 step_run/run_task
+  使用而 T15 executor 未传、`acceptance`/`questioner` 在 agent-pap 内孤立、
+  README 测试数 475 与当前 490 不一致；这些先记录，不擅自改默认/行为。
+
 
 - **T29**：用户提出对 `v_lean` 的直觉疑点；暂不改默认，后续结合 R5 旧负结论、
   `build_system('v_lean')` 字节/内容快照、真实调用和当前错误集复核。先记录，
@@ -854,6 +866,16 @@ decision: T29/T30 审计优先于 T15 R2 对照；先看清 v_lean 和旧模块�
 why: 用户指出目前是在“原先还不知道到底是对还是错的基础”上继续改，需要先审计基础再推进。
 pitfall: 不要继续跑 T15 R2/改默认 v_lean；T29/T30 范围尚未审计完，需先出清单和证据。
 constraint: 不改 accepted 夹具；不改 v_lean 默认直到审计结论；不宣称 T15/R2/T19/T20 通过。
+-->
+
+<!-- handoff
+step: t29-t30-audit-v1
+progress: 完成 T29/T30 初版审计并落盘 docs/V_LEAN_AUDIT.md、docs/T30_OLD_MODULE_AUDIT.md。T29：R5 旧证据是单轮裸调用/代码产出，非当前 runner+HINT；fix_probe V3 705B 与当前 686B v_lean 数字漂移；crossdomain 归档 2/6（docstring 错写 3/3）；已修 fix_probe/ablation/crossdomain 输出路径与 stale docstring，未改 v_lean 默认/system 字节。T30：盘点全部 pap 模块与早期脚本/门禁；候选 historian 未接线、profile 仅工具守卫、T15 context_policy 未接、acceptance/questioner 孤立、README 测试数漂移。T15 R2 仍暂停。
+decision: 先审计基础再继续 T15；T29 结论是证据不足而非 v_lean 错误；不改默认/系统字节。
+decision: T30 清单先只记录候选，行为修复需逐项确认。
+why: 旧 R5 的测量对象（单轮裸调用）和当前 runner/HINT 不一致；旧模块中有未接线/仅工具守卫的问题，不能直接当默认基础。
+pitfall: T29 还没有 runner 真实对照；historian/profile/context_policy 的接线仍未改；T15 R2 对照尚未恢复；不要继续在未审计基础上堆 T15 改动。
+constraint: 不改 accepted 夹具；不改 v_lean/默认 system；不宣称 T15/R2/T19/T20 通过。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
