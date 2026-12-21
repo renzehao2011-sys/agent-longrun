@@ -610,6 +610,13 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 ### T15 对照追加（2026-12-21，limit 契约后）
 
 ### T15 对照继续（2026-12-21，compiler 修复后）
+- 之后修复 ERR-042/ERR-045：全局 `--test` 与任务 verify 冲突时，CLI/executor
+  拒绝；planner `parent=plan_id` 规范化为根，未知 parent 报清晰错误，CLI
+  捕获并返回 2。相关测试通过。
+- 最新重跑：T1 已通过；T2 因模型输出格式错误（`fmt_error` x2、`E_UNPARSABLE`）
+  中止，T3 未执行，`experiments/tool_prune.py` 仍是旧实现；R2 的 T15 对照
+  仍未完成。questioner 非法 JSON 已记 ERR-046（Open）。
+
 - 后续再跑：T2 的 done_when 含“旧结果未被修改或删除”，旧 `_risk` 仍误判
   L2→不落盘；已改为按标点分句检查否定前缀并补测试（agent-pap `045f32b`，
   vendored 同步）。随后 planner 给出 `task.parent="P1"`（plan_id），
@@ -743,6 +750,16 @@ decision: planner 结构错误需要规范化/重规划/友好失败，不能裸
 why: 连续几次失败分别来自 compiler 误判、隐藏 helper 契约、planner 非法 parent；每次都必须分账，才能把 T15 的真实缺陷与任务/模型波动分开。
 pitfall: R2 对照未完成；T15 T2 需在修复否定后重跑验证；ERR-045 未修；T27/allow-path 已可用；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现。
 constraint: 不宣称 T15/R2/T19/T20 通过；不改 accepted 夹具；不改 v_lean 默认。
+-->
+
+<!-- handoff
+step: R2-t15-latest
+progress: 修复 ERR-042（CLI/executor 拒绝全局 --test 与 task.verify 冲突）与 ERR-045（planner parent=plan_id 规范化、未知 parent 结构化失败、CLI catch DriverError/ValueError），新增测试，pap-longrun 门禁 171 passed。最新 T15 R2 重跑：T1 通过，T2 因模型输出格式错误 fmt_error x2/E_UNPARSABLE 失败，T3 未执行；experiments/tool_prune.py 仍未改，R2 T15 对照未完成。ERR-046 questioner 非 JSON 已登记（Open）。error-dataset 46 条。
+decision: 任务输出格式错误与 T15/agent-pap 结构问题分别记录，不把失败混成模型能力结论。
+decision: planner parent=plan_id 归一化为根；未知 parent 不静默修正，报可读错误。
+why: 多任务/长任务中模型输出波动常见，代码必须做结构校验与可读失败；否则会把任务定义/格式问题当成模型失败。
+pitfall: R2 T15 尚未完成；ERR-046 questioner 无重试；T15 T2 需在格式恢复后重跑；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现。
+constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
