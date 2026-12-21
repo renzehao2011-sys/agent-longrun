@@ -112,3 +112,32 @@ def test_cli_forwards_explicit_allow_paths(monkeypatch, tmp_path):
     ])
     assert code == 0
     assert captured["allow_paths"] == ("experiments/*.py", "pap/*.py")
+
+
+def test_cli_rejects_global_test_conflicting_with_task_verify(
+    monkeypatch, tmp_path, capsys
+):
+    class ConflictRuntime(FakeRuntime):
+        def prepare(self, task, **kwargs):
+            return SimpleNamespace(status="ready", reason="", plan=SimpleNamespace(
+                revision=1,
+                tasks=(SimpleNamespace(
+                    id="T1", verify="pytest tests/test_a.py",
+                    done_when="", title=""),
+                    SimpleNamespace(
+                    id="T2", verify="pytest tests/test_b.py",
+                    done_when="", title=""),
+                ),
+            ))
+
+    runtime = ConflictRuntime()
+    monkeypatch.setattr(
+        t15_cli, "build_t15_runtime", lambda *args, **kwargs: runtime)
+    monkeypatch.setattr(t15_cli, "load_manifest", lambda path: None)
+    monkeypatch.setattr(t15_cli, "load_env_file", lambda path=None: None)
+    code = t15_cli.main([
+        "fix task", "--root", str(tmp_path), "--manifest", "m.yaml",
+        "--yes", "--test", "tests/test_a.py",
+    ])
+    assert code == 2
+    assert "冲突" in capsys.readouterr().out

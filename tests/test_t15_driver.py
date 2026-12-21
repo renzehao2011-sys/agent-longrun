@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
+import pytest
+
 from decision_gate import (
     DecisionQueue,
     DecisionRecord,
@@ -73,6 +75,26 @@ def _report(*, review_id="R1", verdict="PROCEED"):
         "verdict": verdict,
         "summary": "reviewed",
     }
+
+
+def test_initial_plan_normalizes_plan_id_parent():
+    draft = replace(_draft(), tasks=(
+        Task("T1", status="pending", parent="P1", done_when="D1",
+             verify="pytest -q"),
+        Task("T2", status="pending", parent="P1", hard_deps=("T1",),
+             done_when="D2", verify="pytest -q"),
+    ))
+    plan = T15Driver._plan_from_draft(draft)
+    assert [task.parent for task in plan.tasks] == ["", ""]
+
+
+def test_initial_plan_rejects_unknown_parent():
+    draft = replace(_draft(), tasks=(
+        Task("T1", status="pending", parent="NOPE", done_when="D1",
+             verify="pytest -q"),
+    ))
+    with pytest.raises(Exception, match="parent"):
+        T15Driver._plan_from_draft(draft)
 
 
 def _decision(decision_id="D1", *, impact="medium"):

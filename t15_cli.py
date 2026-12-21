@@ -10,9 +10,11 @@ from __future__ import annotations
 
 import argparse
 import pathlib
+import re
 import sys
 
 from gate_adapter import load_manifest
+from t15_driver import DriverError
 from t15_runtime import build_t15_runtime, load_env_file
 
 
@@ -94,15 +96,32 @@ def main(argv=None) -> int:
         prepare_kwargs["allow_assume"] = True
     else:
         prepare_kwargs["answerer"] = _ask
-    prepared = runtime.prepare(
-        args.task,
-        confirm=lambda draft: _confirm(draft, yes=args.yes),
-        **prepare_kwargs,
-    )
+    try:
+        prepared = runtime.prepare(
+            args.task,
+            confirm=lambda draft: _confirm(draft, yes=args.yes),
+            **prepare_kwargs,
+        )
+    except (DriverError, ValueError) as exc:
+        print(f"prepare failed: {exc}")
+        return 2
     print(f"\nprepare: {prepared.status} {prepared.reason}")
     if prepared.status != "ready":
         return 2
     print(f"plan revision: {prepared.plan.revision}")
+    if args.test:
+        conflicts = []
+        for task in prepared.plan.tasks:
+            verifies = " ".join((task.verify, task.done_when, task.title))
+            tests = [item for item in re.findall(r"[\w./-]+\.py", verifies)
+                     if "test" in item.lower()]
+            if tests and args.test not in tests:
+                conflicts.append(task.id)
+        if conflicts:
+            print(
+                f"prepare failed: --test {args.test} 与任务 verify 冲突 "
+                f"{conflicts}；多任务请去掉 --test，按 task.verify 推导")
+            return 2
     if args.run or args.max_steps is not None:
         max_steps = args.max_steps if args.max_steps is not None else args.steps
         result = runtime.run(max_steps=max(1, max_steps))

@@ -629,6 +629,16 @@ class T15Driver:
     def _plan_from_draft(draft: PlanDraft) -> Plan:
         if not draft.tasks:
             raise DriverError("initial PlanDraft 必须含 tasks")
+        task_ids = {task.id for task in draft.tasks}
+        normalized_tasks = []
+        for task in draft.tasks:
+            parent = task.parent
+            if parent and parent == draft.plan_id:
+                parent = ""
+            if parent and parent not in task_ids:
+                raise DriverError(
+                    f"planner 输出非法 parent：{task.id} -> {parent}")
+            normalized_tasks.append(replace(task, parent=parent))
         done_when = tuple(dict.fromkeys((
             *draft.done_when,
             *(task.done_when for task in draft.tasks if task.done_when),
@@ -646,7 +656,7 @@ class T15Driver:
             next=tuple(draft.next),
             blocked=tuple(draft.blocked),
             parked=tuple(draft.parked),
-            tasks=tuple(draft.tasks),
+            tasks=tuple(normalized_tasks),
         ))
         return plan
 

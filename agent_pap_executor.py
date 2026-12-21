@@ -106,6 +106,17 @@ def make_agent_pap_executor(
                 if (request.root / item).is_file()]
             tests = [item for item in found_paths if "test" in item.lower()]
             candidate = (tests or found_paths or [""])[0]
+        task_tests = [
+            item for item in re.findall(
+                r"[\w./-]+\.py",
+                " ".join((request.task.verify, request.task.done_when,
+                          request.task.title)))
+            if "test" in item.lower()
+        ]
+        if candidate and task_tests and candidate not in task_tests:
+            raise ValueError(
+                f"test_path {candidate} 与任务 verify 冲突：{task_tests}；"
+                "多任务请去掉全局 --test，按 task.verify 推导")
         if not candidate:
             raise ValueError("executor 没有 test_path：task.verify/title 未含测试文件")
         pre_images = tuple(

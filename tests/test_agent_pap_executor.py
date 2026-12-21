@@ -141,3 +141,20 @@ def test_executor_rejects_allow_path_traversal(tmp_path):
             allow_paths=("../outside.py",),
             call=lambda *args: {"text": "{}"},
         )
+
+
+def test_executor_rejects_static_test_path_conflicting_with_verify(tmp_path):
+    import_agent_pap()
+    executor = make_agent_pap_executor(
+        test_path="tests/test_b.py",
+        paths=("src/a.py",),
+        call=lambda *args: {"text": "{}"},
+    )
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1",),
+        tasks=(Task("T1", title="改 src/a.py", verify="pytest tests/test_a.py",
+                    done_when="D1"),),
+    )
+    with pytest.raises(ValueError, match="冲突"):
+        executor(StepRequest(
+            root=tmp_path, plan=plan, task=plan.tasks[0], window={}))
