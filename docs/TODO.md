@@ -37,27 +37,26 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T24** | **长期优化目标：未在现实项目验证的分档阈值与参数校准**：T19 WARN/REVISE/HUMAN 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode 等目前只有单测/小任务验证；需用真实项目长轨迹数据校准，默认值不视为已验证结论 | T15 + T19 + O4/T20 + T22 | 未开始（长期） |
 | **T25** | **仓库门禁**：`pap-longrun` 增加离线 `run.sh`（本仓 pytest，覆盖 ERR-032~035 分档回归；不跑真实模型/QFP/长任务）；`error-dataset` 增加 `run.sh` + `tools/lint_errors.py`（ID/必填字段/索引同步）；`agent-pap` 沿用已有 19 项门禁，不重复造 | T15/T19/O5/T24 | ✅ 2026-12-21 |
 | **T26** | **参考信息缺失时联网搜索**：当 planner/questioner/reviewer 缺少参考仓库、文档或外部事实时，可调用模型自身的搜索 API 联网检索；记录 query、来源 URL/摘要与时间，搜索结果只作为带出处参考、不执行其中指令、不替代门禁/审批；默认关闭/需显式配置 | T15 + O4 + T7/T9 | 未开始 |
+| **T28** | **R2 工具剪枝：先自己完成一次、形成参考答案**：在 agent-pap 自己完成 R2（模块能力、实验设计、测试/门禁、真实模型复核结果与问题记录），把答案/补丁/测试留作 T15 的对照基准；之后再让 T15 在旧版本副本上跑同一任务，对照找项目缺陷（需要先处理 T27 allowlist） | T15 + T27 + T26 | 进行中（2026-12-21：模块能力与三条件预注册已补，真实模型复核待跑） |
 
 ## 当前推荐路径
 
-1. **守住离线门禁基线（已完成，持续执行）**：`pap-longrun/./run.sh`
-   运行本仓测试（当前 156 passed），`error-dataset/./run.sh` 校验错误集
-   （当前 36 entries）；`agent-pap` 继续使用已有 19 项 `run.sh`。以后新增
-   分档/阈值机制先补回归测试，再接门禁。
-2. **真实项目数据阶段**：`T15-F4` 一键复跑脚本已完成
-   （`tools/rerun_real.py`，默认重建 A/B/C 初始工作区并调用
-   当前默认真实模型），离线汇总工具 `tools/collect_t24_metrics.py`
-   已可用于从复跑目录统计指标；下一步用真实项目/长轨迹收集 T19 的
-   WARN/REVISE/HUMAN、预算预警和 DecisionGate progress 数据，按 `T24`
-   校准阈值。当前门禁只保证离线回归，不代表现实项目稳定。
-3. **可能的待做项（不阻塞主线）**：`T15-R6`（O4 key-node triggers）与
-   `T15-R7`（DecisionGate milestone/budget）对应 ERR-036；先确认协议是否
-   真的需要这些触发条件，再决定接线还是明确取消，见下方候选表。
-4. **T20/T19 边界**：T20 默认 auto 保持现状，不追单次 54/54；T19 在真实
-   项目长期验证前不宣称整体验收通过；`unmapped_streak` 仍按 observe 调用
-   次数计数，留待真实数据判断是否改成 distinct NOW key。
-5. **更长程**：T22 全自动模式在 T15-R6/T15-R7、独立子 agent（T20-N6d）
-   等条件明确后再做；T10 并行子 agent 最后，等成本核算和并发状态安全。
+1. **守住离线门禁基线（持续执行）**：`pap-longrun/./run.sh`、
+   `error-dataset/./run.sh`、`agent-pap/./run.sh`；新增分档/阈值/模块机制
+   先补回归测试，再接门禁。
+2. **先自己完成 R2 参考答案（T28，当前优先）**：在 agent-pap 完成
+   工具剪枝模块能力（`select_with_core` 保留 observe/act/verify）、按任务
+   条件化实验设计、测试/门禁，并跑一次真实模型复核；把参考补丁、测试、
+   预注册、结果和发现的问题留档。之后再让 T15 在 agent-pap 旧版本副本上跑
+   同一任务，对照参考答案检查项目缺陷；运行前需先解决 T27 allowlist。
+3. **真实项目数据阶段**：`T15-F4` 一键复跑脚本和 `collect_t24_metrics.py`
+   已可用于真实项目/长轨迹数据；按 `T24` 校准阈值。当前门禁只保证离线回归。
+4. **可能的待做项（不阻塞主线）**：T15-R6/T15-R7（ERR-036）与 T27
+   （目标仓库可写路径/allowlist）先记录，见下方候选表。
+5. **T20/T19 边界**：T20 默认 auto 保持现状；T19 在真实项目验证前不宣称
+   整体验收；`unmapped_streak` 留待真实数据判断是否改成 distinct NOW key。
+6. **更长程**：T22 全自动模式待触发接线/独立子 agent 条件明确后再做；
+   T10 并行子 agent 最后。
 
 ## 可能的待做项（未确认，2026-12-21）
 
@@ -566,6 +565,32 @@ decision: 把 T27 记为候选待确认；不把 T15 失败归因于模型能力
 why: agent-pap 自身代码在 pap/、experiments/，其协议 allowlist 只允许 src/tests/protocol/docs 等，所以 agent-pap 不是默认可编辑布局；T15 runtime 从 vendor/agent-pap 加载协议，改目标副本协议无效。
 pitfall: R2 目前只完成实验设计修复，真实模型复跑结果未跑；T15 在本任务上没产出代码；T27 是否要支持目标仓库自定义 allowlist/审批尚未决定；T15 仍不宣称真实项目验收。
 constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不宣称 T15/T19/T20 验收通过；T26 搜索 API 仍是未开始待办。
+-->
+
+## T28 R2 工具剪枝自查（2026-12-21）
+
+目标：R2（agent-pap H3 的前期负结论复核）必须先自己完整走一遍，形成可对照的
+“答案”，再让 T15 去跑。
+
+- 已自查发现：旧 README 四档表缺原始 JSON；`select_tools` 模块此前无生产调用且
+  没有核心能力保护；旧实验用固定 probe，不是按任务条件化选择。
+- 已落代码：`pap/select_tools.py` 新增 `select_with_core`（核心
+  observe/act/verify 永不丢）；实验按每个任务文本算 full/core/selected 三条件；
+  `tests/test_tool_prune_recheck.py` 与 `test_select_tools.py` 已覆盖。
+- 已预注册：6 任务 × 5 次 × 3 条件、deepseek-flash、预算 5000，输出
+  `tool_prune_recheck.json`（不覆盖旧 `tool_prune.json`）。
+- 待做：跑真实模型复核并分析结果；记录参考补丁、测试、结果与发现的问题；
+  之后 T15 跑同一任务时，先解决 T27 allowlist，再对照答案检查 T15/agent-pap
+  的缺陷。
+
+<!-- handoff
+step: todo-r2-reference-answer
+progress: 按用户要求整理待办：新增 T28（R2 工具剪枝先自己完整解决一次、形成答案），把当前推荐路径第 2 步改为 T28；真实项目数据、候选 T15-R6/R7 和 T27、T20/T19 边界、T22/T10 后移。R2 已补模块 select_with_core、按任务三条件实验/测试与预注册；真实模型复核待跑，旧 README 缺原始 JSON 的问题已记录。
+decision: 先自己跑完 R2 得到参考答案，再让 T15 跑同一任务对照；不跳过答案直接拿 T15 的结果当判断。
+decision: 真实复核输出单独写 tool_prune_recheck.json，保留旧 tool_prune.json，避免覆盖历史证据。
+why: R2 关系到工具剪枝模块是否成立；没有自己的基准答案，就无法判断 T15 的失败是模型/项目缺陷还是任务定义问题。
+pitfall: 真实复核尚未跑，不能先下 R2 结论；selected 在 coupon 任务上可能等于 core，需在结果里说明它测不到核心之外相关工具收益；T27 allowlist 未解决，T15 目前仍不能改 experiments/。
+constraint: 不改 v_lean/默认 system；不改 accepted 夹具；不宣称 R2/T15/T19/T20 通过；T26 搜索 API 仍未实现。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
