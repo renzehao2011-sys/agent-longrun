@@ -1,6 +1,6 @@
 # O0 跨仓接口契约
 
-> 状态：2026-12-20，O0 ✅。引入方式定为**只读 git submodule**
+> 状态：2026-12-21，O0 ✅。引入方式定为**只读 git submodule**
 > `vendor/agent-pap`，不再复制源码；smoke test 和真实 T9 集成测试都通过。
 
 ## 1. 固定版本
@@ -8,7 +8,7 @@
 | 项 | 值 |
 |---|---|
 | agent-pap `__version__` | `1.6.1` |
-| reference commit | `f3d41545f8ed52bb26b337b913d5b010f514cc22` |
+| reference commit | `67d8e823853e39b607bc9a5e7c09395151c64427` |
 | 固定方式 | 只读 git submodule `vendor/agent-pap`（`.gitmodules` + gitlink） |
 
 本仓依赖 `pap-longrun → agent-pap`；反向不允许。当前只在测试/桥接层
@@ -57,6 +57,8 @@ T15 里重写 questioner/clarify 的内部规则。
   test_path=, model=, max_turns=, dry_run=)`；
   - 必须传 `call`（测试用 stub）或由 adapter 构造 `pap.llm.call`；
   - `runner.drive` 会修改目标 root，不修改 agent-pap；
+  - T27 起 `mandate["allowlist"]` 支持任务级显式扩展（T15 `--allow-path`），
+    默认仍使用协议 allowlist，denylist 永远优先；
   - 使用 v_lean 时由 adapter 拼上 `pap.run_task.HINT`；
 - `pap.llm.call` 仅由 adapter/生产调用方用于真实模型；测试不联网；
 - `pap.run_task.HINT` 作为 v_lean 的协议格式提示复用，不复制文本。

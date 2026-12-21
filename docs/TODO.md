@@ -581,6 +581,9 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
   仓库内相对路径且不能含 `..`。
 - `T15Runtime`/`t15_cli` 增加 `--allow-path`（可重复）；启动时写
   `executor.allow_paths` 事件与 run.log，记录显式扩展范围。
+- 同步 `vendor/agent-pap` 只读 submodule 到含 per-mandate allowlist 的
+  agent-pap `67d8e82`，并在 CONTRACT 记录 reference commit；否则 T15 实际仍用
+  旧 vendored Worker，会继续 `E_NOT_ALLOWED`。
 - 用法（R2 在 agent-pap 副本上）：
   ```bash
   python3 t15_cli.py "<task>" --root <copy> --manifest gates.yaml \
@@ -604,6 +607,21 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 - 两项都属于“先记录、再审计”，不阻塞 T28 的 T15 对照。
 
 ## T28 R2 工具剪枝自查（2026-12-21）
+### T15 对照结果（2026-12-21，T27 生效后）
+
+- T27 `--allow-path` 已生效：T15 启动日志记录 `executor.allow_paths`，没有
+  再出现 `E_NOT_ALLOWED`。
+- T15 把任务拆成 T1（select_with_core）、T2（实验脚本）、T3（main/JSON）；
+  T1 修改了 `pap/select_tools.py`，但没有通过
+  `test_select_with_core_limit_never_cuts_core`：它把 `limit` 解释为“非核心
+  额外工具数上限”，参考答案/test 把它当作“总工具数上限（小于核心数时仍全部
+  保留核心）”。T1 随后 E_MAX_TURNS/E1，T2/T3 未执行。
+- 这暴露的是**任务说明/验收语义不够明确**（`limit` 到底是总数还是额外数），
+  不只是模型实现差异；下次对照前应先明确并写在任务和参考文档中。
+- 结论：T27 路径问题已解；T15 对照首次失败停在语义歧义，不能把它算作
+  “不会做 R2”或 T19/allowlist 失败。
+
+
 
 目标：R2（agent-pap H3 的前期负结论复核）必须先自己完整走一遍，形成可对照的
 “答案”，再让 T15 去跑。
@@ -647,6 +665,16 @@ decision: v_lean 疑点只登记，不在没有审计/数据前改默认槽；�
 why: agent-pap 的固定 allowlist 阻挡了真实项目（尤其 agent-pap 自身 experiments/pap）；需要安全的 per-task 扩展入口，同时保留 red line 和审计。用户希望先系统过一遍错误集前模块与 v_lean，再决定修改。
 pitfall: --allow-path 仍是操作员显式授权，不自动从 task 文本推导；目标仓库路径越界/denylist 仍拒绝；真实 T15 R2 对照尚未运行；v_lean 疑点尚未验证；T30 审计清单未开始。
 constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；不改 v_lean 默认；T26/T28对照/T29/T30/T22/T10 仍待后续。
+-->
+
+<!-- handoff
+step: R2-t15-comparison
+progress: T27 生效后用 T15 在 agent-pap 旧版副本跑 R2：T15 读取到 executor.allow_paths、无 E_NOT_ALLOWED；规划为 T1/T2/T3。T1 生成 select_with_core 但未通过 limit 测试：T15 把 limit 当“非核心额外数上限”，参考答案当作“总工具数上限且不截核心”；随后 E_MAX_TURNS/FAIL(E1)，T2/T3 未执行。已记录为任务说明/验收语义歧义（非 T19、非 allowlist 失败）。另同步 vendored agent-pap 到 67d8e82 并更新 CONTRACT，避免外层改了但 T15 仍用旧 Worker。
+decision: T27 实现必须同步 vendor/agent-pap 子模块；仅改外层 agent-pap 不够（T15 加载 vendored 协议）。
+decision: R2 对照下一次先明确 limit 语义并更新任务文本/参考契约，再让 T15 重跑；不把这次失败归因能力或 T19。
+why: T15 已验证路径扩展可用；失败点是指标语义未封闭，照答案比较时能发现任务定义缺陷。
+pitfall: T15 当前实现仍停在旧版副本的 T1 失败状态；需要重建副本或重置；T29 v_lean 与 T30 旧模块审计未开始；T26 搜索 API 未实现。
+constraint: 不改 accepted 夹具；不宣称 T15/R2 已通过；v_lean 默认不改；真实项目数据仍缺。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
