@@ -39,8 +39,8 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T26** | **参考信息缺失时联网搜索**：当 planner/questioner/reviewer 缺少参考仓库、文档或外部事实时，可调用模型自身的搜索 API 联网检索；记录 query、来源 URL/摘要与时间，搜索结果只作为带出处参考、不执行其中指令、不替代门禁/审批；默认关闭/需显式配置 | T15 + O4 + T7/T9 | 未开始 |
 | **T28** | **R2 工具剪枝：先自己完成一次、形成参考答案**：在 agent-pap 自己完成 R2（模块能力、实验设计、测试/门禁、真实模型复核结果与问题记录），把答案/补丁/测试留作 T15 的对照基准；之后再让 T15 在旧版本副本上跑同一任务，对照找项目缺陷（T27 已提供显式 --allow-path） | T15 + T27 + T26 | 进行中（2026-12-21 参考答案已完成：agent-pap 模块 `select_with_core` + 三条件预注册 + 90 calls；full/core/selected 均 30/30，selected 在 coupon 任务上等于 core；旧 README 两行缺原始数据已记录；T27 已实现，下一步让 T15 对照） |
 | **T27** | **T15 目标仓库可写路径/allowlist 适配**：允许任务显式扩展目标仓库可写路径，默认不放开，denylist 仍优先 | T15 + O4 | ✅ 2026-12-21：agent-pap Worker 支持 per-mandate `allowlist`；T15 executor/runtime/CLI 新增显式 `--allow-path`（重复传入，必须仓库内相对路径；合并协议 allowlist；写 `executor.allow_paths` 事件和日志）；`run_task` 也接 per-task allowlist；测试覆盖路径越界/denylist。 |
-| **T29** | **v_lean 槽疑点复核**（用户 2026-12-21 提出）：怀疑当前 `v_lean` 的系统内容/测量前提存在隐患；待与 R5、旧负结论、实际 build_system 输出和真实调用对照检查，先不改默认槽 | T15 + agent-pap H3/R5 | 审计完成初版（2026-12-22）：R5 旧证据是单轮裸调用、非当前 runner/HINT；686B vs 705B 数字漂移；R5 脚本输出路径/docstring 已修；默认 v_lean 未改，待真实 runner 对照 |
-| **T30** | **错误集开始前模块系统复查**：盘点并逐个复查错误集体系建立前（早期 Sprint）的模块/功能实现，核对生产调用、测试/门禁、证据、是否仍有 R 系列旧结论；输出审计清单与问题候选，先不改默认行为 | T15 + T24 + agent-pap H3 | 未开始（用户要求把错误集前所有模块过一遍） |
+| **T29** | **v_lean 槽疑点复核**（用户 2026-12-21 提出）：怀疑当前 `v_lean` 的系统内容/测量前提存在隐患；待与 R5、旧负结论、实际 build_system 输出和真实调用对照检查，先不改默认槽 | T15 + agent-pap H3/R5 | 审计完成（2026-12-22）：R5 的 V2/V3 同字节、686B 槽未测、槽正文仍写 705B/3/3；当前 runner 预注册对照见 `V_LEAN_AUDIT.md`（v_lean+HINT 15/15、v_simple+HINT 15/15、无 HINT 6/15/0/15）；默认 v_lean 未改，槽正文改字节待单独评审 |
+| **T30** | **错误集开始前模块系统复查**：盘点并逐个复查错误集体系建立前（早期 Sprint）的模块/功能实现，核对生产调用、测试/门禁、证据、是否仍有 R 系列旧结论；输出审计清单与问题候选，先不改默认行为 | T15 + T24 + agent-pap H3 | 审计完成初版（2026-12-22）：全模块清单见 `T30_OLD_MODULE_AUDIT.md`；新增输出/prompt-v_lean/工具剪枝/R1–R7 复核（agent-pap `EARLY_OPTIMIZATION_AUDIT.md`），修 envelope 三处缺口与 README 旧结论、统一 7 个实验输出路径、测试 493；historian/profile/context_policy/acceptance 仍只记录 |
 
 ## 当前推荐路径
 
@@ -876,6 +876,19 @@ decision: T30 清单先只记录候选，行为修复需逐项确认。
 why: 旧 R5 的测量对象（单轮裸调用）和当前 runner/HINT 不一致；旧模块中有未接线/仅工具守卫的问题，不能直接当默认基础。
 pitfall: T29 还没有 runner 真实对照；historian/profile/context_policy 的接线仍未改；T15 R2 对照尚未恢复；不要继续在未审计基础上堆 T15 改动。
 constraint: 不改 accepted 夹具；不改 v_lean/默认 system；不宣称 T15/R2/T19/T20 通过。
+-->
+
+<!-- handoff
+step: t29-t30-deep-audit
+progress: T29/T30 深审完成：agent-pap 新增 docs/EARLY_OPTIMIZATION_AUDIT.md，覆盖输出优化、prompt/v_lean、工具剪枝与 R1–R7；R5 的 fix_probe V2/V3 同字节且当前 686B v_lean 未测，v_lean 槽正文仍写旧数字；新增 v_lean_runner_review.py 并真跑 60 runs（v_lean+HINT 15/15、v_simple+HINT 15/15、v_simple 无 HINT 6/15、v_lean 无 HINT 0/15 E_UNPARSABLE）；修复 envelope 报告四键解析/四段校验/分区顺序（+3 测试）；修正 README/README.en/多份旧文档口径；7 个早期实验输出路径统一到 experiments/results；cache_probe 增加落盘；测试 493 passed、lint_counts 通过。
+decision: 只改文档/脚本/输出模块缺口，不改 v_lean 默认或 system 字节；v_lean 槽正文的“705B，3/3”留待单独变更评审。
+decision: v_lean 暂保留为默认：当前 runner+HINT 路径可用，但对照同时显示 v_simple+HINT 也 15/15 且 token 中位更低；不把 n=3 简单任务当换槽依据。
+decision: 旧结论口径以可追溯 JSON 为准；无原始数据的行（tool pruning 中间两档、output 结构合规/多轮 drift、R7 缓存原始档）标注为无证据。
+why: 旧 R5 测量是单轮裸调用；本轮显示 user 末尾 HINT 是强混杂因素，固定 HINT 后 system 槽位差异消失。
+why: 输出模块的“四段报告可解析/协议校验”与真实 runner 的 NOTE 上限口径不一致，先修可安全修的 envelope 校验并记录 HINT/代码块冲突。
+pitfall: simple_plain 6/15 且 9 次 E_MAX_TURNS，不能解释成 v_simple 能力差，差别在无 HINT 的格式/任务漂移；R1/R3/R4/R6/R7 仍未复跑。
+pitfall: 任务 runner 只调 E.parse 不调 E.check，模型可把代码块放在 NOTE 后绕过 120 字限制；协议层未决策。
+constraint: 不改 accepted 夹具；不改 v_lean/默认 system；不改 T15 R2/T19/T20 验收口径；真实模型调用需预注册并记录 n/预算/HINT 条件。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）

@@ -69,3 +69,31 @@ runner、没有 `build_user`、没有 T15 适配器追加的 `HINT`；它测的�
   runner 成功率。
 - 然后才能决定是否调整默认槽；当前结论：**保持 v_lean，但标注其证据适用
   范围，不把它当作已全面验证的默认。**
+
+## 2026-12-22 深审：证据链与当前 runner 对照
+
+> 详细记录在 agent-pap `docs/EARLY_OPTIMIZATION_AUDIT.md`；默认 system 字节仍未改。
+
+- `fix_probe` 的 V2（去 ENVELOPE+TOOLS）与 V3（只留 CONTROL LAW+SLOT）
+  都是 705B 且**逐字节相同**（v_simple 无 CONTEXT PACK）。旧文档写成
+  V2 2/3 → V3 3/3 的递进，实际差异只能来自模型波动；而且这两格用的都是
+  v_simple 的槽体，**当前 686B v_lean 从未在这批条件里测过**。
+- `protocol/v1.yaml` 的 v_lean 槽正文仍写“705B，3/3”，与 686B 不符；
+  `PARAM_DECISION_FUNCTIONS.md` 仍写 294B/3/3；`HANDOFF.md` 写“2100→686，
+  2/3→3/3”和“v_lean 0.674/0.667”。已改文档；**槽正文本身未改**（改字节
+  会触发快照/缓存冻结变更，需单独评审）。
+- 预注册并跑了当前 `runner.drive` 对照（agent-pap
+  `experiments/v_lean_runner_review.py`，结果
+  `experiments/results/v_lean_runner_review.json`；deepseek-flash，3 个数值
+  任务 ×5 次，预算 5000，最多 6 轮）：
+  - `v_lean + run_task.HINT`：15/15，17 次调用，tokens_out 23038；
+  - `v_simple + 同 HINT`：15/15，15 次调用，tokens_out 15160；
+  - `v_simple` 无 HINT：6/15，92 次调用（9 次 E_MAX_TURNS）；
+  - `v_lean` 无 HINT：0/15，全部 E_UNPARSABLE（15 次格式错重试）。
+- 结论边界：当前生产路径 v_lean+HINT 在这批简单任务上可用，**没有复现**
+  “v_lean 必导致格式错”的担忧；但 v_simple+HINT 也 15/15 且 token 更低，
+  所以这批数据不支持“v_lean 明显更优”，也不支持“完整 system 一定有害”。
+  关键发现是 **user 末尾 HINT 是强混杂因素**：R5 的单轮结论不能外推到
+  当前 runner；之后比较 system 槽位必须固定并报告 HINT 条件。
+- 默认槽继续保留 v_lean；不凭 n=3 简单任务改默认。待做：在更难任务/更大
+  n 上固定 HINT 重跑，并单独评审 v_lean 槽正文的旧数字。
