@@ -37,18 +37,19 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T24** | **长期优化目标：未在现实项目验证的分档阈值与参数校准**：T19 WARN/REVISE/HUMAN 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode 等目前只有单测/小任务验证；需用真实项目长轨迹数据校准，默认值不视为已验证结论 | T15 + T19 + O4/T20 + T22 | 未开始（长期） |
 | **T25** | **仓库门禁**：`pap-longrun` 增加离线 `run.sh`（本仓 pytest，覆盖 ERR-032~035 分档回归；不跑真实模型/QFP/长任务）；`error-dataset` 增加 `run.sh` + `tools/lint_errors.py`（ID/必填字段/索引同步）；`agent-pap` 沿用已有 19 项门禁，不重复造 | T15/T19/O5/T24 | ✅ 2026-12-21 |
 | **T26** | **参考信息缺失时联网搜索**：当 planner/questioner/reviewer 缺少参考仓库、文档或外部事实时，可调用模型自身的搜索 API 联网检索；记录 query、来源 URL/摘要与时间，搜索结果只作为带出处参考、不执行其中指令、不替代门禁/审批；默认关闭/需显式配置 | T15 + O4 + T7/T9 | 未开始 |
-| **T28** | **R2 工具剪枝：先自己完成一次、形成参考答案**：在 agent-pap 自己完成 R2（模块能力、实验设计、测试/门禁、真实模型复核结果与问题记录），把答案/补丁/测试留作 T15 的对照基准；之后再让 T15 在旧版本副本上跑同一任务，对照找项目缺陷（需要先处理 T27 allowlist） | T15 + T27 + T26 | 进行中（2026-12-21：模块能力与三条件预注册已补，真实模型复核待跑） |
+| **T28** | **R2 工具剪枝：先自己完成一次、形成参考答案**：在 agent-pap 自己完成 R2（模块能力、实验设计、测试/门禁、真实模型复核结果与问题记录），把答案/补丁/测试留作 T15 的对照基准；之后再让 T15 在旧版本副本上跑同一任务，对照找项目缺陷（需要先处理 T27 allowlist） | T15 + T27 + T26 | 进行中（2026-12-21 参考答案已完成：agent-pap 模块 `select_with_core` + 三条件预注册 + 90 calls；full/core/selected 均 30/30，selected 在 coupon 任务上等于 core；旧 README 两行缺原始数据已记录；下一步 T15 对照需先解决 T27） |
 
 ## 当前推荐路径
 
 1. **守住离线门禁基线（持续执行）**：`pap-longrun/./run.sh`、
    `error-dataset/./run.sh`、`agent-pap/./run.sh`；新增分档/阈值/模块机制
    先补回归测试，再接门禁。
-2. **先自己完成 R2 参考答案（T28，当前优先）**：在 agent-pap 完成
-   工具剪枝模块能力（`select_with_core` 保留 observe/act/verify）、按任务
-   条件化实验设计、测试/门禁，并跑一次真实模型复核；把参考补丁、测试、
-   预注册、结果和发现的问题留档。之后再让 T15 在 agent-pap 旧版本副本上跑
-   同一任务，对照参考答案检查项目缺陷；运行前需先解决 T27 allowlist。
+2. **R2 参考答案已完成（T28，当前）**：agent-pap 已补
+   `select_with_core`、按任务三条件实验、测试/门禁和真实复核
+   （full/core/selected 均 30/30；selected 在这批 coupon 任务上等于 core，
+   只证明核心保护下删无关工具不掉质量，未证明核心外的智能选择）。下一步
+   若让 T15 跑同一任务对照，需先解决 T27 allowlist；对照时看模块/路径/任务
+   定义/执行器的缺陷，而不是只看 PASS。
 3. **真实项目数据阶段**：`T15-F4` 一键复跑脚本和 `collect_t24_metrics.py`
    已可用于真实项目/长轨迹数据；按 `T24` 校准阈值。当前门禁只保证离线回归。
 4. **可能的待做项（不阻塞主线）**：T15-R6/T15-R7（ERR-036）与 T27
@@ -591,6 +592,16 @@ decision: 真实复核输出单独写 tool_prune_recheck.json，保留旧 tool_p
 why: R2 关系到工具剪枝模块是否成立；没有自己的基准答案，就无法判断 T15 的失败是模型/项目缺陷还是任务定义问题。
 pitfall: 真实复核尚未跑，不能先下 R2 结论；selected 在 coupon 任务上可能等于 core，需在结果里说明它测不到核心之外相关工具收益；T27 allowlist 未解决，T15 目前仍不能改 experiments/。
 constraint: 不改 v_lean/默认 system；不改 accepted 夹具；不宣称 R2/T15/T19/T20 通过；T26 搜索 API 仍未实现。
+-->
+
+<!-- handoff
+step: R2-self-answer-complete
+progress: R2 自查答案已完成：agent-pap `experiments/tool_prune.py` 以 deepseek-flash 跑 6 任务 ×5 次 × full/core/selected = 90 calls（预算 5000），三条件均 30/30；selected 在 coupon 任务上全部等于 core，核心外 8 个工具无触发；结果写入 `experiments/results/tool_prune_recheck.json`，旧 `tool_prune.json` 保留。期间发现旧 README 的 act+verify/act+observe 两行缺原始 JSON/脚本；模块 select_tools 此前无生产调用且无核心保护，已补 select_with_core/测试。agent-pap 测试 482 passed、run.sh 19 项需复验；真实答案已可作 T15 对照基准。下一步 T15 对照仍需 T27 allowlist。
+decision: R2 的结论限定为“保留 observe/act/verify 后删无关工具，在这批 coupon 任务上不掉 PASS”；不把 30/30 外推为核心外智能选择有效，也不据此启用生产剪枝。
+decision: 旧 tool_prune.json 保留作历史证据；新结果独立文件；旧 README 缺少原始数据的两行只作早期记录。
+why: 旧负结果混杂了能力边界被砍；本题的关键是区分能力边界与无关工具噪声，且当前任务集没有触发核心外工具，必须诚实报告边界。
+pitfall: selected=core 使 task-conditioned 额外选择没有被测到；工具清单只是 user prompt 文本、模型不能真实调用工具；延迟/token 非单调，不能推性能；T27 allowlist 仍阻挡 T15 在 agent-pap 上改 experiments/pap 路径；真实模型结果 n=30/条件，单一模型/任务域。
+constraint: 不改 v_lean/默认 system；不宣称 R2 已证明智能选择或 T15/T19/T20 验收通过；不改 accepted 夹具；T26 搜索仍待实现。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
