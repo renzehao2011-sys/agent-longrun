@@ -609,6 +609,21 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 ## T28 R2 工具剪枝自查（2026-12-21）
 ### T15 对照追加（2026-12-21，limit 契约后）
 
+### T15 对照继续（2026-12-21，compiler 修复后）
+
+- 进一步定位到 T1 无 diff 的根因：T1 文本含英文参数名 `verify` 和“永不删除”，
+  被 agent-pap compiler 判成 `intent=verify` + `risk=L2`；L2 的 Worker 返回
+  `applied=False`，但 runner 仍记 mutate，最终 6 次后 E_MAX_TURNS。已修
+  `_intent`/`_risk` 误判并同步 vendored submodule（agent-pap `dccb751`）。
+- 修复后 T1 已能 mutate 并通过 `tests/test_select_tools.py`；T2 失败是因为
+  验收测试直接依赖未写进任务的 helper API（`condition_tools`/`condition_block`/
+  `run(cond_key,label)` 与 row 字段），T15 实现了另一套接口；已在
+  `docs/TOOL_PRUNING_RECHECK.md` 第 7 节补契约（ERR-044）。
+- 最新一次 T15 重跑在 prepare 阶段的 questioner 返回非法 JSON，尚未进入任务
+  执行；R2 对照仍未完成。已记录 ERR-043（compiler 误判）与 ERR-044
+  （helper 契约缺口）。
+
+
 - 明确 `limit` 契约后，去掉全局 `--test`：T15 的 T1 能正确实现
   `select_with_core` 并通过自己的 `tests/test_select_tools.py`；这是“全局
   --test 覆盖任务 verify”造成的验收错误（已记录 ERR-042）。
@@ -702,6 +717,16 @@ decision: 不把这次无 diff 的 E_MAX_TURNS 当 T15 能力失败；保存 sou
 why: T15 多任务目标各有 verify；全局 --test 和 broad gate 都会让验收失真；agent-pap runner 的 mutate 记录不等于目标文件真的变化，必须看 post-image。
 pitfall: 当前还没有成功完成 R2 T15 对照；T1 无 diff 的一次原因未知；T29 v_lean 与 T30 旧模块审计尚未开始；T26 搜索 API 未实现。
 constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过；T27 allow-path 已可用但需配合正确 per-task test/gate。
+-->
+
+<!-- handoff
+step: R2-compiler-fix-and-t15-progress
+progress: 定位并修复 T15 R2 T1 无 diff 根因：agent-pap compiler 把参数名 verify 判成 intent=verify、把“永不删除”判成风险 L2，导致 Worker applied=False、T15 6 次 mutate/E_MAX_TURNS；已修 compiler `_intent`/`_risk` 并加测试，agent-pap commit dccb751，同步 vendored submodule 和 CONTRACT。修复后 T15 T1 通过，T2 因测试依赖未在任务中写明的 helper API 失败；已补 docs/TOOL_PRUNING_RECHECK §7 契约。最新重跑在 prepare questioner 返回非法 JSON 失败，未进入执行。错误集新增 ERR-043/044，当前 44 条。
+decision: 任务失败先分账：compiler 误判、任务 API 契约、全局 --test、门禁 scope、runner 落盘，不能笼统归因模型。
+decision: compiler 修复采用剥离引号/反引号 code literal 后识别 verify，风险识别支持紧邻否定短语，但真删除仍 L2；不放松真实风险。
+why: T15 的 mutate 记录不等于文件写入；必须核对 source.history/post-image。compiler 的裸子串分类会把代码标识和否定句变成假风险/L2。
+pitfall: R2 T15 对照仍未成功（最新失败在 questioner JSON 解析）；T15 T2 helper API 需重跑验证；ERR-042 --test 覆盖、ERR-043/044 相关修复/重跑；T29 v_lean、T30 旧模块审计未开始；error-dataset 最新 2970aaa 推送因网络失败待重试。
+constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过；真实项目数据仍缺。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
