@@ -610,6 +610,12 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 ### T15 对照追加（2026-12-21，limit 契约后）
 
 ### T15 对照继续（2026-12-21，compiler 修复后）
+- 进一步修复 T15 executor 多测试 verify 选错测试（ERR-048 Fixed）：
+  从 `tests[0]` 改为按任务 title token 选更相关测试；并增加 planner 无效
+  JSON 一次重试、原始任务契约 `source_task` 传入 executor。pap-longrun
+  门禁 178 passed。最新重跑在 prepare 又遇 questioner 连续两次无 JSON
+  （ERR-046 已有限重试仍耗尽），R2 的 T15 对照仍未完成。
+
 - 最新一次（questioner 重试后）：T1 通过；T2 已实现 helper，但 planner 生成的
   T2 done_when 丢掉了原任务里的精确标签/字段（`核心3`/`选中(含核心)` →
   `剪枝`/`核心+补`），executor 看不到原验收契约，T2 失败、T3 未执行。
@@ -791,6 +797,16 @@ decision: 不再无休止盲重试；先把契约传播缺陷具体化（ERR-047
 why: 连续失败已从环境/路径/compiler/格式收敛到需求传播；没有这一步，T15 即使实现能力对也会因契约丢失失败。
 pitfall: R2 T15 对照未完成；ERR-047 Open；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现；T15/T19/T20 未验收通过。
 constraint: 不改 accepted 夹具；不改 v_lean 默认；不把任务/契约问题当模型能力结论。
+-->
+
+<!-- handoff
+step: R2-t15-questioner-format-still-blocks
+progress: 新增 ERR-048（T15 executor 多测试 verify 只取第一个，T2 无改动却 ok→O4 BLOCK），已修并加测试（pap-longrun 0e8af26）；ERR-047 已加原始任务 source_task 传播与 planner prompt/无效 JSON 重试（1f68881），状态 Mitigated；错误集 48 条，998182c 已推送。最新 T15 R2 重跑在 prepare 因 questioner 连续两次无 JSON 失败（ERR-046 重试耗尽），R2 T15 对照仍未完成。pap-longrun 当前 178 passed。
+decision: 多测试候选必须按任务相关性选择并记录；不能默认 tests[0]。
+decision: 原始任务契约通过 source_task 传入 executor，并提示只执行当前 task 范围。
+why: 失败从 allowlist/compiler/契约传播/测试选择收敛到模型格式波动；每个修复都有回归测试。
+pitfall: R2 T15 对照未完成；questioner/planner 格式重试可能需更大次数或更强 JSON 约束；T2 仍未在本轮真实验证；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现。
+constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
