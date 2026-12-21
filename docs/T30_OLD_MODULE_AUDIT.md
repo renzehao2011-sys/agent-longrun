@@ -78,12 +78,12 @@
 6. **select_tools/skel_quality 的实验态**：`select_tools` 明确不在生产路径，
    R2 结果 selected 常等于 core；`skel_quality` 是未来 compiler 验收器，
    目前只在测试/故障注入里被引用。二者不是本轮默认改动对象。
-7. **README 测试数漂移**：README 写 475 测试，当前 agent-pap 全量 490；
-   作为文档审计候选，待下一次文档整理统一。
+7. **README 测试数漂移**：README 写 475 测试，当前 agent-pap 全量 492；
+   已把 README 三处测试数改为 492，并通过 `test_readme_numbers.py`。
 
 ## T30 结论
 
-- 本轮已修：R5 三脚本输出路径 + stale 数字/docstring，T29 审计文档。
+- 本轮已修：R5 三脚本输出路径 + stale 数字/docstring，README 测试数，T29/T30 审计文档。
 - 需要后续确认/修复：historian 接线、profile 运行时守卫、T15 的
   context_policy 接线、acceptance/questioner 的孤立状态、README 数字。
 - 不改 `v_lean`/默认 system，不改 accepted 夹具；记录后回到 T29/T30
