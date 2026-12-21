@@ -610,6 +610,12 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 ### T15 对照追加（2026-12-21，limit 契约后）
 
 ### T15 对照继续（2026-12-21，compiler 修复后）
+- 修复 questioner 格式错误有限重试（ERR-046）、parent 规范化和 `--test` 冲突后
+  再跑：T1 通过；T2 planner 已生成 `condition_tools`/`condition_block`/`run`/
+  `main` 的实现，但条件标签用了“剪枝/核心+补”，与测试要求的
+  “核心3/选中(含核心)”和字段 schema 不一致，T2 仍失败，T3 未执行。R2 的
+  T15 对照仍停在**验收标签/结果 schema 不一致**，不是 T19/allowlist。
+
 - 之后修复 ERR-042/ERR-045：全局 `--test` 与任务 verify 冲突时，CLI/executor
   拒绝；planner `parent=plan_id` 规范化为根，未知 parent 报清晰错误，CLI
   捕获并返回 2。相关测试通过。
@@ -759,6 +765,16 @@ decision: 任务输出格式错误与 T15/agent-pap 结构问题分别记录，�
 decision: planner parent=plan_id 归一化为根；未知 parent 不静默修正，报可读错误。
 why: 多任务/长任务中模型输出波动常见，代码必须做结构校验与可读失败；否则会把任务定义/格式问题当成模型失败。
 pitfall: R2 T15 尚未完成；ERR-046 questioner 无重试；T15 T2 需在格式恢复后重跑；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现。
+constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。
+-->
+
+<!-- handoff
+step: R2-t15-labels-schema
+progress: 修复 ERR-046（questioner 格式错误有限重试，pap-longrun 7e986a8，错误集 8730101）；最新 T15 R2 重跑 T1 通过；T2 已生成 condition_tools/condition_block/run/main，但标签/字段用“剪枝/核心+补”、缺测试要求的 schema，仍失败，T3 未执行。R2 T15 对照未完成，停在验收契约/模型遵从，不是 allowlist/T19。当前 pap-longrun 173 passed、agent-pap 490 passed（最近全量），error-dataset 46 条。
+decision: 终态验收契约必须明确标签/字段；T15 未按契约输出时按失败记录，不擅自放宽测试。
+decision: questioner 格式错误有限重试，但不吞掉坏输出；两次失败仍报错。
+why: T15 的 R2 失败点已从环境/路径/compiler 降到结果 schema 遵从；继续保留参考答案作为对照，而不是为过测改测试。
+pitfall: R2 T15 对照仍未完成；T2 标签/字段 schema 需继续对齐；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现；T15/T19/T20 验收未通过。
 constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。
 -->
 
