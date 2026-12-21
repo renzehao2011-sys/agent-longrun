@@ -97,6 +97,19 @@ def test_initial_plan_rejects_unknown_parent():
         T15Driver._plan_from_draft(draft)
 
 
+def test_prepare_records_source_task_for_executor(tmp_path):
+    store = PlanStore(tmp_path)
+    seen = []
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: seen.append(request) or StepOutcome(
+            ok=True, evidence=("ev",)),
+    )
+    assert _prepare(driver).status == "ready"
+    assert driver.run_step().status == "ok"
+    assert seen[0].source_task == "把 add 改对"
+
+
 def _decision(decision_id="D1", *, impact="medium"):
     return DecisionRecord(
         id=decision_id,

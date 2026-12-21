@@ -56,6 +56,7 @@ class StepRequest:
     plan: Plan
     task: Task
     window: Mapping[str, Any]
+    source_task: str = ""
 
 
 @dataclass(frozen=True)
@@ -615,6 +616,9 @@ class T15Driver:
             plan, actor="planner",
             note=f"initial plan: {draft.framework or draft.plan[:160]}",
         )
+        self.store.append_event(
+            "plan.source_task", actor="planner",
+            data={"task": task})
         self.drift.initialize(saved, overwrite=True)
         self.operation_log.record(
             "plan.prepare",
@@ -674,6 +678,12 @@ class T15Driver:
                 return task
         ready = readiness(plan).ready
         return self._task(plan, ready[0]) if ready else None
+
+    def _source_task(self) -> str:
+        for event in reversed(self.store.events()):
+            if event.kind == "plan.source_task":
+                return str(event.data.get("task", "") or "")
+        return ""
 
     def _activate(self, plan: Plan, task: Task) -> Plan:
         tasks = tuple(
@@ -769,7 +779,7 @@ class T15Driver:
         task = self._task(plan, task.id)
         request = StepRequest(
             root=self.root, plan=plan, task=task,
-            window=project_window(plan),
+            window=project_window(plan), source_task=self._source_task(),
         )
         outcome = self.executor(request)
         self._save_source_history(task, outcome)

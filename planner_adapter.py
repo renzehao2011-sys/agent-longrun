@@ -23,6 +23,8 @@ PLANNER_SYSTEM = (
     "只输出一个 JSON 对象，不要 Markdown、解释或代码块外文字。\n"
     "你不执行、不改文件，只规划当前大步骤；不要编造仓库里没有的事实。\n"
     "每个任务必须可执行并有可验证的 done_when/verify；"
+    "task.done_when 必须保留原任务里的精确验收字段、标签、字段名和接口约定，"
+    "不能只写概括；"
     "任务 title 必须写出目标文件路径和函数/符号，便于 executor 定位；"
     "verify 必须引用仓库实际存在的测试文件路径（如 tests/test_x.py），"
     "不要写不存在的测试文件。"
@@ -277,9 +279,14 @@ def make_initial_planner(call: Callable[..., dict] | None = None,
             task, root, plan=plan, gaps=tuple(gaps or ()),
             round_no=round_no, requirements_text=requirements,
         )
-        out = fn(PLANNER_SYSTEM, user, max_tokens)
-        text = out.get("text", "") if isinstance(out, dict) else str(out)
-        return parse_initial_plan(text)
+        for attempt in range(2):
+            out = fn(PLANNER_SYSTEM, user, max_tokens)
+            text = out.get("text", "") if isinstance(out, dict) else str(out)
+            try:
+                return parse_initial_plan(text)
+            except PlannerOutputError:
+                if attempt:
+                    raise
 
     return planner
 
@@ -290,10 +297,15 @@ def make_short_planner(call: Callable[..., dict] | None = None,
     fn = _call(call, model)
 
     def short_planner(request: ShortPlanRequest) -> ShortPlan:
-        out = fn(PLANNER_SYSTEM, build_short_prompt(request), max_tokens)
-        text = out.get("text", "") if isinstance(out, dict) else str(out)
         window_done = tuple(
             str(item) for item in (request.window.get("done_when") or ()))
-        return parse_short_plan(text, window_done)
+        for attempt in range(2):
+            out = fn(PLANNER_SYSTEM, build_short_prompt(request), max_tokens)
+            text = out.get("text", "") if isinstance(out, dict) else str(out)
+            try:
+                return parse_short_plan(text, window_done)
+            except PlannerOutputError:
+                if attempt:
+                    raise
 
     return short_planner

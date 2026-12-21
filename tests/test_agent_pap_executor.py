@@ -158,3 +158,45 @@ def test_executor_rejects_static_test_path_conflicting_with_verify(tmp_path):
     with pytest.raises(ValueError, match="冲突"):
         executor(StepRequest(
             root=tmp_path, plan=plan, task=plan.tasks[0], window={}))
+
+
+def test_executor_includes_source_task_contract(tmp_path, monkeypatch):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_a.py").write_text("", encoding="utf-8")
+    import_agent_pap()
+    runner = importlib.import_module("pap.runner")
+
+    class Result:
+        ok = True
+        mutations = ()
+        verify = "PASS(1.000)"
+        turns = ()
+        tokens_out = 1
+
+        @staticmethod
+        def line():
+            return "fake"
+
+    captured = {}
+
+    def fake_drive(**kwargs):
+        captured.update(kwargs)
+        return Result()
+
+    monkeypatch.setattr(runner, "drive", fake_drive)
+    executor = make_agent_pap_executor(
+        test_path="tests/test_a.py", paths=("src/a.py",),
+        call=lambda *args: {"text": "{}"},
+    )
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1",),
+        tasks=(Task("T1", title="改 src/a.py", verify="pytest tests/test_a.py",
+                    done_when="D1"),),
+    )
+    outcome = executor(StepRequest(
+        root=tmp_path, plan=plan, task=plan.tasks[0], window={},
+        source_task="原始验收：必须输出字段 LABEL_X=Core3",
+    ))
+    assert outcome.ok
+    assert "原始任务与验收契约" in captured["task"]
+    assert "LABEL_X=Core3" in captured["task"]

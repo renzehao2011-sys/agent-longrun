@@ -115,3 +115,39 @@ def test_short_planner_prompt_shows_completed_tasks_and_exact_done_when_rule():
     assert "T1 [done]" in seen["user"]
     assert "逐字复制" in seen["user"]
     assert "tasks=[]" in seen["user"]
+
+
+def test_initial_planner_retries_one_bad_json(tmp_path):
+    calls = []
+
+    def call(system, user, budget):
+        calls.append(1)
+        if len(calls) == 1:
+            return {"text": "not json"}
+        return {"text": json.dumps(PLAN, ensure_ascii=False)}
+
+    draft = make_initial_planner(call=call)(
+        "x", tmp_path, plan="", gaps=(), round_no=1,
+        clarification=SimpleNamespace(requirements_text=""))
+    assert draft.plan_id == "P1"
+    assert len(calls) == 2
+
+
+def test_short_planner_retries_one_bad_json(tmp_path):
+    calls = []
+    request = ShortPlanRequest(
+        root=tmp_path,
+        plan=Plan(plan_id="P1", goal="g", done_when=("D1",),
+                  tasks=(Task("T1", done_when="D1"),)),
+        window={"now": "", "goal": "g"}, reason="window_exhausted",
+    )
+
+    def call(system, user, budget):
+        calls.append(1)
+        if len(calls) == 1:
+            return {"text": "bad"}
+        return {"text": json.dumps({"tasks": []})}
+
+    short = make_short_planner(call=call)(request)
+    assert short.tasks == ()
+    assert len(calls) == 2

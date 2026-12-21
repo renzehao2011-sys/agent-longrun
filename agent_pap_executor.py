@@ -81,6 +81,12 @@ def make_agent_pap_executor(
         task_text = request.task.title.strip() or request.task.id
         if request.task.done_when:
             task_text += "\n验收判据：" + request.task.done_when
+        if request.source_task:
+            task_text += (
+                "\n\n原始任务与验收契约（只作为验收字段/标签/接口名的逐字参考；"
+                "当前只实现本 task.title+done_when 对应的部分，不要实现其它子任务）：\n"
+                + request.source_task
+            )
         ir = compiler.compile_intent(task_text)
         scoped = tuple(paths) if paths is not None else tuple(
             ir.get("scope", {}).get("paths") or ())
