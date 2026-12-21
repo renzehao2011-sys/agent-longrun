@@ -18,9 +18,12 @@ from plan_state import Task
 from planning_loop import PlanDraft
 from t15_driver import ShortPlan, ShortPlanRequest
 
+PLANNER_MAX_ATTEMPTS = 4
+
 PLANNER_SYSTEM = (
     "你是 agent-pap 长程 T15 的 planner。\n"
-    "只输出一个 JSON 对象，不要 Markdown、解释或代码块外文字。\n"
+    "只输出一个合法 JSON 对象，不要 Markdown、代码块、解释或尾随文字；"
+    "不要尾随逗号；字符串里的双引号必须转义。\n"
     "你不执行、不改文件，只规划当前大步骤；不要编造仓库里没有的事实。\n"
     "每个任务必须可执行并有可验证的 done_when/verify；"
     "task.done_when 必须保留原任务里的精确验收字段、标签、字段名和接口约定，"
@@ -279,13 +282,13 @@ def make_initial_planner(call: Callable[..., dict] | None = None,
             task, root, plan=plan, gaps=tuple(gaps or ()),
             round_no=round_no, requirements_text=requirements,
         )
-        for attempt in range(2):
+        for attempt in range(PLANNER_MAX_ATTEMPTS):
             out = fn(PLANNER_SYSTEM, user, max_tokens)
             text = out.get("text", "") if isinstance(out, dict) else str(out)
             try:
                 return parse_initial_plan(text)
             except PlannerOutputError:
-                if attempt:
+                if attempt == PLANNER_MAX_ATTEMPTS - 1:
                     raise
 
     return planner
@@ -299,13 +302,13 @@ def make_short_planner(call: Callable[..., dict] | None = None,
     def short_planner(request: ShortPlanRequest) -> ShortPlan:
         window_done = tuple(
             str(item) for item in (request.window.get("done_when") or ()))
-        for attempt in range(2):
+        for attempt in range(PLANNER_MAX_ATTEMPTS):
             out = fn(PLANNER_SYSTEM, build_short_prompt(request), max_tokens)
             text = out.get("text", "") if isinstance(out, dict) else str(out)
             try:
                 return parse_short_plan(text, window_done)
             except PlannerOutputError:
-                if attempt:
+                if attempt == PLANNER_MAX_ATTEMPTS - 1:
                     raise
 
     return short_planner

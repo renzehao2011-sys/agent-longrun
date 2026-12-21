@@ -8,7 +8,7 @@
 | 项 | 值 |
 |---|---|
 | agent-pap `__version__` | `1.6.1` |
-| reference commit | `045f32bff3d9eda72510b5782d9a3859c64b8ca1` |
+| reference commit | `b9eabc0c81ebdafddd9792a34b6e62eec5121016` |
 | 固定方式 | 只读 git submodule `vendor/agent-pap`（`.gitmodules` + gitlink） |
 
 本仓依赖 `pap-longrun → agent-pap`；反向不允许。当前只在测试/桥接层

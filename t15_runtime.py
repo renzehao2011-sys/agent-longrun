@@ -22,6 +22,8 @@ from reviewer_adapter import make_model_reviewer
 from tool_reviewer_adapter import make_auto_reviewer, make_tool_model_reviewer
 from t15_driver import T15Driver
 
+QUESTIONER_MAX_ATTEMPTS = 4
+
 
 DEFAULT_ENV_FILE = "/root/.config/pap/.env"
 
@@ -147,14 +149,14 @@ def build_t15_runtime(
     def ask(task, root, *, plan="", gaps=None):
         # Model format errors are transient; retry once, never silently
         # treat malformed output as "no ambiguity".
-        for attempt in range(2):
+        for attempt in range(QUESTIONER_MAX_ATTEMPTS):
             try:
                 return questioner_mod.propose_ambiguity(
                     task, root, plan=plan, gaps=gaps,
                     call=questioner_call, model=initial_name,
                 )
             except questioner_mod.QuestionerOutputError:
-                if attempt:
+                if attempt == QUESTIONER_MAX_ATTEMPTS - 1:
                     raise
 
     driver = T15Driver(

@@ -179,4 +179,4 @@ def test_runtime_questioner_format_error_raises_after_retry(tmp_path, monkeypatc
         assert "still bad" in str(exc)
     else:
         raise AssertionError("must not silently treat bad questioner output")
-    assert len(calls) == 2
+    assert len(calls) == 4
