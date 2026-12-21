@@ -610,6 +610,13 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 ### T15 对照追加（2026-12-21，limit 契约后）
 
 ### T15 对照继续（2026-12-21，compiler 修复后）
+- 按用户要求同时提高重试次数和强化 JSON 约束：questioner/planner 重试由
+  2 次提高到 4 次；questioner/planner 系统提示强化禁止 Markdown/代码块/
+  尾随文字/尾随逗号，要求双引号转义（agent-pap `b9eabc0`，vendored 同步；
+  pap-longrun `09ed73b`；错误集 ERR-046 更新、ERR-049 新增）。再跑 T15：
+  T1 通过，T2 两次 `fmt_error` 后 `E_UNPARSABLE`，目标文件仍未改，T3 未执行；
+  R2 对照仍停在模型输出格式（executor/runner 层）。
+
 - 进一步修复 T15 executor 多测试 verify 选错测试（ERR-048 Fixed）：
   从 `tests[0]` 改为按任务 title token 选更相关测试；并增加 planner 无效
   JSON 一次重试、原始任务契约 `source_task` 传入 executor。pap-longrun
@@ -806,6 +813,16 @@ decision: 多测试候选必须按任务相关性选择并记录；不能默认 
 decision: 原始任务契约通过 source_task 传入 executor，并提示只执行当前 task 范围。
 why: 失败从 allowlist/compiler/契约传播/测试选择收敛到模型格式波动；每个修复都有回归测试。
 pitfall: R2 T15 对照未完成；questioner/planner 格式重试可能需更大次数或更强 JSON 约束；T2 仍未在本轮真实验证；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现。
+constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。
+-->
+
+<!-- handoff
+step: R2-t15-retry4-json-still-blocked
+progress: questioner/planner 重试 2→4，questioner/planner prompt 强化纯 JSON 约束；agent-pap b9eabc0（待/已推送），pap-longrun 09ed73b 已推送；错误集 49 条（515b380，ERR-046 增强、ERR-049 新增）。最新 T15 R2：T1 通过，T2 两次 fmt_error + E_UNPARSABLE 中止，未改 experiments，T3 未执行；R2 对照仍未完成。
+decision: 不只加次数，也强化 JSON 输出契约；questioner/planner 各自独立格式重试，不吞坏输出。
+decision: 保留 4 次为有限重试，仍失败要明确抛出，不静默降级。
+why: 本轮重试/提示修复后 prepare 能过，但 T2 executor/runner 层仍被模型格式错误卡住，证明还需要看 runner 的 format retry/提示。
+pitfall: R2 T15 对照仍未完成；T2 输出格式需继续查（agent-pap runner fmt_error）；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现。
 constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。
 -->
 
