@@ -596,6 +596,11 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
   `test_run_task.py`/`test_scope_warn.py`。pap-longrun 门禁 167 passed，
   agent-pap 全量 484 passed。
 
+> **2026-12-22 用户指示（暂停 R2/T15）**：先把 **T29（v_lean）** 和
+> **T30（错误集开始前所有模块系统复查）** 检查完、改完，再继续 T15 的
+> R2 对照。当前不在未验证的 v_lean/旧模块基础上继续堆 T15 R2 改动；
+> 已完成的 T15/R2 修复保留，但暂不继续扩展。
+
 ## T29 v_lean 疑点 / T30 错误集前模块复查（2026-12-21 登记）
 
 - **T29**：用户提出对 `v_lean` 的直觉疑点；暂不改默认，后续结合 R5 旧负结论、
@@ -840,6 +845,15 @@ decision: T2 失败点是 executor 的 wrong_func_name/格式，不是 allowlist
 why: T2 prompt 已包含完整契约，但模型仍无法一次生成合规 ENVELOPE/正确函数新增，说明 T15 的任务粒度/runner 提示还需继续调整。
 pitfall: R2 T15 未完成；T2 可能需要更小任务粒度或新增函数格式提示；T29/T30 未开始；T26 搜索未实现。
 constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。
+-->
+
+<!-- handoff
+step: pause-t15-r2-start-t29-t30
+progress: 用户要求暂停 T15/R2 继续修改，先完成 T29（v_lean 疑点）和 T30（错误集开始前所有模块系统复查）的检查与修复，再回来继续 T15 R2 对照。已保留现有 T15/R2 修复，不继续在其上堆改动。
+decision: T29/T30 审计优先于 T15 R2 对照；先看清 v_lean 和旧模块的真实状态，再决定后续修改。
+why: 用户指出目前是在“原先还不知道到底是对还是错的基础”上继续改，需要先审计基础再推进。
+pitfall: 不要继续跑 T15 R2/改默认 v_lean；T29/T30 范围尚未审计完，需先出清单和证据。
+constraint: 不改 accepted 夹具；不改 v_lean 默认直到审计结论；不宣称 T15/R2/T19/T20 通过。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
