@@ -111,6 +111,14 @@ def make_agent_pap_executor(
                 r"[\w./-]+\.py", evidence_text)
                 if (request.root / item).is_file()]
             tests = [item for item in found_paths if "test" in item.lower()]
+            if len(tests) > 1:
+                title = request.task.title.lower()
+                def _score(test_path: str) -> int:
+                    stem = pathlib.PurePosixPath(test_path).stem.lower()
+                    tokens = [part for part in re.split(r"[_\W]+", stem)
+                              if len(part) >= 3 and part != "test"]
+                    return sum(part in title for part in tokens)
+                tests = sorted(tests, key=_score, reverse=True)
             candidate = (tests or found_paths or [""])[0]
         task_tests = [
             item for item in re.findall(

@@ -200,3 +200,46 @@ def test_executor_includes_source_task_contract(tmp_path, monkeypatch):
     assert outcome.ok
     assert "原始任务与验收契约" in captured["task"]
     assert "LABEL_X=Core3" in captured["task"]
+
+
+def test_executor_selects_matching_test_from_multiple_verify_paths(
+    tmp_path, monkeypatch
+):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_other.py").write_text("", encoding="utf-8")
+    (tmp_path / "tests" / "test_tool_prune.py").write_text("", encoding="utf-8")
+    import_agent_pap()
+    runner = importlib.import_module("pap.runner")
+
+    class Result:
+        ok = True
+        mutations = ()
+        verify = "PASS(1.000)"
+        turns = ()
+        tokens_out = 1
+
+        @staticmethod
+        def line():
+            return "fake"
+
+    captured = {}
+
+    def fake_drive(**kwargs):
+        captured.update(kwargs)
+        return Result()
+
+    monkeypatch.setattr(runner, "drive", fake_drive)
+    executor = make_agent_pap_executor(
+        paths=("experiments/tool_prune.py",),
+        call=lambda *args: {"text": "{}"},
+    )
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1",),
+        tasks=(Task("T1", title="改 experiments/tool_prune.py",
+                    verify="pytest tests/test_other.py tests/test_tool_prune.py",
+                    done_when="D1"),),
+    )
+    outcome = executor(StepRequest(
+        root=tmp_path, plan=plan, task=plan.tasks[0], window={}))
+    assert outcome.ok
+    assert captured["test_path"] == "tests/test_tool_prune.py"
