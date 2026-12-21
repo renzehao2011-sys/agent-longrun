@@ -145,10 +145,17 @@ def build_t15_runtime(
         raise ValueError(f"unknown reviewer_kind: {reviewer_kind!r}")
 
     def ask(task, root, *, plan="", gaps=None):
-        return questioner_mod.propose_ambiguity(
-            task, root, plan=plan, gaps=gaps,
-            call=questioner_call, model=initial_name,
-        )
+        # Model format errors are transient; retry once, never silently
+        # treat malformed output as "no ambiguity".
+        for attempt in range(2):
+            try:
+                return questioner_mod.propose_ambiguity(
+                    task, root, plan=plan, gaps=gaps,
+                    call=questioner_call, model=initial_name,
+                )
+            except questioner_mod.QuestionerOutputError:
+                if attempt:
+                    raise
 
     driver = T15Driver(
         root_path, PlanStore(root_path), manifest, executor,

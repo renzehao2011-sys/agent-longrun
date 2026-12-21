@@ -135,3 +135,48 @@ def test_runtime_records_explicit_allow_paths(tmp_path):
     )
     assert "显式扩展本次可写路径" in (
         tmp_path / "run.log.md").read_text(encoding="utf-8")
+
+
+def test_runtime_retries_questioner_format_error_once(tmp_path, monkeypatch):
+    _repo(tmp_path)
+    import_agent_pap()
+    questioner = importlib.import_module("pap.questioner")
+    calls = []
+
+    def flaky(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            raise questioner.QuestionerOutputError("bad json once")
+        return []
+
+    monkeypatch.setattr(questioner, "propose_ambiguity", flaky)
+    runtime = build_t15_runtime(
+        tmp_path, manifest=GateManifest(gates=()),
+        call=lambda *args, **kwargs: {"text": ""},
+    )
+    assert runtime.questioner("task", tmp_path) == []
+    assert len(calls) == 2
+
+
+def test_runtime_questioner_format_error_raises_after_retry(tmp_path, monkeypatch):
+    _repo(tmp_path)
+    import_agent_pap()
+    questioner = importlib.import_module("pap.questioner")
+    calls = []
+
+    def always_bad(*args, **kwargs):
+        calls.append(1)
+        raise questioner.QuestionerOutputError("still bad")
+
+    monkeypatch.setattr(questioner, "propose_ambiguity", always_bad)
+    runtime = build_t15_runtime(
+        tmp_path, manifest=GateManifest(gates=()),
+        call=lambda *args, **kwargs: {"text": ""},
+    )
+    try:
+        runtime.questioner("task", tmp_path)
+    except ValueError as exc:
+        assert "still bad" in str(exc)
+    else:
+        raise AssertionError("must not silently treat bad questioner output")
+    assert len(calls) == 2
