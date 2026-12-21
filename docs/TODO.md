@@ -610,6 +610,11 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 ### T15 对照追加（2026-12-21，limit 契约后）
 
 ### T15 对照继续（2026-12-21，compiler 修复后）
+- 最新一次（questioner 重试后）：T1 通过；T2 已实现 helper，但 planner 生成的
+  T2 done_when 丢掉了原任务里的精确标签/字段（`核心3`/`选中(含核心)` →
+  `剪枝`/`核心+补`），executor 看不到原验收契约，T2 失败、T3 未执行。
+  已记 ERR-047（planner 验收契约丢失，Open），不能归因于 allowlist/T19。
+
 - 修复 questioner 格式错误有限重试（ERR-046）、parent 规范化和 `--test` 冲突后
   再跑：T1 通过；T2 planner 已生成 `condition_tools`/`condition_block`/`run`/
   `main` 的实现，但条件标签用了“剪枝/核心+补”，与测试要求的
@@ -776,6 +781,16 @@ decision: questioner 格式错误有限重试，但不吞掉坏输出；两次�
 why: T15 的 R2 失败点已从环境/路径/compiler 降到结果 schema 遵从；继续保留参考答案作为对照，而不是为过测改测试。
 pitfall: R2 T15 对照仍未完成；T2 标签/字段 schema 需继续对齐；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现；T15/T19/T20 验收未通过。
 constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。
+-->
+
+<!-- handoff
+step: R2-t15-planner-contract-loss
+progress: questioner 重试后最新 T15 R2 重跑：T1 通过；T2 生成 helper 但 planner 丢失原任务精确标签/字段（done_when 只写接口名，executor 用了剪枝/核心+补而非核心3/选中(含核心)），T2 失败、T3 未执行；已记 ERR-047（Open）。本轮同时更新错误集索引状态（ERR-042/045/046 Fixed），错误集 47 条，提交 42492de 已推送；pap-longrun 7e986a8/26be505 已推送。
+decision: planner 必须保留原始任务的精确验收字段，或在 StepRequest 中带上原任务/验收清单；否则 executor 无法满足白盒契约。
+decision: 不再无休止盲重试；先把契约传播缺陷具体化（ERR-047），作为后续修复和 T15 对照入口。
+why: 连续失败已从环境/路径/compiler/格式收敛到需求传播；没有这一步，T15 即使实现能力对也会因契约丢失失败。
+pitfall: R2 T15 对照未完成；ERR-047 Open；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现；T15/T19/T20 未验收通过。
+constraint: 不改 accepted 夹具；不改 v_lean 默认；不把任务/契约问题当模型能力结论。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
