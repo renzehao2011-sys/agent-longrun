@@ -610,6 +610,12 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 ### T15 对照追加（2026-12-21，limit 契约后）
 
 ### T15 对照继续（2026-12-21，compiler 修复后）
+- 进一步把 deepseek-flash 的 runner 格式重试 1→3，并强化 v_lean 的 HINT
+  三区信封提示（agent-pap `95832d7`，vendored 同步）。最新 T15 R2：T1 通过；
+  T2 planner 这次保留了三条件标签/字段，但 executor 仍在
+  `wrong_func_name`/`bad_source_retry`/`fmt_error` 上失败，T2 未改文件，
+  T3 未执行；R2 对照仍未完成。
+
 - 按用户要求同时提高重试次数和强化 JSON 约束：questioner/planner 重试由
   2 次提高到 4 次；questioner/planner 系统提示强化禁止 Markdown/代码块/
   尾随文字/尾随逗号，要求双引号转义（agent-pap `b9eabc0`，vendored 同步；
@@ -823,6 +829,16 @@ decision: 不只加次数，也强化 JSON 输出契约；questioner/planner 各
 decision: 保留 4 次为有限重试，仍失败要明确抛出，不静默降级。
 why: 本轮重试/提示修复后 prepare 能过，但 T2 executor/runner 层仍被模型格式错误卡住，证明还需要看 runner 的 format retry/提示。
 pitfall: R2 T15 对照仍未完成；T2 输出格式需继续查（agent-pap runner fmt_error）；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现。
+constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。
+-->
+
+<!-- handoff
+step: R2-t15-t2-runner-fmt-error
+progress: 加深 ENVELOPE 约束：deepseek-flash retry_on_format_error 1→3、v_lean HINT 明确禁止整段代码围栏/解释/tool_call（agent-pap 95832d7，vendor 同步）。最新 T15 R2：prepare 通过、T1 通过；T2 planner 已保留标签/字段契约，但 executor 出现 wrong_func_name/bad_source_retry/fmt_error，T2 未改 experiments，T3 未执行，R2 对照仍未完成。pap-longrun 396a108 已本地提交（推送待确认）；error-dataset 49 条（515b380）。
+decision: 不只加 questioner/planner 重试，也给 runner 格式重试和 HINT 加强；仍保持有限重试。
+decision: T2 失败点是 executor 的 wrong_func_name/格式，不是 allowlist/T19；继续按层分账。
+why: T2 prompt 已包含完整契约，但模型仍无法一次生成合规 ENVELOPE/正确函数新增，说明 T15 的任务粒度/runner 提示还需继续调整。
+pitfall: R2 T15 未完成；T2 可能需要更小任务粒度或新增函数格式提示；T29/T30 未开始；T26 搜索未实现。
 constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。
 -->
 
