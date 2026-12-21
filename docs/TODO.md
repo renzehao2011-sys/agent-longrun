@@ -610,6 +610,12 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 ### T15 对照追加（2026-12-21，limit 契约后）
 
 ### T15 对照继续（2026-12-21，compiler 修复后）
+- 后续再跑：T2 的 done_when 含“旧结果未被修改或删除”，旧 `_risk` 仍误判
+  L2→不落盘；已改为按标点分句检查否定前缀并补测试（agent-pap `045f32b`，
+  vendored 同步）。随后 planner 给出 `task.parent="P1"`（plan_id），
+  `validate_plan` 在 prepare 抛 `PlanValidationError` traceback；已记 ERR-045。
+  R2 的 T15 对照仍未完成。
+
 
 - 进一步定位到 T1 无 diff 的根因：T1 文本含英文参数名 `verify` 和“永不删除”，
   被 agent-pap compiler 判成 `intent=verify` + `risk=L2`；L2 的 Worker 返回
@@ -727,6 +733,16 @@ decision: compiler 修复采用剥离引号/反引号 code literal 后识别 ver
 why: T15 的 mutate 记录不等于文件写入；必须核对 source.history/post-image。compiler 的裸子串分类会把代码标识和否定句变成假风险/L2。
 pitfall: R2 T15 对照仍未成功（最新失败在 questioner JSON 解析）；T15 T2 helper API 需重跑验证；ERR-042 --test 覆盖、ERR-043/044 相关修复/重跑；T29 v_lean、T30 旧模块审计未开始；error-dataset 最新 2970aaa 推送因网络失败待重试。
 constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过；真实项目数据仍缺。
+-->
+
+<!-- handoff
+step: R2-t15-parent-and-negation-failures
+progress: compiler 修复后 T1 可 mutate 并通过测试；T2 因 done_when“未被修改或删除”仍被旧否定逻辑判 L2（无 diff），已改为按标点分句检查否定前缀（agent-pap 045f32b，同步 vendored）。最新重跑在 prepare 时 planner 返回 task.parent="P1"（plan_id），validate_plan 抛 PlanValidationError traceback；ERR-045 已记录。当前 error-dataset 45 条（617fd57），pap-longrun 9cd7f39 已推送；R2 T15 对照仍未完成。
+decision: 否定识别以句内否定前缀为边界，真实删除仍 L2；不得用全局放宽绕过。
+decision: planner 结构错误需要规范化/重规划/友好失败，不能裸 traceback（ERR-045 Open）。
+why: 连续几次失败分别来自 compiler 误判、隐藏 helper 契约、planner 非法 parent；每次都必须分账，才能把 T15 的真实缺陷与任务/模型波动分开。
+pitfall: R2 对照未完成；T15 T2 需在修复否定后重跑验证；ERR-045 未修；T27/allow-path 已可用；T29 v_lean/T30 旧模块审计未开始；T26 搜索未实现。
+constraint: 不宣称 T15/R2/T19/T20 通过；不改 accepted 夹具；不改 v_lean 默认。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
