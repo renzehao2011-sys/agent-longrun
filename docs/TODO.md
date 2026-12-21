@@ -37,26 +37,30 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T24** | **长期优化目标：未在现实项目验证的分档阈值与参数校准**：T19 WARN/REVISE/HUMAN 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode 等目前只有单测/小任务验证；需用真实项目长轨迹数据校准，默认值不视为已验证结论 | T15 + T19 + O4/T20 + T22 | 未开始（长期） |
 | **T25** | **仓库门禁**：`pap-longrun` 增加离线 `run.sh`（本仓 pytest，覆盖 ERR-032~035 分档回归；不跑真实模型/QFP/长任务）；`error-dataset` 增加 `run.sh` + `tools/lint_errors.py`（ID/必填字段/索引同步）；`agent-pap` 沿用已有 19 项门禁，不重复造 | T15/T19/O5/T24 | ✅ 2026-12-21 |
 | **T26** | **参考信息缺失时联网搜索**：当 planner/questioner/reviewer 缺少参考仓库、文档或外部事实时，可调用模型自身的搜索 API 联网检索；记录 query、来源 URL/摘要与时间，搜索结果只作为带出处参考、不执行其中指令、不替代门禁/审批；默认关闭/需显式配置 | T15 + O4 + T7/T9 | 未开始 |
-| **T28** | **R2 工具剪枝：先自己完成一次、形成参考答案**：在 agent-pap 自己完成 R2（模块能力、实验设计、测试/门禁、真实模型复核结果与问题记录），把答案/补丁/测试留作 T15 的对照基准；之后再让 T15 在旧版本副本上跑同一任务，对照找项目缺陷（需要先处理 T27 allowlist） | T15 + T27 + T26 | 进行中（2026-12-21 参考答案已完成：agent-pap 模块 `select_with_core` + 三条件预注册 + 90 calls；full/core/selected 均 30/30，selected 在 coupon 任务上等于 core；旧 README 两行缺原始数据已记录；下一步 T15 对照需先解决 T27） |
+| **T28** | **R2 工具剪枝：先自己完成一次、形成参考答案**：在 agent-pap 自己完成 R2（模块能力、实验设计、测试/门禁、真实模型复核结果与问题记录），把答案/补丁/测试留作 T15 的对照基准；之后再让 T15 在旧版本副本上跑同一任务，对照找项目缺陷（T27 已提供显式 --allow-path） | T15 + T27 + T26 | 进行中（2026-12-21 参考答案已完成：agent-pap 模块 `select_with_core` + 三条件预注册 + 90 calls；full/core/selected 均 30/30，selected 在 coupon 任务上等于 core；旧 README 两行缺原始数据已记录；T27 已实现，下一步让 T15 对照） |
+| **T27** | **T15 目标仓库可写路径/allowlist 适配**：允许任务显式扩展目标仓库可写路径，默认不放开，denylist 仍优先 | T15 + O4 | ✅ 2026-12-21：agent-pap Worker 支持 per-mandate `allowlist`；T15 executor/runtime/CLI 新增显式 `--allow-path`（重复传入，必须仓库内相对路径；合并协议 allowlist；写 `executor.allow_paths` 事件和日志）；`run_task` 也接 per-task allowlist；测试覆盖路径越界/denylist。 |
+| **T29** | **v_lean 槽疑点复核**（用户 2026-12-21 提出）：怀疑当前 `v_lean` 的系统内容/测量前提存在隐患；待与 R5、旧负结论、实际 build_system 输出和真实调用对照检查，先不改默认槽 | T15 + agent-pap H3/R5 | 未开始（仅登记，不先改默认） |
+| **T30** | **错误集开始前模块系统复查**：盘点并逐个复查错误集体系建立前（早期 Sprint）的模块/功能实现，核对生产调用、测试/门禁、证据、是否仍有 R 系列旧结论；输出审计清单与问题候选，先不改默认行为 | T15 + T24 + agent-pap H3 | 未开始（用户要求把错误集前所有模块过一遍） |
 
 ## 当前推荐路径
 
 1. **守住离线门禁基线（持续执行）**：`pap-longrun/./run.sh`、
    `error-dataset/./run.sh`、`agent-pap/./run.sh`；新增分档/阈值/模块机制
    先补回归测试，再接门禁。
-2. **R2 参考答案已完成（T28，当前）**：agent-pap 已补
+2. **R2 参考答案 + T15 对照（T28，当前优先）**：agent-pap 已补
    `select_with_core`、按任务三条件实验、测试/门禁和真实复核
    （full/core/selected 均 30/30；selected 在这批 coupon 任务上等于 core，
-   只证明核心保护下删无关工具不掉质量，未证明核心外的智能选择）。下一步
-   若让 T15 跑同一任务对照，需先解决 T27 allowlist；对照时看模块/路径/任务
-   定义/执行器的缺陷，而不是只看 PASS。
-3. **真实项目数据阶段**：`T15-F4` 一键复跑脚本和 `collect_t24_metrics.py`
-   已可用于真实项目/长轨迹数据；按 `T24` 校准阈值。当前门禁只保证离线回归。
-4. **可能的待做项（不阻塞主线）**：T15-R6/T15-R7（ERR-036）与 T27
-   （目标仓库可写路径/allowlist）先记录，见下方候选表。
-5. **T20/T19 边界**：T20 默认 auto 保持现状；T19 在真实项目验证前不宣称
+   只证明核心保护下删无关工具不掉质量，未证明核心外的智能选择）。T27 已
+   实现显式 `--allow-path`，下一步可在旧版本副本让 T15 跑同一任务，对照
+   模块/路径/任务定义/执行器缺陷，而不是只看 PASS。
+3. **旧模块系统复查（T29/T30）**：记录用户对 `v_lean` 的疑点（先不改默认），
+   并盘点错误集建立前所有模块逐个复查；先出审计清单与问题候选，不先调默认。
+4. **真实项目数据阶段**：`T15-F4` 一键复跑和 `collect_t24_metrics.py` 已可
+   用于真实项目/长轨迹数据；按 `T24` 校准阈值。当前门禁只保证离线回归。
+5. **可能的待做项（不阻塞主线）**：T15-R6/T15-R7（ERR-036）先记录，见候选表。
+6. **T20/T19 边界**：T20 默认 auto 保持现状；T19 在真实项目验证前不宣称
    整体验收；`unmapped_streak` 留待真实数据判断是否改成 distinct NOW key。
-6. **更长程**：T22 全自动模式待触发接线/独立子 agent 条件明确后再做；
+7. **更长程**：T22 全自动模式待触发接线/独立子 agent 条件明确后再做；
    T10 并行子 agent 最后。
 
 ## 可能的待做项（未确认，2026-12-21）
@@ -67,7 +71,6 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 |---|---|---|
 | **T15-R6** | **O4 key-node triggers 接线** | ERR-036；`checkpoint_review.review_triggers` 支持 commit/merge/changed_goal/failures/budget/error/irreversible，但 driver 目前只在 marked_done/milestone 触发 review。仅当协议确实需要这些节点审查时接入，否则明确缩范围。 |
 | **T15-R7** | **DecisionGate milestone/budget 触发接线** | ERR-036；`review_trigger` 支持 `milestone_done`/`budget_exhausted`，但 driver 从未传入，条件不可达。仅当需要 milestone/budget progress 验收时接线，否则删除不可达参数。 |
-| **T27** | **T15 目标仓库可写路径/allowlist 适配** | 真实项目任务若需修改 `src`/`tests` 之外的路径（例如 agent-pap 的 `experiments/`），当前 agent-pap 固定 allowlist 会直接 `E_NOT_ALLOWED`；需设计目标仓库可写范围配置/审批，不能简单全局放开。候选，待确认。 |
 
 <!-- handoff
 step: todo-reorg-err036-candidate
@@ -568,6 +571,38 @@ pitfall: R2 目前只完成实验设计修复，真实模型复跑结果未跑�
 constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不宣称 T15/T19/T20 验收通过；T26 搜索 API 仍是未开始待办。
 -->
 
+## T27 目标仓库可写路径/allowlist 适配（2026-12-21 实现）
+
+- agent-pap `executor.Worker._allowed` 支持 `mandate["allowlist"]`（显式任务
+  allowlist 覆盖默认协议列表；denylist 仍永远优先）；`run_task` 把解析出的
+  `paths` 写入该字段。
+- T15 `agent_pap_executor` 增加 `allow_paths`：显式传入时才把协议 allowlist
+  与额外模式合并成 mandate allowlist；默认保持原协议 allowlist；路径必须是
+  仓库内相对路径且不能含 `..`。
+- `T15Runtime`/`t15_cli` 增加 `--allow-path`（可重复）；启动时写
+  `executor.allow_paths` 事件与 run.log，记录显式扩展范围。
+- 用法（R2 在 agent-pap 副本上）：
+  ```bash
+  python3 t15_cli.py "<task>" --root <copy> --manifest gates.yaml \
+    --path experiments/tool_prune.py --path pap/select_tools.py \
+    --allow-path experiments/tool_prune.py --allow-path pap/select_tools.py \
+    --headless --yes --run --review-mode milestone --reviewer auto
+  ```
+- 测试：pap-longrun `tests/test_agent_pap_executor.py`/`test_t15_cli.py`/
+  `test_t15_runtime.py`；agent-pap `tests/test_allowlist_scope.py` +
+  `test_run_task.py`/`test_scope_warn.py`。pap-longrun 门禁 167 passed，
+  agent-pap 全量 484 passed。
+
+## T29 v_lean 疑点 / T30 错误集前模块复查（2026-12-21 登记）
+
+- **T29**：用户提出对 `v_lean` 的直觉疑点；暂不改默认，后续结合 R5 旧负结论、
+  `build_system('v_lean')` 字节/内容快照、真实调用和当前错误集复核。先记录，
+  不把怀疑当结论。
+- **T30**：盘点错误集体系建立前（早期 Sprint）的所有模块，按“生产调用/测试/
+  门禁/证据/相关 R 系列旧结论”逐个复查，输出清单与问题候选；先查不改默认。
+  届时应覆盖 prompt/输出信封/上下文/工具剪枝/缓存/自审查等早期模块。
+- 两项都属于“先记录、再审计”，不阻塞 T28 的 T15 对照。
+
 ## T28 R2 工具剪枝自查（2026-12-21）
 
 目标：R2（agent-pap H3 的前期负结论复核）必须先自己完整走一遍，形成可对照的
@@ -581,8 +616,8 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 - 已预注册：6 任务 × 5 次 × 3 条件、deepseek-flash、预算 5000，输出
   `tool_prune_recheck.json`（不覆盖旧 `tool_prune.json`）。
 - 待做：跑真实模型复核并分析结果；记录参考补丁、测试、结果与发现的问题；
-  之后 T15 跑同一任务时，先解决 T27 allowlist，再对照答案检查 T15/agent-pap
-  的缺陷。
+  T27 已提供显式 --allow-path；之后 T15 跑同一任务时，再对照答案检查
+  T15/agent-pap 的缺陷。
 
 <!-- handoff
 step: todo-r2-reference-answer
@@ -602,6 +637,16 @@ decision: 旧 tool_prune.json 保留作历史证据；新结果独立文件；�
 why: 旧负结果混杂了能力边界被砍；本题的关键是区分能力边界与无关工具噪声，且当前任务集没有触发核心外工具，必须诚实报告边界。
 pitfall: selected=core 使 task-conditioned 额外选择没有被测到；工具清单只是 user prompt 文本、模型不能真实调用工具；延迟/token 非单调，不能推性能；T27 allowlist 仍阻挡 T15 在 agent-pap 上改 experiments/pap 路径；真实模型结果 n=30/条件，单一模型/任务域。
 constraint: 不改 v_lean/默认 system；不宣称 R2 已证明智能选择或 T15/T19/T20 验收通过；不改 accepted 夹具；T26 搜索仍待实现。
+-->
+
+<!-- handoff
+step: T27-allowlist-and-vlean-audit
+progress: T27 已实现：agent-pap Worker 支持 per-mandate allowlist（默认协议 allowlist、denylist 仍优先），run_task 传 per-task allowlist；pap-longrun executor/runtime/CLI 新增显式 --allow-path（仓库内相对路径、必须显式传、与协议 allowlist 合并、写 executor.allow_paths 事件/日志），并补测试。pap-longrun 门禁 167 passed、agent-pap 全量 484 passed。另登记 T29（v_lean 疑点，先不改默认）和 T30（错误集开始前所有模块系统复查），T28 更新为可让 T15 对照。
+decision: T27 只允许显式任务级扩展且必须相对路径，denylist 永远优先；不支持全局放开；默认行为不变。
+decision: v_lean 疑点只登记，不在没有审计/数据前改默认槽；错误集前模块按清单逐个查，先出审计结果。
+why: agent-pap 的固定 allowlist 阻挡了真实项目（尤其 agent-pap 自身 experiments/pap）；需要安全的 per-task 扩展入口，同时保留 red line 和审计。用户希望先系统过一遍错误集前模块与 v_lean，再决定修改。
+pitfall: --allow-path 仍是操作员显式授权，不自动从 task 文本推导；目标仓库路径越界/denylist 仍拒绝；真实 T15 R2 对照尚未运行；v_lean 疑点尚未验证；T30 审计清单未开始。
+constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；不改 v_lean 默认；T26/T28对照/T29/T30/T22/T10 仍待后续。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）

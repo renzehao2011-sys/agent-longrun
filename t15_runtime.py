@@ -90,6 +90,7 @@ def build_t15_runtime(
     review_mode: str = "every_step",
     cost_ledger: CostLedger | None = None,
     run_id: str | None = None,
+    allow_paths: Sequence[str] | None = None,
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
     import_agent_pap()
@@ -128,7 +129,7 @@ def build_t15_runtime(
     short = make_short_planner(call=short_call, model=short_name)
     executor = make_agent_pap_executor(
         test_path=test_path, paths=paths, call=executor_call,
-        model=executor_name, slot=slot)
+        model=executor_name, slot=slot, allow_paths=allow_paths)
     if not use_reviewer:
         reviewer = None
     elif reviewer_kind == "model":
@@ -155,6 +156,16 @@ def build_t15_runtime(
         review_mode=review_mode, cost_ledger=ledger,
         cost_context=context,
     )
+    if allow_paths:
+        driver.store.append_event(
+            "executor.allow_paths", actor="runtime",
+            data={"allow_paths": list(allow_paths),
+                  "paths": list(paths or ())})
+        driver.operation_log.record(
+            "executor.allow_paths",
+            zh=f"显式扩展本次可写路径：{list(allow_paths)}（denylist 仍优先）。",
+            en=f"Explicit extra writable paths for this run: {list(allow_paths)}; denylist still wins.",
+        )
     return T15Runtime(
         driver=driver, conn=conn, questioner=ask,
         clarify=clarify_mod.clarify,

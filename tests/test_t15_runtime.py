@@ -118,3 +118,20 @@ def test_runtime_uses_explicit_run_id_without_cost_run_marker(tmp_path):
     )
     assert runtime.cost_ledger.run_id == "run-explicit"
     assert not (tmp_path / "cost.run").exists()
+
+
+def test_runtime_records_explicit_allow_paths(tmp_path):
+    _repo(tmp_path)
+    runtime = build_t15_runtime(
+        tmp_path, manifest=GateManifest(gates=()),
+        call=lambda *args, **kwargs: {"text": ""},
+        allow_paths=("experiments/*.py",),
+    )
+    events = runtime.driver.store.events()
+    assert any(
+        event.kind == "executor.allow_paths"
+        and event.data.get("allow_paths") == ["experiments/*.py"]
+        for event in events
+    )
+    assert "显式扩展本次可写路径" in (
+        tmp_path / "run.log.md").read_text(encoding="utf-8")

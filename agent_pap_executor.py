@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib
+import pathlib
 import re
 from typing import Callable, Sequence
 
@@ -37,10 +38,23 @@ def _read_or_none(root, rel):
         return None
 
 
+def _validated_allow_paths(patterns: Sequence[str] | None) -> tuple[str, ...]:
+    out: list[str] = []
+    for raw in patterns or ():
+        pattern = str(raw).strip()
+        if (not pattern or pattern.startswith("/")
+                or ".." in pathlib.PurePosixPath(pattern).parts):
+            raise ValueError(f"allow_path 必须是仓库内相对路径：{raw!r}")
+        if pattern not in out:
+            out.append(pattern)
+    return tuple(out)
+
+
 def make_agent_pap_executor(
     *,
     test_path: str | Callable[[StepRequest], str] | None = None,
     paths: Sequence[str] | None = None,
+    allow_paths: Sequence[str] | None = None,
     model: str = "deepseek-flash",
     slot: str = "v_lean",
     max_turns: int = 6,
@@ -58,6 +72,9 @@ def make_agent_pap_executor(
     llm = importlib.import_module("pap.llm")
     runner = importlib.import_module("pap.runner")
     run_task = importlib.import_module("pap.run_task")
+    executor_mod = importlib.import_module("pap.executor")
+    base_allow = tuple(executor_mod.ALLOW)
+    extra_allow = _validated_allow_paths(allow_paths)
     hint = run_task.HINT if hint is None else hint
 
     def execute(request: StepRequest) -> StepOutcome:
@@ -74,6 +91,9 @@ def make_agent_pap_executor(
         mandate["intent"] = ir["intent"]
         mandate["scope"] = dict(mandate.get("scope") or {})
         mandate["scope"]["paths"] = list(scoped)
+        if extra_allow:
+            mandate["allowlist"] = list(
+                dict.fromkeys((*base_allow, *extra_allow)))
         candidate = (test_path(request) if callable(test_path)
                      else (test_path or ""))
         if not candidate:

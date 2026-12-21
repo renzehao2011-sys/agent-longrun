@@ -67,6 +67,8 @@ def main(argv=None) -> int:
                         default="every_step")
     parser.add_argument("--path", action="append", default=None,
                         help="source path for executor (repeatable)")
+    parser.add_argument("--allow-path", action="append", default=None,
+                        help="explicit extra writable path pattern (repeatable; denylist still wins)")
     parser.add_argument("--env-file", default="/root/.config/pap/.env")
     parser.add_argument("--run-id", default=None,
                         help="explicit cost/run id; starts a new independent run")
@@ -83,6 +85,7 @@ def main(argv=None) -> int:
         use_reviewer=not args.no_review,
         reviewer_kind=args.reviewer,
         paths=tuple(args.path) if args.path else None,
+        allow_paths=tuple(args.allow_path) if args.allow_path else None,
         review_mode=args.review_mode,
         run_id=args.run_id,
     )
