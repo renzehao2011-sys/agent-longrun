@@ -607,6 +607,23 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 - 两项都属于“先记录、再审计”，不阻塞 T28 的 T15 对照。
 
 ## T28 R2 工具剪枝自查（2026-12-21）
+### T15 对照追加（2026-12-21，limit 契约后）
+
+- 明确 `limit` 契约后，去掉全局 `--test`：T15 的 T1 能正确实现
+  `select_with_core` 并通过自己的 `tests/test_select_tools.py`；这是“全局
+  --test 覆盖任务 verify”造成的验收错误（已记录 ERR-042）。
+- 但 T1 仍可能 `step gate failed`：当时 gates.yaml 用 `scope: ["**"]` 同时跑
+  两份测试；T2 尚未完成时 T1 的步骤门禁必然失败。已把 gates 拆成
+  `tests/test_select_tools.py`（scope `pap/select_tools.py`）与
+  `tests/test_tool_prune_recheck.py`（scope `experiments/tool_prune.py`）。
+- 按文件 scope 重跑仍出现一次 T1 `E_MAX_TURNS`（6 个 mutate）且
+  `source.history` 的 pre==post，目标文件无 diff；这是 T15/agent-pap
+  executor 链路的未解问题，不能归因为模型不会做。需要进一步抓 runner
+  应用细节或固定模型输出复现。
+- 已把相关缺陷记入错误集 ERR-041（limit 语义）与 ERR-042（--test 覆盖）；
+  T15 的 `test_path` 优先级/Mutate 不落盘仍需后续修复与回归验证。
+
+
 ### T15 对照结果（2026-12-21，T27 生效后）
 
 - T27 `--allow-path` 已生效：T15 启动日志记录 `executor.allow_paths`，没有
@@ -675,6 +692,16 @@ decision: R2 对照下一次先明确 limit 语义并更新任务文本/参考�
 why: T15 已验证路径扩展可用；失败点是指标语义未封闭，照答案比较时能发现任务定义缺陷。
 pitfall: T15 当前实现仍停在旧版副本的 T1 失败状态；需要重建副本或重置；T29 v_lean 与 T30 旧模块审计未开始；T26 搜索 API 未实现。
 constraint: 不改 accepted 夹具；不宣称 T15/R2 已通过；v_lean 默认不改；真实项目数据仍缺。
+-->
+
+<!-- handoff
+step: R2-t15-comparison-followup
+progress: 进一步用明确 limit 契约的 T15 R2 对照：全局 --test 会覆盖每任务 verify（已记 ERR-042；去掉后 T1 能正确实现 select_with_core 并通过单测）；gates.yaml scope 用 ** 会同时跑后续测试导致 T1 step gate failed，拆成按文件 scope 后，一次重跑 T1 出现 6 个 mutate 但 source.history pre==post、无目标 diff、E_MAX_TURNS（未解，需继续查 runner/模型输出）；ERR-041 limit 语义和 ERR-042 test 覆盖已上传错误集。
+decision: T15 对照失败先分账：任务语义、全局测试参数、门禁 scope、executor 落盘，不能混成模型能力结论。
+decision: 不把这次无 diff 的 E_MAX_TURNS 当 T15 能力失败；保存 source.history/日志证据，后续复现。
+why: T15 多任务目标各有 verify；全局 --test 和 broad gate 都会让验收失真；agent-pap runner 的 mutate 记录不等于目标文件真的变化，必须看 post-image。
+pitfall: 当前还没有成功完成 R2 T15 对照；T1 无 diff 的一次原因未知；T29 v_lean 与 T30 旧模块审计尚未开始；T26 搜索 API 未实现。
+constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过；T27 allow-path 已可用但需配合正确 per-task test/gate。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）
