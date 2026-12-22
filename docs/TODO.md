@@ -46,6 +46,35 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T27** | **T15 目标仓库可写路径/allowlist 适配**：允许任务显式扩展目标仓库可写路径，默认不放开，denylist 仍优先 | T15 + O4 | ✅ 2026-12-21：agent-pap Worker 支持 per-mandate `allowlist`；T15 executor/runtime/CLI 新增显式 `--allow-path`（重复传入，必须仓库内相对路径；合并协议 allowlist；写 `executor.allow_paths` 事件和日志）；`run_task` 也接 per-task allowlist；测试覆盖路径越界/denylist。 |
 | **T29** | **v_lean 槽疑点复核**（用户 2026-12-21 提出）：怀疑当前 `v_lean` 的系统内容/测量前提存在隐患；待与 R5、旧负结论、实际 build_system 输出和真实调用对照检查，先不改默认槽 | T15 + agent-pap H3/R5 | 审计完成（2026-12-22）：R5 的 V2/V3 同字节、686B 槽未测；当前 runner 对照 v_lean+HINT 15/15、v_simple+HINT 15/15、无 HINT 5/15/0/15；槽正文旧数字已等字节改写（仍 686B）并重建快照；HINT/NOTE 协议已统一（NOTE 后代码块归信封外，runner 接入 E.check），并补上 v_lean+HINT 的 META 七行模板（ERR-055）；R1/R3/R4/R6/R7 与 R1b 多轮 drift、R2-ext 核心外触发补测已复跑（agent-pap `R_SERIES_RECHECK.md`）。默认 v_lean 未改 |
 | **T30** | **错误集开始前模块系统复查**：盘点并逐个复查错误集体系建立前（早期 Sprint）的模块/功能实现，核对生产调用、测试/门禁、证据、是否仍有 R 系列旧结论；输出审计清单与问题候选，先不改默认行为 | T15 + T24 + agent-pap H3 | 审计完成（2026-12-22）：全模块清单见 `T30_OLD_MODULE_AUDIT.md`；输出/prompt-v_lean/工具剪枝/R1–R7 复核（agent-pap `EARLY_OPTIMIZATION_AUDIT.md`、`R_SERIES_RECHECK.md`）；修 envelope 三处缺口 + NOTE/HINT 协议 + v_lean+HINT 的 META 模板（ERR-055）、v_lean 槽正文等字节去旧数字、7 个实验输出路径统一、cache_probe 落盘；R1b/R2-ext 补测；测试 496；historian/profile/context_policy/acceptance 仍只记录 |
+| **T31** | **独立工作流：整理并逐批接管 pap 中为 T15/T9/T7 新增的模块**：先 T9（questioner/clarify/requirements + 依赖 claims/store/config/code_anchors），再 T7（context/context_policy/pressure/historian + progress），第三点质量与审查（T13/T14 的 reviews/reviews_query/inspect；T20/T21 的 qfp/golden）先记录后评估；最后处理核心 compiler/llm/runner/executor/envelope/HINT，使 pap-longrun 逐步独立于 vendor/agent-pap | T29/T30 + T15 | 待开始（2026-12-23 用户要求先整理待做，不开始代码搬运；T15 R2 继续暂缓） |
+
+## T31 独立工作流与模块搬运（2026-12-23 登记，暂不开始）
+
+> 用户 2026-12-23：先把“质量与审查”作为第三点记下来；按讨论的顺序整理待做，
+> 但**先不要开始搬运/改代码**。T15 R2 也继续暂缓，避免继续在未审清的原核心上叠改动。
+
+1. **T31-a · T9 澄清栈（第一优先）**：从 vendored agent-pap 搬到本仓内部实现，
+   保持现有 API，改 `pap.*` import；模块：
+   `questioner.py`、`clarify.py`、`requirements.py`，以及依赖
+   `claims.py`、`store.py`、`config.py`、`code_anchors.py`。
+   `questioner` 当前依赖 `compiler`/`llm` 的两处要改为本仓路径解析和注入调用。
+   当前消费者：`t15_runtime.py`、`requirement_backfill.py`、相关测试。
+2. **T31-b · T7 上下文栈（第二优先）**：`context.py`、`context_policy.py`、
+   `pressure.py`、`historian.py`，依赖 `progress.py`（以及 T31-a 的
+   `claims`/`code_anchors`）。这批是为 T15 准备的，但目前 T15 尚未接线；
+   搬完后再决定是否接入。
+3. **T31-c · 质量与审查（第三点，先记录，后续评估是否搬）**：
+   - T13/T14：`reviews.py`、`reviews_query.py`、`inspect.py`；
+   - T20/T21：`tools/qfp.py`、金标规范/守卫/工具等。
+   它们不是当前 pap-longrun 运行时依赖（本仓已有自己的 `checkpoint_review`、
+   `reviewer_adapter`、`review_qfp.py`、acceptance 夹具），不要和 T9/T7
+   一起盲目搬；后续逐项评估。
+4. **T31-d · 真正的 pap 核心（最后处理）**：`compiler`、`llm`、`runner`、
+   `executor`、`envelope`、`run_task.HINT`。这些不是“为 T15 新增的模块”，
+   而是原 pap 的核心设计；需要独立工作流协议/执行器来替换，不能只搬迁。
+
+**边界**：本轮只整理待做，不改代码、不删 vendor、不改默认行为；接回主项目/
+继续 T15 R2 等 T31 方案确认后再做。
 
 ## 当前推荐路径
 
@@ -76,6 +105,15 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 |---|---|---|
 | **T15-R6** | **O4 key-node triggers 接线** | ERR-036；`checkpoint_review.review_triggers` 支持 commit/merge/changed_goal/failures/budget/error/irreversible，但 driver 目前只在 marked_done/milestone 触发 review。仅当协议确实需要这些节点审查时接入，否则明确缩范围。 |
 | **T15-R7** | **DecisionGate milestone/budget 触发接线** | ERR-036；`review_trigger` 支持 `milestone_done`/`budget_exhausted`，但 driver 从未传入，条件不可达。仅当需要 milestone/budget progress 验收时接线，否则删除不可达参数。 |
+
+<!-- handoff
+step: t31-workflow-move-plan
+progress: 按用户要求只整理待做，未开始搬运。新增 T31：先搬 T9 澄清栈（questioner/clarify/requirements + claims/store/config/code_anchors），再搬 T7 上下文栈（context/context_policy/pressure/historian + progress），第三点质量与审查（T13/T14 reviews/reviews_query/inspect；T20/T21 qfp/golden）先记录后评估，最后替换 pap 核心 compiler/llm/runner/executor/envelope/HINT；T15 R2 继续暂缓。
+decision: 只把“为 T15/T9/T7 新增的模块”作为第一批搬移候选；T13/T14/T20/T21 只记录评估；compiler/runner/executor 等核心不能靠搬模块解决。
+why: 用户需要先看清哪些依赖是原 pap 为长程新增、哪些是原核心设计；先整理待做避免未审清就继续改。
+pitfall: T31 尚未开始代码搬运；当前 vendor/agent-pap 仍保留；T15 R2 暂缓；T31-a/T31-b 的依赖闭包已在 TODO 记录，后续做时不要一次拆太大。
+constraint: 先不开始做；不改 accepted 夹具；不改 v_lean/默认 system；不宣称 T15/R2/T19/T20 通过。
+-->
 
 <!-- handoff
 step: todo-reorg-err036-candidate
