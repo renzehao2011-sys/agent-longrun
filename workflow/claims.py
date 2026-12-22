@@ -108,3 +108,25 @@ def verify(conn: sqlite3.Connection, cid: str,
         (new, int(time.time()), cid))
     conn.commit()
     return new
+
+
+def backed_rows(conn: sqlite3.Connection) -> list[dict]:
+    return [dict(r) for r in conn.execute(
+        "SELECT * FROM claims WHERE status=? ORDER BY id", (BACKED,))]
+
+
+def count(conn: sqlite3.Connection, status: str | None = None) -> int:
+    if status:
+        return conn.execute("SELECT COUNT(*) c FROM claims WHERE status=?",
+                            (status,)).fetchone()["c"]
+    return conn.execute("SELECT COUNT(*) c FROM claims").fetchone()["c"]
+
+
+def due(conn: sqlite3.Connection) -> list[dict]:
+    """TTL aging was intentionally not migrated with the T9 minimal claims."""
+    return []
+
+
+def debt_line(conn: sqlite3.Connection) -> str:
+    """No TTL debt in the minimal workflow claims store."""
+    return "无"
