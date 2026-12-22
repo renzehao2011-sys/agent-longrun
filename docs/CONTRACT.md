@@ -26,12 +26,13 @@ T9 的 `questioner`、`clarify`、`requirements`、`code_anchors` 以及最小
 测试不再从 agent-pap 加载 T9。旧 `pap.questioner`/`pap.clarify`/`pap.store` 仅作为
 vendored 参考保留，不再属于本仓生产契约。
 
-### T7（预留）
+### T7（2026-12-23 已搬到本仓 `workflow/`）
 
-- `pap.context.ContextArchive`（add/expand/render 等）
-- `pap.context.render_baseline`（如 T15 需要滚动上下文渲染）
-
-当前 planning 切片尚未消费 T7；T15 driver 接入时按本契约登记。
+- `workflow.context.ContextArchive`（add/expand/render 等）
+- `workflow.context.render_baseline`、`workflow.pressure`、`workflow.historian`、
+  `workflow.context_policy`、`workflow.progress` 已在本仓 `workflow/`。
+- 当前 planning 切片尚未消费 T7；接入时按本契约登记（旧 vendored 同名模块
+  仅作参考，不再作为本仓生产依赖）。
 
 ### T9 ASSUME 回填（已迁到 `workflow/`）
 
