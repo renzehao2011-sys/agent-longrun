@@ -42,7 +42,8 @@ runner、没有 `build_user`、没有 T15 适配器追加的 `HINT`；它测的�
    也不能用 R5 证明当前 v_lean 默认在 T15 上是最优。
 2. **旧数字漂移**：`fix_probe` 的 V3 是 705B，而当前 v_lean 是 686B；
    `crossdomain.py` 的 docstring 曾写 `v_lean 686B 3/3`，但归档结果实际是
-   2/6。`v_lean` 槽文本自身仍写“705B，3/3”，与 686B 快照不一致。
+   2/6。`v_lean` 槽文本曾写“705B，3/3”，与 686B 快照不一致；2026-12-22
+   第二轮已等字节改写（仍 686B），快照随之重建。
 3. **证据可复现路径错误**：`fix_probe.py`/`ablation.py`/`crossdomain.py` 原来
    写 `ROOT/<结果>.json`（仓库根），但归档证据在 `experiments/results/`；
    已把输出路径修到 `experiments/results/`，并同步修正上述 stale 宣称。
@@ -78,10 +79,10 @@ runner、没有 `build_user`、没有 T15 适配器追加的 `HINT`；它测的�
   都是 705B 且**逐字节相同**（v_simple 无 CONTEXT PACK）。旧文档写成
   V2 2/3 → V3 3/3 的递进，实际差异只能来自模型波动；而且这两格用的都是
   v_simple 的槽体，**当前 686B v_lean 从未在这批条件里测过**。
-- `protocol/v1.yaml` 的 v_lean 槽正文仍写“705B，3/3”，与 686B 不符；
-  `PARAM_DECISION_FUNCTIONS.md` 仍写 294B/3/3；`HANDOFF.md` 写“2100→686，
-  2/3→3/3”和“v_lean 0.674/0.667”。已改文档；**槽正文本身未改**（改字节
-  会触发快照/缓存冻结变更，需单独评审）。
+- `protocol/v1.yaml` 的 v_lean 槽正文曾写“705B，3/3”，2026-12-22 第二轮
+  用等字节中文表述替换为“单轮对照支持精简； 信封由调用方补，代价是每轮少
+  一份结构化收尾。”，v_lean 仍 686B，`snapshots/system_sha256.json` 已重建；
+  `PARAM_DECISION_FUNCTIONS.md` / `HANDOFF.md` 的旧数字也已改。
 - 预注册并跑了当前 `runner.drive` 对照（agent-pap
   `experiments/v_lean_runner_review.py`，结果
   `experiments/results/v_lean_runner_review.json`；deepseek-flash，3 个数值
@@ -95,5 +96,5 @@ runner、没有 `build_user`、没有 T15 适配器追加的 `HINT`；它测的�
   所以这批数据不支持“v_lean 明显更优”，也不支持“完整 system 一定有害”。
   关键发现是 **user 末尾 HINT 是强混杂因素**：R5 的单轮结论不能外推到
   当前 runner；之后比较 system 槽位必须固定并报告 HINT 条件。
-- 默认槽继续保留 v_lean；不凭 n=3 简单任务改默认。待做：在更难任务/更大
-  n 上固定 HINT 重跑，并单独评审 v_lean 槽正文的旧数字。
+- 默认槽继续保留 v_lean；不凭 n=3 简单任务改默认。槽正文旧数字已修（未改
+  字节数）。待做：在更难任务/更大 n 上固定 HINT 重跑。

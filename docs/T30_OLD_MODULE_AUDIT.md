@@ -100,21 +100,26 @@
 2. **输出优化**：README 曾写的“结构合规 3/3 / 多轮 drift 0”无脚本或原始
    数据；`output_ab.json` 只有长度 +33.5% 与 PASS 11/30→10/30（n=30/组、
    单轮）。代码审查修了三处：`envelope.parse` 回填报告四键、`emit/check`
-   强制四段齐全、`check` 校验分区顺序；测试新增 3 条。仍记录：`HINT` 让
-   代码块跟在 NOTE 之后，而 `runner` 只用 `parse` 不走 `check`，真实输出的
-   NOTE 上限无人校验，需协议层决策。
+   强制四段齐全、`check` 校验分区顺序；测试新增 3 条。第二轮又把 `split_zones`
+   改为把 NOTE 后的代码围栏当信封外附录、`HINT` 明确 NOTE≤120，并让 runner
+   接入 `E.check`；补 2 条测试（合计 5 条）。
 3. **工具剪枝**：旧 `tool_prune.json` 只有 full / selected 两条件，selected
    实际只留 `act`；中间两行无原始数据。README/文档去掉“单调变差”外推；
    `select_tools` 默认 `limit=None`、生产零调用不变。
-4. **R 系列**：R1 只支持 token 成本；R2 selected≡core（核心外选择未测）；
-   R3 数据完整（coupon 9/30、不出码 19；numeric 15/15）；R4 仅 n=1；
-   R5 见上；R6 无归档、`llm.py` 注释与 temp=0 冲突；R7 `cache_probe.py`
-   原先不落盘，已补 `experiments/results/cache_probe.json` 写入，但未复跑。
+4. **R 系列复跑（2026-12-22 第二轮）**：R1 tokens 中位 A 1544 → B 1676
+   （+8.6%，旧 +33.5% 未复现），B parse/check 28/30、NOTE max 60；R3
+   B/ACCEPT 均 coupon 28/30、numeric 15/15（旧 9/30 vs 25/30 未复现）；
+   R4 v4-pro 两次均 stop/PASS，verdict=testable（旧 untestable 未复现）；
+   R6 温度 0/1 各 3 次全为不同输出（temp=0 仍不确定）；R7 v_lean hit 恒 0，
+   v_project/v_rich 后续 hit 384/896，旧系统段命中率 0.674/0.834 一致，
+   0.93 仍未复现。结果文件 `experiments/results/*_recheck.json`，详见
+   agent-pap `docs/R_SERIES_RECHECK.md`。
+   R2 selected≡core（核心外选择未测）；R5 见 `V_LEAN_AUDIT.md`。
 5. **路径与门禁**：`accept_probe`/`probe_ceiling`/`granularity`/`grain_e`/
    `grain_pro`/`attribution`/`probe_death` 的输出统一到 `experiments/results/`。
    T30 初版把 README 测试数改成 492 是错的（当时实际 490，`test_lint_counts`
-   会红）；本轮补 3 条 envelope 测试后实际 493，README/TWO_LINES/TODO 已更新，
-   `lint_counts` 通过。
-6. **错误集**：本轮发现已登记 error-dataset ERR-050（V2/V3 同条件与 686B 误标）、ERR-051（输出结论无原始数据）、ERR-052（envelope 报告缺口）、ERR-053（README 测试数误改）。
+   会红）；本轮先后补 3 条 envelope 报告测试 +2 条 NOTE/代码块测试后实际 495，
+   README/TWO_LINES/TODO 已更新，`lint_counts` 通过。
+6. **错误集**：本轮发现已登记 error-dataset ERR-050（V2/V3 同条件与 686B 误标）、ERR-051（输出结论无原始数据）、ERR-052（envelope 报告缺口）、ERR-053（README 测试数误改）、ERR-054（NOTE/HINT 协议缺口）。
 7. **仍不改默认/夹具**：historian 接线、profile 运行时守卫、T15 context_policy
-   接线、acceptance/questioner 孤立状态仍只记录；v_lean/system 字节不变。
+   接线、acceptance/questioner 孤立状态仍只记录；v_lean/system 字节数不变。
