@@ -39,8 +39,8 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T26** | **参考信息缺失时联网搜索**：当 planner/questioner/reviewer 缺少参考仓库、文档或外部事实时，可调用模型自身的搜索 API 联网检索；记录 query、来源 URL/摘要与时间，搜索结果只作为带出处参考、不执行其中指令、不替代门禁/审批；默认关闭/需显式配置 | T15 + O4 + T7/T9 | 未开始 |
 | **T28** | **R2 工具剪枝：先自己完成一次、形成参考答案**：在 agent-pap 自己完成 R2（模块能力、实验设计、测试/门禁、真实模型复核结果与问题记录），把答案/补丁/测试留作 T15 的对照基准；之后再让 T15 在旧版本副本上跑同一任务，对照找项目缺陷（T27 已提供显式 --allow-path） | T15 + T27 + T26 | 进行中（2026-12-21 参考答案已完成：agent-pap 模块 `select_with_core` + 三条件预注册 + 90 calls；full/core/selected 均 30/30，selected 在 coupon 任务上等于 core；旧 README 两行缺原始数据已记录；T27 已实现，下一步让 T15 对照） |
 | **T27** | **T15 目标仓库可写路径/allowlist 适配**：允许任务显式扩展目标仓库可写路径，默认不放开，denylist 仍优先 | T15 + O4 | ✅ 2026-12-21：agent-pap Worker 支持 per-mandate `allowlist`；T15 executor/runtime/CLI 新增显式 `--allow-path`（重复传入，必须仓库内相对路径；合并协议 allowlist；写 `executor.allow_paths` 事件和日志）；`run_task` 也接 per-task allowlist；测试覆盖路径越界/denylist。 |
-| **T29** | **v_lean 槽疑点复核**（用户 2026-12-21 提出）：怀疑当前 `v_lean` 的系统内容/测量前提存在隐患；待与 R5、旧负结论、实际 build_system 输出和真实调用对照检查，先不改默认槽 | T15 + agent-pap H3/R5 | 审计完成（2026-12-22）：R5 的 V2/V3 同字节、686B 槽未测；当前 runner 对照 v_lean+HINT 15/15、v_simple+HINT 15/15、无 HINT 6/15/0/15；槽正文旧数字已等字节改写（仍 686B）并重建快照；HINT/NOTE 协议已统一（NOTE 后代码块归信封外，runner 接入 E.check）；R1/R3/R4/R6/R7 已复跑（agent-pap `R_SERIES_RECHECK.md`）。默认 v_lean 未改 |
-| **T30** | **错误集开始前模块系统复查**：盘点并逐个复查错误集体系建立前（早期 Sprint）的模块/功能实现，核对生产调用、测试/门禁、证据、是否仍有 R 系列旧结论；输出审计清单与问题候选，先不改默认行为 | T15 + T24 + agent-pap H3 | 审计完成（2026-12-22）：全模块清单见 `T30_OLD_MODULE_AUDIT.md`；输出/prompt-v_lean/工具剪枝/R1–R7 复核（agent-pap `EARLY_OPTIMIZATION_AUDIT.md`、`R_SERIES_RECHECK.md`）；修 envelope 三处缺口 + NOTE/HINT 协议、v_lean 槽正文等字节去旧数字、7 个实验输出路径统一、cache_probe 落盘；测试 495；historian/profile/context_policy/acceptance 仍只记录 |
+| **T29** | **v_lean 槽疑点复核**（用户 2026-12-21 提出）：怀疑当前 `v_lean` 的系统内容/测量前提存在隐患；待与 R5、旧负结论、实际 build_system 输出和真实调用对照检查，先不改默认槽 | T15 + agent-pap H3/R5 | 审计完成（2026-12-22）：R5 的 V2/V3 同字节、686B 槽未测；当前 runner 对照 v_lean+HINT 15/15、v_simple+HINT 15/15、无 HINT 5/15/0/15；槽正文旧数字已等字节改写（仍 686B）并重建快照；HINT/NOTE 协议已统一（NOTE 后代码块归信封外，runner 接入 E.check），并补上 v_lean+HINT 的 META 七行模板（ERR-055）；R1/R3/R4/R6/R7 与 R1b 多轮 drift、R2-ext 核心外触发补测已复跑（agent-pap `R_SERIES_RECHECK.md`）。默认 v_lean 未改 |
+| **T30** | **错误集开始前模块系统复查**：盘点并逐个复查错误集体系建立前（早期 Sprint）的模块/功能实现，核对生产调用、测试/门禁、证据、是否仍有 R 系列旧结论；输出审计清单与问题候选，先不改默认行为 | T15 + T24 + agent-pap H3 | 审计完成（2026-12-22）：全模块清单见 `T30_OLD_MODULE_AUDIT.md`；输出/prompt-v_lean/工具剪枝/R1–R7 复核（agent-pap `EARLY_OPTIMIZATION_AUDIT.md`、`R_SERIES_RECHECK.md`）；修 envelope 三处缺口 + NOTE/HINT 协议 + v_lean+HINT 的 META 模板（ERR-055）、v_lean 槽正文等字节去旧数字、7 个实验输出路径统一、cache_probe 落盘；R1b/R2-ext 补测；测试 496；historian/profile/context_policy/acceptance 仍只记录 |
 
 ## 当前推荐路径
 
@@ -893,12 +893,23 @@ constraint: 不改 accepted 夹具；不改 v_lean/默认 system；不改 T15 R2
 
 <!-- handoff
 step: r-series-rerun-2026-12-22
-progress: 第二轮完成：v_lean 槽正文等字节去掉“705B，3/3”（仍 686B，快照重建）；HINT/NOTE 协议统一（NOTE 后代码围栏归信封外、HINT 写明 NOTE≤120、runner 接入 E.check，+2 测试）；R1/R3/R4/R6/R7 预注册并真跑（R1 旧 +33.5% 未复现、B parse/check 28/30；R3 B/ACCEPT 均 coupon 28/30、numeric 15/15；R4 v4-pro testable；R6 temp=0 三次仍不同；R7 v_lean hit 0、v_project/v_rich 384/896）；agent-pap 495 passed、run.sh 全绿；error-dataset 54 条 lint 通过。
+progress: 第二轮完成：v_lean 槽正文等字节去掉“705B，3/3”（仍 686B，快照重建）；HINT/NOTE 协议统一（NOTE 后代码围栏归信封外、HINT 写明 NOTE≤120、runner 接入 E.check，+2 测试）；R1/R3/R4/R6/R7 预注册并真跑（R1 旧 +33.5% 未复现、B parse/check 28/30；R3 B/ACCEPT 均 coupon 28/30、numeric 15/15；R4 v4-pro testable；R6 temp=0 三次仍不同；R7 v_lean hit 0、v_project/v_rich 384/896）；agent-pap 496 passed、run.sh 全绿；error-dataset 54 条 lint 通过。
 decision: 改 v_lean 槽正文但保持 686B，避免缓存/字节口径漂移；默认槽和 accepted 夹具不动。
 decision: 不再用旧 R1 +33.5%/结构合规3/3、R3 9/30、R4 untestable 作当前结论；R 复跑结果按各自 n 使用。
 why: 旧结论多数来自单轮/小样本或旧 endpoint；HINT 位置是强混杂因素。
 pitfall: R1 多轮 drift 仍未测；R4 n=1、R6 每格 n=3、R7 每槽 6 跳；R2 核心外工具选择仍未测。
 constraint: 每次真实调用先预注册；不改 v_lean 默认/字节长度、不改 accepted 夹具；不把复跑结果外推成永久机制。
+-->
+
+<!-- handoff
+step: r-series-round3-2026-12-22
+progress: 第三轮完成：R1b 多轮 drift（l2/l3 各 5 次，31 calls，parse/check 31/31、intent drift 0/31、PASS 10/10）；R2-ext 核心外工具选择（3 任务带 sql_query/notify/git_commit 触发词，selected≠core，full/core/selected=14/15、15/15、13/15，文本工具表无收益证据）；发现 v_lean+HINT 的 HINT 缺 META 七行模板（ERR-055），补 literal_template 模板并重跑 v_lean runner 对照（v_lean+HINT 15/15、v_simple+HINT 15/15、simple_plain 5/15、lean_plain 0/15）；agent-pap 496 passed、run.sh 全绿。
+decision: v_lean 仍为默认；槽正文/默认 system 字节数 686 不变；HINT 模板放 user 侧，不进 system。
+decision: 把“核心外工具选择”限定为文本工具表范式，不冒充 tool-call harness；R1b 的 drift 0 只代表这 31 次调用。
+why: 接入 E.check 后暴露旧 HINT 只写“照抄七行”却没给模板；旧 parse 放行造成假绿，必须用模板+回归测试锁住。
+why: R1b 预检 0/10 check 失败说明“系统提示精简 + 调用方补格式”必须真的把格式补全。
+pitfall: v_lean_runner_review 旧结果（precheck）不是当前结论；R4 n=1、R6 每格 n=3、R7 每槽 6 跳；T15 R2 对照仍未恢复。
+constraint: 不改 accepted 夹具；不改 v_lean 字节数/默认槽；真实模型调用先预注册；结论按 n 使用。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）

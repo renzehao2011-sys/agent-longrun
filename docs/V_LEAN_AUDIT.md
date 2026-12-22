@@ -87,14 +87,17 @@ runner、没有 `build_user`、没有 T15 适配器追加的 `HINT`；它测的�
   `experiments/v_lean_runner_review.py`，结果
   `experiments/results/v_lean_runner_review.json`；deepseek-flash，3 个数值
   任务 ×5 次，预算 5000，最多 6 轮）：
-  - `v_lean + run_task.HINT`：15/15，17 次调用，tokens_out 23038；
-  - `v_simple + 同 HINT`：15/15，15 次调用，tokens_out 15160；
-  - `v_simple` 无 HINT：6/15，92 次调用（9 次 E_MAX_TURNS）；
+  - `v_lean + run_task.HINT`：15/15，19 次调用，tokens_out 18761；
+  - `v_simple + 同 HINT`：15/15，15 次调用，tokens_out 12348；
+  - `v_simple` 无 HINT：5/15，98 次调用（10 次 E_MAX_TURNS）；
   - `v_lean` 无 HINT：0/15，全部 E_UNPARSABLE（15 次格式错重试）。
+  （HINT 补 META 七行模板后重跑；首次 precheck 结果见 ERR-055，不作当前结论。）
 - 结论边界：当前生产路径 v_lean+HINT 在这批简单任务上可用，**没有复现**
   “v_lean 必导致格式错”的担忧；但 v_simple+HINT 也 15/15 且 token 更低，
   所以这批数据不支持“v_lean 明显更优”，也不支持“完整 system 一定有害”。
   关键发现是 **user 末尾 HINT 是强混杂因素**：R5 的单轮结论不能外推到
-  当前 runner；之后比较 system 槽位必须固定并报告 HINT 条件。
+  当前 runner；之后比较 system 槽位必须固定并报告 HINT 条件。另：v_lean+HINT 的
+  HINT 原来没有 META 七行模板，旧 parse 放行直到接入 E.check 后才暴露（ERR-055），
+  现在 HINT 已嵌入 literal_template。
 - 默认槽继续保留 v_lean；不凭 n=3 简单任务改默认。槽正文旧数字已修（未改
   字节数）。待做：在更难任务/更大 n 上固定 HINT 重跑。

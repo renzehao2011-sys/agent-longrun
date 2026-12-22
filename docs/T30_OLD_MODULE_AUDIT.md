@@ -96,7 +96,8 @@
 1. **Prompt/v_lean**：见 `V_LEAN_AUDIT.md` 的 2026-12-22 深审。R5 的
    V2/V3 同字节、686B 未测、v_lean 槽正文旧数字；当前 runner 对照显示
    HINT 是强混杂因素，v_lean+HINT 15/15、v_simple+HINT 15/15、无 HINT 时
-   分别 6/15 与 0/15（n=3 任务 ×5 次，简单任务）。
+   分别 5/15 与 0/15（n=3 任务 ×5 次，简单任务；HINT 补 META 模板后重跑）。
+   v_lean+HINT 的 HINT 原先缺 META 七行模板，已登记 ERR-055。
 2. **输出优化**：README 曾写的“结构合规 3/3 / 多轮 drift 0”无脚本或原始
    数据；`output_ab.json` 只有长度 +33.5% 与 PASS 11/30→10/30（n=30/组、
    单轮）。代码审查修了三处：`envelope.parse` 回填报告四键、`emit/check`
@@ -118,7 +119,7 @@
 5. **路径与门禁**：`accept_probe`/`probe_ceiling`/`granularity`/`grain_e`/
    `grain_pro`/`attribution`/`probe_death` 的输出统一到 `experiments/results/`。
    T30 初版把 README 测试数改成 492 是错的（当时实际 490，`test_lint_counts`
-   会红）；本轮先后补 3 条 envelope 报告测试 +2 条 NOTE/代码块测试后实际 495，
+   会红）；本轮先后补 3 条 envelope 报告测试 +2 条 NOTE/代码块测试后实际 496，
    README/TWO_LINES/TODO 已更新，`lint_counts` 通过。
 6. **错误集**：本轮发现已登记 error-dataset ERR-050（V2/V3 同条件与 686B 误标）、ERR-051（输出结论无原始数据）、ERR-052（envelope 报告缺口）、ERR-053（README 测试数误改）、ERR-054（NOTE/HINT 协议缺口）。
 7. **仍不改默认/夹具**：historian 接线、profile 运行时守卫、T15 context_policy
