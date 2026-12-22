@@ -46,7 +46,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T27** | **T15 目标仓库可写路径/allowlist 适配**：允许任务显式扩展目标仓库可写路径，默认不放开，denylist 仍优先 | T15 + O4 | ✅ 2026-12-21：agent-pap Worker 支持 per-mandate `allowlist`；T15 executor/runtime/CLI 新增显式 `--allow-path`（重复传入，必须仓库内相对路径；合并协议 allowlist；写 `executor.allow_paths` 事件和日志）；`run_task` 也接 per-task allowlist；测试覆盖路径越界/denylist。 |
 | **T29** | **v_lean 槽疑点复核**（用户 2026-12-21 提出）：怀疑当前 `v_lean` 的系统内容/测量前提存在隐患；待与 R5、旧负结论、实际 build_system 输出和真实调用对照检查，先不改默认槽 | T15 + agent-pap H3/R5 | 审计完成（2026-12-22）：R5 的 V2/V3 同字节、686B 槽未测；当前 runner 对照 v_lean+HINT 15/15、v_simple+HINT 15/15、无 HINT 5/15/0/15；槽正文旧数字已等字节改写（仍 686B）并重建快照；HINT/NOTE 协议已统一（NOTE 后代码块归信封外，runner 接入 E.check），并补上 v_lean+HINT 的 META 七行模板（ERR-055）；R1/R3/R4/R6/R7 与 R1b 多轮 drift、R2-ext 核心外触发补测已复跑（agent-pap `R_SERIES_RECHECK.md`）。默认 v_lean 未改 |
 | **T30** | **错误集开始前模块系统复查**：盘点并逐个复查错误集体系建立前（早期 Sprint）的模块/功能实现，核对生产调用、测试/门禁、证据、是否仍有 R 系列旧结论；输出审计清单与问题候选，先不改默认行为 | T15 + T24 + agent-pap H3 | 审计完成（2026-12-22）：全模块清单见 `T30_OLD_MODULE_AUDIT.md`；输出/prompt-v_lean/工具剪枝/R1–R7 复核（agent-pap `EARLY_OPTIMIZATION_AUDIT.md`、`R_SERIES_RECHECK.md`）；修 envelope 三处缺口 + NOTE/HINT 协议 + v_lean+HINT 的 META 模板（ERR-055）、v_lean 槽正文等字节去旧数字、7 个实验输出路径统一、cache_probe 落盘；R1b/R2-ext 补测；测试 496；historian/profile/context_policy/acceptance 仍只记录 |
-| **T31** | **独立工作流：整理并逐批接管 pap 中为 T15/T9/T7 新增的模块**：先 T9（questioner/clarify/requirements + 依赖 claims/store/config/code_anchors），再 T7（context/context_policy/pressure/historian + progress），第三点质量与审查（T13/T14 的 reviews/reviews_query/inspect；T20/T21 的 qfp/golden）先记录后评估；最后处理核心 compiler/llm/runner/executor/envelope/HINT，使 pap-longrun 逐步独立于 vendor/agent-pap | T29/T30 + T15 | 进行中；T31-a 已完成（2026-12-23）：T9 四模块搬到 `workflow/`，runtime/requirement_backfill/tests 切到本仓；claims/store 为最小 answer 接口，未继承 TTL/config 与旧 pipeline schema；T31-b/c 模块搬运完成（2026-12-23）；T31-d 未开始。T9 执行期 wiring/D13 待后续实现（T31-a1..a5 见下）。T15 R2 继续暂缓 |
+| **T31** | **独立工作流：整理并逐批接管 pap 中为 T15/T9/T7 新增的模块**：先 T9（questioner/clarify/requirements + 依赖 claims/store/config/code_anchors），再 T7（context/context_policy/pressure/historian + progress），第三点质量与审查（T13/T14 的 reviews/reviews_query/inspect；T20/T21 的 qfp/golden）先记录后评估；最后处理核心 compiler/llm/runner/executor/envelope/HINT，使 pap-longrun 逐步独立于 vendor/agent-pap | T29/T30 + T15 | 进行中；T31-a 已完成（2026-12-23）：T9 四模块搬到 `workflow/`，runtime/requirement_backfill/tests 切到本仓；claims/store 为最小 answer 接口，未继承 TTL/config 与旧 pipeline schema；T31-b/c 模块搬运完成（2026-12-23）；T31-c 去留/合并方式待决定；T31-d 观察/重写待开始。T9 执行期 wiring/D13 待后续实现（T31-a1..a5 见下）。T15 R2 继续暂缓 |
 
 ## T31 独立工作流与模块搬运（2026-12-23）
 
@@ -98,9 +98,57 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
      tests 表，E2/E5 等检查会退化为 N/A；若要用于新工作流需接测试结果表。
    - [ ] T31-c2：reviews/reviews_query 与本仓现有 checkpoint review /
      review_queue 尚未接线，当前只是独立模块。
-4. **T31-d · 真正的 pap 核心（最后处理）**：`compiler`、`llm`、`runner`、
-   `executor`、`envelope`、`run_task.HINT`。这些不是“为 T15 新增的模块”，
-   而是原 pap 的核心设计；需要独立工作流协议/执行器来替换，不能只搬迁。
+4. **T31-c 去留/合并决策（先观察，不接线、不默认启用）**：
+   - 观察范围：已搬入的 `workflow/reviews.py`、`reviews_query.py`、
+     `inspect.py`，以及尚未搬的 T20/T21 `qfp`/golden 工具。
+   - 必须对照本仓已有审查栈：`checkpoint_review.py`、`reviewer_adapter.py`、
+     `review_queue.py`、`t15_review.py`、`review_qfp.py`、`tools/rerun_real.py`、
+     acceptance 夹具；先画出“谁已有、谁重复、谁缺能力”矩阵。
+   - 待选方案（暂不选）：
+     - A **合并**：把 reviews 归档能力并入现有 checkpoint review /
+       review_queue，只保留一套归档与索引；
+     - B **保留独立模块**：`workflow.reviews` 作为通用审查归档，
+       现有 T15 审查栈显式接线；
+     - C **重写**：按新工作流协议自己写更小的审查归档/独立取证；
+     - D **删除**：如果本仓现有栈已经覆盖且不需要历史 QFP/golden，则不保留重复实现。
+   - 观察项：
+     - [ ] T31-c-o1：`review_qfp.py` 与 `tools/qfp.py` 的能力/数据格式是否重复；
+     - [ ] T31-c-o2：`checkpoint_review` 的 review 文件格式与
+       `workflow.reviews` 的 R### 格式是否冲突；
+     - [ ] T31-c-o3：`inspect` 需要 `tests` 表，而新 workflow 目前没有测试记录表；
+       决定接测试记录、改写为读 gate/执行结果，还是不保留；
+     - [ ] T31-c-o4：T20/T21 的 golden/QFP 是否是本仓验收必需；若只是参考，
+       保留在 vendor/只作为外部参考，不搬进生产路径；
+     - [ ] T31-c-o5：若保留，必须先补“默认审查路径不重复、不隐藏第二套判据”
+       的约束，再接 `run.sh`/T15。
+   - 当前边界：T31-c 不接 T15、不改默认审查器、不启用新归档。
+5. **T31-d · 真正的 pap 核心（最后处理，本来就要重写）**：
+   `compiler`、`llm`、`runner`、`executor`、`envelope`、`run_task.HINT`。
+   这些不是“为 T15 新增的模块”，而是原 pap 的核心设计；需要独立工作流协议/
+   执行器来替换，不能只搬迁。
+
+   **T31-d 观察项（重写前先定，不继承未验证默认）：**
+   - [ ] T31-d-o1：先定独立输出协议——是否继续三区信封/META 七行？
+     `v_lean`/ENVELOPE/HINT 是原 pap 早期单轮实验产物，T29 已证明旧证据
+     不能直接支撑当前 runner；不要无评审继承。
+   - [ ] T31-d-o2：清点当前 T15 真正需要的能力：路径范围/allowlist、
+     观察、改文件/新增函数、测试选择、verify 反馈、失败重试、成本记账、
+     context/审查回调、pre/post 快照。
+   - [ ] T31-d-o3：compiler 的意图/风险/路径推断不能继承旧关键词启发式
+     （已有 ERR-043 等误判）；改成显式任务字段或更简单本地规则。
+   - [ ] T31-d-o4：`llm` 薄封装需要自己的 base URL/key、预算、重试、
+     错误分类、usage/cost；不调用 `pap.llm`。
+   - [ ] T31-d-o5：executor/verify 必须明确多测试文件、新增函数、格式错误、
+     循环上限和 source pre/post 快照；不能让“无 diff 却 ok”再发生（ERR-048）。
+   - [ ] T31-d-o6：独立执行器的测试与 acceptance fixtures 归属：
+     哪些数据应保留为夹具、哪些应从 vendor 参考转成本仓自己的基线。
+   - [ ] T31-d-o7：切换前保留 `legacy` backend 和对照测试；独立 backend
+     通过离线门禁后，再改默认并移除 `vendor/agent-pap`；期间不改 accepted 夹具。
+   - [ ] T31-d1：独立工作流协议/契约与状态机；
+   - [ ] T31-d2：独立 LLM wrapper + 成本；
+   - [ ] T31-d3：独立 executor/runner/verify；
+   - [ ] T31-d4：替换 `agent_pap_executor`/`agent_pap.py` 默认路径；
+   - [ ] T31-d5：移除剩余 vendor 依赖并做验收回归。
 
 **边界**：本轮只整理待做，不改代码、不删 vendor、不改默认行为；接回主项目/
 继续 T15 R2 等 T31 方案确认后再做。
