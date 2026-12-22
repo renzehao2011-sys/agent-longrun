@@ -1,20 +1,16 @@
 """T9 A-class ASSUME backfill into REQUIREMENTS/claims/ASK_QUEUE."""
 from __future__ import annotations
 
-import importlib
-
-from agent_pap import import_agent_pap
 from gate_adapter import GateManifest
 from human_queue import collect_human_items
 from plan_state import Plan, PlanStore, Task
 from requirement_backfill import answer_assumed_requirement
 from t15_driver import StepOutcome, T15Driver
+from workflow import requirements
 
 
 def _assume(tmp_path):
-    import_agent_pap()
-    clarify = importlib.import_module("pap.clarify")
-    store = importlib.import_module("pap.store")
+    from workflow import clarify, store
     conn = store.connect(tmp_path / "app.db")
     ir = {
         "ambiguity": [{
@@ -34,7 +30,6 @@ def test_assumed_requirement_backfills_requirements_claims_and_ask(tmp_path):
     result = answer_assumed_requirement(
         tmp_path, "A1", "连 b 一起", "人工复核后改口径")
     assert result["answer"] == "连 b 一起"
-    requirements = importlib.import_module("pap.requirements")
     req = (tmp_path / "REQUIREMENTS.md").read_text(encoding="utf-8")
     data = requirements.fields(req, "A1")
     assert data["answer"] == "连 b 一起"

@@ -140,7 +140,7 @@ def test_runtime_records_explicit_allow_paths(tmp_path):
 def test_runtime_retries_questioner_format_error_once(tmp_path, monkeypatch):
     _repo(tmp_path)
     import_agent_pap()
-    questioner = importlib.import_module("pap.questioner")
+    questioner = importlib.import_module("workflow.questioner")
     calls = []
 
     def flaky(*args, **kwargs):
@@ -161,7 +161,7 @@ def test_runtime_retries_questioner_format_error_once(tmp_path, monkeypatch):
 def test_runtime_questioner_format_error_raises_after_retry(tmp_path, monkeypatch):
     _repo(tmp_path)
     import_agent_pap()
-    questioner = importlib.import_module("pap.questioner")
+    questioner = importlib.import_module("workflow.questioner")
     calls = []
 
     def always_bad(*args, **kwargs):

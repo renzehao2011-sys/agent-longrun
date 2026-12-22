@@ -1,11 +1,10 @@
 """Human backfill for T9 ASSUME requirement answers."""
 from __future__ import annotations
 
-import importlib
 import pathlib
 
-from agent_pap import import_agent_pap
 from ask_queue import mark_human_resolution
+from workflow import claims, clarify, requirements, store
 
 
 def answer_assumed_requirement(root: str | pathlib.Path, question_id: str,
@@ -16,11 +15,6 @@ def answer_assumed_requirement(root: str | pathlib.Path, question_id: str,
     existing user answers are never overwritten.
     """
     root = pathlib.Path(root)
-    import_agent_pap()
-    requirements = importlib.import_module("pap.requirements")
-    claims = importlib.import_module("pap.claims")
-    store = importlib.import_module("pap.store")
-    clarify = importlib.import_module("pap.clarify")
 
     req_path = root / "REQUIREMENTS.md"
     if not req_path.is_file():

@@ -97,9 +97,9 @@ def build_t15_runtime(
     root_path = pathlib.Path(root)
     import_agent_pap()
     llm_mod = importlib.import_module("pap.llm")
-    clarify_mod = importlib.import_module("pap.clarify")
-    questioner_mod = importlib.import_module("pap.questioner")
-    store_mod = importlib.import_module("pap.store")
+    clarify_mod = importlib.import_module("workflow.clarify")
+    questioner_mod = importlib.import_module("workflow.questioner")
+    store_mod = importlib.import_module("workflow.store")
     if conn is None:
         conn = store_mod.connect(root_path / "app.db")
     initial_name = initial_model or model

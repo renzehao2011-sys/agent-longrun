@@ -6,21 +6,12 @@ agent-pap public entry; tests skip if the checkout is not present.
 from __future__ import annotations
 
 import json
-import sys
 
-import pytest
-
-from agent_pap import find_agent_pap_root
 from planning_loop import PlanDraft, run_initial_planning
+from workflow import clarify, questioner, store
 
 
 def test_real_t9_questioner_clarify_roundtrip(tmp_path):
-    agent_pap = find_agent_pap_root()
-    if agent_pap is None:
-        pytest.skip("agent-pap sibling checkout not available")
-    sys.path.insert(0, str(agent_pap))
-    from pap import clarify, questioner, store
-
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "a.py").write_text(
         "def add(x, y):\n    return x + y\n", encoding="utf-8")

@@ -46,3 +46,21 @@
 
 **结论**：T9 的 4 个新写模块可以作为第一批候选；旧核心的
 `claims`/`store`/`config` 不能整包照搬，先收窄接口再搬。
+
+
+## 实施结果（2026-12-23）
+
+已按上面的建议完成第一批搬运：
+- `workflow/requirements.py`、`workflow/code_anchors.py`：原样搬入；
+- `workflow/questioner.py`：改为本地相对 import，去掉 compiler/llm 依赖，
+  路径解析使用本仓正则，propose_ambiguity 要求注入 call；
+- `workflow/clarify.py`：改为本地 claims/requirements；
+- `workflow/claims.py` + `workflow/store.py`：只保留 meta/claims 最小表、
+  answer evidence 哈希、append/verify；没有 TTL 老化、没有旧 pipeline
+  runs/tests/ledger/subs/dedup 表、没有配置继承；
+- `t15_runtime.py`、`requirement_backfill.py`、T9 相关测试切到 `workflow/`；
+- 新增 `tests/test_workflow_t9.py`（5 条）和 6 条 T15/T9/契约测试通过；
+  全量 `./run.sh` 183 passed。
+
+仍未做（按用户要求后置）：T9 执行期 wiring、need 依赖检查、D13 TTL 数值；
+`workflow` 继续作为本仓内部模块，不接回 agent-pap。
