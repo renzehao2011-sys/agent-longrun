@@ -2,7 +2,9 @@
 
 **PAP 长程编排层**：长程自规划、自执行、检查点自审查。
 
-> **状态（2026-12-20）**：设计已定；O0 只读 submodule 契约、O6 DecisionGate
+> **状态（2026-12-22，独立化）**：pap-longrun 已从 agent-pap 的 git submodule
+> 挂接中拆出，`vendor/agent-pap` 作为普通源码快照保存（来源 `231932a`），
+> 默认不再引用主项目目录；后续接回时另开同步流程。设计已定；O0 契约、O6 DecisionGate
 > v1、O4 审查输出协议与 driver、O1 plan.md 状态模型、O2 DAG 调度、O3 门禁
 > 适配与 O5 错误集注册已落；T15 初始规划、driver 切片、review hook、短程
 > replan 与 DecisionGate critical/batch/progress 已落并用真实 T9 测试；

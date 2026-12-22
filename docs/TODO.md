@@ -4,6 +4,11 @@
 > 跨仓依赖：agent-pap 的 `T7`（上下文）、`T9`（提问）、`T20`（Q-FP 审查质量门禁）、`T21`（金标设计规范）。
 > 前置已完成（agent-pap）：`T13`（审查归档）、`T14`（独立审查）。
 
+> **2026-12-22 独立化**：按用户要求，pap-longrun 已与 agent-pap 主项目的
+> git submodule 挂接解耦；`vendor/agent-pap` 现在是本仓普通源码快照
+> （来源 agent-pap `231932a`），默认不再读取 `/root/workspace/agent-pap`。
+> 后续要接回主项目时另开同步/契约变更；详见 `docs/VENDORED_AGENT_PAP.md`。
+
 ## 依赖顺序
 
 ```
@@ -23,7 +28,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 
 | 项 | 任务 | 依赖 | 状态 |
 |---|---|---|---|
-| **O0** | **跨仓接口契约**：列出 agent-pap 公开入口与允许用法；固定版本（tag/commit）；确定引入方式（最小打包或只读 submodule，不复制源码）；契约 smoke test。产出 `docs/CONTRACT.md` | — | ✅ 2026-12-20（只读 submodule @ f3d4154，契约+smoke test） |
+| **O0** | **跨仓接口契约**：列出 agent-pap 公开入口与允许用法；固定版本（tag/commit）；确定引入方式（最小打包或只读 submodule，不复制源码）；契约 smoke test。产出 `docs/CONTRACT.md` | — | ✅ 2026-12-20（只读 submodule @ f3d4154，契约+smoke test）；2026-12-22 已按用户要求解除 submodule 挂接，改为 vendored 源码快照（231932a）独立开发 |
 | **O1** | **`plan.md` 状态模型与版本化**：goal/done_when/约束/budget、任务 DAG（hard/soft 依赖、verify、evidence、requirement_refs）、滚动窗口投影、原子写 + revision + 只追加事件日志；goal/done_when 修改需审批；每步 NOW 必映射到 done_when；崩溃可复原 | O0 | ✅ 2026-12-20 |
 | **O2** | **依赖 DAG 与调度器**：硬依赖由证据计算、软依赖排序；模型只提案，调度器校验无环/前驱满足/带理由与证据才能重排；限制重排频率（防抖）；就绪集计算 | O1 | ✅ 2026-12-20 |
 | **O3** | **门禁清单适配层**：manifest（名称/命令/范围/成本/副作用/判据）；三层执行（每步子集、里程碑全量、不可逆前全量+审查）；隔离副本；记录 commit/环境/退出码/耗时；不硬编码“17 道”；缺命令/崩溃算失败 | O0 | ✅ 2026-12-20 |
@@ -910,6 +915,15 @@ why: 接入 E.check 后暴露旧 HINT 只写“照抄七行”却没给模板；
 why: R1b 预检 0/10 check 失败说明“系统提示精简 + 调用方补格式”必须真的把格式补全。
 pitfall: v_lean_runner_review 旧结果（precheck）不是当前结论；R4 n=1、R6 每格 n=3、R7 每槽 6 跳；T15 R2 对照仍未恢复。
 constraint: 不改 accepted 夹具；不改 v_lean 字节数/默认槽；真实模型调用先预注册；结论按 n 使用。
+-->
+
+<!-- handoff
+step: decouple-pap-longrun-from-agent-pap
+progress: pap-longrun 已从 agent-pap git submodule 解耦：删除 .gitmodules 和 gitlink，vendor/agent-pap 372 个原跟踪文件转为普通源码；移除 vendor/.git；agent_pap.find_agent_pap_root 只查本仓 vendor；contract/design/README/TODO 与参考 commit 231932a 已更新；新增 docs/VENDORED_AGENT_PAP.md。契约/T9 集成 2 passed，pap-longrun 门禁 178 passed。
+decision: 按用户选择直接改造当前 pap-longrun，不新建副本；保留原 agent-pap 主仓库不动；后续接回另开同步/契约变更。
+why: 用户指出当前项目仍在不确定的基础上挂钩主项目，先独立做；vendored snapshot 让本仓可独立运行和验证。
+pitfall: 本地 .git/modules/vendor/agent-pap 缓存暂留（已移除 .git/config 的 submodule 配置）；后续接回前不得再同步 vendor；T15 R2 仍暂缓。
+constraint: 不修改 agent-pap 主仓库；不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。
 -->
 
 ## 长程可用性待办（2026-12-20 整理）

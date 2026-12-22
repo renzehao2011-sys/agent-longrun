@@ -1,37 +1,29 @@
-"""O0 bridge to the read-only agent-pap submodule.
+"""O0 bridge to the vendored agent-pap source snapshot.
 
-The pinned checkout lives at vendor/agent-pap. AGENT_PAP_ROOT is a local
-development override; no agent-pap source is copied into this repository.
+2026-12-22: pap-longrun was detached from the agent-pap git submodule for
+standalone development. vendor/agent-pap is now ordinary tracked source with
+no nested .git; the locator no longer falls back to the agent-pap main repo.
 """
 from __future__ import annotations
 
-import os
 import pathlib
 import sys
 
 PINNED_VERSION = "1.6.1"
-REFERENCE_COMMIT = "f3d41545f8ed52bb26b337b913d5b010f514cc22"
+REFERENCE_COMMIT = "231932ae03483865a7f47116cf63d3161ab5e466"
 
 
 def find_agent_pap_root() -> pathlib.Path | None:
-    """Locate the read-only agent-pap checkout used by the O0 bridge."""
-    candidates: list[pathlib.Path] = []
-    if os.environ.get("AGENT_PAP_ROOT"):
-        candidates.append(pathlib.Path(os.environ["AGENT_PAP_ROOT"]))
+    """Locate this repository's vendored agent-pap snapshot only."""
     here = pathlib.Path(__file__).resolve()
-    candidates.extend([
-        here.parent / "vendor" / "agent-pap",
-        here.parent.parent / "agent-pap",
-        pathlib.Path("/root/workspace/agent-pap"),
-    ])
-    for candidate in candidates:
-        if (candidate / "pap" / "questioner.py").is_file():
-            return candidate
+    candidate = here.parent / "vendor" / "agent-pap"
+    if (candidate / "pap" / "questioner.py").is_file():
+        return candidate
     return None
 
 
 def import_agent_pap():
-    """Import pap from the pinned read-only checkout."""
+    """Import pap from this repository's vendored snapshot."""
     root = find_agent_pap_root()
     if root is None:
         raise RuntimeError("agent-pap checkout not found")

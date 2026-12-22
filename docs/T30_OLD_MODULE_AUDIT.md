@@ -73,7 +73,7 @@
    `retention`/`context_policy`。T15 长程可能没有按 T7 策略回收上下文，
    需要与 `run_task`/`step_run` 对齐或明确不启用。
 5. **questioner/acceptance 的孤立状态**：`pap/questioner.py` 在 agent-pap
-   内只有测试引用，T15 通过 vendored submodule 调用；`pap/acceptance.py`
+   内只有测试引用，T15 通过 vendored 源码快照调用；`pap/acceptance.py`
    无 import/测试引用。前者是跨仓调用，后者疑似孤立文件，先记录不改。
 6. **select_tools/skel_quality 的实验态**：`select_tools` 明确不在生产路径，
    R2 结果 selected 常等于 core；`skel_quality` 是未来 compiler 验收器，

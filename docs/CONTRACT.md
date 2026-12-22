@@ -1,7 +1,9 @@
 # O0 跨仓接口契约
 
-> 状态：2026-12-21，O0 ✅。引入方式定为**只读 git submodule**
-> `vendor/agent-pap`，不再复制源码；smoke test 和真实 T9 集成测试都通过。
+> 状态：2026-12-22 已独立化。`vendor/agent-pap` 原先是只读 git submodule；
+> 为独立开发已移除 submodule/gitlink，保留为**普通源码快照**（来源
+> agent-pap commit `231932a`），不再自动挂接主项目；O0 smoke 和真实 T9
+> 集成测试通过。后续要接回主项目时另开契约变更。
 
 ## 1. 固定版本
 
@@ -9,11 +11,11 @@
 |---|---|
 | agent-pap `__version__` | `1.6.1` |
 | reference commit | `231932ae03483865a7f47116cf63d3161ab5e466` |
-| 固定方式 | 只读 git submodule `vendor/agent-pap`（`.gitmodules` + gitlink） |
+| 固定方式 | 普通 vendored 源码 `vendor/agent-pap`（无 `.git`/gitlink；`231932a` 来源快照） |
 
-本仓依赖 `pap-longrun → agent-pap`；反向不允许。当前只在测试/桥接层
-读取 agent-pap，不修改它、不把 `pap/` 源码复制进来。`AGENT_PAP_ROOT`
-仅作为本地开发覆盖，默认使用 submodule。
+本仓已从 `agent-pap` 主项目的 submodule 挂接中拆出，独立加载
+`vendor/agent-pap` 源码；不再自动回退到 `/root/workspace/agent-pap`，也不再
+通过 `AGENT_PAP_ROOT` 指向主项目。反向依赖仍不允许。
 
 ## 2. 允许的公开入口
 
@@ -78,7 +80,6 @@ T15 里重写 questioner/clarify 的内部规则。
 
 ```bash
 cd pap-longrun
-git submodule update --init --recursive
 python3 -m pytest tests/test_contract_smoke.py \
                 tests/test_t9_integration.py -q
 ```
@@ -92,7 +93,8 @@ smoke test 检查：
 
 ## 5. 已决定
 
-- 用只读 submodule 固定 agent-pap；不复制源码、不反向依赖；
-- 更新 agent-pap 时先在 submodule 里升级到明确 commit，再改本契约的
-  reference commit 和一整套 smoke/集成测试；
-- 最小打包保留为以后可选项，不在 O0 实现。
+- 2026-12-22 之前使用只读 submodule；现为独立开发已解除挂接，
+  `vendor/agent-pap` 保留为普通源码快照（来源 `231932a`）；
+- 不反向依赖 agent-pap；后续接回主项目时再按 O0 更新来源 commit 和
+  smoke/集成测试；
+- 不再把主项目源码目录作为自动 fallback。
