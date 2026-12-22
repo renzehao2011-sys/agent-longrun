@@ -46,7 +46,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T27** | **T15 目标仓库可写路径/allowlist 适配**：允许任务显式扩展目标仓库可写路径，默认不放开，denylist 仍优先 | T15 + O4 | ✅ 2026-12-21：agent-pap Worker 支持 per-mandate `allowlist`；T15 executor/runtime/CLI 新增显式 `--allow-path`（重复传入，必须仓库内相对路径；合并协议 allowlist；写 `executor.allow_paths` 事件和日志）；`run_task` 也接 per-task allowlist；测试覆盖路径越界/denylist。 |
 | **T29** | **v_lean 槽疑点复核**（用户 2026-12-21 提出）：怀疑当前 `v_lean` 的系统内容/测量前提存在隐患；待与 R5、旧负结论、实际 build_system 输出和真实调用对照检查，先不改默认槽 | T15 + agent-pap H3/R5 | 审计完成（2026-12-22）：R5 的 V2/V3 同字节、686B 槽未测；当前 runner 对照 v_lean+HINT 15/15、v_simple+HINT 15/15、无 HINT 5/15/0/15；槽正文旧数字已等字节改写（仍 686B）并重建快照；HINT/NOTE 协议已统一（NOTE 后代码块归信封外，runner 接入 E.check），并补上 v_lean+HINT 的 META 七行模板（ERR-055）；R1/R3/R4/R6/R7 与 R1b 多轮 drift、R2-ext 核心外触发补测已复跑（agent-pap `R_SERIES_RECHECK.md`）。默认 v_lean 未改 |
 | **T30** | **错误集开始前模块系统复查**：盘点并逐个复查错误集体系建立前（早期 Sprint）的模块/功能实现，核对生产调用、测试/门禁、证据、是否仍有 R 系列旧结论；输出审计清单与问题候选，先不改默认行为 | T15 + T24 + agent-pap H3 | 审计完成（2026-12-22）：全模块清单见 `T30_OLD_MODULE_AUDIT.md`；输出/prompt-v_lean/工具剪枝/R1–R7 复核（agent-pap `EARLY_OPTIMIZATION_AUDIT.md`、`R_SERIES_RECHECK.md`）；修 envelope 三处缺口 + NOTE/HINT 协议 + v_lean+HINT 的 META 模板（ERR-055）、v_lean 槽正文等字节去旧数字、7 个实验输出路径统一、cache_probe 落盘；R1b/R2-ext 补测；测试 496；historian/profile/context_policy/acceptance 仍只记录 |
-| **T31** | **独立工作流：整理并逐批接管 pap 中为 T15/T9/T7 新增的模块**：先 T9（questioner/clarify/requirements + 依赖 claims/store/config/code_anchors），再 T7（context/context_policy/pressure/historian + progress），第三点质量与审查（T13/T14 的 reviews/reviews_query/inspect；T20/T21 的 qfp/golden）先记录后评估；最后处理核心 compiler/llm/runner/executor/envelope/HINT，使 pap-longrun 逐步独立于 vendor/agent-pap | T29/T30 + T15 | 进行中；T31-a 已完成（2026-12-23）：T9 四模块搬到 `workflow/`，runtime/requirement_backfill/tests 切到本仓；claims/store 为最小 answer 接口，未继承 TTL/config 与旧 pipeline schema；T31-b/c/d 未开始。T9 执行期 wiring/D13 待后续实现。T15 R2 继续暂缓 |
+| **T31** | **独立工作流：整理并逐批接管 pap 中为 T15/T9/T7 新增的模块**：先 T9（questioner/clarify/requirements + 依赖 claims/store/config/code_anchors），再 T7（context/context_policy/pressure/historian + progress），第三点质量与审查（T13/T14 的 reviews/reviews_query/inspect；T20/T21 的 qfp/golden）先记录后评估；最后处理核心 compiler/llm/runner/executor/envelope/HINT，使 pap-longrun 逐步独立于 vendor/agent-pap | T29/T30 + T15 | 进行中；T31-a 已完成（2026-12-23）：T9 四模块搬到 `workflow/`，runtime/requirement_backfill/tests 切到本仓；claims/store 为最小 answer 接口，未继承 TTL/config 与旧 pipeline schema；T31-b/c/d 未开始。T9 执行期 wiring/D13 待后续实现（T31-a1..a5 见下）。T15 R2 继续暂缓 |
 
 ## T31 独立工作流与模块搬运（2026-12-23）
 
@@ -61,6 +61,18 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
    多表 schema 或旧 config 参数覆盖层；`questioner` 去掉 compiler/llm 依赖，
    模型调用统一由 runtime 注入。`t15_runtime.py`、`requirement_backfill.py`
    和 T9 相关测试已切到本仓；T9 执行期 wiring / D13 继续后置。
+
+   **T31-a 遗留（2026-12-23 登记，搬完后待实现，不在本轮做）：**
+   - [ ] T31-a1：T15 driver 执行阶段接入 clarify 状态机（当前只有初始 planning
+     用 questioner/clarify；执行前/执行中遇到新歧义还没有状态机路径）。
+   - [ ] T31-a2：`need` 需求引用作为计划任务执行前置检查（缺回答时阻止执行）；
+   - [ ] T31-a3：执行阶段的 questioner → gap check → 再问循环（当前初始规划
+     有 plan/gaps 多轮，执行期短程规划尚未接）；
+   - [ ] T31-a4：搬迁后真实模型/长程 T9 smoke 重跑，确认 workflow 版
+     questioner/clarify 与旧版 T15 行为一致；
+   - [ ] T31-a5：D13 `claims_ttl_steps` 标定的归属决定——新 workflow 已明确
+     不搬旧 claims TTL 老化（最小 claims/store 只做 answer append/verify），
+     若以后恢复 TTL/老化，需另立设计，不沿用默认 8。
 2. **T31-b · T7 上下文栈（第二优先）**：`context.py`、`context_policy.py`、
    `pressure.py`、`historian.py`，依赖 `progress.py`（以及 T31-a 的
    `claims`/`code_anchors`）。这批是为 T15 准备的，但目前 T15 尚未接线；
