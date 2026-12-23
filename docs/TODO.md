@@ -102,6 +102,14 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
    - [ ] T31-c2：reviews/reviews_query 与本仓现有 checkpoint review /
      review_queue 尚未接线，当前只是独立模块。
 4. **T31-c 去留/合并决策（先观察，不接线、不默认启用）**：
+   - **2026-12-23 复核结论**：用户原有审查设计以 O4
+     `checkpoint_review.py`（写 `reviews/<id>.json`）为正本，必须保留；
+     `reviewer_adapter.py`、`tool_reviewer_adapter.py`、`review_queue.py`、
+     `t15_review.py`、`t15_human.py`、`review_qfp.py` 同属默认链路，不能替换。
+     新搬入的 `workflow/reviews.py`（写 `reviews/R###.md`+`INDEX.md`）与
+     `workflow/inspect.py` 只是 T13/T14 legacy/reference，不能默认启用；
+     T20/T21 qfp/golden 仍留 vendor 参考。详见
+     [`REVIEW_ARTIFACT_REVIEW.md`](./REVIEW_ARTIFACT_REVIEW.md)。
    - 观察范围：已搬入的 `workflow/reviews.py`、`reviews_query.py`、
      `inspect.py`，以及尚未搬的 T20/T21 `qfp`/golden 工具。
    - 必须对照本仓已有审查栈：`checkpoint_review.py`、`reviewer_adapter.py`、
@@ -129,6 +137,9 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
    `compiler`、`llm`、`runner`、`executor`、`envelope`、`run_task.HINT`。
    这些不是“为 T15 新增的模块”，而是原 pap 的核心设计；需要独立工作流协议/
    执行器来替换，不能只搬迁。
+   - **2026-12-23 用户决定**：采用**自有协议**；旧 `agent-pap` backend 只作
+     参考/legacy，**默认关闭**；保留旧 backend 用于对照，独立协议通过离线门禁
+     后再切换默认。
 
    **T31-d 观察项（重写前先定，不继承未验证默认）：**
    - [ ] T31-d-o1：先定独立输出协议——是否继续三区信封/META 七行？
