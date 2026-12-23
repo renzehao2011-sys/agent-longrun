@@ -48,6 +48,9 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T30** | **错误集开始前模块系统复查**：盘点并逐个复查错误集体系建立前（早期 Sprint）的模块/功能实现，核对生产调用、测试/门禁、证据、是否仍有 R 系列旧结论；输出审计清单与问题候选，先不改默认行为 | T15 + T24 + agent-pap H3 | 审计完成（2026-12-22）：全模块清单见 `T30_OLD_MODULE_AUDIT.md`；输出/prompt-v_lean/工具剪枝/R1–R7 复核（agent-pap `EARLY_OPTIMIZATION_AUDIT.md`、`R_SERIES_RECHECK.md`）；修 envelope 三处缺口 + NOTE/HINT 协议 + v_lean+HINT 的 META 模板（ERR-055）、v_lean 槽正文等字节去旧数字、7 个实验输出路径统一、cache_probe 落盘；R1b/R2-ext 补测；测试 496；historian/profile/context_policy/acceptance 仍只记录 |
 | **T31** | **独立工作流：整理并逐批接管 pap 中为 T15/T9/T7 新增的模块**：先 T9（questioner/clarify/requirements + 依赖 claims/store/config/code_anchors），再 T7（context/context_policy/pressure/historian + progress），第三点质量与审查（T13/T14 的 reviews/reviews_query/inspect；T20/T21 的 qfp/golden）先记录后评估；最后处理核心 compiler/llm/runner/executor/envelope/HINT，使 pap-longrun 逐步独立于 vendor/agent-pap | T29/T30 + T15 | 进行中；T31-a 已完成（2026-12-23）：T9 四模块搬到 `workflow/`，runtime/requirement_backfill/tests 切到本仓；claims/store 为最小 answer 接口，未继承 TTL/config 与旧 pipeline schema；T31-b/c 模块搬运完成（2026-12-23）；T31-c 去留/合并方式待决定；T31-d 观察/重写待开始。T9 执行期 wiring/D13 待后续实现（T31-a1..a5 见下）。T15 R2 继续暂缓 |
 
+> 用户原创设计清单：[`USER_DESIGN_IDEAS.md`](./USER_DESIGN_IDEAS.md)。
+> T31/T31-d 重写时必须保留其中 A/B 的用户设计约束；来源不明确的 D 项先保留，不擅自删。
+
 ## T31 独立工作流与模块搬运（2026-12-23）
 
 > 用户 2026-12-23：先整理待做，搬前审计后开始 T31-a；T15 R2 继续暂缓。
