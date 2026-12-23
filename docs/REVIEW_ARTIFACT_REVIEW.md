@@ -33,9 +33,15 @@ T14 独立审查定义和 O4/T20/T15 验收记录：
 | `workflow/reviews_query.py` | T13 旧读侧 | 刚搬入，未接线 | 同上；保持非默认/待决定 |
 | `workflow/inspect.py` | T14 旧独立取证 E1–E6，依赖 `tests` 表/claims | 刚搬入，未接线 | 只能作为参考/辅助检查；没有 O4 的证据路径、preserve、assumption、verdict 完整协议，不能替代 O4 |
 
-**T20/T21 的 `tools/qfp.py` 与 golden 工具**仍未搬：依赖旧 audit/ledger/store；
-本仓已有自己的 `review_qfp.py` 和 acceptance 夹具，先按“vendor 参考”保留，
-由 T31-c 决定是否合并/重写。
+**T20/T21 的 `tools/qfp.py` 与 golden 工具**已于 2026-12-23 按用户要求搬入：
+- 已搬：`tools/qfp.py`、`tools/lint_golden.py`、`golden/`（cases/guard/
+  build_cases/run/repeat 等）、`docs/QFP.md`、`docs/GOLDEN_NORM.md`、
+  `docs/GOLDEN_SOP.md`；`tests/test_lint_golden.py`、`tests/test_golden_health.py`
+  通过；
+- 仍依赖旧核心：`tools/qfp.py`（旧 audit/ledger/store）、`golden/run.py`/
+  `golden/repeat.py`（旧 compiler/runner/llm/build_system），已标 legacy，
+  不接默认链路；旧 QFP/golden runner 测试暂留 vendor 参考；
+- 19 道全量门禁尚未搬，后续按错误集/旧门禁方法去依赖重构。
 
 ## 发现
 
