@@ -9,6 +9,9 @@
 > （来源 agent-pap `231932a`），默认不再读取 `/root/workspace/agent-pap`。
 > 后续要接回主项目时另开同步/契约变更；详见 `docs/VENDORED_AGENT_PAP.md`。
 
+> **2026-12-24 架构决定**：先完成 agent-longrun v1；agent-pap 暂冻结为参考，
+> v1 后评估整理/接回；工作流统一在 longrun 开发，原优化模块可继续。
+
 ## 依赖顺序
 
 ```
@@ -50,6 +53,35 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 
 > 用户原创设计清单：[`USER_DESIGN_IDEAS.md`](./USER_DESIGN_IDEAS.md)。
 > T31/T31-d 重写时必须保留其中 A/B 的用户设计约束；来源不明确的 D 项先保留，不擅自删。
+
+## agent-longrun v1（2026-12-24 目标）
+
+> 用户决定：**先把 agent-longrun 做完第一个大版本；原 agent-pap 暂冻结为参考，
+> v1 完成后再考虑整理原仓库、把 longrun 产物改依赖后接回去。工作流统一在
+> agent-longrun 开发，agent-pap 的原优化模块可以继续开发。**
+> 当前不在 agent-pap 上做新功能；T15 R2 仍暂缓。
+
+### v1 范围（当前理解）
+
+1. **自有工作流协议 + 核心运行时**：独立实现 compiler/llm/executor/runner/
+   envelope/HINT（T31-d1..d4），`agent-longrun` 运行时不再依赖
+   `vendor/agent-pap`；旧 backend 仅作参考/legacy，默认关闭（T31-d-o7）。
+2. **保留用户初始设计**：O4 审查、独立审查、错误集双审、双语日志、
+   否决不全量重来、T9/T7 已搬模块；T22/T26/T28/T29/T30/T31 方向不丢。
+3. **模块所有权**：已搬入 `workflow/` 的 T9/T7 和 T13/T14/质量工具保留；
+   T31-c 的 legacy 产物的“保留有用部分/重写/删除”分析先做/记录（T31-c5..c10）。
+4. **fixtures 自有**：`acceptance/runs/reproduce_initial.py` 等不再读
+   `vendor/agent-pap`；金标/acceptance 数据来自本仓。
+5. **门禁**：pap-longrun 离线门禁保持通过；19 道全量门禁按错误集/旧门禁方法
+   去旧依赖重构（不原样复制）。
+6. **暂不纳入 v1**：T9 执行期 wiring/need/D13、T7 接 T15、T31-b/c 的未接部分，
+   以及“把 workflow 改依赖后接回 agent-pap”；这些记待做，v1 后再处理。
+
+### 后续（v1 之后）
+
+- 评估是否整理/接回原 agent-pap：把 workflow 产物改依赖后加进去，整理架构；
+- 工作流仍在 agent-longrun 统一开发；agent-pap 的原优化/研究模块可继续开发，
+  但不再作为工作流运行时依赖。
 
 ## T31 独立工作流与模块搬运（2026-12-23）
 

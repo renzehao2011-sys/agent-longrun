@@ -82,3 +82,13 @@
   `tools/lint_golden.py`、`golden/`、`tools/qfp.py` 已搬；依赖旧核心的
   qfp/golden runner 标 legacy、不默认启用；19 道门禁按错误集/原门禁方法
   后续去依赖重构。
+
+
+## F. 2026-12-24 架构决定（用户）
+
+- 先把 **agent-longrun v1** 做完；原 `agent-pap` 暂作参考/冻结，不再作为工作流
+  运行时默认依赖。
+- v1 后再考虑整理原 `agent-pap`：把 longrun 的 workflow 产物在**改完依赖后**
+  加回去，并整理架构。
+- **工作流统一在 agent-longrun 开发**；agent-pap 的原优化/研究模块可以继续开发。
+- T9/T7 未接线的部分仍按用户要求先记着，v1 不强行纳入。
