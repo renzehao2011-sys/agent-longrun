@@ -40,7 +40,7 @@ accepted 运行夹具已固定在 `acceptance/runs/`（含 MANIFEST 与初始工
 ## 一键复跑（2026-12-21）
 
 ```bash
-cd /root/workspace/pap-longrun
+cd /root/workspace/agent-longrun
 python3 tools/rerun_real.py --dry-run --base-dir /tmp/t15-dry
 python3 tools/rerun_real.py
 ```

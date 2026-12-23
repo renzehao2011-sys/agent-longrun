@@ -160,7 +160,7 @@ prompt；这次 53/54 说明模型判定本身有小概率波动，不能把“5
 ## 复跑
 
 ```bash
-cd /root/workspace/pap-longrun
+cd /root/workspace/agent-longrun
 python3 review_qfp.py --repeats 3 --reviewer tool
 python3 review_qfp.py --repeats 3 --reviewer auto
 python3 review_qfp.py --suite tool --repeats 3 --reviewer model

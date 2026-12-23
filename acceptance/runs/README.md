@@ -48,7 +48,7 @@ C 来自 `vendor/agent-pap/pap/step_run.py` 的 broken 定义与
 也不冒充已复现真实模型运行：
 
 ```bash
-cd /root/workspace/pap-longrun/acceptance/runs
+cd /root/workspace/agent-longrun/acceptance/runs
 python3 reproduce_initial.py a /tmp/t15-initial-a
 python3 reproduce_initial.py b /tmp/t15-initial-b
 python3 reproduce_initial.py c /tmp/t15-initial-c
@@ -65,7 +65,7 @@ C `4 failed, 2 passed`；最终夹具则分别 30/56/6 passed。
 它会调用真实模型、消耗 API，不修改 `acceptance/runs/` 下的 accepted 夹具：
 
 ```bash
-cd /root/workspace/pap-longrun
+cd /root/workspace/agent-longrun
 python3 tools/rerun_real.py
 python3 tools/rerun_real.py --tasks a c
 python3 tools/rerun_real.py --base-dir /tmp/t15-rerun-20261221
@@ -84,20 +84,20 @@ python3 tools/rerun_real.py --dry-run --base-dir /tmp/t15-dry-run
 校验完整夹具：
 
 ```bash
-cd /root/workspace/pap-longrun/acceptance/runs
+cd /root/workspace/agent-longrun/acceptance/runs
 sha256sum -c MANIFEST.sha256
 ```
 
 验证最终源码/测试：
 
 ```bash
-cd /root/workspace/pap-longrun/acceptance/runs/a
+cd /root/workspace/agent-longrun/acceptance/runs/a
 PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -p no:cacheprovider tests -q
 
-cd /root/workspace/pap-longrun/acceptance/runs/b
+cd /root/workspace/agent-longrun/acceptance/runs/b
 PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -p no:cacheprovider tests -q
 
-cd /root/workspace/pap-longrun/acceptance/runs/c
+cd /root/workspace/agent-longrun/acceptance/runs/c
 PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -p no:cacheprovider tests -q
 ```
 

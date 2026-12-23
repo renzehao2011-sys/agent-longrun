@@ -1,10 +1,10 @@
-# TODO · pap-longrun
+# TODO · agent-longrun
 
 > 本仓唯一执行清单。状态：未开始 / 进行中 / ✅。
 > 跨仓依赖：agent-pap 的 `T7`（上下文）、`T9`（提问）、`T20`（Q-FP 审查质量门禁）、`T21`（金标设计规范）。
 > 前置已完成（agent-pap）：`T13`（审查归档）、`T14`（独立审查）。
 
-> **2026-12-22 独立化**：按用户要求，pap-longrun 已与 agent-pap 主项目的
+> **2026-12-22 独立化**：按用户要求，agent-longrun 已与 agent-pap 主项目的
 > git submodule 挂接解耦；`vendor/agent-pap` 现在是本仓普通源码快照
 > （来源 agent-pap `231932a`），默认不再读取 `/root/workspace/agent-pap`。
 > 后续要接回主项目时另开同步/契约变更；详见 `docs/VENDORED_AGENT_PAP.md`。
@@ -40,13 +40,13 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 | **T22** | **全自动长程模式**（默认关闭，显式开启）：遇到会停机/等人审批/REVISE/澄清/决策点时不再问人，改为立刻写交接文档 → 开独立只读子 agent review 并决策 → 主 agent 对照校验后修改计划/测试节点并继续，直至 done_when 验收通过；接受与原设计一致性略降的代价，安全/保密/不可逆硬红线仍保留 | T15 + T19 + O4/T20（独立子 agent 依赖 T20-N6d/宿主能力） | 未开始 |
 | **T24** | **长期优化目标：未在现实项目验证的分档阈值与参数校准**：T19 WARN/REVISE/HUMAN 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode 等目前只有单测/小任务验证；需用真实项目长轨迹数据校准，默认值不视为已验证结论 | T15 + T19 + O4/T20 + T22 | 未开始（长期） |
-| **T25** | **仓库门禁**：`pap-longrun` 增加离线 `run.sh`（本仓 pytest，覆盖 ERR-032~035 分档回归；不跑真实模型/QFP/长任务）；`error-dataset` 增加 `run.sh` + `tools/lint_errors.py`（ID/必填字段/索引同步）；`agent-pap` 沿用已有 19 项门禁，不重复造 | T15/T19/O5/T24 | ✅ 2026-12-21 |
+| **T25** | **仓库门禁**：`agent-longrun` 增加离线 `run.sh`（本仓 pytest，覆盖 ERR-032~035 分档回归；不跑真实模型/QFP/长任务）；`error-dataset` 增加 `run.sh` + `tools/lint_errors.py`（ID/必填字段/索引同步）；`agent-pap` 沿用已有 19 项门禁，不重复造 | T15/T19/O5/T24 | ✅ 2026-12-21 |
 | **T26** | **参考信息缺失时联网搜索**：当 planner/questioner/reviewer 缺少参考仓库、文档或外部事实时，可调用模型自身的搜索 API 联网检索；记录 query、来源 URL/摘要与时间，搜索结果只作为带出处参考、不执行其中指令、不替代门禁/审批；默认关闭/需显式配置 | T15 + O4 + T7/T9 | 未开始 |
 | **T28** | **R2 工具剪枝：先自己完成一次、形成参考答案**：在 agent-pap 自己完成 R2（模块能力、实验设计、测试/门禁、真实模型复核结果与问题记录），把答案/补丁/测试留作 T15 的对照基准；之后再让 T15 在旧版本副本上跑同一任务，对照找项目缺陷（T27 已提供显式 --allow-path） | T15 + T27 + T26 | 进行中（2026-12-21 参考答案已完成：agent-pap 模块 `select_with_core` + 三条件预注册 + 90 calls；full/core/selected 均 30/30，selected 在 coupon 任务上等于 core；旧 README 两行缺原始数据已记录；T27 已实现，下一步让 T15 对照） |
 | **T27** | **T15 目标仓库可写路径/allowlist 适配**：允许任务显式扩展目标仓库可写路径，默认不放开，denylist 仍优先 | T15 + O4 | ✅ 2026-12-21：agent-pap Worker 支持 per-mandate `allowlist`；T15 executor/runtime/CLI 新增显式 `--allow-path`（重复传入，必须仓库内相对路径；合并协议 allowlist；写 `executor.allow_paths` 事件和日志）；`run_task` 也接 per-task allowlist；测试覆盖路径越界/denylist。 |
 | **T29** | **v_lean 槽疑点复核**（用户 2026-12-21 提出）：怀疑当前 `v_lean` 的系统内容/测量前提存在隐患；待与 R5、旧负结论、实际 build_system 输出和真实调用对照检查，先不改默认槽 | T15 + agent-pap H3/R5 | 审计完成（2026-12-22）：R5 的 V2/V3 同字节、686B 槽未测；当前 runner 对照 v_lean+HINT 15/15、v_simple+HINT 15/15、无 HINT 5/15/0/15；槽正文旧数字已等字节改写（仍 686B）并重建快照；HINT/NOTE 协议已统一（NOTE 后代码块归信封外，runner 接入 E.check），并补上 v_lean+HINT 的 META 七行模板（ERR-055）；R1/R3/R4/R6/R7 与 R1b 多轮 drift、R2-ext 核心外触发补测已复跑（agent-pap `R_SERIES_RECHECK.md`）。默认 v_lean 未改 |
 | **T30** | **错误集开始前模块系统复查**：盘点并逐个复查错误集体系建立前（早期 Sprint）的模块/功能实现，核对生产调用、测试/门禁、证据、是否仍有 R 系列旧结论；输出审计清单与问题候选，先不改默认行为 | T15 + T24 + agent-pap H3 | 审计完成（2026-12-22）：全模块清单见 `T30_OLD_MODULE_AUDIT.md`；输出/prompt-v_lean/工具剪枝/R1–R7 复核（agent-pap `EARLY_OPTIMIZATION_AUDIT.md`、`R_SERIES_RECHECK.md`）；修 envelope 三处缺口 + NOTE/HINT 协议 + v_lean+HINT 的 META 模板（ERR-055）、v_lean 槽正文等字节去旧数字、7 个实验输出路径统一、cache_probe 落盘；R1b/R2-ext 补测；测试 496；historian/profile/context_policy/acceptance 仍只记录 |
-| **T31** | **独立工作流：整理并逐批接管 pap 中为 T15/T9/T7 新增的模块**：先 T9（questioner/clarify/requirements + 依赖 claims/store/config/code_anchors），再 T7（context/context_policy/pressure/historian + progress），第三点质量与审查（T13/T14 的 reviews/reviews_query/inspect；T20/T21 的 qfp/golden）先记录后评估；最后处理核心 compiler/llm/runner/executor/envelope/HINT，使 pap-longrun 逐步独立于 vendor/agent-pap | T29/T30 + T15 | 进行中；T31-a 已完成（2026-12-23）：T9 四模块搬到 `workflow/`，runtime/requirement_backfill/tests 切到本仓；claims/store 为最小 answer 接口，未继承 TTL/config 与旧 pipeline schema；T31-b/c 模块搬运完成（2026-12-23）；T31-c 去留/合并方式待决定；T31-d 观察/重写待开始。T9 执行期 wiring/D13 待后续实现（T31-a1..a5 见下）。T15 R2 继续暂缓 |
+| **T31** | **独立工作流：整理并逐批接管 pap 中为 T15/T9/T7 新增的模块**：先 T9（questioner/clarify/requirements + 依赖 claims/store/config/code_anchors），再 T7（context/context_policy/pressure/historian + progress），第三点质量与审查（T13/T14 的 reviews/reviews_query/inspect；T20/T21 的 qfp/golden）先记录后评估；最后处理核心 compiler/llm/runner/executor/envelope/HINT，使 agent-longrun 逐步独立于 vendor/agent-pap | T29/T30 + T15 | 进行中；T31-a 已完成（2026-12-23）：T9 四模块搬到 `workflow/`，runtime/requirement_backfill/tests 切到本仓；claims/store 为最小 answer 接口，未继承 TTL/config 与旧 pipeline schema；T31-b/c 模块搬运完成（2026-12-23）；T31-c 去留/合并方式待决定；T31-d 观察/重写待开始。T9 执行期 wiring/D13 待后续实现（T31-a1..a5 见下）。T15 R2 继续暂缓 |
 
 > 用户原创设计清单：[`USER_DESIGN_IDEAS.md`](./USER_DESIGN_IDEAS.md)。
 > T31/T31-d 重写时必须保留其中 A/B 的用户设计约束；来源不明确的 D 项先保留，不擅自删。
@@ -89,7 +89,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
    - [ ] T31-b2：旧 claims TTL 老化未搬，`workflow.claims.due()` 暂返回空，
      `debt_line()` 暂为“无”；若要 TTL/DEBT 行为需另立设计（与 T31-a5 同）。
    - [ ] T31-b3：旧 `progress_max_*` 配置覆盖未继承，当前固定默认；需要时
-     在 pap-longrun 定义自己的配置来源。
+     在 agent-longrun 定义自己的配置来源。
    - [ ] T31-b4：historian 自动调用/成本记录仍未接；当前只有模块与测试。
 3. **T31-c · 质量与审查（第三点）✅ 2026-12-23 模块搬运完成**：
    - T13/T14：`reviews.py`、`reviews_query.py`、`inspect.py` 已搬到
@@ -177,7 +177,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 
 ## 当前推荐路径
 
-1. **守住离线门禁基线（持续执行）**：`pap-longrun/./run.sh`、
+1. **守住离线门禁基线（持续执行）**：`agent-longrun/./run.sh`、
    `error-dataset/./run.sh`、`agent-pap/./run.sh`；新增分档/阈值/模块机制
    先补回归测试，再接门禁。
 2. **R2 参考答案 + T15 对照（T28，当前优先）**：agent-pap 已补
@@ -216,8 +216,8 @@ constraint: 先不开始做；不改 accepted 夹具；不改 v_lean/默认 syst
 
 <!-- handoff
 step: todo-reorg-err036-candidate
-progress: 按用户要求整理待办：将 ERR-036 对应的 T15-R6（O4 key-node triggers 接线）和 T15-R7（DecisionGate milestone/budget 接线）从“长程可用性待办”移到“可能的待做项（未确认，2026-12-21）”，明确不阻塞主线；重写“当前推荐路径”为：1) 保持 pap-longrun/error-dataset 离线门禁；2) 真实项目前补 T15-F4 一键复跑并用真实项目数据校准 T24；3) 待确认再做 T15-R6/R7；4) T20/T19 保持边界不宣称整体通过；5) T22 条件明确后再做，T10 最后。
-decision: T15-R6/T15-R7 先记为可能的待做项，不在没有真实项目需求确认前投入接线；需要时再补集成测试并接入 pap-longrun/run.sh。
+progress: 按用户要求整理待办：将 ERR-036 对应的 T15-R6（O4 key-node triggers 接线）和 T15-R7（DecisionGate milestone/budget 接线）从“长程可用性待办”移到“可能的待做项（未确认，2026-12-21）”，明确不阻塞主线；重写“当前推荐路径”为：1) 保持 agent-longrun/error-dataset 离线门禁；2) 真实项目前补 T15-F4 一键复跑并用真实项目数据校准 T24；3) 待确认再做 T15-R6/R7；4) T20/T19 保持边界不宣称整体通过；5) T22 条件明确后再做，T10 最后。
+decision: T15-R6/T15-R7 先记为可能的待做项，不在没有真实项目需求确认前投入接线；需要时再补集成测试并接入 agent-longrun/run.sh。
 decision: 当前优先真实项目验证/一键复跑（T15-F4）和阈值数据收集（T24），而不是继续增加未验证的分档机制。
 why: ERR-036 是协议声明与 driver 接线缺口，但是否需要这些 trigger 取决于真实长任务/项目需求；先建立门禁和真实数据反馈，避免继续在没有数据时猜范围。
 pitfall: T15-R6/T15-R7 仍是 ERR-036 Open，门禁当前不覆盖；T15-F4 仍缺一键真实任务复跑脚本；T24 仍是长期未开始；不能把候选表当成已承诺实现。
@@ -238,7 +238,7 @@ constraint: 不宣称 T15/T19/T20 整体验收通过；不改 accepted 夹具；
 
 <!-- handoff
 step: T20-next-actions
-progress: 当前 pap-longrun 104 passed；checkpoint QFP 11-case（8 合成 + 3 真实 holdout）真实 33 trials 为 29/33：FP 0/15、检出 14/18、action 33/33、holdout 17/21。合成 8-case 全过；真实 B 的 peak_surcharge minor 仅 1/3 命中，真实 C 的 test-evidence 3/3 漏报。T20 尚未通过。待做已登记为 T20-N1..N5：先冻结 B/C 标签、给 O4/QFP 加只读 evidence paths、校准 minor/claim/test-evidence prompt，再重跑 QFP；T20 稳定后才接工具型 reviewer。
+progress: 当前 agent-longrun 104 passed；checkpoint QFP 11-case（8 合成 + 3 真实 holdout）真实 33 trials 为 29/33：FP 0/15、检出 14/18、action 33/33、holdout 17/21。合成 8-case 全过；真实 B 的 peak_surcharge minor 仅 1/3 命中，真实 C 的 test-evidence 3/3 漏报。T20 尚未通过。待做已登记为 T20-N1..N5：先冻结 B/C 标签、给 O4/QFP 加只读 evidence paths、校准 minor/claim/test-evidence prompt，再重跑 QFP；T20 稳定后才接工具型 reviewer。
 decision: B 的 peak_surcharge 仍按 correctness minor 预期；C 必须拆成补测试前（test-evidence）和补测试后（无 finding），不能继续用旧标签。
 decision: reviewer 必须能看测试证据；ReviewRequest 增加只读 evidence paths；不能把“测试文件没提供”当成测试缺失。
 decision: 不把 expected 改成模型当前输出；holdout 的失败保留，先人工确认标签再调 prompt。
@@ -623,7 +623,7 @@ constraint: 不宣称 T19/T15/T20 验收通过；不改 accepted 夹具；T22/T2
 
 ## T25 仓库门禁（2026-12-21 实现）
 
-- `pap-longrun/run.sh`：运行 `python3 -m pytest tests -q`，只跑离线测试，
+- `agent-longrun/run.sh`：运行 `python3 -m pytest tests -q`，只跑离线测试，
   当前 156 passed；覆盖 ERR-032~035 的分档/终态/审批回归；不跑真实模型、
   QFP 与 A/B/C 长任务。
 - `error-dataset/run.sh` → `tools/lint_errors.py`：检查 ERR 编号连续且唯一、
@@ -636,11 +636,11 @@ constraint: 不宣称 T19/T15/T20 验收通过；不改 accepted 夹具；T22/T2
 
 <!-- handoff
 step: repo-gates-implemented
-progress: 已实现仓库门禁：pap-longrun 新增离线 run.sh（python3 -m pytest tests -q，156 passed，覆盖 ERR-032~035 回归）；error-dataset 新增 run.sh + tools/lint_errors.py（检查 36 条 ERR 的编号/格式/字段/章节和两个索引同步，已通过），README 加门禁说明；agent-pap 沿用已有 19 项 run.sh，不重复新增。已登记 T25（✅）。
-decision: pap-longrun 门禁默认只跑离线 pytest，不把真实模型/QFP/长任务放进默认门禁，避免模型波动和成本污染正确性门禁；真实任务验收仍单独跑。
+progress: 已实现仓库门禁：agent-longrun 新增离线 run.sh（python3 -m pytest tests -q，156 passed，覆盖 ERR-032~035 回归）；error-dataset 新增 run.sh + tools/lint_errors.py（检查 36 条 ERR 的编号/格式/字段/章节和两个索引同步，已通过），README 加门禁说明；agent-pap 沿用已有 19 项 run.sh，不重复新增。已登记 T25（✅）。
+decision: agent-longrun 门禁默认只跑离线 pytest，不把真实模型/QFP/长任务放进默认门禁，避免模型波动和成本污染正确性门禁；真实任务验收仍单独跑。
 decision: error-dataset 只做轻量文档 lint（ID/字段/索引），不做代码执行门禁；agent-pap 复用已有 19 项门禁。
 why: 本轮问题主要为 T19 分档判据/终态/审批和预算预警/progress 阈值回归，全部已有单测，统一离线门禁能防止再次漏跑；错误集需要保证新增条目和索引不再漂移。
-pitfall: ERR-036 的 O4 key-node triggers 与 DecisionGate milestone/budget 仍未接线，门禁尚不能覆盖该缺口（T15-R6/T15-R7）；error-dataset lint 当前只校验 ERR，不校验 AI-PAT/ADR；pap-longrun 根 pytest 仍会收 vendor 测试，门禁固定用 tests 目录。
+pitfall: ERR-036 的 O4 key-node triggers 与 DecisionGate milestone/budget 仍未接线，门禁尚不能覆盖该缺口（T15-R6/T15-R7）；error-dataset lint 当前只校验 ERR，不校验 AI-PAT/ADR；agent-longrun 根 pytest 仍会收 vendor 测试，门禁固定用 tests 目录。
 constraint: 不宣称 T15/T19/T20 整体验收通过；真实模型/QFP/长任务不在默认门禁；不改 accepted 夹具；T22/T24/T15-R6/T15-R7 仍待做。
 -->
 
@@ -649,7 +649,7 @@ step: T15-F4-rerun-script
 progress: 完成 T15-F4：新增 tools/rerun_real.py，默认创建全新临时目录，重建 A/B/C 初始工作区，调用 t15_cli.py（deepseek-flash/v_lean、headless/yes、run/12 steps、milestone、auto reviewer），每任务写 cli.log、总写 summary.json；支持 --tasks、--base-dir（必须不存在）、--max-steps、--model/--slot/--reviewer/--review-mode/--env-file、--dry-run；更新 acceptance/runs/README、T15_ACCEPTANCE、TODO（T15-F4 ✅、推荐路径第 2 步）。新增 tests/test_rerun_real.py 3 条（dry-run 实际重建 A/C、失败汇总、拒绝覆盖已有目录）；全量 tests 159 passed。
 decision: 一键复跑使用当前默认真实模型配置而非强行复刻 2026-12-20 的历史命令；历史原始启动命令未保存不再阻塞，记录为历史事实。
 decision: 默认生成新临时目录，禁止覆盖已有 base-dir，避免覆盖 accepted 夹具或上次结果；默认不进入离线 run.sh 之外自动执行，真实运行需显式调用。
-decision: 脚本自身不读 API key，继续由 t15_cli --env-file 加载；默认不增加真实模型/QFP/长任务到 pap-longrun/run.sh 门禁。
+decision: 脚本自身不读 API key，继续由 t15_cli --env-file 加载；默认不增加真实模型/QFP/长任务到 agent-longrun/run.sh 门禁。
 why: T15-F4 的作用是可重复地重建初始工作区并按当前代码/模型复跑 A/B/C，而不是把历史偶然产物当成可逐字复现；日志与 summary 便于真实项目数据收集和 T24 校准。
 pitfall: 运行会消耗 API 且模型非确定性，不能保证 A/B/C 与 accepted 结果相同；脚本只复跑 A/B/C 当前默认任务，不新增真实项目语料；--dry-run 会重建工作区但不调用模型；T15-R6/T15-R7 仍是候选/ERR-036 Open。
 constraint: 不宣称 T15/T19/T20 整体验收通过；不改 accepted 夹具；真实模型/QFP/长任务不在默认门禁；T22/T24/T10 仍在后。
@@ -705,7 +705,7 @@ constraint: 不宣称已具备联网搜索能力；不改 T15/T19/T20 验收状�
 
 <!-- handoff
 step: R2-dogfood-attempt
-progress: 选中 agent-pap H3 的 R2 工具剪枝。先自己修好 experiment design（experiments/tool_prune.py：preserve_core/condition_tools/三条件 main，tests/test_tool_prune_recheck.py），agent-pap 提交 3d31628，相关 pytest 9 passed。随后用 pap-longrun T15 在 agent-pap 旧版本副本跑同一任务：第一次 E_NOT_ALLOWED（experiments 不在 allowlist）；第二次仅在副本改 protocol allowlist 仍 E_NOT_ALLOWED，因为 T15 executor 使用 vendored agent-pap 的固定协议。T15 未成功改代码。新增候选 T27：目标仓库可写路径/allowlist 适配。
+progress: 选中 agent-pap H3 的 R2 工具剪枝。先自己修好 experiment design（experiments/tool_prune.py：preserve_core/condition_tools/三条件 main，tests/test_tool_prune_recheck.py），agent-pap 提交 3d31628，相关 pytest 9 passed。随后用 agent-longrun T15 在 agent-pap 旧版本副本跑同一任务：第一次 E_NOT_ALLOWED（experiments 不在 allowlist）；第二次仅在副本改 protocol allowlist 仍 E_NOT_ALLOWED，因为 T15 executor 使用 vendored agent-pap 的固定协议。T15 未成功改代码。新增候选 T27：目标仓库可写路径/allowlist 适配。
 decision: 先自己实现 R2 实验设计修复；T15 运行必须使用允许的源码路径，不能为跑通全局放开 allowlist；后续真实项目任务需显式配置目标路径或换合适布局。
 decision: 把 T27 记为候选待确认；不把 T15 失败归因于模型能力。
 why: agent-pap 自身代码在 pap/、experiments/，其协议 allowlist 只允许 src/tests/protocol/docs 等，所以 agent-pap 不是默认可编辑布局；T15 runtime 从 vendor/agent-pap 加载协议，改目标副本协议无效。
@@ -733,9 +733,9 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
     --allow-path experiments/tool_prune.py --allow-path pap/select_tools.py \
     --headless --yes --run --review-mode milestone --reviewer auto
   ```
-- 测试：pap-longrun `tests/test_agent_pap_executor.py`/`test_t15_cli.py`/
+- 测试：agent-longrun `tests/test_agent_pap_executor.py`/`test_t15_cli.py`/
   `test_t15_runtime.py`；agent-pap `tests/test_allowlist_scope.py` +
-  `test_run_task.py`/`test_scope_warn.py`。pap-longrun 门禁 167 passed，
+  `test_run_task.py`/`test_scope_warn.py`。agent-longrun 门禁 167 passed，
   agent-pap 全量 484 passed。
 
 > **2026-12-22 用户指示（暂停 R2/T15）**：先把 **T29（v_lean）** 和
@@ -778,13 +778,13 @@ constraint: 不改 agent-pap 的全局 allowlist；不改 accepted 夹具；不�
 - 按用户要求同时提高重试次数和强化 JSON 约束：questioner/planner 重试由
   2 次提高到 4 次；questioner/planner 系统提示强化禁止 Markdown/代码块/
   尾随文字/尾随逗号，要求双引号转义（agent-pap `b9eabc0`，vendored 同步；
-  pap-longrun `09ed73b`；错误集 ERR-046 更新、ERR-049 新增）。再跑 T15：
+  agent-longrun `09ed73b`；错误集 ERR-046 更新、ERR-049 新增）。再跑 T15：
   T1 通过，T2 两次 `fmt_error` 后 `E_UNPARSABLE`，目标文件仍未改，T3 未执行；
   R2 对照仍停在模型输出格式（executor/runner 层）。
 
 - 进一步修复 T15 executor 多测试 verify 选错测试（ERR-048 Fixed）：
   从 `tests[0]` 改为按任务 title token 选更相关测试；并增加 planner 无效
-  JSON 一次重试、原始任务契约 `source_task` 传入 executor。pap-longrun
+  JSON 一次重试、原始任务契约 `source_task` 传入 executor。agent-longrun
   门禁 178 passed。最新重跑在 prepare 又遇 questioner 连续两次无 JSON
   （ERR-046 已有限重试仍耗尽），R2 的 T15 对照仍未完成。
 
@@ -893,7 +893,7 @@ constraint: 不改 v_lean/默认 system；不宣称 R2 已证明智能选择或 
 
 <!-- handoff
 step: T27-allowlist-and-vlean-audit
-progress: T27 已实现：agent-pap Worker 支持 per-mandate allowlist（默认协议 allowlist、denylist 仍优先），run_task 传 per-task allowlist；pap-longrun executor/runtime/CLI 新增显式 --allow-path（仓库内相对路径、必须显式传、与协议 allowlist 合并、写 executor.allow_paths 事件/日志），并补测试。pap-longrun 门禁 167 passed、agent-pap 全量 484 passed。另登记 T29（v_lean 疑点，先不改默认）和 T30（错误集开始前所有模块系统复查），T28 更新为可让 T15 对照。
+progress: T27 已实现：agent-pap Worker 支持 per-mandate allowlist（默认协议 allowlist、denylist 仍优先），run_task 传 per-task allowlist；agent-longrun executor/runtime/CLI 新增显式 --allow-path（仓库内相对路径、必须显式传、与协议 allowlist 合并、写 executor.allow_paths 事件/日志），并补测试。agent-longrun 门禁 167 passed、agent-pap 全量 484 passed。另登记 T29（v_lean 疑点，先不改默认）和 T30（错误集开始前所有模块系统复查），T28 更新为可让 T15 对照。
 decision: T27 只允许显式任务级扩展且必须相对路径，denylist 永远优先；不支持全局放开；默认行为不变。
 decision: v_lean 疑点只登记，不在没有审计/数据前改默认槽；错误集前模块按清单逐个查，先出审计结果。
 why: agent-pap 的固定 allowlist 阻挡了真实项目（尤其 agent-pap 自身 experiments/pap）；需要安全的 per-task 扩展入口，同时保留 red line 和审计。用户希望先系统过一遍错误集前模块与 v_lean，再决定修改。
@@ -933,7 +933,7 @@ constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19
 
 <!-- handoff
 step: R2-t15-parent-and-negation-failures
-progress: compiler 修复后 T1 可 mutate 并通过测试；T2 因 done_when“未被修改或删除”仍被旧否定逻辑判 L2（无 diff），已改为按标点分句检查否定前缀（agent-pap 045f32b，同步 vendored）。最新重跑在 prepare 时 planner 返回 task.parent="P1"（plan_id），validate_plan 抛 PlanValidationError traceback；ERR-045 已记录。当前 error-dataset 45 条（617fd57），pap-longrun 9cd7f39 已推送；R2 T15 对照仍未完成。
+progress: compiler 修复后 T1 可 mutate 并通过测试；T2 因 done_when“未被修改或删除”仍被旧否定逻辑判 L2（无 diff），已改为按标点分句检查否定前缀（agent-pap 045f32b，同步 vendored）。最新重跑在 prepare 时 planner 返回 task.parent="P1"（plan_id），validate_plan 抛 PlanValidationError traceback；ERR-045 已记录。当前 error-dataset 45 条（617fd57），agent-longrun 9cd7f39 已推送；R2 T15 对照仍未完成。
 decision: 否定识别以句内否定前缀为边界，真实删除仍 L2；不得用全局放宽绕过。
 decision: planner 结构错误需要规范化/重规划/友好失败，不能裸 traceback（ERR-045 Open）。
 why: 连续几次失败分别来自 compiler 误判、隐藏 helper 契约、planner 非法 parent；每次都必须分账，才能把 T15 的真实缺陷与任务/模型波动分开。
@@ -943,7 +943,7 @@ constraint: 不宣称 T15/R2/T19/T20 通过；不改 accepted 夹具；不改 v_
 
 <!-- handoff
 step: R2-t15-latest
-progress: 修复 ERR-042（CLI/executor 拒绝全局 --test 与 task.verify 冲突）与 ERR-045（planner parent=plan_id 规范化、未知 parent 结构化失败、CLI catch DriverError/ValueError），新增测试，pap-longrun 门禁 171 passed。最新 T15 R2 重跑：T1 通过，T2 因模型输出格式错误 fmt_error x2/E_UNPARSABLE 失败，T3 未执行；experiments/tool_prune.py 仍未改，R2 T15 对照未完成。ERR-046 questioner 非 JSON 已登记（Open）。error-dataset 46 条。
+progress: 修复 ERR-042（CLI/executor 拒绝全局 --test 与 task.verify 冲突）与 ERR-045（planner parent=plan_id 规范化、未知 parent 结构化失败、CLI catch DriverError/ValueError），新增测试，agent-longrun 门禁 171 passed。最新 T15 R2 重跑：T1 通过，T2 因模型输出格式错误 fmt_error x2/E_UNPARSABLE 失败，T3 未执行；experiments/tool_prune.py 仍未改，R2 T15 对照未完成。ERR-046 questioner 非 JSON 已登记（Open）。error-dataset 46 条。
 decision: 任务输出格式错误与 T15/agent-pap 结构问题分别记录，不把失败混成模型能力结论。
 decision: planner parent=plan_id 归一化为根；未知 parent 不静默修正，报可读错误。
 why: 多任务/长任务中模型输出波动常见，代码必须做结构校验与可读失败；否则会把任务定义/格式问题当成模型失败。
@@ -953,7 +953,7 @@ constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19
 
 <!-- handoff
 step: R2-t15-labels-schema
-progress: 修复 ERR-046（questioner 格式错误有限重试，pap-longrun 7e986a8，错误集 8730101）；最新 T15 R2 重跑 T1 通过；T2 已生成 condition_tools/condition_block/run/main，但标签/字段用“剪枝/核心+补”、缺测试要求的 schema，仍失败，T3 未执行。R2 T15 对照未完成，停在验收契约/模型遵从，不是 allowlist/T19。当前 pap-longrun 173 passed、agent-pap 490 passed（最近全量），error-dataset 46 条。
+progress: 修复 ERR-046（questioner 格式错误有限重试，agent-longrun 7e986a8，错误集 8730101）；最新 T15 R2 重跑 T1 通过；T2 已生成 condition_tools/condition_block/run/main，但标签/字段用“剪枝/核心+补”、缺测试要求的 schema，仍失败，T3 未执行。R2 T15 对照未完成，停在验收契约/模型遵从，不是 allowlist/T19。当前 agent-longrun 173 passed、agent-pap 490 passed（最近全量），error-dataset 46 条。
 decision: 终态验收契约必须明确标签/字段；T15 未按契约输出时按失败记录，不擅自放宽测试。
 decision: questioner 格式错误有限重试，但不吞掉坏输出；两次失败仍报错。
 why: T15 的 R2 失败点已从环境/路径/compiler 降到结果 schema 遵从；继续保留参考答案作为对照，而不是为过测改测试。
@@ -963,7 +963,7 @@ constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19
 
 <!-- handoff
 step: R2-t15-planner-contract-loss
-progress: questioner 重试后最新 T15 R2 重跑：T1 通过；T2 生成 helper 但 planner 丢失原任务精确标签/字段（done_when 只写接口名，executor 用了剪枝/核心+补而非核心3/选中(含核心)），T2 失败、T3 未执行；已记 ERR-047（Open）。本轮同时更新错误集索引状态（ERR-042/045/046 Fixed），错误集 47 条，提交 42492de 已推送；pap-longrun 7e986a8/26be505 已推送。
+progress: questioner 重试后最新 T15 R2 重跑：T1 通过；T2 生成 helper 但 planner 丢失原任务精确标签/字段（done_when 只写接口名，executor 用了剪枝/核心+补而非核心3/选中(含核心)），T2 失败、T3 未执行；已记 ERR-047（Open）。本轮同时更新错误集索引状态（ERR-042/045/046 Fixed），错误集 47 条，提交 42492de 已推送；agent-longrun 7e986a8/26be505 已推送。
 decision: planner 必须保留原始任务的精确验收字段，或在 StepRequest 中带上原任务/验收清单；否则 executor 无法满足白盒契约。
 decision: 不再无休止盲重试；先把契约传播缺陷具体化（ERR-047），作为后续修复和 T15 对照入口。
 why: 连续失败已从环境/路径/compiler/格式收敛到需求传播；没有这一步，T15 即使实现能力对也会因契约丢失失败。
@@ -973,7 +973,7 @@ constraint: 不改 accepted 夹具；不改 v_lean 默认；不把任务/契约�
 
 <!-- handoff
 step: R2-t15-questioner-format-still-blocks
-progress: 新增 ERR-048（T15 executor 多测试 verify 只取第一个，T2 无改动却 ok→O4 BLOCK），已修并加测试（pap-longrun 0e8af26）；ERR-047 已加原始任务 source_task 传播与 planner prompt/无效 JSON 重试（1f68881），状态 Mitigated；错误集 48 条，998182c 已推送。最新 T15 R2 重跑在 prepare 因 questioner 连续两次无 JSON 失败（ERR-046 重试耗尽），R2 T15 对照仍未完成。pap-longrun 当前 178 passed。
+progress: 新增 ERR-048（T15 executor 多测试 verify 只取第一个，T2 无改动却 ok→O4 BLOCK），已修并加测试（agent-longrun 0e8af26）；ERR-047 已加原始任务 source_task 传播与 planner prompt/无效 JSON 重试（1f68881），状态 Mitigated；错误集 48 条，998182c 已推送。最新 T15 R2 重跑在 prepare 因 questioner 连续两次无 JSON 失败（ERR-046 重试耗尽），R2 T15 对照仍未完成。agent-longrun 当前 178 passed。
 decision: 多测试候选必须按任务相关性选择并记录；不能默认 tests[0]。
 decision: 原始任务契约通过 source_task 传入 executor，并提示只执行当前 task 范围。
 why: 失败从 allowlist/compiler/契约传播/测试选择收敛到模型格式波动；每个修复都有回归测试。
@@ -983,7 +983,7 @@ constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19
 
 <!-- handoff
 step: R2-t15-retry4-json-still-blocked
-progress: questioner/planner 重试 2→4，questioner/planner prompt 强化纯 JSON 约束；agent-pap b9eabc0（待/已推送），pap-longrun 09ed73b 已推送；错误集 49 条（515b380，ERR-046 增强、ERR-049 新增）。最新 T15 R2：T1 通过，T2 两次 fmt_error + E_UNPARSABLE 中止，未改 experiments，T3 未执行；R2 对照仍未完成。
+progress: questioner/planner 重试 2→4，questioner/planner prompt 强化纯 JSON 约束；agent-pap b9eabc0（待/已推送），agent-longrun 09ed73b 已推送；错误集 49 条（515b380，ERR-046 增强、ERR-049 新增）。最新 T15 R2：T1 通过，T2 两次 fmt_error + E_UNPARSABLE 中止，未改 experiments，T3 未执行；R2 对照仍未完成。
 decision: 不只加次数，也强化 JSON 输出契约；questioner/planner 各自独立格式重试，不吞坏输出。
 decision: 保留 4 次为有限重试，仍失败要明确抛出，不静默降级。
 why: 本轮重试/提示修复后 prepare 能过，但 T2 executor/runner 层仍被模型格式错误卡住，证明还需要看 runner 的 format retry/提示。
@@ -993,7 +993,7 @@ constraint: 不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19
 
 <!-- handoff
 step: R2-t15-t2-runner-fmt-error
-progress: 加深 ENVELOPE 约束：deepseek-flash retry_on_format_error 1→3、v_lean HINT 明确禁止整段代码围栏/解释/tool_call（agent-pap 95832d7，vendor 同步）。最新 T15 R2：prepare 通过、T1 通过；T2 planner 已保留标签/字段契约，但 executor 出现 wrong_func_name/bad_source_retry/fmt_error，T2 未改 experiments，T3 未执行，R2 对照仍未完成。pap-longrun 396a108 已本地提交（推送待确认）；error-dataset 49 条（515b380）。
+progress: 加深 ENVELOPE 约束：deepseek-flash retry_on_format_error 1→3、v_lean HINT 明确禁止整段代码围栏/解释/tool_call（agent-pap 95832d7，vendor 同步）。最新 T15 R2：prepare 通过、T1 通过；T2 planner 已保留标签/字段契约，但 executor 出现 wrong_func_name/bad_source_retry/fmt_error，T2 未改 experiments，T3 未执行，R2 对照仍未完成。agent-longrun 396a108 已本地提交（推送待确认）；error-dataset 49 条（515b380）。
 decision: 不只加 questioner/planner 重试，也给 runner 格式重试和 HINT 加强；仍保持有限重试。
 decision: T2 失败点是 executor 的 wrong_func_name/格式，不是 allowlist/T19；继续按层分账。
 why: T2 prompt 已包含完整契约，但模型仍无法一次生成合规 ENVELOPE/正确函数新增，说明 T15 的任务粒度/runner 提示还需继续调整。
@@ -1055,9 +1055,9 @@ constraint: 不改 accepted 夹具；不改 v_lean 字节数/默认槽；真实�
 -->
 
 <!-- handoff
-step: decouple-pap-longrun-from-agent-pap
-progress: pap-longrun 已从 agent-pap git submodule 解耦：删除 .gitmodules 和 gitlink，vendor/agent-pap 372 个原跟踪文件转为普通源码；移除 vendor/.git；agent_pap.find_agent_pap_root 只查本仓 vendor；contract/design/README/TODO 与参考 commit 231932a 已更新；新增 docs/VENDORED_AGENT_PAP.md。契约/T9 集成 2 passed，pap-longrun 门禁 178 passed。
-decision: 按用户选择直接改造当前 pap-longrun，不新建副本；保留原 agent-pap 主仓库不动；后续接回另开同步/契约变更。
+step: decouple-agent-longrun-from-agent-pap
+progress: agent-longrun 已从 agent-pap git submodule 解耦：删除 .gitmodules 和 gitlink，vendor/agent-pap 372 个原跟踪文件转为普通源码；移除 vendor/.git；agent_pap.find_agent_pap_root 只查本仓 vendor；contract/design/README/TODO 与参考 commit 231932a 已更新；新增 docs/VENDORED_AGENT_PAP.md。契约/T9 集成 2 passed，agent-longrun 门禁 178 passed。
+decision: 按用户选择直接改造当前 agent-longrun，不新建副本；保留原 agent-pap 主仓库不动；后续接回另开同步/契约变更。
 why: 用户指出当前项目仍在不确定的基础上挂钩主项目，先独立做；vendored snapshot 让本仓可独立运行和验证。
 pitfall: 本地 .git/modules/vendor/agent-pap 缓存暂留（已移除 .git/config 的 submodule 配置）；后续接回前不得再同步 vendor；T15 R2 仍暂缓。
 constraint: 不修改 agent-pap 主仓库；不改 accepted 夹具；不改 v_lean 默认；不宣称 T15/R2/T19/T20 通过。

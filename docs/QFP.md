@@ -68,7 +68,7 @@ qfp.metrics(trials)
 ## 限制（诚实版）
 
 - 第一版接的是 `audit` 七问裁判；语料的「部分」是 C1–C7，不是代码里的函数/文件。
-  `pap-longrun` 的检查点审查子 agent 要另建面向 plan/diff 的语料（O4），
+  `agent-longrun` 的检查点审查子 agent 要另建面向 plan/diff 的语料（O4），
   但复用 `evaluate` + 同一套指标口径。
 - 目前找到的缺陷都是确定性的；模型审查者在不同 repeat 间的稳定性还要靠 O4 的语料补。
 - findings 的「位置」在 audit 层是检查名；真正的行号级定位要等子 agent 的输出结构。

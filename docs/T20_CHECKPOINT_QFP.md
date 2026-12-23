@@ -146,7 +146,7 @@ elapsed_ms=304049.7、errors=0。
 ## 复跑
 
 ```bash
-cd /root/workspace/pap-longrun
+cd /root/workspace/agent-longrun
 python3 review_qfp.py --repeats 3
 python3 review_qfp.py --repeats 3 --cost-file /tmp/qfp-cost.jsonl --run-id qfp-manual
 python3 -m pytest tests/test_review_qfp.py -q

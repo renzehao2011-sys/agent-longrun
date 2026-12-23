@@ -76,7 +76,7 @@ vendored 参考保留，不再属于本仓生产契约。
 ## 4. 契约 smoke test
 
 ```bash
-cd pap-longrun
+cd agent-longrun
 python3 -m pytest tests/test_contract_smoke.py \
                 tests/test_t9_integration.py -q
 ```

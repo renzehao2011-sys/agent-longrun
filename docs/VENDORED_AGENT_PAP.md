@@ -2,9 +2,9 @@
 
 - **解耦日期**：2026-12-22
 - **来源**：agent-pap commit `231932ae03483865a7f47116cf63d3161ab5e466`
-- **位置**：`vendor/agent-pap/`，现在是 pap-longrun 仓库里的普通文件
+- **位置**：`vendor/agent-pap/`，现在是 agent-longrun 仓库里的普通文件
 - **已移除**：`.gitmodules`、submodule gitlink、`vendor/agent-pap/.git`
-- **未改**：原 `agent-pap` 主仓库未删除；`pap-longrun` 的代码/测试继续使用
+- **未改**：原 `agent-pap` 主仓库未删除；`agent-longrun` 的代码/测试继续使用
   同一个 `vendor/agent-pap` 路径
 - **加载规则**：`agent_pap.find_agent_pap_root()` 只查本仓库
   `vendor/agent-pap`，不再自动回退到 `/root/workspace/agent-pap`，

@@ -1,6 +1,6 @@
 # T31-a 搬前审计：T9 澄清栈（2026-12-23）
 
-> 目的：在把 T9 模块搬入 pap-longrun 之前，区分“为 T9/T15 新写、已有测试”
+> 目的：在把 T9 模块搬入 agent-longrun 之前，区分“为 T9/T15 新写、已有测试”
 > 与“原 pap 旧核心、设计前提未验证”的部分。**本轮只审计，不搬代码。**
 
 ## 模块逐项
@@ -13,7 +13,7 @@
 | `code_anchors.py` | 较旧 T7 依赖；questioner/context 用 | 6 条 | 纯 AST 锚点，确定性、无模型依赖；tests 覆盖；可搬，但只支持 Python，需保留这个边界说明 |
 | `claims.py` | 原 pap 旧核心（证据/状态/TTL） | 10 条 | **未验证前提**：`claims_ttl_steps` 默认 8 是估的，D13 仍阻塞 T9 完整验收（agent-pap TODO 明确写“TTL 值仍待”）。clarify 只实际使用 answer claim 的 append/verify；不应把整套 TTL/清理语义当已验证基础搬进来 |
 | `store.py` | 原 pap 旧核心（sqlite 多表） | 2 条（另有 claims 测试） | 当前 schema 同时带 runs/tests/ledger_moves/subs/dedup/claims/progress；T9 真正只需要 claims 相关存储。整包搬会把旧 pipeline 的数据模型带进新工作流；建议只保留最小 claims/store 接口，或明确兼容层 |
-| `config.py` | 原 pap 旧参数覆盖层 | 无独立 config 测试（被其他测试间接使用） | 依赖仓库根 `config/params.json`；pap-longrun 当前没有这个文件。搬入后若继续按原路径读取，会静默退回默认值；也不能假设旧调参结果适用于新工作流。需要本仓自己的配置策略或显式常量 |
+| `config.py` | 原 pap 旧参数覆盖层 | 无独立 config 测试（被其他测试间接使用） | 依赖仓库根 `config/params.json`；agent-longrun 当前没有这个文件。搬入后若继续按原路径读取，会静默退回默认值；也不能假设旧调参结果适用于新工作流。需要本仓自己的配置策略或显式常量 |
 
 ## 关键发现（不是“模块有测试就都安全”）
 
@@ -27,7 +27,7 @@
 3. **store 比 T9 需要的大**：`store.py` 的 schema 混合了旧 runner/pipeline
    的 runs/tests/ledger/subs/dedup 与 claims。直接搬会扩大新工作流的数据
    模型；应该抽一个最小存储接口（至少 answer claim 的 append/verify）。
-4. **config 路径和参数继承**：pap-longrun 没有 `config/params.json`；
+4. **config 路径和参数继承**：agent-longrun 没有 `config/params.json`；
    搬 `config.py` 后旧参数会静默变默认。不能把旧参数值当已验证默认；
    需要决定新工作流自己的默认值，或显式保留被证明需要的少数参数。
 5. **questioner 的 compiler/llm 依赖必须切断**：它不是 T9 需要的业务依赖，
@@ -42,7 +42,7 @@
   `answer_store`），**不把 TTL 老化/`claims_ttl_steps=8` 当已验证设计**；
 - `store.py` 只落最小连接/claims 兼容接口，不同时继承旧 pipeline 的
   runs/tests/ledger/subs/dedup 数据模型；
-- `config.py` 不原样继承；先在 pap-longrun 定义自己的配置默认值和来源。
+- `config.py` 不原样继承；先在 agent-longrun 定义自己的配置默认值和来源。
 
 **结论**：T9 的 4 个新写模块可以作为第一批候选；旧核心的
 `claims`/`store`/`config` 不能整包照搬，先收窄接口再搬。

@@ -1,4 +1,4 @@
-# pap-longrun 设计
+# agent-longrun 设计
 
 > 状态：设计定稿（2026-12-19），尚未实现。待办见 [TODO.md](./TODO.md)。
 > 跨仓库前置：agent-pap 的 `T7`（上下文）、`T9`（引导提问）、`T20`（Q-FP）、`T21`（金标规范）。
@@ -16,7 +16,7 @@
 
 **不做**：协议核心（system / envelope / runner / executor / audit / claims）、金标本体、错误档案正本、独立审查器本体（agent-pap 的 `T14`/`T20` 负责）。
 
-依赖方向固定：`pap-longrun → agent-pap`。2026-12-22 起本仓为独立开发解除了 submodule 挂接，`vendor/agent-pap` 保留为普通源码快照（来源 `231932a`），默认只从本仓加载；`agent-pap` 不 import 本仓。后续接回主项目时再恢复同步/契约流程。
+依赖方向固定：`agent-longrun → agent-pap`。2026-12-22 起本仓为独立开发解除了 submodule 挂接，`vendor/agent-pap` 保留为普通源码快照（来源 `231932a`），默认只从本仓加载；`agent-pap` 不 import 本仓。后续接回主项目时再恢复同步/契约流程。
 
 ## 2. 状态：`plan.md` 是磁盘上的唯一真相
 

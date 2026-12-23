@@ -1,6 +1,6 @@
 """O0 bridge to the vendored agent-pap source snapshot.
 
-2026-12-22: pap-longrun was detached from the agent-pap git submodule for
+2026-12-22: agent-longrun was detached from the agent-pap git submodule for
 standalone development. vendor/agent-pap is now ordinary tracked source with
 no nested .git; the locator no longer falls back to the agent-pap main repo.
 """

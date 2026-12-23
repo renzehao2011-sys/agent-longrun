@@ -10,7 +10,7 @@ Q-FP：审查质量门禁（T20）。
 - 不能把正确的部分也一起判错（正确部分保留率）
 
 第一版审查器是 `audit` 七问裁判（case 的「部分」= C1–C7）。
-未来 pap-longrun 的检查点审查子 agent 可以复用 `evaluate(judge, repeats)`：
+未来 agent-longrun 的检查点审查子 agent 可以复用 `evaluate(judge, repeats)`：
 模型审查每个 case 至少重复 n≥3 次，报 m/n 和总分母，不写单次结论。
 
 语料由 canonical 基线 + 变异算子生成；每个 case 保留 `paired_with` 指向干净基线。

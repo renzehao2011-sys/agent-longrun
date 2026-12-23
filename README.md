@@ -1,8 +1,8 @@
-# pap-longrun
+# agent-longrun
 
 **PAP 长程编排层**：长程自规划、自执行、检查点自审查。
 
-> **状态（2026-12-22，独立化）**：pap-longrun 已从 agent-pap 的 git submodule
+> **状态（2026-12-22，独立化）**：agent-longrun 已从 agent-pap 的 git submodule
 > 挂接中拆出，`vendor/agent-pap` 作为普通源码快照保存（来源 `231932a`），
 > 默认不再引用主项目目录；后续接回时另开同步流程。设计已定；O0 契约、O6 DecisionGate
 > v1、O4 审查输出协议与 driver、O1 plan.md 状态模型、O2 DAG 调度、O3 门禁
@@ -28,10 +28,10 @@
 | 仓库 | 管什么 |
 |---|---|
 | [agent-pap](https://github.com/renzehao2011-sys/agent-pap) | 协议核心：system / envelope / runner / audit / claims / 金标 / 门禁 / 错误→测试映射 |
-| **pap-longrun（本仓）** | 编排层：`plan.md`、滑动窗口递归规划、依赖 DAG 调度、检查点审查、门禁适配、错误集 pin/候选 |
+| **agent-longrun（本仓）** | 编排层：`plan.md`、滑动窗口递归规划、依赖 DAG 调度、检查点审查、门禁适配、错误集 pin/候选 |
 | [error-dataset](https://github.com/renzehao2011-sys/error-dataset) | 错误档案原文；只允许经独立审查 + 人工审查后合并 |
 
-**依赖方向：pap-longrun → agent-pap，不可反向。** 本仓不复制 `pap/` 源码，只通过 agent-pap 的公开入口与固定版本使用它。
+**依赖方向：agent-longrun → agent-pap，不可反向。** 本仓不复制 `pap/` 源码，只通过 agent-pap 的公开入口与固定版本使用它。
 
 `T15`（长任务自规划）、`T19`（长程目标偏离）、`T10`（并行子 agent）从 agent-pap 迁入本仓；agent-pap 保留 `T7`（上下文）和 `T9`（引导提问）。长程验收复用 agent-pap 的 `T20`（Q-FP 审查质量门禁）与 `T21`（金标设计规范）。
 
