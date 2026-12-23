@@ -167,6 +167,9 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 **边界**：本轮只整理待做，不改代码、不删 vendor、不改默认行为；接回主项目/
 继续 T15 R2 等 T31 方案确认后再做。
 
+> 审查模块清单与必需/额外/legacy 分类见
+> [`REVIEW_MODULE_INVENTORY.md`](./REVIEW_MODULE_INVENTORY.md)。
+
 ## 当前推荐路径
 
 1. **守住离线门禁基线（持续执行）**：`pap-longrun/./run.sh`、
