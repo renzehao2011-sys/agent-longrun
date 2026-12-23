@@ -98,3 +98,12 @@ T15Driver.run_step
 - **legacy/未接线/不能用**：`workflow/reviews*`、`workflow/inspect.py`、
   `tools/qfp.py`、`golden/run.py`、`golden/repeat.py`；都在表中标出。
 - 本轮没有改默认审查链路；O4 用户原有设计继续作为默认正本。
+
+
+## 5. 保留策略（2026-12-24 用户决定）
+
+- 必需产物、配合实现/质量校准产物、额外产物：**全部保留**。
+- legacy/现在不能用产物：**单独分析（先记待做）**，详见
+  [`REVIEW_LEGACY_ANALYSIS.md`](./REVIEW_LEGACY_ANALYSIS.md)；不要求整文件保留，
+  可只保留数据、指标、守卫、测试思路等有用部分。
+- 所有初始设计文档继续保留作参考；不在分析前删除任何产物。

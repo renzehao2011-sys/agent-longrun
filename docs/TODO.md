@@ -133,6 +133,10 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
      - [ ] T31-c-o5：若保留，必须先补“默认审查路径不重复、不隐藏第二套判据”
        的约束，再接 `run.sh`/T15。
    - 当前边界：T31-c 不接 T15、不改默认审查器、不启用新归档。
+   - **保留策略**：必需/配合/额外产物全部保留；legacy/不能用产物另列
+     [`REVIEW_LEGACY_ANALYSIS.md`](./REVIEW_LEGACY_ANALYSIS.md)，先记待做，
+     可只保留有用部分（数据/指标/守卫/测试思路），不要求整文件保留；
+     初始设计文档全部保留作参考。待做：T31-c5..c10。
 5. **T31-d · 真正的 pap 核心（最后处理，本来就要重写）**：
    `compiler`、`llm`、`runner`、`executor`、`envelope`、`run_task.HINT`。
    这些不是“为 T15 新增的模块”，而是原 pap 的核心设计；需要独立工作流协议/
@@ -168,7 +172,8 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 继续 T15 R2 等 T31 方案确认后再做。
 
 > 审查模块清单与必需/额外/legacy 分类见
-> [`REVIEW_MODULE_INVENTORY.md`](./REVIEW_MODULE_INVENTORY.md)。
+> [`REVIEW_MODULE_INVENTORY.md`](./REVIEW_MODULE_INVENTORY.md)；legacy 分析待做见
+> [`REVIEW_LEGACY_ANALYSIS.md`](./REVIEW_LEGACY_ANALYSIS.md)。
 
 ## 当前推荐路径
 
