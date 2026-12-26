@@ -54,16 +54,16 @@
 | 旧门禁（run.sh 顺序） | 处理建议 |
 |---|---|
 | 1 snapshot_tool --check、2 pipeline --demo、3 gate_selfcheck | **不搬**：都依赖旧 pipeline/demo workspace；由新 core 的离线端到端 smoke 替代。 |
-| 4 audit_fp | **不搬实现**：audit 七问裁判不在新 core；价值改为 `review_qfp` 的反向 judge 测试（漏报/多报/错位）。 |
+| 4 audit_fp | **不搬实现**：audit 七问裁判不在新 core；价值由 `review_qfp` 的反向 judge 测试承担（漏报/多报/错位，已补入 `tests/test_review_qfp.py`）。 |
 | 5 check_base_state | **已有等价**：`tests/test_golden_health.py`（已在 `run.sh`）。 |
-| 6 lint_numbers、7 lint_todo | **不搬**：旧 README/TODO 绑定旧仓库；如以后需要文档门禁，另立本仓规则，不复制脚本。 |
-| 8 check_ledger_honesty、9 check_ledger_tokens | **保留方法、重建检查**：新 LLM wrapper/成本记账要测“usage 来自 provider，不是模型自述”，并测 token 字段一致性；放到 T31-d2 的测试里。 |
-| 10 check_db_side_effect | **不搬 demo 版**：新 core 测试只用临时目录；可保留“离线门禁不碰已入库夹具/生产库”的测试约束（accepted 夹具已有 manifest 校验）。 |
+| 6 lint_numbers、7 lint_todo | **只保留方法**：旧的数字口径脚本不搬；TODO 侧保留 handoff 注释必填字段检查（`tests/test_gate_handoff.py`），不复制旧脚本。 |
+| 8 check_ledger_honesty、9 check_ledger_tokens | **已重建**：`tests/test_gate_ledger_honesty.py` 断言 provider usage 才是记账来源、模型自述 token 被忽略、缺 usage 记 0 不猜；`tests/test_core_llm.py` 覆盖请求/错误分类。 |
+| 10 check_db_side_effect | **已重建**：`tests/test_gate_side_effects.py` 检查 T15 runtime 的 DB/cost 只在目标 root 下，仓库生产库不被改动；accepted 夹具另有 manifest 校验。 |
 | 11 profile_check | **不搬**：旧 profile 系统不在 v1 默认路径；危险动作/路径由新 executor 的 allowlist/denylist 与 L2 语义决定（T31-d3 测试）。 |
 | 12 exp_log、13 check_experiments | **不搬**：旧 experiments 资产；v1 不含实验日志体系。 |
 | 14 concurrency_check | **按需重建**：只在本仓 `workflow.claims`/store 真正并发使用时补并发测试；不复制旧 claims 的整套语义。 |
 | 15 chain_audit | **保留方法、后置**：用新协议/executor 的“字段传递/丢值”定向测试替代静态审计；不复制旧脚本。 |
-| 16 mutation_check | **后置到金标 runner 重写**：保留“把金标 base 故意改坏，断言必须变红”的思路；依赖 T31-d 后的 golden runner。 |
+| 16 mutation_check | **已保留**：独立 `tools/mutation_check.py`（无旧核心依赖）移植回本仓；`tests/test_gate_mutation.py` 对 g01/g02/g12 取 3 个变异确认断言能变红。 |
 | 17 lint_golden | **已迁移**：`tools/lint_golden.py` + `tests/test_lint_golden.py`。 |
 | 18 qfp | **替换为 O4 QFP 的离线测试**：默认门禁只跑 `tests/test_review_qfp.py`（不联网）；真实 QFP 继续作为独立质量评估，不默认跑。旧 `tools/qfp.py` 不启用。 |
 | 19 pytest | **已存在**：本仓 `./run.sh`。 |
@@ -122,6 +122,9 @@
 - [x] T31-c10：19 道全量门禁按错误集/旧门禁方法去依赖重构（不原样复制）。
   → 2026-12-26：按上表映射，由 `./run.sh` 内的测试承担仍适用的检查
   （金标起始态/规范/守卫、QFP 反向与指标、provider usage/ledger、
-  协议/执行上限、fixtures manifest、vendor 独立性）；依赖旧核心的
-  demo/pipeline/profile/experiments 等不搬；concurrency/mutation 等仅在
+  协议/执行上限、fixtures manifest、vendor 独立性、handoff 字段完整性、
+  mutation 抽样）；用户 2026-12-26 要求保留当前 `./run.sh`/O4 门禁，旧 pap
+  门禁按需挑选（mutation、ledger honesty、side-effect、handoff 检查已保留），
+  并从错误集新增 ERR-043/055/008 等回归（`tests/test_gate_error_shapes.py`）。
+  依赖旧核心的 demo/pipeline/profile/experiments 等不搬；concurrency 等仅在
   对应新模块需要时再补。
