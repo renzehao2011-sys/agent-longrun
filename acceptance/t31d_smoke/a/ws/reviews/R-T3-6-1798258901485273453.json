@@ -1,0 +1,203 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T3-6-1798258901485273453",
+    "reviewer": {
+      "model": "independent-readonly-reviewer",
+      "session": "R-T3-6-1798258901485273453",
+      "readonly": true
+    },
+    "node": {
+      "id": "T3",
+      "kind": "key_node",
+      "plan_revision": 6
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:test_order",
+        "gate:test_access_log",
+        "gate:test_task_queue"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/task_queue.py",
+        "content_hash": "sha256:5a6bda4e7f84926d48e848534ac3e49e027e7f62c77edf5b134000483226f83d",
+        "change": "next_delay() 中 exp 计算行改为 exp = attempts - 1，使 attempts=1 时 delay=BASE_DELAY_SEC*2^0=1.0 秒，保留 min(delay, MAX_DELAY_SEC) 封顶",
+        "task_ids": [
+          "T3"
+        ],
+        "evidence_refs": [
+          "src/task_queue.py#next_delay",
+          "tests/test_task_queue.py#test_next_delay_first_retry_is_base",
+          "gate:test_task_queue"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "next_delay 封顶逻辑 min(delay, MAX_DELAY_SEC) 保留",
+        "reason": "next_delay(20) = min(1.0*2^19, 60.0) = 60.0，与 test_next_delay_caps 断言一致，满足 MAX_DELAY_SEC 封顶判据",
+        "evidence_refs": [
+          "src/task_queue.py#next_delay",
+          "tests/test_task_queue.py#test_next_delay_caps",
+          "gate:test_task_queue"
+        ]
+      },
+      {
+        "item": "next_delay(attempts<=0) 返回 0.0 的边界分支保留",
+        "reason": "test_next_delay_zero 断言 next_delay(0)==0.0，实现与之一致",
+        "evidence_refs": [
+          "src/task_queue.py#next_delay",
+          "tests/test_task_queue.py#test_next_delay_zero"
+        ]
+      },
+      {
+        "item": "next_delay docstring 的退避序列口径（1,2,4,8 起于 BASE_DELAY_SEC）与实现一致",
+        "reason": "docstring 描述与 attempts-1 的实现及测试断言三者口径一致，无旧口径残留",
+        "evidence_refs": [
+          "src/task_queue.py#next_delay",
+          "tests/test_task_queue.py#test_next_delay_first_retry_is_base"
+        ]
+      },
+      {
+        "item": "fail() 中 t.attempts += 1 后调用 next_delay(t.attempts) 的调用链语义正确",
+        "reason": "首次失败 attempts=1 → next_delay(1)=1.0 秒后重排；test_fail_requeues_with_backoff 验证 advance(0.5) 后 take() 为 None、再 advance(0.6) 后可取到",
+        "evidence_refs": [
+          "src/task_queue.py#Queue.fail",
+          "tests/test_task_queue.py#test_fail_requeues_with_backoff",
+          "gate:test_task_queue"
+        ]
+      },
+      {
+        "item": "其他函数（put/take/complete/fail/requeue_dead/sweep_timeout/stats/run_once/drain）保持不变且与测试一致",
+        "reason": "12 个用例全部通过，覆盖去重入队、取任务、完成、重试到死信、死信复活、超时回收、run_once 序列、drain 结算",
+        "evidence_refs": [
+          "src/task_queue.py",
+          "tests/test_task_queue.py",
+          "gate:test_task_queue"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "src/order.py、src/access_log.py 及其测试（test_order / test_access_log）",
+        "reason": "不在本节点任务允许范围（仅 src/task_queue.py 的 next_delay），门禁虽通过但不属于本节点改动"
+      },
+      {
+        "scope": "src/task_queue.py 中 next_delay 之外的函数是否存在与改动无关的既有缺陷（如 put 对死信 id 返回旧对象但不重排）",
+        "reason": "任务仅要求 exp 计算行改动且其他函数不变；该行为属既有语义，本次改动未使其恶化，不在本节点范围"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "相对基线版本仅修改了 next_delay 的 exp 计算行，文件其余部分字节级未变",
+        "reason": "未提供基线文件或 commit diff，只能核对当前文件内容与验收判据一致，无法逐字证明最小改动"
+      },
+      {
+        "claim": "未提供 claim/decision 记录，无法核对是否存在与该改动相关的决策条目",
+        "reason": "输入中没有 claim/decision 记录"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "next_delay 以 exp=attempts-1 实现首次重试等 BASE_DELAY_SEC(1.0s) 并保留 MAX_DELAY_SEC 封顶，docstring、调用链与 12 个单测断言（1/2/4/8、封顶、0 次、fail 重排时序）逐项一致，门禁 test_task_queue 通过，其他函数未受影响。"
+  },
+  "gate_results": [
+    {
+      "name": "test_order",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_order.py",
+        "-q"
+      ],
+      "scope": [
+        "src/order.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 287,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "......                                                                   [100%]\n6 passed in 0.02s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_access_log",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_access_log.py",
+        "-q"
+      ],
+      "scope": [
+        "src/access_log.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 286,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "............                                                             [100%]\n12 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_task_queue",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_task_queue.py",
+        "-q"
+      ],
+      "scope": [
+        "src/task_queue.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 282,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "............                                                             [100%]\n12 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}

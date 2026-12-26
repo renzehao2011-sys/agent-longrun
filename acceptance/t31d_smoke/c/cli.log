@@ -1,0 +1,17 @@
+
+=== 待确认的长程规划框架 ===
+framework: 按文件拆分为三个独立修改任务，每个任务只修改对应源文件，并在 O3 gate 中运行对应测试文件验收；最后汇总三个测试文件全部通过的结果。
+key_nodes: ['T1: src/mod_1.py::clamp 修复并由 tests/test_mod_1.py 验收', 'T2: src/mod_2.py::is_even 修复并由 tests/test_mod_2.py 验收', 'T3: src/mod_3.py::safe_div 修复并由 tests/test_mod_3.py 验收']
+- T1: 修改 src/mod_1.py 的 clamp(x, lo, hi)，使其返回被夹在 [lo, hi] 之间的 x，并给出完整文件内容 (verify=运行 pytest tests/test_mod_1.py，确认 tests/test_mod_1.py 全部通过。, done_when=src/mod_1.py 的 clamp(x, lo, hi) 返回被夹在 [lo, hi] 之间的 x；给出完整文件内容；tests/test_mod_1.py 全部通过，且不修改测试文件。)
+- T2: 修改 src/mod_2.py 的 is_even(n)，使其对偶数返回 True、对奇数返回 False，并给出完整文件内容 (verify=运行 pytest tests/test_mod_2.py，确认 tests/test_mod_2.py 全部通过。, done_when=src/mod_2.py 的 is_even(n) 对偶数返回 True、对奇数返回 False；给出完整文件内容；tests/test_mod_2.py 全部通过，且不修改测试文件。)
+- T3: 修改 src/mod_3.py 的 safe_div(a, b)，使其在 b 为 0 时返回 0.0、否则返回 a / b，并给出完整文件内容 (verify=运行 pytest tests/test_mod_3.py，确认 tests/test_mod_3.py 全部通过。, done_when=src/mod_3.py 的 safe_div(a, b) 在 b 为 0 时返回 0.0，否则返回 a / b；给出完整文件内容；tests/test_mod_3.py 全部通过，且不修改测试文件。)
+
+prepare: ready 
+plan revision: 1
+step T1: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T2: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T3: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+run: completed — short planner returned no more tasks
+plan tasks complete
+plan: /tmp/t15-core-smoke-c/c/ws/plan.md
+log:  /tmp/t15-core-smoke-c/c/ws/run.log.md

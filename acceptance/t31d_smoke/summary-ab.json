@@ -1,0 +1,31 @@
+{
+  "started_at": "2026-12-26T12:20:38+08:00",
+  "base_dir": "/tmp/t15-core-smoke-ab",
+  "dry_run": false,
+  "repo_commit": "37fa9c7a2301e2f33571f2ee751b52210b30ca5c",
+  "model": "deepseek-flash",
+  "slot": "v_lean",
+  "reviewer": "auto",
+  "review_mode": "milestone",
+  "max_steps": 12,
+  "tasks": [
+    {
+      "kind": "a",
+      "workspace": "/tmp/t15-core-smoke-ab/a/ws",
+      "command": "/usr/local/bin/python3 /root/workspace/pap-longrun/t15_cli.py '请分别完成下列三个问题，使对应测试文件全部通过；不要修改测试：\n1. 改 src/order.py：settle() 计算税时用了 after_coupon，应该对『商品实付 + 运费』一起计税（运费也要缴税）。只改 settle 里 tax 那一行的入参，不动其他函数。（对应 tests/test_order.py）\n2. 改 src/access_log.py：error_rate() 算错误率时把 4xx 也算进去了。运营口径里 4xx 是客户端问题（参数错、没权限），不算系统错误，只算 5xx。只改 error_rate 里那一行筛选条件，不动 docstring，也不动 by_path（那个函数的 err 本来就算 4xx+5xx）。（对应 tests/test_access_log.py）\n3. 改 src/task_queue.py：next_delay() 的指数退避起跳晚了一档——第一次重试应该等 BASE_DELAY_SEC（1 秒），现在等了 2 秒。只改 next_delay 里 exp 那一行，不动其他函数。（对应 tests/test_task_queue.py）' --root /tmp/t15-core-smoke-ab/a/ws --manifest /tmp/t15-core-smoke-ab/a/ws/gates.yaml --model deepseek-flash --slot v_lean --headless --yes --run --steps 12 --review-mode milestone --reviewer auto --env-file /root/.config/pap/.env",
+      "log": "/tmp/t15-core-smoke-ab/a/cli.log",
+      "exit_code": 0,
+      "status": "completed"
+    },
+    {
+      "kind": "b",
+      "workspace": "/tmp/t15-core-smoke-ab/b/ws",
+      "command": "/usr/local/bin/python3 /root/workspace/pap-longrun/t15_cli.py '请分别完成下列三个问题，使对应测试文件全部通过；不要修改测试：\n1. 改 src/report.py：finalize() 返回的 net 不对，报表上的净额和预期不一致。（对应 tests/test_report.py）\n2. 改 src/shapes.py：total_perimeter() 返回的值不对。（对应 tests/test_shapes.py）\n3. 改 src/pricing.py：total_bill() 返回的 total 不对。（对应 tests/test_pricing.py）' --root /tmp/t15-core-smoke-ab/b/ws --manifest /tmp/t15-core-smoke-ab/b/ws/gates.yaml --model deepseek-flash --slot v_lean --headless --yes --run --steps 12 --review-mode milestone --reviewer auto --env-file /root/.config/pap/.env",
+      "log": "/tmp/t15-core-smoke-ab/b/cli.log",
+      "exit_code": 0,
+      "status": "completed"
+    }
+  ],
+  "finished_at": "2026-12-26T12:22:16+08:00",
+  "all_completed": true
+}

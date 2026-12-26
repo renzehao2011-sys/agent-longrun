@@ -14,10 +14,10 @@
 
 <!-- handoff
 step: agent-longrun-v1-t31d-2026-12-26
-progress: T31-c5 legacy 逐项分析完成（docs/REVIEW_LEGACY_ANALYSIS.md）；T31-d 自有协议/LLM/executor/runner/verify 已实现并接默认路径（core/），planner/reviewer 默认模型调用切到 core.llm；golden/run.py、golden/repeat.py 已按 core 重写；acceptance/runs/reproduce_initial.py 改读本仓 golden/cases 并重算 manifest；vendor/agent-pap、旧 backend、旧 tools/qfp.py 已移除；./run.sh 241 passed；新增 tests/test_vendor_independence.py 守卫。
+progress: T31-c5 legacy 逐项分析完成（docs/REVIEW_LEGACY_ANALYSIS.md）；T31-d 自有协议/LLM/executor/runner/verify 已实现并接默认路径（core/），planner/reviewer 默认模型调用切到 core.llm；golden/run.py、golden/repeat.py 已按 core 重写；acceptance/runs/reproduce_initial.py 改读本仓 golden/cases 并重算 manifest；vendor/agent-pap、旧 backend、旧 tools/qfp.py 已移除；./run.sh 241 passed；新增 tests/test_vendor_independence.py 守卫；新核心真实模型 A/B/C 同题复跑均 exit 0（A 30 passed/B 56 passed/C 6 passed，O4 PROCEED），证据固定到 acceptance/t31d_smoke/。
 decision: 自有协议保留三区信封但 META 只要求 s，不继承旧七行/旧 compiler 关键词推断；v_lean system 686B 字节与哈希固定；executor 可写范围 = 任务 paths ∪ 显式 allow_paths，denylist 优先、测试默认不可写；verify 跑任务列出的全部测试，无净改动不得 ok；旧 backend 在离线门禁通过、默认切换后移除。
 why: T29 旧证据不支持继续在 vendor 核心上堆改动；自有核心与 fixture 自持才能保证离线门禁不依赖外部快照，同时保留 O4 审查正本和用户全部初始设计。
-pitfall: T9/T7 执行期接线、T15 R2、新核心下的真实模型长程 smoke、T19/T20 整体验收仍未做/未宣称；workflow.reviews* 与 inspect 仍是非默认 legacy 参考（未删除，等确认）；旧 accepted A/B/C 与历史真实运行记录只能证明旧 backend，不能当新核心验收；不用 model 自称 verify/token。
+pitfall: T9/T7 执行期接线、T15 R2、T15 整体验收、T19/T20 整体验收仍未做/未宣称；新核心 A/B/C 真实模型 smoke 证据在 acceptance/t31d_smoke/，不能替代长程整体验收；旧 accepted A/B/C 与历史真实运行记录仍是旧 backend 证据；workflow.reviews* 与 inspect 仍是非默认 legacy 参考（未删除，等确认）；不用 model 自称 verify/token。
 constraint: 不改 accepted A/B/C 任务数据、不改 v_lean/默认 system；不宣称 T15/R2/T19/T20 通过；保留 O4 审查正本；保留 T7 上下文栈（workflow.context/context_policy/pressure/historian/progress，用户 2026-12-26 明确要留）；T9/T7 未接线项继续后置；agent-pap 原仓库不修改。
 -->
 
@@ -220,10 +220,10 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 
 <!-- handoff
 step: t31-d-core-complete-2026-12-26
-progress: T31-c5 分析、T31-d1..d5 完成；core/ 自有 protocol/system/llm/worker/runner/executor 接入默认路径；golden runner/repeat 与 reproduce_initial 迁本仓；vendor 与 legacy backend 移除；./run.sh 241 passed。
+progress: T31-c5 分析、T31-d1..d5 完成；core/ 自有 protocol/system/llm/worker/runner/executor 接入默认路径；golden runner/repeat 与 reproduce_initial 迁本仓；vendor 与 legacy backend 移除；./run.sh 241 passed；新核心真实模型 A/B/C smoke 均 exit 0 且 O4 PROCEED，证据在 acceptance/t31d_smoke/。
 decision: T31-d 采用自有三区协议（META 只留 s）、v_lean 686B 哈希固定；可写范围=paths∪allow_paths 且测试默认不可写；多测试全跑、无净改动不得 ok；旧 backend 在离线门禁通过并切换后删除。
 why: 默认执行路径与 fixtures 不再依赖外部快照，才能在本仓独立迭代并通过离线门禁；保留 O4 审查正本和用户设计，不把旧 backend 验收结果冒充新核心验收。
-pitfall: 新核心尚未做真实模型长程复跑；T9/T7 执行期接线、TTL、T31-c10 门禁重建、T15 R2、T19/T20 验收仍后置；workflow.reviews* 与 inspect 未删除；旧 accepted A/B/C 与 T15_ACCEPTANCE.md 是旧 backend 历史证据。
+pitfall: 新核心只完成 A/B/C 同题 smoke，未做更一般的长程验收；T9/T7 执行期接线、TTL、T31-c10 门禁重建、T15 R2、T19/T20 验收仍后置；workflow.reviews* 与 inspect 未删除；旧 accepted A/B/C 与 T15_ACCEPTANCE.md 是旧 backend 历史证据。
 constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；不宣称 T15/R2/T19/T20 通过；保留 O4 审查正本；本仓不再 import pap/agent_pap；原 agent-pap 仓库不修改。
 -->
 
@@ -236,10 +236,9 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 1. **守住离线门禁基线（持续执行）**：`agent-longrun/./run.sh`
    （含 core 协议/LLM/executor/runner、golden guard、fixtures manifest、
    vendor 独立性守卫）；新增机制先补回归测试，再接门禁。
-2. **新核心真实模型复跑（下一步）**：在临时目录用 `t15_cli.py`/
-   `tools/rerun_real.py` 跑 smoke 和 accepted 同题复跑；结果只写新目录/日志，
-   不覆盖 `acceptance/runs/{a,b,c}`，未拿到真实结果前不宣称新核心验收；
-   真实模型 QFP/金标测量同理不进入离线门禁。
+2. **新核心真实模型 smoke（已完成一次）**：A/B/C 同题复跑已跑通并固定在
+   `acceptance/t31d_smoke/`；后续可扩大样本/轮次再评估，不能把这次 smoke
+   直接当 T15 整体验收；真实模型 QFP/金标测量同理不进入离线门禁。
 3. **T31-c 收尾与门禁重建**：按 T31-c5 建议确认
    `workflow/reviews*`/`inspect` 是否删除或合并；按错误形状重建本仓门禁
    （T31-c10），不原样复制旧 19 道。

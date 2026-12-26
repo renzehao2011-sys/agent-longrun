@@ -9,13 +9,18 @@
 > 改为本仓自有数据/核心；`vendor/agent-pap` 快照、旧 backend 与旧
 > `tools/qfp.py` 已移除，原 agent-pap 仓库冻结为外部参考。
 >
+> 2026-12-26 用新核心对 A/B/C 同题做了真实模型 smoke：A 30 passed、B 56
+> passed、C 6 passed，三条 O4 PROCEED，证据固定在
+> [`acceptance/t31d_smoke/`](./acceptance/t31d_smoke/README.md)。
+>
 > 保留的用户设计：O4 检查点审查正本（`checkpoint_review.py` 等）、独立只读
 > 审查、错误集双审、双语操作日志、否决不全量重来、初始多轮提问规划流程，
 > 以及 T22/T26/T28/T29/T30/T31 的方向。
 >
 > **仍未完成/未宣称**：T9/T7 执行期接线、T15 R2、T19/T20 整体验收、
-> 新核心上的真实模型长程复跑。`docs/T15_ACCEPTANCE.md` 中的 3 条真实长任务
-> 是旧 backend 的历史记录，不能直接当新核心的验收结论。
+> 更一般的长程验收（本次 A/B/C 是 smoke/同题复跑）。
+> `docs/T15_ACCEPTANCE.md` 中的 3 条真实长任务是旧 backend 的历史记录，
+> 不能直接当新核心的验收结论。
 >
 > 执行清单见 [docs/TODO.md](./docs/TODO.md)，设计见
 > [docs/DESIGN.md](./docs/DESIGN.md)，自有核心设计见
@@ -41,7 +46,7 @@
 ```
 
 只跑本仓离线测试（`python3 -m pytest tests -q`）；不调用真实模型、不跑
-真实 QFP/真实长任务。当前 **241 passed**。
+真实 QFP/真实长任务。当前 **246 passed**。
 
 ## 已确认的决定
 

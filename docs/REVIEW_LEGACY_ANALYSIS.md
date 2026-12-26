@@ -105,8 +105,23 @@
 ## T31-c 待做拆分
 
 - [x] T31-c5：逐项分析上表 legacy 产物，先出“保留部分/重写/删除”建议；不改默认（2026-12-26 完成，结论见上）。
-- [ ] T31-c6：`tools/qfp.py` 与 `review_qfp.py` 的重复/互补分析（数据、judge、指标）。
-- [ ] T31-c7：`workflow/reviews*` 与 O4 JSON 归档是否合并/迁移旧数据。
-- [ ] T31-c8：`workflow/inspect.py` 的去留及依赖 tests 表问题。
-- [ ] T31-c9：`golden/run.py`/`repeat.py` 等 T31-d 后再重写；旧测试归属。
-- [ ] T31-c10：19 道全量门禁按错误集/旧门禁方法去依赖重构（不原样复制）。
+- [x] T31-c6：`tools/qfp.py` 与 `review_qfp.py` 的重复/互补分析（数据、judge、指标）。
+  → 2026-12-26：旧 C1–C7 语料不复用；保留 O4 `review_qfp.py`，旧
+  `tools/qfp.py` 已删除；反向 judge（漏报/多报/错位/repeats 分母）测试已补入
+  `tests/test_review_qfp.py`。
+- [x] T31-c7：`workflow/reviews*` 与 O4 JSON 归档是否合并/迁移旧数据。
+  → 2026-12-26 决定：不合并、无旧 `.md` 数据要迁移；O4 JSON 为正本。
+  `workflow/reviews*.py` 仍为非默认参考实现，等单独确认删除。
+- [x] T31-c8：`workflow/inspect.py` 的去留及依赖 tests 表问题。
+  → 2026-12-26 决定：不用作 O4 替代；最小 store 不补 `tests` 表；E1/E4
+  思路由新 executor 的“无净改动不得 ok / 写入范围受限”承担。
+  `workflow/inspect.py` 仍为非默认参考实现，等单独确认删除。
+- [x] T31-c9：`golden/run.py`/`repeat.py` 等 T31-d 后再重写；旧测试归属。
+  → 2026-12-26：已按 `core/` 重写，旧 vendor runner 测试随 vendor 移除；
+  `tests/test_golden_guard.py` 覆盖守卫与五步记录/双指标。
+- [x] T31-c10：19 道全量门禁按错误集/旧门禁方法去依赖重构（不原样复制）。
+  → 2026-12-26：按上表映射，由 `./run.sh` 内的测试承担仍适用的检查
+  （金标起始态/规范/守卫、QFP 反向与指标、provider usage/ledger、
+  协议/执行上限、fixtures manifest、vendor 独立性）；依赖旧核心的
+  demo/pipeline/profile/experiments 等不搬；concurrency/mutation 等仅在
+  对应新模块需要时再补。

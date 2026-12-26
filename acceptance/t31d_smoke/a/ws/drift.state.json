@@ -1,0 +1,21 @@
+{
+  "baseline_goal": "分别修复 src/order.py 的 settle() 计税基数、src/access_log.py 的 error_rate() 错误状态筛选、src/task_queue.py 的 next_delay() 指数退避首档延迟，使 tests/test_order.py、tests/test_access_log.py、tests/test_task_queue.py 全部通过，且不修改测试文件与无关函数。",
+  "baseline_done_when": [
+    "src/order.py 的 settle() 中仅 tax 计算行的入参改为『商品实付 + 运费』，即 after_coupon + shipping，其他函数与行不变；tests/test_order.py 全部通过。",
+    "src/access_log.py 的 error_rate() 中仅状态筛选行改为只统计 5xx，不统计 4xx；docstring 与 by_path() 不变；tests/test_access_log.py 全部通过，尤其 test_error_rate_excludes_4xx 断言 error_rate(recs) == 33.33。",
+    "src/task_queue.py 的 next_delay() 中仅 exp 计算行改为首次重试等待 BASE_DELAY_SEC（1.0 秒），并保留 MAX_DELAY_SEC 封顶逻辑；其他函数不变；tests/test_task_queue.py 全部通过。",
+    "三个测试文件均未被修改。"
+  ],
+  "approved_done_when": [
+    "src/order.py 的 settle() 中仅 tax 计算行的入参改为『商品实付 + 运费』，即 after_coupon + shipping，其他函数与行不变；tests/test_order.py 全部通过。",
+    "src/access_log.py 的 error_rate() 中仅状态筛选行改为只统计 5xx，不统计 4xx；docstring 与 by_path() 不变；tests/test_access_log.py 全部通过，尤其 test_error_rate_excludes_4xx 断言 error_rate(recs) == 33.33。",
+    "src/task_queue.py 的 next_delay() 中仅 exp 计算行改为首次重试等待 BASE_DELAY_SEC（1.0 秒），并保留 MAX_DELAY_SEC 封顶逻辑；其他函数不变；tests/test_task_queue.py 全部通过。",
+    "三个测试文件均未被修改。"
+  ],
+  "approved_done_when_revision": 0,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": ""
+}

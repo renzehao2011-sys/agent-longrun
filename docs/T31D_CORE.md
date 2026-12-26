@@ -164,7 +164,23 @@ def f():
 5. 离线门禁再次全绿后移除 `vendor/agent-pap`、legacy backend 与旧
    `tools/qfp.py`，并新增 vendor 独立性守卫测试。
 
-未执行/未宣称：真实模型长程 smoke/T15 R2/T19/T20 验收、T9/T7 执行期接线、
+## 新核心真实模型 smoke（2026-12-26）
+
+在切换后的自有 `core/` 上，用 `deepseek-flash` / `v_lean` / `reviewer=auto` /
+`review_mode=milestone` 对 A/B/C 同题做了真实模型复跑：
+
+- A：30 tests passed，O4 PROCEED，0 findings，12 calls / 35544+17899 tokens；
+- B：56 tests passed，O4 PROCEED，1 条已知 `peak_surcharge` minor
+  （旧 T15-F3 口径），7 calls / 19001+5796 tokens；
+- C：6 tests passed，O4 PROCEED，0 findings，7 calls / 8600+3785 tokens；
+- 三条均 exit 0，测试文件未被修改；A 的 T3 实际走了 observe /
+  bad_source_retry / fmt_error 回填后 PASS。
+
+原始证据固定在 `acceptance/t31d_smoke/`（含 MANIFEST、plan/reviews/cost/
+source.history 与 README）；**不覆盖** `acceptance/runs/{a,b,c}` 的旧 backend
+accepted 夹具。这是同题 smoke/复跑证据，仍不宣称 T15 整体验收或 T20/T19 通过。
+
+未执行/未宣称：T15 整体长程验收、T15 R2、T19/T20 整体验收、T9/T7 执行期接线、
 `workflow.reviews*`/`inspect` 的删除（T31-c5 建议保留待批）。
 
 ## 固定基线（不许改）

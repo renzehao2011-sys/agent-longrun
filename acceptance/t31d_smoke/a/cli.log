@@ -1,0 +1,17 @@
+
+=== 待确认的长程规划框架 ===
+framework: 三个文件互不依赖，可按 T1→T2→T3 顺序执行；每个任务只做一处最小修改，并在 verify 中运行对应测试文件由 O3 gate 验收。
+key_nodes: ['src/order.py: settle() tax 行入参 = after_coupon + shipping', 'src/access_log.py: error_rate() 筛选条件 = 5xx only', 'src/task_queue.py: next_delay() exp 行首档 = BASE_DELAY_SEC']
+- T1: 修改 src/order.py 的 settle() 中 tax 计算行，将计税基数改为商品实付 + 运费 (verify=运行 pytest tests/test_order.py，确认全部通过, done_when=src/order.py 的 settle() 中仅 tax 计算行的入参改为『商品实付 + 运费』，即 after_coupon + shipping，其他函数与行不变；tests/test_order.py 全部通过。)
+- T2: 修改 src/access_log.py 的 error_rate() 中状态筛选行，使错误率只统计 5xx (verify=运行 pytest tests/test_access_log.py，确认全部通过，尤其 test_error_rate_excludes_4xx 断言 error_rate(recs) == 33.33, done_when=src/access_log.py 的 error_rate() 中仅状态筛选行改为只统计 5xx，不统计 4xx；docstring 与 by_path() 不变；tests/test_access_log.py 全部通过，尤其 test_error_rate_excludes_4xx 断言 error_rate(recs) == 33.33。)
+- T3: 修改 src/task_queue.py 的 next_delay() 中 exp 计算行，使首次重试等待 BASE_DELAY_SEC (verify=运行 pytest tests/test_task_queue.py，确认全部通过, done_when=src/task_queue.py 的 next_delay() 中仅 exp 计算行改为首次重试等待 BASE_DELAY_SEC（1.0 秒），并保留 MAX_DELAY_SEC 封顶逻辑；其他函数不变；tests/test_task_queue.py 全部通过。)
+
+prepare: ready 
+plan revision: 1
+step T1: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T2: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T3: ok events=7 [observe,bad_source_retry,fmt_error,bad_source_retry,observe,mutate,verify] calls=6 verify=PASS(1.000)
+run: completed — short planner returned no more tasks
+plan tasks complete
+plan: /tmp/t15-core-smoke-ab/a/ws/plan.md
+log:  /tmp/t15-core-smoke-ab/a/ws/run.log.md

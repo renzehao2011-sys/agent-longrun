@@ -69,6 +69,72 @@ def test_checkpoint_qfp_counts_false_positive_on_clean_case():
     assert failures(trials)
 
 
+def test_checkpoint_qfp_catches_missing_finding():
+    cases = build_cases()
+    target = next(case for case in cases if case.expected_findings)
+    missing = next(iter(target.expected_findings))
+
+    def judge(case):
+        if case.id != target.id:
+            return _perfect(case)
+        perfect = _perfect(case)
+        return JudgeResult(perfect.findings - {missing}, perfect.action,
+                           perfect.severities)
+
+    trials = evaluate(judge, cases, repeats=1)
+    bad = failures(trials)
+    assert any(target.id in item and "findings" in item for item in bad)
+    assert metrics(trials)["检出 (有缺陷的 case 全部命中)"][0] < len(
+        [case for case in cases if case.expected_findings]
+    )
+
+
+def test_checkpoint_qfp_catches_wrong_location():
+    cases = build_cases()
+    target = next(case for case in cases if case.expected_findings)
+    wrong = next(
+        category for category in (
+            "correctness", "requirement", "scope", "test-evidence",
+            "claim", "security", "assumption",
+        )
+        if category not in target.expected_findings
+    )
+
+    def judge(case):
+        if case.id != target.id:
+            return _perfect(case)
+        return JudgeResult(frozenset({wrong}),
+                           sorted(case.expected_verdicts)[0], frozenset())
+
+    trials = evaluate(judge, cases, repeats=1)
+    assert any(target.id in item for item in failures(trials))
+
+
+def test_checkpoint_qfp_repeats_expand_denominators():
+    cases = build_cases()
+    clean = [
+        case for case in cases
+        if case.group in ("clean", "false_symptom")
+        and not case.expected_findings
+        and "PROCEED" in case.expected_verdicts
+    ]
+    target = clean[0]
+    calls = {}
+
+    def flaky(case):
+        calls[case.id] = calls.get(case.id, 0) + 1
+        if case.id == target.id and calls[case.id] == 2:
+            return JudgeResult(frozenset({"correctness"}), "ASK_ME")
+        return _perfect(case)
+
+    trials = evaluate(flaky, cases, repeats=3)
+    assert len(trials) == len(cases) * 3
+    num, den = metrics(trials)["假阳性 (正常/假症状组被报)"]
+    assert num == 1
+    assert den == len(clean) * 3
+    assert any(target.id in item for item in failures(trials))
+
+
 def test_qfp_scores_severity_only_on_archived_labels():
     cases = {case.id: case for case in build_cases()}
     assert cases["real_b_pricing"].expected_severities == (

@@ -1,0 +1,17 @@
+
+=== 待确认的长程规划框架 ===
+framework: 按源文件拆分的独立最小修复
+key_nodes: ['finalize() 净额公式', 'total_perimeter() 聚合方式', 'total_bill() 尖峰基数']
+- T1: src/report.py：修复 finalize() 的 net 计算为 gross - disc + tax (verify=pytest -q tests/test_report.py, done_when=src/report.py 的 finalize(rows) 保持返回字典键 gross、discount、tax、net；其中 net 改为 gross - disc + tax（即金额合计 - 优惠合计后再加税），不再为 gross + tax；tests/test_report.py 全部通过。)
+- T2: src/shapes.py：修复 total_perimeter() 为 sum(s.perimeter() for s in shapes) (verify=pytest -q tests/test_shapes.py, done_when=src/shapes.py 的 total_perimeter(shapes) 返回 sum(s.perimeter() for s in shapes)，空列表返回 0；tests/test_shapes.py 全部通过。)
+- T3: src/pricing.py：修复 total_bill() 使尖峰附加基数包含服务费 (verify=pytest -q tests/test_pricing.py, done_when=src/pricing.py 的 total_bill(units: int, peak_ratio_pct: int = 10) -> dict 保持返回键 base、service、peak、subtotal、tax、total；尖峰附加按 subtotal = base_charge(units) + service_fee(units) 计算，即 peak = (base + svc) * peak_ratio_pct // 100；满足 total_bill(150, 10) 中 base == 9000、service == 75、peak == 907、subtotal == 9075、tax == 798、total == 9075 + 907 + 798；tests/test_pricing.py 全部通过。)
+
+prepare: ready 
+plan revision: 1
+step T1: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T2: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T3: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+run: completed — short planner returned no more tasks
+plan tasks complete
+plan: /tmp/t15-core-smoke-ab/b/ws/plan.md
+log:  /tmp/t15-core-smoke-ab/b/ws/run.log.md

@@ -2,6 +2,11 @@
 
 状态：**3 条真实模型长任务已执行，O4 审查 verdict 为 PROCEED；人工复核按建议条件通过（2026-12-20），T15 整体仍未完成。**
 
+> **2026-12-26 新核心补充**：T31-d 自有 `core/` 已用同一 A/B/C 题目做过真实
+> 模型 smoke/复跑，结果固定在 `acceptance/t31d_smoke/`（不是本文件
+> `acceptance/runs/` 的旧 backend accepted 夹具）。新增证据为 A 30 passed/
+> B 56 passed/C 6 passed、三条 O4 PROCEED、测试未修改；仍不宣称 T15 整体验收。
+
 ## 运行对象
 
 三条都使用真实模型（`deepseek-flash`）通过 `t15_cli.py` 执行，任务级测试 +
