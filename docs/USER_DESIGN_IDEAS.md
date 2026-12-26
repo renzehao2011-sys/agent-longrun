@@ -13,7 +13,7 @@
 | T28 | **先自己完整做一遍 R2 形成答案，再让 T15 跑同一任务对照**；不拿 T15 的失败直接当能力结论 | 进行中 | TODO「按用户要求整理待办：新增 T28」 |
 | T29 | **对 v_lean 的疑点先记录、先审计，不直接改默认**（保留默认槽，先查证据） | 审计完成，默认未改 | TODO T29「用户 2026-12-21 提出」 |
 | T30 | **错误集开始前所有模块逐个过一遍**，先清单/证据/问题候选，不先改默认 | 审计完成 | TODO T30 + 用户 2026-12-22 指示 |
-| T31 | **agent-longrun 先独立于 agent-pap 做**：解除 submodule；先搬 T9/T7，T31-c 谨慎决定保留/合并/重写，T31-d 核心本来就要重写；不把未验证的旧设计继续当基础 | 进行中 | TODO T31 + 2026-12-22/23 用户指示 |
+| T31 | **agent-longrun 先独立于 agent-pap 做**：解除 submodule；先搬 T9/T7，T31-c 谨慎决定保留/合并/重写，T31-d 核心本来就要重写；不把未验证的旧设计继续当基础 | T31-a/b/c 模块搬运与 T31-c5 分析完成；T31-d 自有核心离线完成并移除 vendor（2026-12-26）；T9/T7 未接线项、真实模型复跑后置 | TODO T31 + 2026-12-22/23 用户指示 |
 
 ## B. 已落地但属于用户设计/要求，重写时必须保留的原则
 
@@ -92,3 +92,14 @@
   加回去，并整理架构。
 - **工作流统一在 agent-longrun 开发**；agent-pap 的原优化/研究模块可以继续开发。
 - T9/T7 未接线的部分仍按用户要求先记着，v1 不强行纳入。
+
+## G. 2026-12-26 进展
+
+- T31-c5 legacy 逐项分析完成（`REVIEW_LEGACY_ANALYSIS.md`）；按建议在
+  T31-d5 删除了旧 `tools/qfp.py` 实现（`docs/QFP.md` 保留参考）。
+- T31-d 自有 `core/` 完成并切换默认；`golden/run.py`、`golden/repeat.py`、
+  `acceptance/runs/reproduce_initial.py` 改为本仓数据/核心；`vendor/agent-pap`
+  与旧 backend 已移除。
+- 未做/未宣称：T9/T7 执行期接线、T15 R2、新核心真实模型长程复跑、T19/T20
+  验收；`workflow/reviews.py`、`reviews_query.py`、`inspect.py` 仍为非默认
+  legacy 参考，删除/合并等单独确认。

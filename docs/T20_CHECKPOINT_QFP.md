@@ -140,8 +140,8 @@ elapsed_ms=304049.7、errors=0。
   默认 reviewer 已切到 `auto`（普通请求与 model 同路径，按需补证据）；
   后续关注真实 holdout 的模型波动、severity 度量和独立会话身份；
   T19/T10 继续后置。
-- 仓库根直接 `pytest` 会收集 `vendor/agent-pap` 的测试，项目自身测试
-  命令仍是 `python3 -m pytest tests -q`（本轮 131 passed）。
+- 2026-12-26 起 `vendor/agent-pap` 已移除；项目测试命令仍是
+  `python3 -m pytest tests -q`（上面“本轮 131 passed”是历史记录）。
 
 ## 复跑
 

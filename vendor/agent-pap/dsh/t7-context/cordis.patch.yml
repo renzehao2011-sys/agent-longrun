@@ -1,5 +1,0 @@
-- insert:
-    - id: agent-pap-t7-context
-      name: agent-pap-t7-context
-      config:
-        reclaim: true

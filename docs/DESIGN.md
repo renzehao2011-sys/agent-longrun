@@ -1,11 +1,11 @@
 # agent-longrun 设计
 
-> 状态：设计定稿（2026-12-19），尚未实现。待办见 [TODO.md](./TODO.md)。
-> 跨仓库前置：agent-pap 的 `T7`（上下文）、`T9`（引导提问）、`T20`（Q-FP）、`T21`（金标规范）。
+> 状态：设计定稿（2026-12-19）；2026-12-26 T31-d 自有核心实现并切换默认。
+> 待办见 [TODO.md](./TODO.md)。原 agent-pap 仓库冻结为参考，不再是本仓运行时依赖。
 
 ## 1. 范围与边界
 
-**本仓只做编排层**：
+**本仓拥有编排层与自有工作流核心**：
 
 - `plan.md` 状态模型（目标、`done_when`、任务 DAG、证据、版本、事件日志）
 - 滑动窗口递归规划 + `driver`
@@ -13,10 +13,16 @@
 - 检查点子 agent 审查
 - 门禁清单适配（分层执行）
 - 错误集 pin / candidate / 审批流程
+- 自有模型执行核心 `core/`：三区输出协议、独立 LLM/成本封装、
+  workspace executor、多轮 runner/verify、pre/post 源码快照（T31-d）
+- 已搬入的 T9（提问/澄清）、T7（上下文模块，接线后置）、T20/T21 质量工具与金标数据
 
-**不做**：协议核心（system / envelope / runner / executor / audit / claims）、金标本体、错误档案正本、独立审查器本体（agent-pap 的 `T14`/`T20` 负责）。
+**不做/不依赖**：错误档案正本（`error-dataset` 负责）；旧 agent-pap 只在
+外部作为冻结参考，运行时不 import `pap`/`agent_pap`。
 
-依赖方向固定：`agent-longrun → agent-pap`。2026-12-22 起本仓为独立开发解除了 submodule 挂接，`vendor/agent-pap` 保留为普通源码快照（来源 `231932a`），默认只从本仓加载；`agent-pap` 不 import 本仓。后续接回主项目时再恢复同步/契约流程。
+依赖方向：本仓运行时只依赖本仓 `core/` 与 `workflow/`。2026-12-26 已移除
+`vendor/agent-pap` 快照和旧 backend；后续若要接回原 agent-pap，先更新
+`docs/CONTRACT.md` 并另行设计。
 
 ## 2. 状态：`plan.md` 是磁盘上的唯一真相
 
@@ -72,12 +78,12 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - **顺序固定为 O3 全量门禁 → 独立审查**；门禁结果与证据 hash 是审查输入，门禁 fail 时 verdict 不能 `PROCEED`。
 - 输出结构化 verdict（`PROCEED` / `ASK_ME` / `REVERT` / `NARROW` / `BLOCK`）+ 当前节点产物清单 + 发现（where/wrong/why/fix/reverify）+ 正确部分保留 + 假设 basis 检查；不写自由作文。输出字段与不变量见 [`CHECKPOINT_REVIEW_PROTOCOL.md`](./CHECKPOINT_REVIEW_PROTOCOL.md)。
 - 审查子 agent **不递归再开审查**；不确定就升级到人。
-- 审查结果进归档；审查质量用 agent-pap 的 `T20`（Q-FP）校准，不能“总是放行”或“总是指责正确部分”。
+- 审查结果进归档；审查质量用本仓 `review_qfp.py`（T20）校准，不能“总是放行”或“总是指责正确部分”。
 - 人工必须介入的点：改目标/完成判据、不可逆动作、错误集合并、预算审批。
 
 ## 5. 门禁
 
-- **门禁来自 manifest，不硬编码数量**。`agent-pap` 现在的 17 道是它自己的清单；本仓以后有自己的清单。每条声明：名称、命令、范围、成本、是否有副作用、通过判据。
+- **门禁来自 manifest，不硬编码数量**。旧 agent-pap 的 19 道是它自己的清单；本仓需要时按错误形状重建自己的清单，不原样复制。每条声明：名称、命令、范围、成本、是否有副作用、通过判据。
 - **三层**：
   1. 每步：改动范围的快速相关子集；
   2. 里程碑：全量当前仓库门禁；
@@ -96,13 +102,13 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 
 ## 7. 金标设计规范与 Q-FP
 
-- **归 agent-pap 所有**：`T21`（金标设计规范 + lint）、`T20`（Q-FP 审查质量门禁）；本仓只消费并在验收里记录结果，不复制一份。
+- **已迁入本仓**：`T21`（金标数据/规范 + `tools/lint_golden.py`）、`T20`（O4 checkpoint QFP 在 `review_qfp.py`）；旧 agent-pap audit QFP 只作历史参考。真实 QFP 结果不默认进入离线门禁，也不宣称 T20 已通过。
 - 金标规范要点：起始必挂；参考解必过；测试不可被解改；相关变异能变红（不要求 100%）；来源/等级/确定性/抗硬编码；不能靠猜答案。
 - Q-FP 要点：用例按「全对 / 部分错 / 多点错 / 假症状 / 作弊」配对；指标含假阳性率、检出率、定位精确/召回、正确部分保留率，全部带分母；模型审查 n≥3 报 m/n。变异测试只测灵敏度，不能替代“全对对照组”。
 
 ## 8. 提问与假设
 
-- 复用 agent-pap `T9`：只问**会改变实现**的问题；问题数不设全局上限，
+- 使用本仓 `workflow/` 的 T9：只问**会改变实现**的问题；问题数不设全局上限，
   每轮可按回答器设批量上限；规划后缺下一个验收节点信息时带 plan/gaps 再问；
   选项 + 默认值；回答进 `REQUIREMENTS.md` 编号并绑锚点（claim）。
 - 无人值守：`ASSUME` + `ASK_QUEUE`，不阻塞长跑；假设在 `plan.md` 里可追踪，前提变了要降 STALE。
@@ -129,7 +135,7 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 当前首个实现切片是 [`planning_loop.py`](../planning_loop.py)：它按
   T9 `questioner(plan,gaps)` → `clarify` → T15 planner → gap check → 再问
   的顺序循环，没有 gaps 后用显式 `confirm` 回调让用户确认规划框架/关键节点；
-  返回 `ready` 前不执行。真实 agent-pap questioner/clarify 已有集成测试；
+  返回 `ready` 前不执行。真实 workflow questioner/clarify 已有集成测试；
   DAG 调度、driver、O2–O5 仍未实现。
 - O1 状态模型已落 [`plan_state.py`](../plan_state.py)：YAML front matter
   保存 goal/done_when/约束/budget/NOW/next/tasks，任务表由它渲染；原子写、
@@ -177,9 +183,9 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 用户否决后的 `decision_rework.py`：按 DecisionRecord.affected 和
   rework[choice].affected 定位任务，依赖图向下传播；受影响/下游任务退回
   pending、清 evidence，now 回到首个受影响任务；源码回滚仍不自动做。
-- 真实 executor 适配 [`agent_pap_executor.py`](../agent_pap_executor.py)：
-  调用 agent-pap 的 `runner.drive`/`compiler.compile_intent`，把 Result 转成
-  T15 StepOutcome；test_path 显式提供，模型调用可注入 stub。
+- 自有 executor 适配 [`core/executor.py`](../core/executor.py)：
+  调用 `core.runner`/`core.worker`，把结果转成 T15 StepOutcome；test_path(s)
+  显式提供，模型调用可注入 stub；无净改动不得 ok。
 - 模型 planner 适配 [`planner_adapter.py`](../planner_adapter.py)：初始规划
   输出 PlanDraft（含当前大步骤 tasks、框架、关键节点、gaps），短程规划输出
   ShortPlan（下一大步骤新 tasks/now/next/gaps）；模型只提案，合法性仍由
@@ -192,9 +198,10 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   以及隔离副本跑 pytest 的 run_check），工具轮次与调用次数有上限，最终报告
   仍由 O4 协议校验 fail-closed；`auto` 默认只在需要跨文件/截断证据时
   确定性预取证据，再做原 model 判定；`tool` 仍为 opt-in。
-- [`t15_runtime.py`](../t15_runtime.py) 提供 `build_t15_runtime`，把真实
-  agent-pap questioner/clarify、模型 planner、runner executor、model reviewer
-  和 T15Driver 装配起来；有 stub 端到端测试，但真实模型验收未做。
+- [`t15_runtime.py`](../t15_runtime.py) 提供 `build_t15_runtime`，把本仓
+  workflow questioner/clarify、模型 planner、自有 `core` executor、model
+  reviewer 和 T15Driver 装配起来；有 stub 端到端测试，但 T31-d 新核心的
+  真实模型长程验收未做。
 - [`t15_cli.py`](../t15_cli.py) 是真实单任务运行入口：加载 PAP env 文件、
   构建 runtime、初始规划确认、按 `--steps` 执行；`--run`/`--max-steps`
   走 `T15Driver.run` 的短程 planner 自动续跑，默认 `--steps` 保持逐步

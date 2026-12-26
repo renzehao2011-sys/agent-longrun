@@ -1,8 +1,9 @@
-# T31-d 自有核心设计（进行中，2026-12-26）
+# T31-d 自有核心设计（已完成离线版，2026-12-26）
 
 > 目标：用 agent-longrun 自己的协议/LLM/executor/runner/verify 替换 T15
-> 默认执行路径对 `vendor/agent-pap` 的依赖；旧 backend 保留为显式 legacy
-> 对照，默认关闭。T31-c5 的 legacy 结论见 `REVIEW_LEGACY_ANALYSIS.md`。
+> 默认执行路径对 `vendor/agent-pap` 的依赖。离线门禁通过后已切换默认并移除
+> vendor 快照与旧 backend；原 agent-pap 仓库/历史 commit 仍可作外部参考。
+> T31-c5 的 legacy 结论见 `REVIEW_LEGACY_ANALYSIS.md`。
 > 约束：不改 accepted A/B/C 夹具（`acceptance/runs/{a,b,c}` 的任务数据）；
 > 不改 `v_lean`/默认 system 字节；不宣称 T9/T7 接线、T15 R2、T19/T20 验收通过。
 
@@ -21,8 +22,9 @@
 | `protocol/v1.yaml` | 从当前快照复制的协议文本；`v_lean` 字节与哈希固定（见下） |
 
 `planner_adapter.py`、`reviewer_adapter.py`、`t15_runtime.py` 的默认模型调用
-也切到 `core.llm`；`agent_pap_executor.py` 保留为显式 legacy backend 供对照
-（不默认启用），T31-d5 再决定其去留。`workflow/` 的 T9/T7 是独立包，继续保留。
+也切到 `core.llm`。`workflow/` 的 T9/T7 是独立包，继续保留。
+T31-d5 已移除 `vendor/agent-pap`、`agent_pap.py`、`agent_pap_executor.py`
+和旧 `tools/qfp.py`；`tests/test_vendor_independence.py` 防止再引入。
 
 ## T31-d-o1：自有输出协议
 
@@ -102,7 +104,8 @@ def f():
 - 风险分类不靠关键词：文件执行器只做 allowlist 内的可回滚文本写入，无删除/
   对外发送/支付动作；这些动作不在 v1 executor 能力内（需要时另立 L2 设计）。
 - 函数签名变更由调用方显式 `allow_signature_change` 决定（默认 False），
-  不继承旧 runner 的“参数/签名”关键词启发式。
+  不继承旧 runner 的“参数/签名”关键词启发式；T15 runtime/CLI 已暴露
+  `allow_signature_change`/`--allow-signature-change`。
 
 ## T31-d-o4：独立 LLM wrapper 与成本
 
@@ -139,27 +142,30 @@ def f():
 ## T31-d-o6：fixtures 归属
 
 - `golden/cases/` 本仓已有 26 条金标数据；`acceptance/runs/reproduce_initial.py`
-  从 vendor golden 改为读本仓 `golden/cases`（A/B 用 g21..g26），C 仍用本仓
+  已改为读本仓 `golden/cases`（A/B 用 g21..g26），C 仍用本仓
   `acceptance/real/tests/test_mod_3_before.py` 与内嵌 broken；
   修改该脚本/README 后重算 `acceptance/runs/MANIFEST.sha256`。
 - accepted A/B/C 的任务数据（plan/events/reviews/src/tests/task.txt/gates.yaml）
   不改；只改重建脚本/说明等元数据并同步 manifest。
-- `golden/run.py`/`golden/repeat.py` 在 T31-d 后重写为基于 `core/` 的 runner；
+- `golden/run.py`/`golden/repeat.py` 已重写为基于 `core/` 的 runner；
   `golden/guard.py` 保留并补本仓测试。
 - `acceptance/real/` 与 `golden/cases/` 保持既有用途；不互相替换。
 - 旧 vendor QFP/golden runner 测试只迁移思路，不迁旧核心依赖。
 
-## T31-d-o7：切换顺序
+## T31-d-o7：切换顺序（已执行）
 
 1. 实现 `core/` 自有协议/LLM/worker/runner/executor 与离线测试；旧 backend
-   仍可显式对照。
-2. 将 `t15_runtime.build_t15_runtime` 默认 executor/模型调用切到 `core`
-   （`executor_backend="core"` 默认；`"legacy"` 保留调用 `agent_pap_executor`）。
+   在切换前保留作对照。
+2. 将 `t15_runtime.build_t15_runtime` 默认 executor/模型调用切到 `core`。
 3. `planner_adapter.py`/`reviewer_adapter.py`/`t15_runtime.py` 默认模型调用
-   切到 `core.llm`；旧 vendor 仅 legacy backend 使用。
-4. 离线门禁 `./run.sh` 全绿、accepted 夹具 manifest 不破后，再迁移 fixtures
-   并移除 `vendor/agent-pap`（T31-d5）；期间不删 vendor。
-5. 删除 legacy 实现或将其明确标为不可用；不得默认启用旧 backend。
+   切到 `core.llm`。
+4. 离线门禁 `./run.sh` 全绿后，把 `reproduce_initial.py` 改为读本仓
+   `golden/cases` 并重算 accepted manifest；accepted A/B/C 任务数据未改。
+5. 离线门禁再次全绿后移除 `vendor/agent-pap`、legacy backend 与旧
+   `tools/qfp.py`，并新增 vendor 独立性守卫测试。
+
+未执行/未宣称：真实模型长程 smoke/T15 R2/T19/T20 验收、T9/T7 执行期接线、
+`workflow.reviews*`/`inspect` 的删除（T31-c5 建议保留待批）。
 
 ## 固定基线（不许改）
 

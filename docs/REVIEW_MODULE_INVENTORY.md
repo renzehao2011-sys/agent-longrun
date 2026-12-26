@@ -107,3 +107,14 @@ T15Driver.run_step
   [`REVIEW_LEGACY_ANALYSIS.md`](./REVIEW_LEGACY_ANALYSIS.md)；不要求整文件保留，
   可只保留数据、指标、守卫、测试思路等有用部分。
 - 所有初始设计文档继续保留作参考；不在分析前删除任何产物。
+
+## 6. 2026-12-26 后续状态（T31-d5）
+
+- `vendor/agent-pap` 快照已移除；表中“留在 vendor 参考”的旧 QFP/golden
+  runner 测试随 vendor 一起移除（测试思路已按 T31-c5 迁移）。
+- `tools/qfp.py` 已删除；O4 QFP 仍由 `review_qfp.py` 负责，`docs/QFP.md`
+  保留为历史参考。
+- `golden/run.py`/`golden/repeat.py` 已按本仓 `core/` 重写。
+- `workflow/reviews.py`、`reviews_query.py`、`inspect.py` 仍保留为
+  非默认参考实现（未接线、未删除，等单独确认）。
+- O4 正本与必需/配合/额外产物未改。

@@ -75,8 +75,13 @@
   金标/QFP 的旧测试思路按新接口迁移。
 - 删除：`workflow/reviews.py`、`workflow/reviews_query.py`、
   `workflow/inspect.py`、`tools/qfp.py` 的实现（等 T31-d 及 fixtures 迁移后）。
-- 当前不删文件、不改默认；T31-c6..c8 的分析结论已并入本节，实际清理等
+- 本轮（T31-c5）不删文件、不改默认；T31-c6..c8 的分析结论已并入本节，实际清理等
   T31-d；T31-c9 的具体重写随 T31-d；T31-c10 的门禁重建随 T31-d 的验收。
+
+> 2026-12-26 进展：T31-d5 已删除 `tools/qfp.py` 实现（`docs/QFP.md` 保留为
+> 历史参考，O4 QFP 在 `review_qfp.py`）；`golden/run.py`/`repeat.py` 已按本仓
+> `core/` 重写；`workflow/reviews.py`、`reviews_query.py`、`inspect.py` 仍保留
+> 为非默认参考实现（未接线，未删除，等单独确认）。
 
 ## 保留与重写原则
 

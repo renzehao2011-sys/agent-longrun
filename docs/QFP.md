@@ -1,5 +1,10 @@
 # Q-FP：审查质量门禁（T20）
 
+> **历史说明（2026-12-26）**：本文件描述旧的 audit 七问 Q-FP；其实现
+> `tools/qfp.py` 已按 T31-c5 分析删除。当前 O4 checkpoint 审查质量工具是
+> `review_qfp.py`（语料/指标/测试见 `docs/T20_CHECKPOINT_QFP.md` 与
+> `tests/test_review_qfp.py`）。本文件保留作设计参考，文中命令不再默认可用。
+
 **测的是审查器本身可信不可信**，不是 `mutation_check` 的「错误能不能被断言抓住」。
 门禁：`python3 tools/qfp.py`（`run.sh` 第 18 道）。
 

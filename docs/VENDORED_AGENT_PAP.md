@@ -1,20 +1,23 @@
-# vendored agent-pap 快照
+# vendored agent-pap 快照（已移除，T31-d5）
 
-- **解耦日期**：2026-12-22
-- **来源**：agent-pap commit `231932ae03483865a7f47116cf63d3161ab5e466`
-- **位置**：`vendor/agent-pap/`，现在是 agent-longrun 仓库里的普通文件
-- **已移除**：`.gitmodules`、submodule gitlink、`vendor/agent-pap/.git`
-- **未改**：原 `agent-pap` 主仓库未删除；`agent-longrun` 的代码/测试继续使用
-  同一个 `vendor/agent-pap` 路径
-- **加载规则**：`agent_pap.find_agent_pap_root()` 只查本仓库
-  `vendor/agent-pap`，不再自动回退到 `/root/workspace/agent-pap`，
-  也不再用 `AGENT_PAP_ROOT`
+- **移除日期**：2026-12-26（T31-d5）
+- **曾经内容**：agent-pap commit `231932ae03483865a7f47116cf63d3161ab5e466`
+  的普通源码快照，位于 `vendor/agent-pap/`；2026-12-22 解除 submodule 后
+  作为普通文件保存。
+- **现在**：`vendor/` 不存在；本仓默认运行时、golden runner、fixtures 重建
+  均不 import `pap`/`agent_pap`。`tests/test_vendor_independence.py` 防止
+  重新引入 vendor 依赖。
+- **保留的参考资料**：
+  - 原 agent-pap 仓库在 `/root/workspace/agent-pap`，已按用户决定冻结为参考；
+  - 历史源码在 git 历史中（含 `231932a` 快照明细）；
+  - 本仓 `protocol/v1.yaml` 保留了 `v_lean` 等旧槽文本（`core.system` 使用，
+    v_lean 字节已固定）。
+- **原 agent-pap 主仓库未被修改**。
 
-## 后续接回主项目时
+## 若以后要接回/对照
 
 1. 先确认要接回的 agent-pap commit；
-2. 把 `vendor/agent-pap` 替换/更新到该 commit 的源码，或重新建立 submodule；
-3. 更新 `docs/CONTRACT.md` 的来源 commit、`agent_pap.REFERENCE_COMMIT`；
-4. 跑 `tests/test_contract_smoke.py`、`tests/test_t9_integration.py` 和全量门禁。
-
-当前独立项目期间不再同步 agent-pap 主仓库。
+2. 从原仓库或 git 历史取源码到外部目录（是否重新建立 vendor 需另行设计）；
+3. 更新 `docs/CONTRACT.md` 与 `core/` 的导入边界；
+4. 跑 `./run.sh`、`tests/test_t9_integration.py` 及真实模型验收；
+5. vendored 对照不能悄悄替换默认 `core/` 路径。

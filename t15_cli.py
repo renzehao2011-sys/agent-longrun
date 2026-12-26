@@ -55,9 +55,6 @@ def main(argv=None) -> int:
     parser.add_argument("--manifest", required=True, help="gate manifest YAML")
     parser.add_argument("--model", default="deepseek-flash")
     parser.add_argument("--slot", default="v_lean")
-    parser.add_argument(
-        "--executor-backend", choices=("core", "legacy"), default="core",
-        help="executor backend: own core (default) or legacy agent-pap for comparison")
     parser.add_argument("--steps", type=int, default=1)
     parser.add_argument("--run", action="store_true",
                         help="use T15Driver.run with short-planner continuation")
@@ -74,6 +71,8 @@ def main(argv=None) -> int:
                         help="source path for executor (repeatable)")
     parser.add_argument("--allow-path", action="append", default=None,
                         help="explicit extra writable path pattern (repeatable; denylist still wins)")
+    parser.add_argument("--allow-signature-change", action="store_true",
+                        help="allow explicit function signature changes in this run")
     parser.add_argument("--env-file", default="/root/.config/pap/.env")
     parser.add_argument("--run-id", default=None,
                         help="explicit cost/run id; starts a new independent run")
@@ -91,9 +90,9 @@ def main(argv=None) -> int:
         reviewer_kind=args.reviewer,
         paths=tuple(args.path) if args.path else None,
         allow_paths=tuple(args.allow_path) if args.allow_path else None,
+        allow_signature_change=args.allow_signature_change,
         review_mode=args.review_mode,
         run_id=args.run_id,
-        executor_backend=args.executor_backend,
     )
     prepare_kwargs = {}
     if args.headless:

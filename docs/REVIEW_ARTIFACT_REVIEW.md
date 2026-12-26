@@ -63,3 +63,8 @@ T14 独立审查定义和 O4/T20/T15 验收记录：
 - **用户原有审查设计以 O4 `checkpoint_review` 链路为正本，必须保留。**
 - T13/T14 新搬模块只作 legacy/reference，不默认启用、不替代 O4。
 - 本轮只 review 和记录，不删除任何审查产物、不接新归档、不改默认。
+
+> 2026-12-26 后续：T31-c5 分析（`REVIEW_LEGACY_ANALYSIS.md`）已完成；
+> T31-d5 删除了 `tools/qfp.py` 并移除 `vendor/agent-pap`；
+> `workflow/reviews*`/`inspect.py` 仍保留为非默认 legacy 参考。本文其余
+> “仍留 vendor”“待决定”描述为 2026-12-23 当时状态。

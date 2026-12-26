@@ -1,5 +1,11 @@
 # golden/ —— 金标与测量
 
+> 2026-12-26（T31-d）：`run.py`/`repeat.py` 已改为基于本仓 `core/` 执行器，
+> 不再依赖 `vendor/agent-pap`。五步记录字段保留为完整性约束，但
+> compile/route/assemble 现在记录的是自有 core 的显式 paths/executor/system
+> 信息，不是旧 compiler/router/assemble 模块。真实模型测量仍需手动运行，
+> 不进入 `./run.sh` 离线门禁。
+
 | 文件 | 作用 |
 |---|---|
 | `cases/*.json` | 26 条金标任务（task / base / test；新条目带 reference） |
