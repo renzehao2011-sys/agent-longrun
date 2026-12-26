@@ -132,3 +132,25 @@ def test_failed_gate_cannot_proceed_and_bad_report_not_archived(tmp_path):
     )
     assert outcome.report["verdict"] == "BLOCK"
     assert (tmp_path / "reviews" / "R1.json").is_file()
+
+
+def test_existing_review_archive_is_never_overwritten(tmp_path):
+    manifest = GateManifest(gates=(
+        Gate("ok", (sys.executable, "-c", "print('ok')")),
+    ))
+    first = run_checkpoint_review(
+        manifest, tmp_path,
+        node_id="M1", node_kind="milestone", plan_revision=1,
+        reviewer=lambda request: _report(review_id="R-fixed"),
+        review_id="R-fixed",
+    )
+    original = first.archive_path.read_bytes()
+    with pytest.raises(FileExistsError):
+        run_checkpoint_review(
+            manifest, tmp_path,
+            node_id="M1", node_kind="milestone", plan_revision=1,
+            reviewer=lambda request: _report(
+                review_id="R-fixed", verdict="BLOCK", finding=True),
+            review_id="R-fixed",
+        )
+    assert first.archive_path.read_bytes() == original

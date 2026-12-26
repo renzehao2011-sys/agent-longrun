@@ -74,14 +74,14 @@
 - 重写：`golden/run.py`、`golden/repeat.py`（等 T31-d 自有 core）；
   金标/QFP 的旧测试思路按新接口迁移。
 - 删除：`workflow/reviews.py`、`workflow/reviews_query.py`、
-  `workflow/inspect.py`、`tools/qfp.py` 的实现（等 T31-d 及 fixtures 迁移后）。
+  `workflow/inspect.py`、`tools/qfp.py` 的实现（已于 2026-12-26 完成）。
 - 本轮（T31-c5）不删文件、不改默认；T31-c6..c8 的分析结论已并入本节，实际清理等
   T31-d；T31-c9 的具体重写随 T31-d；T31-c10 的门禁重建随 T31-d 的验收。
 
 > 2026-12-26 进展：T31-d5 已删除 `tools/qfp.py` 实现（`docs/QFP.md` 保留为
 > 历史参考，O4 QFP 在 `review_qfp.py`）；`golden/run.py`/`repeat.py` 已按本仓
-> `core/` 重写；`workflow/reviews.py`、`reviews_query.py`、`inspect.py` 仍保留
-> 为非默认参考实现（未接线，未删除，等单独确认）。
+> `core/` 重写；`workflow/reviews.py`、`reviews_query.py`、`inspect.py` 也已按
+> T31-c5 结论删除（O4 JSON 归档为唯一正本）。
 
 ## 保留与重写原则
 
@@ -111,11 +111,11 @@
   `tests/test_review_qfp.py`。
 - [x] T31-c7：`workflow/reviews*` 与 O4 JSON 归档是否合并/迁移旧数据。
   → 2026-12-26 决定：不合并、无旧 `.md` 数据要迁移；O4 JSON 为正本。
-  `workflow/reviews*.py` 仍为非默认参考实现，等单独确认删除。
+  `workflow/reviews*.py` 已于 2026-12-26 删除。
 - [x] T31-c8：`workflow/inspect.py` 的去留及依赖 tests 表问题。
   → 2026-12-26 决定：不用作 O4 替代；最小 store 不补 `tests` 表；E1/E4
   思路由新 executor 的“无净改动不得 ok / 写入范围受限”承担。
-  `workflow/inspect.py` 仍为非默认参考实现，等单独确认删除。
+  `workflow/inspect.py` 已于 2026-12-26 删除。
 - [x] T31-c9：`golden/run.py`/`repeat.py` 等 T31-d 后再重写；旧测试归属。
   → 2026-12-26：已按 `core/` 重写，旧 vendor runner 测试随 vendor 移除；
   `tests/test_golden_guard.py` 覆盖守卫与五步记录/双指标。

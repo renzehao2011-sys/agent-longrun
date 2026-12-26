@@ -115,6 +115,6 @@ T15Driver.run_step
 - `tools/qfp.py` 已删除；O4 QFP 仍由 `review_qfp.py` 负责，`docs/QFP.md`
   保留为历史参考。
 - `golden/run.py`/`golden/repeat.py` 已按本仓 `core/` 重写。
-- `workflow/reviews.py`、`reviews_query.py`、`inspect.py` 仍保留为
-  非默认参考实现（未接线、未删除，等单独确认）。
+- `workflow/reviews.py`、`reviews_query.py`、`inspect.py` 已按 T31-c5
+  结论删除（未接线、未进默认链路；O4 JSON 归档仍为正本）。
 - O4 正本与必需/配合/额外产物未改。

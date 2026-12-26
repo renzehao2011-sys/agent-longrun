@@ -66,5 +66,5 @@ T14 独立审查定义和 O4/T20/T15 验收记录：
 
 > 2026-12-26 后续：T31-c5 分析（`REVIEW_LEGACY_ANALYSIS.md`）已完成；
 > T31-d5 删除了 `tools/qfp.py` 并移除 `vendor/agent-pap`；
-> `workflow/reviews*`/`inspect.py` 仍保留为非默认 legacy 参考。本文其余
-> “仍留 vendor”“待决定”描述为 2026-12-23 当时状态。
+> `workflow/reviews*`/`inspect.py` 也已按 T31-c5 结论删除。本文其余
+> “仍留 vendor”“待决定”描述为 2026-12-23 当时状态；O4 正本未改。

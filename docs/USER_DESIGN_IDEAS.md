@@ -100,9 +100,10 @@
 - T31-d 自有 `core/` 完成并切换默认；`golden/run.py`、`golden/repeat.py`、
   `acceptance/runs/reproduce_initial.py` 改为本仓数据/核心；`vendor/agent-pap`
   与旧 backend 已移除。
-- 未做/未宣称：T9/T7 执行期接线、T15 R2、新核心真实模型长程复跑、T19/T20
-  验收；`workflow/reviews.py`、`reviews_query.py`、`inspect.py` 仍为非默认
-  legacy 参考，删除/合并等单独确认。
+- 未做/未宣称：T9/T7 执行期接线、T15 R2、T19/T20 验收；新核心 A/B/C
+  真实模型 smoke 已完成（`acceptance/t31d_smoke/`），但不等于长程整体验收。
+- T31-c5 legacy 实现已清理：`workflow/reviews.py`、`reviews_query.py`、
+  `inspect.py` 与旧 `tools/qfp.py` 已删除；O4 审查正本保留。
 - 用户 2026-12-26 明确：**T7 上下文栈要保留**
   （`workflow/context.py`、`context_policy.py`、`pressure.py`、`historian.py`、
   `progress.py`），不属于 legacy 删除建议；后续只做接线/增强，不删除。

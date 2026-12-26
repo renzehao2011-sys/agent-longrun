@@ -180,8 +180,8 @@ def f():
 source.history 与 README）；**不覆盖** `acceptance/runs/{a,b,c}` 的旧 backend
 accepted 夹具。这是同题 smoke/复跑证据，仍不宣称 T15 整体验收或 T20/T19 通过。
 
-未执行/未宣称：T15 整体长程验收、T15 R2、T19/T20 整体验收、T9/T7 执行期接线、
-`workflow.reviews*`/`inspect` 的删除（T31-c5 建议保留待批）。
+未执行/未宣称：T15 整体长程验收、T15 R2、T19/T20 整体验收、T9/T7 执行期接线。
+`workflow.reviews*`/`inspect` 已按 T31-c5 结论在 T31-d 后删除。
 
 ## 固定基线（不许改）
 
