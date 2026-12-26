@@ -1,72 +1,118 @@
 # agent-longrun
 
-**长程自规划、自执行、检查点自审查；自有模型执行核心。**
+**长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-> **v0.9 发行版（2026-12-26，T31-d 离线版基线）**：默认 T15 执行路径已切到本仓
-> `core/`（三区自有协议、独立 LLM/成本封装、workspace executor、多轮
-> runner/verify、pre/post 源码快照）；planner/reviewer 默认模型调用使用
-> `core.llm`；`golden/run.py`/`repeat.py` 与 `acceptance/runs/reproduce_initial.py`
-> 改为本仓自有数据/核心；`vendor/agent-pap` 快照、旧 backend 与旧
-> `tools/qfp.py` 已移除，原 agent-pap 仓库冻结为外部参考。
->
-> 2026-12-26 用新核心对 A/B/C 同题做了 3 轮真实模型复跑：每轮 A 30 passed、
-> B 56 passed、C 6 passed，9/9 O4 PROCEED，证据固定在
-> [`acceptance/t31d_smoke/`](./acceptance/t31d_smoke/README.md) 与
-> [`acceptance/t31d_validation/`](./acceptance/t31d_validation/README.md)；
-> golden runner g01×3 真实通过（p1/P3=1.00）。
-> 2026-12-26 又做了一次 T31-a/b 接线后的真实模型 smoke：A/B/C 仍
-> 30/56/6 passed、O4 PROCEED；定向 smoke 验证执行期 clarify、T7 archive
-> 持久化和 historian 成本；证据在
-> [`acceptance/t31d_wired_smoke/`](./acceptance/t31d_wired_smoke/README.md)。
-> 随后修复 T15-F6（planner budget 校验/反馈重试）并完成真实 C smoke，
-> 补了 T31-a4 的真实 questioner→clarify→planner smoke；证据分别在
-> [`acceptance/t31-f6-fix/`](./acceptance/t31-f6-fix/README.md) 与
-> [`acceptance/t31-a4-t9-smoke/`](./acceptance/t31-a4-t9-smoke/README.md)，
-> 完整发行说明见 [CHANGELOG.md](./CHANGELOG.md)。
->
-> 保留的用户设计：O4 检查点审查正本（`checkpoint_review.py` 等）、独立只读
-> 审查、错误集双审、双语操作日志、否决不全量重来、初始多轮提问规划流程，
-> 以及 T22/T26/T28/T29/T30/T31 的方向。
->
-> **仍未完成/未宣称**：T15 R2、T19/T20 整体验收、T15 整体长程验收、真实
-> 多轮长程 T9 行为一致性和 T24 参数/阈值校准。T9/T7 执行期接线（T31-a1..a4、
-> T31-b1/b4）与接线后 smoke 已完成；D13/TTL 已决定不恢复固定步数 TTL。
-> `docs/T15_ACCEPTANCE.md` 中的 3 条真实长任务是旧 backend 的历史记录，
-> 不能直接当新核心的验收结论。
->
-> 执行清单见 [docs/TODO.md](./docs/TODO.md)，设计见
-> [docs/DESIGN.md](./docs/DESIGN.md)，自有核心设计见
-> [docs/T31D_CORE.md](./docs/T31D_CORE.md)，审查输出协议见
-> [docs/CHECKPOINT_REVIEW_PROTOCOL.md](./docs/CHECKPOINT_REVIEW_PROTOCOL.md)，
-> 当前接口契约见 [docs/CONTRACT.md](./docs/CONTRACT.md)。
+**v0.9 预发布（2026-12-26，tag `v0.9`）** ｜ 离线门禁 **273 passed**
 
-## 边界
+agent-longrun 关注的是一个比“单次问答写对代码”更难的问题：模型能否围绕一个较长目标，持续维护计划、执行修改、跑测试、接受独立审查，并在失败时继续或返工。
 
-| 仓库 | 管什么 |
-|---|---|
-| [agent-pap](https://github.com/renzehao2011-sys/agent-pap) | 历史协议核心/优化研究；已冻结为外部参考，不是本仓运行时依赖 |
-| **agent-longrun（本仓）** | 自有工作流核心（协议/LLM/executor/runner/verify）+ 编排层（plan.md、滑动窗口递归规划、DAG 调度、检查点审查、门禁适配、错误集 pin/候选） |
-| [error-dataset](https://github.com/renzehao2011-sys/error-dataset) | 错误档案原文；只允许经独立审查 + 人工审查后合并 |
+v0.9 的默认执行路径已经切到本仓自有 `core/`：三区协议、LLM/成本封装、workspace executor、多轮 runner/verify、pre/post 源码快照；planner/reviewer 默认使用 `core.llm`，不再依赖 `vendor/agent-pap` 或旧 backend。
 
-本仓默认运行时只依赖本仓 `core/`、`workflow/` 与本地数据；不 import
-`pap`/`agent_pap`（`tests/test_vendor_independence.py` 守卫）。
+这版还接入了需求澄清（T9）、上下文归档与压缩（T7）、滑动窗口规划（T15）和检查点审查（O4），并用真实模型跑了 A/B/C 三轮、接线后 smoke、T15-F6 与 T9 smoke；证据固定在 `acceptance/`。
 
-## 本地门禁
+它是 1.0 之前的预发布，不是通用的一键 Agent；已知边界见下文。
 
-```bash
-./run.sh
+## 核心闭环
+
+```text
+目标 / 原始任务
+  → 需求澄清（T9）：questioner → clarify → REQUIREMENTS.md
+  → 初始规划 + 滑动窗口规划（T15）：计划、DAG、预算、验收判据
+  → 执行（core/executor）：限域修改、pre/post 源码快照、多轮 runner/verify
+  → 门禁（O3）/ pytest：任务 verify 与范围检查
+  → 检查点审查（O4）：独立只读审查、返工 / 人工审核
+  → 继续 / 完成 / 人工处理
 ```
 
-只跑本仓离线测试（`python3 -m pytest tests -q`）；不调用真实模型、不跑
-真实 QFP/真实长任务。当前 **273 passed**。
+T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：观察归档、按压力回收、旧条目压缩、archive 跨 step 持久化。
 
-## 已确认的决定
+## v0.9 包含
 
-1. **先完成 agent-longrun v1**（2026-12-24）：原 agent-pap 冻结参考；工作流统一
-   在 agent-longrun 开发，v1 后再评估接回/整理。
-2. **T31-d 采用自有协议**（2026-12-23）：旧 backend 只作参考/legacy，默认关闭；
-   离线门禁通过后切换默认并移除 vendor。
-3. **保留用户原有 O4 审查正本**：`checkpoint_review.py`、`reviewer_adapter.py`、
-   `review_queue.py`、`t15_review.py`、`t15_human.py`、`review_qfp.py` 等不替换。
-4. **错误集不自动写正本**：运行时只写 candidate，合并需独立审查 + 人工审查。
-5. **只做规划递归**：滑动窗口式；执行与审查本身不递归。
+- **自有执行核心**：`core/` 三区协议、`v_lean` 686B system、LLM/成本封装、workspace executor、多轮 runner/verify、pre/post 快照；planner/reviewer 默认走 `core.llm`。
+- **T9 执行期接线**：`requirement_refs` / `need:` 执行前置检查，缺回答先澄清；short planner gaps 走 `questioner → clarify → 重试`；缺锚点或无法回答时不执行。
+- **T7 执行期接线**：观察写入 ContextArchive、压力预约/回收、`context_policy` retention、historian 自动压缩（失败 fail-closed）；historian 调用单独记入成本账本。
+- **稳定计划约束**：planner 的 `budget.rounds` 必须覆盖待执行任务数，预算不足报错并带错误反馈重试；不静默放宽 driver 预算。
+- **O4 审查正本保留**：`checkpoint_review.py`、`reviewer_adapter.py`、`review_queue.py`、`t15_review.py`、`t15_human.py`、`review_qfp.py` 仍在默认链路。
+- **夹具与证据自持**：`golden/`、`acceptance/runs/reproduce_initial.py` 与真实模型验证证据都在本仓，不依赖外部快照。
+
+## 验证与证据
+
+真实模型验证使用 `deepseek-flash` / `v_lean`，同题 smoke 不等同 T15 整体长程验收。
+
+| 验证 | 结果 | 证据 |
+|---|---|---|
+| A/B/C 同题三轮 | 每轮 A 30 / B 56 / C 6 passed；3 轮共 9/9 O4 PROCEED；测试文件未修改 | [t31d_smoke](./acceptance/t31d_smoke/README.md) / [t31d_validation](./acceptance/t31d_validation/README.md) |
+| T31-a/b 接线后 smoke | A/B/C 30/56/6 passed；定向验证执行期 clarify、T7 archive 持久化与 historian 成本 | [t31d_wired_smoke](./acceptance/t31d_wired_smoke/README.md) |
+| T15-F6 修复 | 真实 C 6 passed、O4 PROCEED；强制预算不足重试链路 2 次真实调用通过 | [t31-f6-fix](./acceptance/t31-f6-fix/README.md) |
+| T31-a4 真实 T9 smoke | questioner → clarify 写 A1 / ASK_QUEUE → planner prepare=ready | [t31-a4-t9-smoke](./acceptance/t31-a4-t9-smoke/README.md) |
+| 离线门禁 | **273 passed** | `./run.sh` |
+
+另外，`golden/run.py` 的 g01×3 真实模型运行通过（p1/P3=1.00），证据在 [`acceptance/t31d_validation/golden-g01/`](./acceptance/t31d_validation/golden-g01/)。配套 [`error-dataset`](https://github.com/renzehao2011-sys/error-dataset) 做过 55 条记录复核（23 条修正/加注，独立仓库提交 `fa6a189`）。
+
+## 快速开始
+
+```bash
+python3 -m pip install -r requirements.txt
+./run.sh                    # 离线测试；不调用真实模型
+```
+
+真实模型复跑（可选，需要 API 环境变量）：
+
+```bash
+# 只重建 A/B/C 初始工作区并打印命令，不调用模型
+python3 tools/rerun_real.py --dry-run
+
+# 真实调用；环境文件里提供 AGENT_LONGRUN_BASE_URL / AGENT_LONGRUN_API_KEY
+# （兼容旧名 PAP_BASE_URL / PAP_API_KEY）等配置
+python3 tools/rerun_real.py --tasks a b c --env-file /path/to/pap.env
+```
+
+单任务入口与参数见 `python3 t15_cli.py --help`。真实模型结果默认不进入离线门禁。
+
+## 仓库结构
+
+| 路径 | 作用 |
+|---|---|
+| `core/` | 自有执行核心：协议、系统、LLM/成本、worker、runner、executor、context_bridge |
+| `workflow/` | T9 需求澄清（questioner/clarify/requirements）与 T7 上下文栈（context/pressure/historian 等） |
+| `t15_driver.py` / `t15_runtime.py` / `t15_cli.py` | T15 编排、runtime 装配与真实 CLI |
+| `planner_adapter.py` / `planning_loop.py` / `plan_state.py` | 规划、澄清循环与计划状态/DAG |
+| `checkpoint_review.py` 等 | O4 检查点审查正本、队列与人工入口 |
+| `gate_adapter.py` / `goal_drift.py` / `decision_*` | 门禁适配、目标偏离与决策管理 |
+| `acceptance/` / `golden/` / `tests/` / `tools/` | 验证证据、金标、离线测试与工具 |
+| `docs/` | 设计、契约、协议、待办与历史审计 |
+
+## 设计原则
+
+1. **自有核心**：默认运行时只依赖本仓 `core/`、`workflow/` 与本地数据；不 import `pap`/`agent_pap`。
+2. **O4 审查不替换**：检查点审查正本、独立只读审查、review queue 与人工入口保留。
+3. **错误集不自动写正本**：运行时只写 candidate，合并需独立审查 + 人工审查。
+4. **只做规划递归**：滑动窗口式规划；执行与审查本身不递归。
+5. **证据可复核**：真实模型结果固定到仓库；同时明确哪些结论尚未验证。
+
+## 边界与未宣称
+
+- v0.9 是 1.0 前预发布，**不是通用的一键 Agent**。
+- **未宣称**：T15 整体长程验收、T15 R2、T19 / T20 整体验收；T24 参数/阈值校准未开始。
+- 真实多轮长程 T9 行为一致性、historian 默认阈值（8 条/config 2）尚未用真实长轨迹完整校准。
+- D13/TTL 已决定不恢复旧固定步数 TTL；answer claim 按证据哈希/显式失效（见 [`docs/TTL_D13_DECISION.md`](./docs/TTL_D13_DECISION.md)）。
+- T15-F1/F2/F3 仍 deferred；`docs/T15_ACCEPTANCE.md` 的 3 条真实长任务是旧 backend 历史证据，不能直接作为新核心验收结论。
+- 不改 accepted A/B/C 夹具任务数据；不改 `v_lean` 默认 system 字节（686B）。
+
+## 相关仓库
+
+| 仓库 | 作用 |
+|---|---|
+| [agent-longrun](https://github.com/renzehao2011-sys/agent-longrun) | 本仓：自有执行核心 + 长程工作流编排 |
+| [agent-pap](https://github.com/renzehao2011-sys/agent-pap) | 历史协议核心/优化研究；已冻结为外部参考，不是本仓运行时依赖 |
+| [error-dataset](https://github.com/renzehao2011-sys/error-dataset) | 错误档案原文；合并需独立审查 + 人工审查 |
+
+## 文档入口
+
+- [CHANGELOG.md](./CHANGELOG.md) — v0.9 发行说明
+- [docs/TODO.md](./docs/TODO.md) — 执行清单与交接记录
+- [docs/DESIGN.md](./docs/DESIGN.md) — 工作流设计
+- [docs/T31D_CORE.md](./docs/T31D_CORE.md) — 自有核心设计
+- [docs/CONTRACT.md](./docs/CONTRACT.md) — 当前接口契约
+- [docs/CHECKPOINT_REVIEW_PROTOCOL.md](./docs/CHECKPOINT_REVIEW_PROTOCOL.md) — O4 审查协议
+- [docs/TTL_D13_DECISION.md](./docs/TTL_D13_DECISION.md) — D13/TTL 决策
