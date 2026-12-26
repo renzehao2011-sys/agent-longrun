@@ -1208,6 +1208,8 @@ constraint: 不修改 agent-pap 主仓库；不改 accepted 夹具；不改 v_le
 | **T15-F2** | 队列并发上限文档/实现不一致 | 文档声称有并发上限，代码未实现；deferred。 |
 | **T15-F3** | `peak_surcharge` 旧口径 | `total_bill` 已按 base+service，`peak_surcharge` 及其 docstring 仍按 base_charge；deferred。 |
 | **T15-F4** | 验收夹具与一键真实复跑 | ✅ 2026-12-21：QFP holdout 源码/测试已入 `acceptance/real/`；accepted A/B/C 夹具与重建脚本已入 `acceptance/runs/`；新增 `tools/rerun_real.py`，默认重建 A/B/C 初始工作区并调用 `t15_cli.py`（deepseek-flash/v_lean、auto/milestone、12 steps），保存每任务 cli.log 与 summary.json，支持 `--dry-run`/子集/自定义 base；`tests/test_rerun_real.py` 3 条通过。原始历史启动命令未单独保存，但当前配置已可一键复跑。 |
+| **T15-F5** | planner `requirement_refs` 非 A<n> 文本误拦执行 | ✅ 2026-12-26：接线后真实 smoke 中 B/C 的 plan 把问题文本/序号写进 `requirement_refs`，执行前置检查误当缺失锚点返回 `needs_clarification`；已修 planner adapter/T15Driver 只接受 `A<n>` 并加回归；run 侧 candidate 见 `acceptance/t31d_wired_smoke/error-candidates/`。 |
+| **T15-F6** | planner `budget.rounds` 小于任务数导致提前 `budget_exhausted` | 2026-12-26 真实 smoke C 遇到 rounds=2/3 tasks（driver 按设计停）；全新重跑 C 通过；未修，待决定 planner prompt/校验要求 rounds>=tasks 或 driver 最小预算策略，不静默放宽 driver 语义；candidate 同目录。 |
 | **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
 
 <!-- handoff

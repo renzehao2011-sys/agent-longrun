@@ -58,6 +58,18 @@ cd ../../b/ws && python3 -m pytest tests -q # 56 passed
 cd ../../c/ws && python3 -m pytest tests -q # 6 passed
 ```
 
+## 缺陷记录
+
+真实运行显示的问题都已落到 run 侧候选（不直接改权威
+`error-dataset`；合并仍需独立审查 + 人工审查）：
+
+- `error-candidates/CAND-2026-12-26-requirement-refs.md`：planner
+  `requirement_refs` 非 `A<n>` 文本被误当锚点拦截（已修，含回归测试）。
+- `error-candidates/CAND-2026-12-26-planner-budget-rounds.md`：planner
+  `budget.rounds=2` 对 3 个任务导致按设计 `budget_exhausted`（未修，待决定
+  planner 校验/prompt 或 driver 最小预算策略）。
+- B 的 `peak_surcharge` minor 是已有 `T15-F3`（deferred），不是本次新发现。
+
 ## 边界
 
 - 这是接线后 smoke 与单点受控验证，不是 T15 整体长程验收；不宣称

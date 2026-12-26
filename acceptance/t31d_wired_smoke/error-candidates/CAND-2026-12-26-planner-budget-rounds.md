@@ -1,0 +1,28 @@
+# CAND-2026-12-26-planner-budget-rounds：planner 给出的 budget.rounds 小于任务数，导致任务未完成就 budget_exhausted
+
+- **状态**：candidate
+- **级别**：S2
+- **模块**：pap-longrun / T15 planner budget
+- **作者**：agent
+- **来源错误**：
+- **数据集版本**：4b0f03644af270443f4b93d44f31122e6a1ec372
+
+## 现象
+T31-a/b 接线后第一次 A/B/C 真实 smoke 中，C 的 planner 输出 budget.rounds=2 但 tasks 有 3 个；driver 在 T3 前返回 budget_exhausted（按设计检查预算），exit_code=3；全新重跑 C planner 给出 rounds=3 并 6 passed。
+
+## 复现
+acceptance/t31d_wired_smoke/attempts/ab-run-summary.json 中 c exit_code=3；/tmp/t15-core-wired-smoke2/c/ws/plan.md budget.rounds=2；重跑 /tmp/t15-core-wired-c2 通过。
+
+## 根因
+planner 对预算字段无最低约束/未按任务数给轮次；driver 按 plan.budget 执行是预期行为，但 planner 输出与任务规模不一致会使任务提前停。
+
+## 解决
+未修（候选）：待决定在 planner prompt/校验里要求 rounds>=tasks 数，还是 driver 在 plan 预算语义上增加最小下限；不静默放宽 driver 预算语义。
+
+commit ``
+
+## 预防
+保留真实 smoke 失败证据与重跑对照；T15 预算门禁测试已存在；待设计后补回归。
+
+## 测试/门禁候选
+- 测试：tests/test_rerun_real.py
