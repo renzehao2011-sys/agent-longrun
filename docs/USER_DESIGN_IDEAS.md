@@ -113,21 +113,24 @@
   挑需要的保留（mutation、ledger honesty、side-effect、handoff 检查已保留），
   并从错误集新增回归（ERR-043/055/008）。
 
-## H. 待确认的用户设计（2026-12-26）
+## H. 2026-12-26 用户确认的规划层级
 
-- 用户提到原有设计包含：**自提问、滑动规划（短规划）、长规划、中规划**，
-  要求确认是否保留。经检索当前 `pap-longrun` / `agent-pap` 代码和文档：
-  - 自提问：有对应实现与记录（`workflow/questioner.py`、`workflow/clarify.py`、
-    `planning_loop.py` 的初始规划多轮提问；执行期接线尚未完成）；
-  - 长规划：有对应实现与记录（`make_initial_planner` / `run_initial_planning`，
-    多轮提问 → 框架/关键节点/验收判据/budget → 用户确认前不执行）；
-  - 短规划/滑动规划：有对应实现与记录（`make_short_planner` +
-    `T15Driver.replan/run`，CLI `--run`/`--max-steps`；执行期 gaps 自动再问未接）；
-  - **中规划：当前代码与文档中没有独立的“中规划”定义/实现**；
-    `DESIGN.md` 只列“短程/长程”两种规划模式，检索全库无“中规划”。
-    现有实现把“大步骤/里程碑”混在 initial planner 的
-    `framework/key_nodes/big_step` 与 short planner 的 `big_step/tasks` 里，
-    没有独立的中间规划层或协议。
-  - **待用户确认**：中规划是否就是指“大步骤/里程碑级规划”（若是，需说明
-    以当前哪段实现为准，还是拆成独立层），还是原设计还有未记录的中规划内容。
-    确认后补入用户保留约束、TODO 与实现/测试；在此之前不得把它当作已保留。
+用户提到原有设计包含：**自提问、滑动规划（短规划）、长规划、中规划**；
+随后确认“中规划”指**每个大步骤列一个计划**。核对当前实现：
+
+- **自提问**：`workflow/questioner.py`、`workflow/clarify.py`、
+  `planning_loop.py` 的多轮 `questioner → clarify → planner → gap check`
+  已保留；执行期的 clarify/need/gap 状态机尚未接线（T31-a1..a3）。
+- **长规划**：`make_initial_planner` / `run_initial_planning` 保留
+  “多轮提问 → 规划框架/关键节点/验收判据/budget → 用户确认前不执行”。
+- **短规划 / 滑动规划**：`make_short_planner` + `T15Driver.replan/run` +
+  CLI `--run`/`--max-steps` 保留；窗口耗尽时只规划下一大步骤，
+  递归只发生在规划层。执行期返回 gaps 后自动再问 questioner 仍未接。
+- **中规划（每个大步骤一个计划）**：当前由两层实现承担：
+  initial planner 产出当前大步骤的 `tasks/now/next/big_step`；
+  每个大步骤完成后 `T15Driver.replan` 调 short planner 产出下一大步骤的
+  `big_step/tasks/now/next`。因此用户所说的中规划已保留在当前实现中，
+  不另做独立模块；执行期 gaps 的再问闭环属于 T31-a3。
+
+结论：四项都有对应实现/设计记录；除执行期 T9/T7 接线外，属于已有功能，
+不要因为名字不同而误删或重写。
