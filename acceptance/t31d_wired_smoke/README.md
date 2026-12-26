@@ -25,7 +25,8 @@ ContextArchive/pressure/historian/archive 持久化/成本）接线后的代码�
    planner 在 `requirement_refs` 里写了 “问题1：改 src/report.py…”、“1” 等
    非锚点文本；执行前置检查把它们当成不存在的 A<n> 锚点，导致 B/C
    `needs_clarification`（未执行）。已修复：planner adapter 与 T15Driver
-   只把 `A<n>` 视为 requirement_refs；非锚点忽略并加回归测试。
+   只把 `A<n>` 视为 requirement_refs；非锚点忽略并加回归测试。失败运行的
+   原始 plan/cli 证据在 `attempts/requirement-refs-misblock/`。
 2. **C 的 planner budget 过小**：修复后第一次 A/B/C 运行中 C 的 planner 给出
    `budget.rounds=2`（却有 3 个任务），driver 在 T3 前正常返回
    `budget_exhausted`（这是预算机制按设计生效，不是接线失败）。证据在

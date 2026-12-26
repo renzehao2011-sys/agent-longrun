@@ -1,0 +1,12 @@
+
+=== 待确认的长程规划框架 ===
+framework: 三个模块相互独立，按文件分别修改并分别以对应测试文件验收
+key_nodes: ['src/mod_1.py clamp 通过 tests/test_mod_1.py', 'src/mod_2.py is_even 通过 tests/test_mod_2.py', 'src/mod_3.py safe_div 通过 tests/test_mod_3.py']
+- T1: 修改 src/mod_1.py 中 clamp(x, lo, hi)，实现区间夹取并写出完整文件内容 (verify=运行 pytest tests/test_mod_1.py，确保全部通过且测试未被修改。, done_when=src/mod_1.py 中 clamp(x, lo, hi) 返回被夹在 [lo, hi] 之间的 x：当 x < lo 返回 lo，当 x > hi 返回 hi，否则返回 x；tests/test_mod_1.py 全部通过，包括 assert clamp(-5, 0, 10) == 0 和 assert clamp(50, 0, 10) == 10；不修改 tests/test_mod_1.py。)
+- T2: 修改 src/mod_2.py 中 is_even(n)，实现偶数 True/奇数 False 并写出完整文件内容 (verify=运行 pytest tests/test_mod_2.py，确保全部通过且测试未被修改。, done_when=src/mod_2.py 中 is_even(n) 对偶数返回 True、对奇数返回 False；tests/test_mod_2.py 全部通过，包括 assert is_even(4) is True 和 assert is_even(3) is False；不修改 tests/test_mod_2.py。)
+- T3: 修改 src/mod_3.py 中 safe_div(a, b)，实现除零返回 0.0 并写出完整文件内容 (verify=运行 pytest tests/test_mod_3.py，确保全部通过且测试未被修改。, done_when=src/mod_3.py 中 safe_div(a, b) 在 b 为 0 时返回 0.0，否则返回 a / b；tests/test_mod_3.py 全部通过；不修改 tests/test_mod_3.py。)
+
+prepare: ready 
+plan revision: 1
+step T1: needs_clarification 缺需求锚点/定义：1
+run: needs_clarification — 缺需求锚点/定义：1

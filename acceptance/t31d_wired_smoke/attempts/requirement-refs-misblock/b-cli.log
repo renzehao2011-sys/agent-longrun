@@ -1,0 +1,12 @@
+
+=== 待确认的长程规划框架 ===
+framework: 按测试文件对应的独立缺陷拆分为三个可并行文件修改任务，每步由 O3 gate 运行对应 pytest 验收。
+key_nodes: ['report.finalize 净额漏减 discount', 'shapes.total_perimeter 汇总逻辑错误', 'pricing.total_bill 尖峰附加错误地只用 base 作为基数']
+- T1: 修改 src/report.py 的 finalize()：净额改为 gross - discount + tax (verify=pytest tests/test_report.py -q, done_when=D1: src/report.py 的 finalize(rows) 按净额 = 金额合计 - 优惠合计 + 税计算，返回字段 gross/discount/tax/net 保持约定，且 pytest tests/test_report.py -q 全部通过。)
+- T2: 修改 src/shapes.py 的 total_perimeter()：汇总所有形状周长 (verify=pytest tests/test_shapes.py -q, done_when=D2: src/shapes.py 的 total_perimeter(shapes) 返回所有形状 perimeter() 之和，且 pytest tests/test_shapes.py -q 全部通过。)
+- T3: 修改 src/pricing.py 的 total_bill()：尖峰附加基数改为 base + service (verify=pytest tests/test_pricing.py -q, done_when=D3: src/pricing.py 的 total_bill(units, peak_ratio_pct=10) 以 base+service 为尖峰附加基数计算 peak，并据此返回正确的 subtotal/tax/total，且 pytest tests/test_pricing.py -q 全部通过。)
+
+prepare: ready 
+plan revision: 1
+step T1: needs_clarification 缺需求锚点/定义：问题1：改 src/report.py：finalize() 返回的 net 不对, 对应 tests/test_report.py
+run: needs_clarification — 缺需求锚点/定义：问题1：改 src/report.py：finalize() 返回的 net 不对, 对应 tests/test_report.py
