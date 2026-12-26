@@ -145,6 +145,44 @@ def test_initial_planner_retries_one_bad_json(tmp_path):
     assert len(calls) == 2
 
 
+def test_initial_plan_requires_budget_rounds_cover_tasks():
+    raw = json.loads(json.dumps(PLAN))
+    raw["tasks"].append({
+        "id": "T2", "title": "改 src/b.py 的 mul", "status": "pending",
+        "done_when": "D1",
+    })
+    raw["budget"]["rounds"] = 1
+    with pytest.raises(PlannerOutputError, match="budget.rounds"):
+        parse_initial_plan(json.dumps(raw, ensure_ascii=False))
+    raw["budget"]["rounds"] = 2
+    draft = parse_initial_plan(json.dumps(raw, ensure_ascii=False))
+    assert draft.budget["rounds"] == 2
+
+
+def test_initial_planner_retries_budget_mismatch_with_feedback(tmp_path):
+    bad = json.loads(json.dumps(PLAN))
+    bad["tasks"].append({
+        "id": "T2", "title": "改 src/b.py 的 mul", "status": "pending",
+        "done_when": "D1",
+    })
+    bad["budget"]["rounds"] = 1
+    users = []
+
+    def call(system, user, budget):
+        users.append(user)
+        payload = bad if len(users) == 1 else PLAN
+        return {"text": json.dumps(payload, ensure_ascii=False)}
+
+    draft = make_initial_planner(call=call)(
+        "x", tmp_path, plan="", gaps=(), round_no=1,
+        clarification=SimpleNamespace(requirements_text=""))
+    assert draft.plan_id == "P1"
+    assert len(users) == 2
+    assert "budget.rounds" in users[0]
+    assert "上次输出问题" in users[1]
+    assert "budget.rounds=1" in users[1]
+
+
 def test_short_planner_retries_one_bad_json(tmp_path):
     calls = []
     request = ShortPlanRequest(

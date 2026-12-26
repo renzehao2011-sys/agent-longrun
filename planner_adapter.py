@@ -203,6 +203,8 @@ def build_initial_prompt(task: str, root: str | pathlib.Path, *,
         "只规划当前大步骤，任务要能交给 T15 executor；"
         "executor 只做代码/文件修改，测试由每步 O3 gate 自动跑；"
         "不要单独生成只读/测试/纯验证任务。"
+        "budget.rounds 必须 ≥ 本计划待执行任务数（每个任务至少一步），"
+        "不能少写；需要更多轮可以更大。"
         "requirement_refs 只能填 REQUIREMENTS 里确实存在且已答的 A<n> 锚点，"
         "没有就写 []；不要填任务描述、编号或问题文本。"
         "文件内容已经提供；不要因为“执行时需要再读取确认”而写 gaps——"
@@ -246,13 +248,14 @@ def parse_initial_plan(text: str) -> PlanDraft:
         tasks = tuple(
             _normalize_done_when(task, done_when)
             for task in _tasks(raw.get("tasks") or []))
+        budget = _initial_budget(raw.get("budget"), tasks)
         return PlanDraft(
             plan=str(raw.get("plan", "")),
             gaps=tuple(str(item) for item in (raw.get("gaps") or ())),
             framework=str(raw.get("framework", "")),
             key_nodes=tuple(str(item) for item in (raw.get("key_nodes") or ())),
             done_when=done_when,
-            budget=dict(raw.get("budget") or {}),
+            budget=budget,
             plan_id=str(raw.get("plan_id", "")),
             goal=str(raw.get("goal", "")),
             constraints=tuple(str(item) for item in (raw.get("constraints") or ())),
@@ -265,6 +268,36 @@ def parse_initial_plan(text: str) -> PlanDraft:
         )
     except (TypeError, ValueError) as exc:
         raise PlannerOutputError(str(exc)) from exc
+
+
+def _initial_budget(raw: Any, tasks: Sequence[Task]) -> dict[str, Any]:
+    """Initial-plan budget must cover the pending tasks at least one step each."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, Mapping):
+        raise PlannerOutputError("budget must be an object")
+    budget = dict(raw)
+    rounds_value = budget.get("rounds")
+    if rounds_value is None:
+        return budget
+    if isinstance(rounds_value, bool):
+        raise PlannerOutputError("budget.rounds must be a positive integer")
+    try:
+        rounds = int(rounds_value)
+    except (TypeError, ValueError) as exc:
+        raise PlannerOutputError(
+            "budget.rounds must be a positive integer") from exc
+    if rounds < 0:
+        raise PlannerOutputError(
+            "budget.rounds must be a positive integer")
+    pending = sum(1 for task in tasks if task.status != "done")
+    if pending and rounds < pending:
+        raise PlannerOutputError(
+            f"budget.rounds={rounds} 小于待执行任务数 {pending}；"
+            f"请把 budget.rounds 设为至少 {pending}，"
+            "否则任务会被预算提前截断")
+    budget["rounds"] = rounds
+    return budget
 
 
 def parse_short_plan(text: str,
@@ -298,12 +331,21 @@ def make_initial_planner(call: Callable[..., dict] | None = None,
             task, root, plan=plan, gaps=tuple(gaps or ()),
             round_no=round_no, requirements_text=requirements,
         )
+        last_error = ""
         for attempt in range(PLANNER_MAX_ATTEMPTS):
-            out = fn(PLANNER_SYSTEM, user, max_tokens)
+            attempt_user = user
+            if last_error:
+                attempt_user += (
+                    "\n\n# 上次输出问题\n"
+                    f"{last_error}\n"
+                    "请重新输出完整 JSON，遵守输出契约与字段约束。\n"
+                )
+            out = fn(PLANNER_SYSTEM, attempt_user, max_tokens)
             text = out.get("text", "") if isinstance(out, dict) else str(out)
             try:
                 return parse_initial_plan(text)
-            except PlannerOutputError:
+            except PlannerOutputError as exc:
+                last_error = str(exc)
                 if attempt == PLANNER_MAX_ATTEMPTS - 1:
                     raise
 
