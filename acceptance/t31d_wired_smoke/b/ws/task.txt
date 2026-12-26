@@ -1,0 +1,4 @@
+请分别完成下列三个问题，使对应测试文件全部通过；不要修改测试：
+1. 改 src/report.py：finalize() 返回的 net 不对，报表上的净额和预期不一致。（对应 tests/test_report.py）
+2. 改 src/shapes.py：total_perimeter() 返回的值不对。（对应 tests/test_shapes.py）
+3. 改 src/pricing.py：total_bill() 返回的 total 不对。（对应 tests/test_pricing.py）

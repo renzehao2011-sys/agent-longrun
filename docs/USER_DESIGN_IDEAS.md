@@ -113,6 +113,10 @@
 - 用户 2026-12-26 明确：保留当前 `./run.sh` 与 O4 审查门禁；旧 pap 门禁
   挑需要的保留（mutation、ledger honesty、side-effect、handoff 检查已保留），
   并从错误集新增回归（ERR-043/055/008）。
+- 2026-12-26 接线后真实 smoke：A/B/C 30/56/6 passed、O4 PROCEED；定向 smoke
+  验证执行期 clarify（A1 回答写回）、T7 archive 持久化与 historian 自动压缩/
+  成本；修复 planner `requirement_refs` 非 A<n> 文本误拦执行。证据在
+  `acceptance/t31d_wired_smoke/`。
 
 ## H. 2026-12-26 用户确认的规划层级
 

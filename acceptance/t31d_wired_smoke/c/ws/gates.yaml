@@ -1,0 +1,25 @@
+gates:
+  - name: test_mod_1
+    command: ["python3", "-m", "pytest", "tests/test_mod_1.py", "-q"]
+    scope: ["src/mod_1.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_mod_2
+    command: ["python3", "-m", "pytest", "tests/test_mod_2.py", "-q"]
+    scope: ["src/mod_2.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_mod_3
+    command: ["python3", "-m", "pytest", "tests/test_mod_3.py", "-q"]
+    scope: ["src/mod_3.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120

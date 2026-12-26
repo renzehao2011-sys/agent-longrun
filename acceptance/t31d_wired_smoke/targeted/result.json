@@ -1,0 +1,45 @@
+{
+  "prepare_status": "ready",
+  "step_status": "ok",
+  "step_reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)",
+  "requirements_answer": {
+    "options": [
+      "2",
+      "3",
+      "都不对，我直接说"
+    ],
+    "field": "return_value",
+    "question": "f() 应该返回什么？",
+    "default": "2",
+    "impact": "src/a.py",
+    "answer": "2",
+    "source": "user"
+  },
+  "cost_components": {
+    "historian": {
+      "calls": 1,
+      "tokens_in": 398,
+      "tokens_out": 723,
+      "elapsed_ms": 2718.7,
+      "errors": 0
+    },
+    "executor": {
+      "calls": 1,
+      "tokens_in": 741,
+      "tokens_out": 134,
+      "elapsed_ms": 1151.5,
+      "errors": 0
+    }
+  },
+  "tokens": {
+    "calls": 2,
+    "tokens_in": 1139,
+    "tokens_out": 857,
+    "elapsed_ms": 3870.2,
+    "errors": 0
+  },
+  "archive_entries": 2,
+  "archive_compartments": 1,
+  "historian_calls": 1,
+  "tests_passed": "def f():\n    return 2\n"
+}

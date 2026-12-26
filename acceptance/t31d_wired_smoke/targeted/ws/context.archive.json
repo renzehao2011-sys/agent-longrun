@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "protected_tokens": 8000,
+  "entries": [
+    {
+      "id": 1,
+      "kind": "observation",
+      "raw": "def f():\n    return 1\n",
+      "importance": 0,
+      "state": "compacted",
+      "key": "src/a.py",
+      "pinned": false
+    },
+    {
+      "id": 2,
+      "kind": "note",
+      "raw": "历史观察：测试要求 f() == 2",
+      "importance": 0,
+      "state": "live",
+      "key": "tests/test_a.py",
+      "pinned": false
+    }
+  ],
+  "compartments": [
+    {
+      "id": 1,
+      "covered": [
+        1
+      ],
+      "tiers": {
+        "p1": "The span contained only a minimal observation: a Python snippet `def f():\n    return 1`. No decisions, commands, file paths, errors, or open threads were present. The observation establishes only that a function `f` with no parameters returns integer `1` in the observed code; no other context about the surrounding project or task was supplied.",
+        "p2": "Observed only the Python snippet `def f():\n    return 1`. No actions, constraints, errors, or pending work were present.",
+        "p3": "Span consists solely of an observation of a trivial Python function, `def f(): return 1`; nothing was executed or decided.",
+        "p4": "Only a trivial Python snippet (`def f(): return 1`) was observed; no actionable context."
+      },
+      "importance": 2,
+      "created": 1798261828966,
+      "facts": [
+        [
+          "",
+          "Observed Python code defined `f()` with no parameters and a body returning integer `1`."
+        ]
+      ],
+      "events": [
+        "Observed Python snippet `def f():\n    return 1`; no action taken."
+      ]
+    }
+  ],
+  "pending_reclaim": []
+}

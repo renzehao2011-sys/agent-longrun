@@ -14,6 +14,10 @@
 > [`acceptance/t31d_smoke/`](./acceptance/t31d_smoke/README.md) 与
 > [`acceptance/t31d_validation/`](./acceptance/t31d_validation/README.md)；
 > golden runner g01×3 真实通过（p1/P3=1.00）。
+> 2026-12-26 又做了一次 T31-a/b 接线后的真实模型 smoke：A/B/C 仍
+> 30/56/6 passed、O4 PROCEED；定向 smoke 验证执行期 clarify、T7 archive
+> 持久化和 historian 成本；证据在
+> [`acceptance/t31d_wired_smoke/`](./acceptance/t31d_wired_smoke/README.md)。
 >
 > 保留的用户设计：O4 检查点审查正本（`checkpoint_review.py` 等）、独立只读
 > 审查、错误集双审、双语操作日志、否决不全量重来、初始多轮提问规划流程，
@@ -49,7 +53,7 @@
 ```
 
 只跑本仓离线测试（`python3 -m pytest tests -q`）；不调用真实模型、不跑
-真实 QFP/真实长任务。当前 **265 passed**。
+真实 QFP/真实长任务。当前 **269 passed**。
 
 ## 已确认的决定
 

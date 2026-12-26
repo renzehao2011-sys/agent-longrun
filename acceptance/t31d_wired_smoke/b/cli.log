@@ -1,0 +1,17 @@
+
+=== 待确认的长程规划框架 ===
+framework: 三个互不依赖的单文件缺陷修复，按测试文件逐一验收。
+key_nodes: ['report.finalize 净额扣除优惠', 'shapes.total_perimeter 汇总各形状周长', 'pricing.total_bill 尖峰附加基数包含服务费']
+- T1: 改 src/report.py 的 finalize()：净额应为 gross - discount + tax (verify=python -m pytest tests/test_report.py -q, done_when=src/report.py 的 finalize(rows) 返回字典保留 gross、discount、tax、net 字段，且 net == total_amount(rows) - total_discount(rows) + total_tax(rows)；tests/test_report.py 全部通过，测试文件未改动。)
+- T2: 改 src/shapes.py 的 total_perimeter()：返回所有形状周长之和 (verify=python -m pytest tests/test_shapes.py -q, done_when=src/shapes.py 的 total_perimeter(shapes) 返回 sum(s.perimeter() for s in shapes)，空列表返回 0；tests/test_shapes.py 全部通过，测试文件未改动。)
+- T3: 改 src/pricing.py 的 total_bill()：peak 基数改为 base + service (verify=python -m pytest tests/test_pricing.py -q, done_when=src/pricing.py 的 total_bill(units, peak_ratio_pct) 中 peak = (base_charge(units) + service_fee(units)) * peak_ratio_pct // 100，st = base_charge(units) + service_fee(units)，tax = tax_of(st + peak)，total = st + peak + tax；例如 units=150、ratio=10 时返回 peak=907、tax=798、total=10780；tests/test_pricing.py 全部通过，测试文件未改动。)
+
+prepare: ready 
+plan revision: 1
+step T1: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T2: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T3: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+run: completed — short planner returned no more tasks
+plan tasks complete
+plan: /tmp/t15-core-wired-smoke2/b/ws/plan.md
+log:  /tmp/t15-core-wired-smoke2/b/ws/run.log.md

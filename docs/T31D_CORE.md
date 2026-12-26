@@ -194,6 +194,26 @@ source.history、两轮 summary 与 README）：
 
 这仍只是同一批简单任务、单一模型的三轮复跑，不替代 T15 整体长程验收。
 
+## 接线后真实模型 smoke（2026-12-26）
+
+T31-a1..a3（执行期 clarify/need/gap）与 T31-b1/b4（T7 context/pressure/
+historian）接线后，以 `bbe1930` 代码状态重新跑了真实模型：
+
+- A/B/C：30/56/6 passed，O4 PROCEED（B 仍为已知 `peak_surcharge` minor）；
+  A 产生 1 条 observation archive；B/C 本次无 observe。证据
+  `acceptance/t31d_wired_smoke/`。
+- 真实运行发现并修复了一个接线缺陷：planner 把问题文本/数字写进
+  `requirement_refs` 时被误当缺失锚点拦截；现在只接受 `A<n>` 锚点。
+- 定向 smoke（假 planner 固定 plan，真实 executor + historian）：
+  REQUIREMENTS 的 A1 在执行期被 clarify 回答并传入 executor；预置 archive
+  2 条观察，historian 自动压缩为 1 个 compartment，成本账本分别记录
+  `executor` 与 `historian`。
+- 运行中一次 C 因 planner 给出 `budget.rounds=2`（3 个任务）而按设计
+  `budget_exhausted`；全新重跑 C 通过。记录在
+  `acceptance/t31d_wired_smoke/attempts/` 与 README。
+
+这仍不是 T15 整体长程验收；historian 默认阈值未用真实长轨迹校准。
+
 未执行/未宣称：T15 整体长程验收、T15 R2、T19/T20 整体验收、接线后的真实模型
 smoke（T31-a1..a3、T31-b1/b4 已离线接线）。
 `workflow.reviews*`/`inspect` 已按 T31-c5 结论在 T31-d 后删除。

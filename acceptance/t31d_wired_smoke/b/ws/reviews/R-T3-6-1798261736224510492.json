@@ -1,0 +1,202 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T3-6-1798261736224510492",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "R-T3-6",
+      "readonly": true
+    },
+    "node": {
+      "id": "T3",
+      "kind": "key_node",
+      "plan_revision": 6
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:test_pricing:24 passed",
+        "gate:test_report:14 passed",
+        "gate:test_shapes:18 passed"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/pricing.py",
+        "content_hash": "sha256:03b9f5b5fb8779921f489736e020122435a4e987e83f50fbbe1cc903ae4a0539",
+        "change": "total_bill() 中先计算 b = base_charge(units)+service_fee(units)，令 peak = b*peak_ratio_pct//100；令 st = base+svc；令 tax = tax_of(st+peak)；令 total = st+peak+tax；同步更新 docstring 中关于尖峰基数规则的说明。",
+        "task_ids": [
+          "T3"
+        ],
+        "evidence_refs": [
+          "src/pricing.py#total_bill",
+          "tests/test_pricing.py::test_peak_includes_service",
+          "tests/test_pricing.py::test_total_bill_tax"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "correctness",
+        "severity": "minor",
+        "location": "src/pricing.py#peak_surcharge",
+        "wrong": "同模块中的 peak_surcharge(units, peak_ratio_pct) 仍按 base_charge(units) * peak_ratio_pct // 100 计算，其 docstring 仍写“尖峰附加：基础电费的 peak_ratio%”；tests/test_pricing.py::test_peak_surcharge_is_proportional 也仍按旧规则断言 (base_charge(150)*10//100 = 900)。而 total_bill 已改为以 base+service 为基数（150,10 时给出 907），因此同一模块里对同一个物理量存在两套计算规则。",
+        "why": "本节点验收判据只约束 total_bill，且 total_bill 已不再调用 peak_surcharge，所以不影响验收通过；但调用方或维护者若读取 peak_surcharge，会拿到与 total_bill['peak'] 不一致的数值（900 与 907）。这属于同一模块、同一计算规则下未同步更新的函数、文档字符串和旧测试。",
+        "fix": "后续任务中把 peak_surcharge 改为 (base_charge(units) + service_fee(units)) * peak_ratio_pct // 100，并同步修改其 docstring 与 test_peak_surcharge_is_proportional；如果测试文件因本节点约束必须不动，则至少在 peak_surcharge 的 docstring 中明确注明：它只按基础电费计算，与 total_bill 合并后的基数不同，以免两处数值被误用。",
+        "reverify": "python -m pytest tests/test_pricing.py -q",
+        "evidence_refs": [
+          "src/pricing.py#peak_surcharge",
+          "tests/test_pricing.py::test_peak_surcharge_is_proportional"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "total_bill 的公式实现",
+        "reason": "units=150、ratio=10 时，base=9000、svc=75、b=9075、peak=907、st=9075、tax=9075+907=9982→798、total=10780，与验收判据逐项一致；docstring 已改为按 base+service 作为尖峰基数。",
+        "evidence_refs": [
+          "src/pricing.py#total_bill",
+          "tests/test_pricing.py::test_peak_includes_service",
+          "tests/test_pricing.py::test_total_bill_tax"
+        ]
+      },
+      {
+        "item": "依赖 total_bill 的派生函数（with_discount/bill_diff/format_bill/total_of_all/max_bill）",
+        "reason": "这些函数都通过 total_bill()['total'] 间接取值，因此会自动采用新公式，无需改动；测试通过也印证了这一点。",
+        "evidence_refs": [
+          "src/pricing.py#with_discount",
+          "src/pricing.py#bill_diff",
+          "gate:test_pricing:24 passed"
+        ]
+      },
+      {
+        "item": "tests/test_pricing.py 覆盖验收判据",
+        "reason": "test_peak_includes_service 直接断言 peak==907 且 base==9000/service==75（能区分旧运算结果 900）；test_total_bill_tax 直接断言 tax==798 与 total==9075+907+798，因此验收要求的可观察行为都有直接用例。",
+        "evidence_refs": [
+          "tests/test_pricing.py::test_peak_includes_service",
+          "tests/test_pricing.py::test_total_bill_tax"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "src/report.py、src/shapes.py 及其测试",
+        "reason": "它们不在本节点任务范围（只改 src/pricing.py 的 total_bill）；门禁通过仅作为环境证据记录。"
+      },
+      {
+        "scope": "src/pricing.py 中与 total_bill 无关的既有函数（tier_units/avg_price/marginal_price/savings_vs_flat 等）",
+        "reason": "本次改动未触及这些函数，按越界缺陷不阻塞本节点的原则，不展开审查。"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "tests/test_pricing.py 未改动",
+        "reason": "输入只提供了该测试文件当前内容的哈希值，没有提供改动前的基线哈希值，因此无法比对证明文件未被修改。"
+      },
+      {
+        "claim": "claim/decision 记录与前提假设",
+        "reason": "输入未提供任何 claim 或 decision 记录，因此无法核对假设是否成立。"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "total_bill 已按验收判据实现（150,10 时返回 peak=907、tax=798、total=10780），测试文件也直接覆盖了该行为，因此通过；仅存在同模块旧函数 peak_surcharge 及其文档字符串、旧测试仍按基础电费这一旧规则计算，与本次改动不一致的 minor finding，建议后续统一。"
+  },
+  "gate_results": [
+    {
+      "name": "test_report",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_report.py",
+        "-q"
+      ],
+      "scope": [
+        "src/report.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 267,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..............                                                           [100%]\n14 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_shapes",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_shapes.py",
+        "-q"
+      ],
+      "scope": [
+        "src/shapes.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 272,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..................                                                       [100%]\n18 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_pricing",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_pricing.py",
+        "-q"
+      ],
+      "scope": [
+        "src/pricing.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 282,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "........................                                                 [100%]\n24 passed in 0.04s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}

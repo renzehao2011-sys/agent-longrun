@@ -1,0 +1,15 @@
+{
+  "baseline_goal": "修 f",
+  "baseline_done_when": [
+    "D1"
+  ],
+  "approved_done_when": [
+    "D1"
+  ],
+  "approved_done_when_revision": 0,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": ""
+}

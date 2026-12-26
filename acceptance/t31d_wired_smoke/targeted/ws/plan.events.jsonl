@@ -1,0 +1,5 @@
+{"revision": 1, "at": "2026-12-26T05:10:28.926570+00:00", "kind": "plan.created", "actor": "planner", "data": {"changed": ["plan_id", "goal", "done_when", "constraints", "budget", "big_step", "now", "next", "blocked", "parked", "tasks", "revision"], "note": "initial plan: F1", "approval": null}}
+{"revision": 1, "at": "2026-12-26T05:10:28.928893+00:00", "kind": "plan.source_task", "actor": "planner", "data": {"task": "修 src/a.py 的 f 返回 2，使 tests/test_a.py 通过"}}
+{"revision": 1, "at": "2026-12-26T05:10:28.945515+00:00", "kind": "requirements.clarified", "actor": "driver", "data": {"task_id": "T1", "refs": ["A1"]}}
+{"revision": 2, "at": "2026-12-26T05:10:28.962886+00:00", "kind": "plan.updated", "actor": "driver", "data": {"changed": ["tasks", "revision"], "note": "start T1", "approval": null}}
+{"revision": 3, "at": "2026-12-26T05:10:33.101423+00:00", "kind": "plan.updated", "actor": "driver", "data": {"changed": ["now", "tasks", "revision"], "note": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)", "approval": null}}

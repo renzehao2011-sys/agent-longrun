@@ -1,0 +1,4 @@
+请分别完成下列三个问题，使对应测试文件全部通过；不要修改测试：
+1. 改 src/order.py：settle() 计算税时用了 after_coupon，应该对『商品实付 + 运费』一起计税（运费也要缴税）。只改 settle 里 tax 那一行的入参，不动其他函数。（对应 tests/test_order.py）
+2. 改 src/access_log.py：error_rate() 算错误率时把 4xx 也算进去了。运营口径里 4xx 是客户端问题（参数错、没权限），不算系统错误，只算 5xx。只改 error_rate 里那一行筛选条件，不动 docstring，也不动 by_path（那个函数的 err 本来就算 4xx+5xx）。（对应 tests/test_access_log.py）
+3. 改 src/task_queue.py：next_delay() 的指数退避起跳晚了一档——第一次重试应该等 BASE_DELAY_SEC（1 秒），现在等了 2 秒。只改 next_delay 里 exp 那一行，不动其他函数。（对应 tests/test_task_queue.py）
