@@ -112,3 +112,22 @@
 - 用户 2026-12-26 明确：保留当前 `./run.sh` 与 O4 审查门禁；旧 pap 门禁
   挑需要的保留（mutation、ledger honesty、side-effect、handoff 检查已保留），
   并从错误集新增回归（ERR-043/055/008）。
+
+## H. 待确认的用户设计（2026-12-26）
+
+- 用户提到原有设计包含：**自提问、滑动规划（短规划）、长规划、中规划**，
+  要求确认是否保留。经检索当前 `pap-longrun` / `agent-pap` 代码和文档：
+  - 自提问：有对应实现与记录（`workflow/questioner.py`、`workflow/clarify.py`、
+    `planning_loop.py` 的初始规划多轮提问；执行期接线尚未完成）；
+  - 长规划：有对应实现与记录（`make_initial_planner` / `run_initial_planning`，
+    多轮提问 → 框架/关键节点/验收判据/budget → 用户确认前不执行）；
+  - 短规划/滑动规划：有对应实现与记录（`make_short_planner` +
+    `T15Driver.replan/run`，CLI `--run`/`--max-steps`；执行期 gaps 自动再问未接）；
+  - **中规划：当前代码与文档中没有独立的“中规划”定义/实现**；
+    `DESIGN.md` 只列“短程/长程”两种规划模式，检索全库无“中规划”。
+    现有实现把“大步骤/里程碑”混在 initial planner 的
+    `framework/key_nodes/big_step` 与 short planner 的 `big_step/tasks` 里，
+    没有独立的中间规划层或协议。
+  - **待用户确认**：中规划是否就是指“大步骤/里程碑级规划”（若是，需说明
+    以当前哪段实现为准，还是拆成独立层），还是原设计还有未记录的中规划内容。
+    确认后补入用户保留约束、TODO 与实现/测试；在此之前不得把它当作已保留。
