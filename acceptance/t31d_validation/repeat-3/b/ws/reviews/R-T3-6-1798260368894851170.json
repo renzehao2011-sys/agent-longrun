@@ -1,0 +1,192 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T3-6-1798260368894851170",
+    "reviewer": {
+      "model": "agent-pap-readonly-reviewer",
+      "session": "R-T3-6",
+      "readonly": true
+    },
+    "node": {
+      "id": "T3",
+      "kind": "key_node",
+      "plan_revision": 6
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "tests/test_pricing.py",
+        "gate:test_pricing",
+        "gate:test_report",
+        "gate:test_shapes"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/pricing.py",
+        "content_hash": "sha256:2c82f272e5ae625a180fb7f23229df3b1931f4fbd66eda625151113a84a979b8",
+        "change": "修改 total_bill()：尖峰附加基数改为 base + svc（即 subtotal），并同步更新 total_bill 的 docstring；其余函数（含 peak_surcharge、subtotal、tax_of）未改变既有语义。",
+        "task_ids": [
+          "T3"
+        ],
+        "evidence_refs": [
+          "src/pricing.py#total_bill",
+          "tests/test_pricing.py#test_peak_includes_service",
+          "tests/test_pricing.py#test_total_bill_tax"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "total_bill(150, 10) 的计算链：base=9000、svc=75、st=9075、peak=9075*10//100=907、tax=tax_of(9982)=798、total=10780",
+        "reason": "与验收判据逐项一致；代码中 st = base + svc 作为 subtotal，peak = st * peak_ratio_pct // 100，tax = tax_of(st + peak)，total = st + peak + tax。",
+        "evidence_refs": [
+          "src/pricing.py#total_bill",
+          "tests/test_pricing.py#test_peak_includes_service",
+          "tests/test_pricing.py#test_total_bill_tax"
+        ]
+      },
+      {
+        "item": "peak_surcharge(units, ratio) 仍为 base_charge * ratio // 100",
+        "reason": "满足‘保留既有语义不变’判据，docstring 与实现一致。",
+        "evidence_refs": [
+          "src/pricing.py#peak_surcharge",
+          "tests/test_pricing.py#test_peak_surcharge_is_proportional"
+        ]
+      },
+      {
+        "item": "subtotal(units) = base_charge + service_fee 及 tax_of 8% 语义未变",
+        "reason": "与判据一致，测试 test_subtotal / test_tax_of 覆盖。",
+        "evidence_refs": [
+          "src/pricing.py#subtotal",
+          "src/pricing.py#tax_of",
+          "tests/test_pricing.py#test_subtotal"
+        ]
+      },
+      {
+        "item": "依赖 total_bill 的派生函数 with_discount / bill_diff / total_of_all / max_bill 以及 total_bill docstring",
+        "reason": "这些函数通过 total_bill 的 total/base 字段派生，未硬编码 peak 基数；docstring 已更新为‘基础电费 + 服务费’的新口径，无与新语义冲突的旧口径描述。",
+        "evidence_refs": [
+          "src/pricing.py#with_discount",
+          "src/pricing.py#bill_diff",
+          "src/pricing.py#total_bill"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "src/report.py、src/shapes.py 及相关测试",
+        "reason": "不属于本节点任务范围（仅修改 src/pricing.py）；门禁显示其测试通过，但未提供文件内容，无法做语义核对。"
+      },
+      {
+        "scope": "total_bill 对负数/非整数等异常输入的边界行为",
+        "reason": "任务判据未要求输入校验，且与同模块既有函数口径一致，未作审查。"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "with_discount / bill_diff / format_bill 等下游消费方在新的 peak 口径下的业务期望值（例如是否存在未更新的外部期望数值）",
+        "reason": "仅提供了 tests/test_pricing.py 与 src/pricing.py，未提供其他调用方或文档；测试中这些函数断言为相对关系（如 t * 90 // 100），可自洽但无法核对仓库外期望。"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "total_bill 已按要求将 peak 基数改为 base+svc，subtotal/tax/total 及 peak_surcharge 语义均正确，测试用例覆盖全部验收判据且门禁通过，无阻断问题。"
+  },
+  "gate_results": [
+    {
+      "name": "test_report",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_report.py",
+        "-q"
+      ],
+      "scope": [
+        "src/report.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 277,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..............                                                           [100%]\n14 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_shapes",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_shapes.py",
+        "-q"
+      ],
+      "scope": [
+        "src/shapes.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 295,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..................                                                       [100%]\n18 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_pricing",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_pricing.py",
+        "-q"
+      ],
+      "scope": [
+        "src/pricing.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 296,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "........................                                                 [100%]\n24 passed in 0.04s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}

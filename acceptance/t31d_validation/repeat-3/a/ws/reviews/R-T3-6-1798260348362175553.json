@@ -1,0 +1,187 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T3-6-1798260348362175553",
+    "reviewer": {
+      "model": "agent-pap-readonly-reviewer",
+      "session": "R-T3-6-1798260348362175553",
+      "readonly": true
+    },
+    "node": {
+      "id": "T3",
+      "kind": "key_node",
+      "plan_revision": 6
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:test_task_queue",
+        "gate:test_order",
+        "gate:test_access_log"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/task_queue.py",
+        "content_hash": "sha256:5a6bda4e7f84926d48e848534ac3e49e027e7f62c77edf5b134000483226f83d",
+        "change": "next_delay() 内计算 exp 的行改为 exp = attempts - 1，使首次重试倍数为 2**0 = 1，延迟等于 BASE_DELAY_SEC；其余逻辑未变。",
+        "task_ids": [
+          "T3"
+        ],
+        "evidence_refs": [
+          "artifact:src/task_queue.py",
+          "evidence:tests/test_task_queue.py",
+          "gate:test_task_queue"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "next_delay() 的封顶与零值分支",
+        "reason": "attempts <= 0 返回 0.0，min(delay, MAX_DELAY_SEC) 封顶保留，与判据中不修改其他逻辑一致。",
+        "evidence_refs": [
+          "artifact:src/task_queue.py",
+          "evidence:tests/test_task_queue.py"
+        ]
+      },
+      {
+        "item": "next_delay() 文档字符串与实现序列一致",
+        "reason": "docstring 写 '1, 2, 4, 8 …，第一次重试等 BASE_DELAY_SEC（1 秒）'，与 exp = attempts - 1 的实际行为一致，无口径冲突。",
+        "evidence_refs": [
+          "artifact:src/task_queue.py"
+        ]
+      },
+      {
+        "item": "Queue.fail() 使用 next_delay(t.attempts) 的重排路径",
+        "reason": "t.attempts 在调用 next_delay 前自增，首次失败 attempts=1 得 1.0 秒；测试 test_fail_requeues_with_backoff 断言 0.5s 未到期、1.1s 可取出，通过。",
+        "evidence_refs": [
+          "artifact:src/task_queue.py",
+          "evidence:tests/test_task_queue.py",
+          "gate:test_task_queue"
+        ]
+      },
+      {
+        "item": "测试文件覆盖验收判据",
+        "reason": "test_next_delay_first_retry_is_base 断言 1/2/4/8 倍 BASE_DELAY_SEC，test_next_delay_caps 断言封顶，test_next_delay_zero 断言 0 值，直接对应该验收判据。",
+        "evidence_refs": [
+          "evidence:tests/test_task_queue.py"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "src/order.py、tests/test_order.py、src/access_log.py、tests/test_access_log.py",
+        "reason": "与 T3 任务范围无关；门禁通过但不做语义审查。"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "本次改动仅修改了 next_delay() 内计算 exp 的一行",
+        "reason": "输入未提供改动前的文件内容或 diff，仅能核对当前文件内容与产物清单（只列出 src/task_queue.py），无法确认没有其它行的改动及其它文件变更。"
+      },
+      {
+        "claim": "tests/test_task_queue.py 未被修改",
+        "reason": "未提供改动前的测试文件哈希，无法与当前 content_hash sha256:88738e2c... 比对；仅能确认该文件内容本身与验收判据一致且门禁通过。"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "next_delay() 中 exp = attempts - 1 使首次重试延迟为 BASE_DELAY_SEC，与验收判据及 docstring 一致，test_task_queue 12 项全通过；仅无法从证据验证“仅改一行/测试文件未改”的差异历史，记为 unverified。"
+  },
+  "gate_results": [
+    {
+      "name": "test_order",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_order.py",
+        "-q"
+      ],
+      "scope": [
+        "src/order.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 264,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "......                                                                   [100%]\n6 passed in 0.02s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_access_log",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_access_log.py",
+        "-q"
+      ],
+      "scope": [
+        "src/access_log.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 288,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "............                                                             [100%]\n12 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_task_queue",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_task_queue.py",
+        "-q"
+      ],
+      "scope": [
+        "src/task_queue.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 277,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "............                                                             [100%]\n12 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}

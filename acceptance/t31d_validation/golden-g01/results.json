@@ -1,0 +1,78 @@
+{
+  "case": "g01_threshold",
+  "records": [
+    {
+      "id": "g01_threshold",
+      "level": "L1",
+      "source": "ladder-L1",
+      "compile": "paths=['src/coupon.py'] test=tests/test_case.py",
+      "route": "executor=core max_turns=8",
+      "assemble": "system=686B slot=v_lean",
+      "execute": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)",
+      "record": "verify=PASS(1.000)",
+      "pass": true,
+      "verify": "PASS(1.000)",
+      "turns": [
+        "mutate",
+        "verify"
+      ],
+      "aborted": "",
+      "tokens_out": 410,
+      "turn_tokens": [
+        410
+      ],
+      "calls": 1,
+      "ts": "12:46"
+    },
+    {
+      "id": "g01_threshold",
+      "level": "L1",
+      "source": "ladder-L1",
+      "compile": "paths=['src/coupon.py'] test=tests/test_case.py",
+      "route": "executor=core max_turns=8",
+      "assemble": "system=686B slot=v_lean",
+      "execute": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)",
+      "record": "verify=PASS(1.000)",
+      "pass": true,
+      "verify": "PASS(1.000)",
+      "turns": [
+        "mutate",
+        "verify"
+      ],
+      "aborted": "",
+      "tokens_out": 468,
+      "turn_tokens": [
+        468
+      ],
+      "calls": 1,
+      "ts": "12:46"
+    },
+    {
+      "id": "g01_threshold",
+      "level": "L1",
+      "source": "ladder-L1",
+      "compile": "paths=['src/coupon.py'] test=tests/test_case.py",
+      "route": "executor=core max_turns=8",
+      "assemble": "system=686B slot=v_lean",
+      "execute": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)",
+      "record": "verify=PASS(1.000)",
+      "pass": true,
+      "verify": "PASS(1.000)",
+      "turns": [
+        "mutate",
+        "verify"
+      ],
+      "aborted": "",
+      "tokens_out": 430,
+      "turn_tokens": [
+        430
+      ],
+      "calls": 1,
+      "ts": "12:47"
+    }
+  ],
+  "p1": 1.0,
+  "p3": 1.0,
+  "groups": 1,
+  "elapsed_sec": 6.1
+}

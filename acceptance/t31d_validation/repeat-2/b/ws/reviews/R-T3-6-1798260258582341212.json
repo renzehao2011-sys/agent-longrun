@@ -1,0 +1,183 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T3-6-1798260258582341212",
+    "reviewer": {
+      "model": "readonly-reviewer",
+      "session": "unknown",
+      "readonly": true
+    },
+    "node": {
+      "id": "T3",
+      "kind": "key_node",
+      "plan_revision": 6
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:test_shapes:pass:18 passed",
+        "gate:test_report:pass:14 passed",
+        "gate:test_pricing:pass:24 passed"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/shapes.py",
+        "content_hash": "sha256:2a6f4fc236bc6fe5dc66a6f0181f540b5a04484890f74d61fb8a80b5e74235c9",
+        "change": "total_perimeter(shapes) 返回 sum(s.perimeter() for s in shapes)；Shape 各子类现有 perimeter() 定义未改变。",
+        "task_ids": [
+          "T3"
+        ],
+        "evidence_refs": [
+          "src/shapes.py#total_perimeter",
+          "tests/test_shapes.py#test_total_perimeter_uses_perimeter",
+          "tests/test_shapes.py#test_total_perimeter_mixed",
+          "gate:test_shapes:pass"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "total_perimeter(shapes) 实现为 sum(s.perimeter() for s in shapes)",
+        "reason": "与任务验收判据逐字一致，源码证据确认。",
+        "evidence_refs": [
+          "src/shapes.py#total_perimeter"
+        ]
+      },
+      {
+        "item": "Rect/Square/Circle/Triangle 的 perimeter() 保持原有定义未改",
+        "reason": "源码中各类 perimeter() 均保持原实现；验收判据要求不改变这些定义。",
+        "evidence_refs": [
+          "src/shapes.py#Rect.perimeter",
+          "src/shapes.py#Square.perimeter",
+          "src/shapes.py#Circle.perimeter",
+          "src/shapes.py#Triangle.perimeter"
+        ]
+      },
+      {
+        "item": "tests/test_shapes.py 直接覆盖 total_perimeter 的判据",
+        "reason": "test_total_perimeter_uses_perimeter 验证 Square(5) 累加周长 20 而非面积 25；test_total_perimeter_mixed 验证 Rect(2,3)+Circle(10)=10+62=72。门禁 test_shapes 18 passed。",
+        "evidence_refs": [
+          "tests/test_shapes.py#test_total_perimeter_uses_perimeter",
+          "tests/test_shapes.py#test_total_perimeter_mixed",
+          "gate:test_shapes:pass"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "src/report.py、src/pricing.py 的实现正确性",
+        "reason": "不在本节点任务范围内；仅核对门禁结果均为 pass。"
+      },
+      {
+        "scope": "仓库中除 tests/test_shapes.py 之外的测试对 total_perimeter 的覆盖",
+        "reason": "本节点验收只要求 pytest tests/test_shapes.py；其他模块测试不在产物范围。"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "输入未提供 claim/decision 记录",
+        "reason": "未提供相关记录，因此未做假设/决策一致性判断。"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "total_perimeter 已按判据返回各 Shape 周长之和，子类 perimeter() 未改，tests/test_shapes.py 通过，未发现阻断问题。"
+  },
+  "gate_results": [
+    {
+      "name": "test_report",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_report.py",
+        "-q"
+      ],
+      "scope": [
+        "src/report.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 286,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..............                                                           [100%]\n14 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_shapes",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_shapes.py",
+        "-q"
+      ],
+      "scope": [
+        "src/shapes.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 280,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..................                                                       [100%]\n18 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_pricing",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_pricing.py",
+        "-q"
+      ],
+      "scope": [
+        "src/pricing.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 303,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "........................                                                 [100%]\n24 passed in 0.04s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}

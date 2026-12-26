@@ -101,9 +101,14 @@
   `acceptance/runs/reproduce_initial.py` 改为本仓数据/核心；`vendor/agent-pap`
   与旧 backend 已移除。
 - 未做/未宣称：T9/T7 执行期接线、T15 R2、T19/T20 验收；新核心 A/B/C
-  真实模型 smoke 已完成（`acceptance/t31d_smoke/`），但不等于长程整体验收。
+  已做 3 轮真实模型复跑（`acceptance/t31d_smoke/` +
+  `acceptance/t31d_validation/`），golden g01×3 通过，但这不等于 T15
+  整体长程验收。
 - T31-c5 legacy 实现已清理：`workflow/reviews.py`、`reviews_query.py`、
   `inspect.py` 与旧 `tools/qfp.py` 已删除；O4 审查正本保留。
 - 用户 2026-12-26 明确：**T7 上下文栈要保留**
   （`workflow/context.py`、`context_policy.py`、`pressure.py`、`historian.py`、
   `progress.py`），不属于 legacy 删除建议；后续只做接线/增强，不删除。
+- 用户 2026-12-26 明确：保留当前 `./run.sh` 与 O4 审查门禁；旧 pap 门禁
+  挑需要的保留（mutation、ledger honesty、side-effect、handoff 检查已保留），
+  并从错误集新增回归（ERR-043/055/008）。

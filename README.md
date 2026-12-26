@@ -9,9 +9,11 @@
 > 改为本仓自有数据/核心；`vendor/agent-pap` 快照、旧 backend 与旧
 > `tools/qfp.py` 已移除，原 agent-pap 仓库冻结为外部参考。
 >
-> 2026-12-26 用新核心对 A/B/C 同题做了真实模型 smoke：A 30 passed、B 56
-> passed、C 6 passed，三条 O4 PROCEED，证据固定在
-> [`acceptance/t31d_smoke/`](./acceptance/t31d_smoke/README.md)。
+> 2026-12-26 用新核心对 A/B/C 同题做了 3 轮真实模型复跑：每轮 A 30 passed、
+> B 56 passed、C 6 passed，9/9 O4 PROCEED，证据固定在
+> [`acceptance/t31d_smoke/`](./acceptance/t31d_smoke/README.md) 与
+> [`acceptance/t31d_validation/`](./acceptance/t31d_validation/README.md)；
+> golden runner g01×3 真实通过（p1/P3=1.00）。
 >
 > 保留的用户设计：O4 检查点审查正本（`checkpoint_review.py` 等）、独立只读
 > 审查、错误集双审、双语操作日志、否决不全量重来、初始多轮提问规划流程，
@@ -46,7 +48,7 @@
 ```
 
 只跑本仓离线测试（`python3 -m pytest tests -q`）；不调用真实模型、不跑
-真实 QFP/真实长任务。当前 **253 passed**。
+真实 QFP/真实长任务。当前 **255 passed**。
 
 ## 已确认的决定
 

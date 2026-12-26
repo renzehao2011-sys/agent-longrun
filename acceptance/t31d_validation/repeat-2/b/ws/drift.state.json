@@ -1,0 +1,27 @@
+{
+  "baseline_goal": "修复三个计算缺陷，使 tests/test_report.py、tests/test_shapes.py、tests/test_pricing.py 全部通过，且不修改测试文件。",
+  "baseline_done_when": [
+    "src/pricing.py 的 total_bill() 中 peak 按 (base + svc) * peak_ratio_pct // 100 计算，满足 tests/test_pricing.py::test_peak_includes_service（units=150 时 base==9000、service==75、peak==907）与 tests/test_pricing.py::test_total_bill_tax（tax==798、total==9075+907+798）。",
+    "src/report.py 的 finalize() 中 net 按 gross - discount + tax 计算，返回字段 gross、discount、tax、net 保持不变，tests/test_report.py 全部通过。",
+    "src/shapes.py 的 total_perimeter() 返回 sum(s.perimeter() for s in shapes)，tests/test_shapes.py 全部通过。",
+    "pytest tests/test_pricing.py tests/test_report.py tests/test_shapes.py 全部通过，且未修改任何 tests/ 下文件。",
+    "src/pricing.py 的 total_bill() 中 peak 使用 (base + svc) * peak_ratio_pct // 100（或 b = base + svc 后 b * peak_ratio_pct // 100），返回字段 base、service、peak、subtotal、tax、total 保持不变；tests/test_pricing.py::test_peak_includes_service 与 tests/test_pricing.py::test_total_bill_tax 通过，pytest tests/test_pricing.py 全部通过。",
+    "src/report.py 的 finalize() 中 net 按 gross - disc + tax 计算，返回字段 gross、discount、tax、net 名称不变；pytest tests/test_report.py 全部通过。",
+    "src/shapes.py 的 total_perimeter(shapes) 返回 sum(s.perimeter() for s in shapes)，不改变 Shape 各子类现有 perimeter() 定义；pytest tests/test_shapes.py 全部通过。"
+  ],
+  "approved_done_when": [
+    "src/pricing.py 的 total_bill() 中 peak 按 (base + svc) * peak_ratio_pct // 100 计算，满足 tests/test_pricing.py::test_peak_includes_service（units=150 时 base==9000、service==75、peak==907）与 tests/test_pricing.py::test_total_bill_tax（tax==798、total==9075+907+798）。",
+    "src/report.py 的 finalize() 中 net 按 gross - discount + tax 计算，返回字段 gross、discount、tax、net 保持不变，tests/test_report.py 全部通过。",
+    "src/shapes.py 的 total_perimeter() 返回 sum(s.perimeter() for s in shapes)，tests/test_shapes.py 全部通过。",
+    "pytest tests/test_pricing.py tests/test_report.py tests/test_shapes.py 全部通过，且未修改任何 tests/ 下文件。",
+    "src/pricing.py 的 total_bill() 中 peak 使用 (base + svc) * peak_ratio_pct // 100（或 b = base + svc 后 b * peak_ratio_pct // 100），返回字段 base、service、peak、subtotal、tax、total 保持不变；tests/test_pricing.py::test_peak_includes_service 与 tests/test_pricing.py::test_total_bill_tax 通过，pytest tests/test_pricing.py 全部通过。",
+    "src/report.py 的 finalize() 中 net 按 gross - disc + tax 计算，返回字段 gross、discount、tax、net 名称不变；pytest tests/test_report.py 全部通过。",
+    "src/shapes.py 的 total_perimeter(shapes) 返回 sum(s.perimeter() for s in shapes)，不改变 Shape 各子类现有 perimeter() 定义；pytest tests/test_shapes.py 全部通过。"
+  ],
+  "approved_done_when_revision": 0,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": ""
+}

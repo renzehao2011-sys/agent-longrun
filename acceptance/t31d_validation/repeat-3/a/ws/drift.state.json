@@ -1,0 +1,27 @@
+{
+  "baseline_goal": "在不修改测试的前提下，分别修复 src/order.py、src/access_log.py、src/task_queue.py 中的三处计算逻辑，使 tests/test_order.py、tests/test_access_log.py、tests/test_task_queue.py 全部通过。",
+  "baseline_done_when": [
+    "src/order.py 的 settle() 仅将 tax 计算行入参从 after_coupon 改为 after_coupon + shipping，且 tests/test_order.py 全部通过。",
+    "src/access_log.py 的 error_rate() 仅将筛选条件改为只统计 5xx，docstring 与 by_path() 未改动，且 tests/test_access_log.py 全部通过。",
+    "src/task_queue.py 的 next_delay() 仅调整 exp 那一行，使第一次重试等待 BASE_DELAY_SEC（1 秒），且 tests/test_task_queue.py 全部通过。",
+    "未修改 tests/ 下任何测试文件。",
+    "仅修改 src/order.py 中 settle() 内计算 tax 的那一行：将税额入参从 after_coupon 改为 after_coupon + shipping，使『商品实付 + 运费』一起计税；不修改 settle() 的其他逻辑，也不修改其他函数；tests/test_order.py 全部通过且测试文件未被修改。",
+    "仅修改 src/access_log.py 中 error_rate() 内那一行状态码筛选条件：从包含 4xx 改为只统计 5xx；error_rate() 的 docstring 保持不变，by_path() 保持不变且其 err 仍按 4xx+5xx 统计；其他函数不变；tests/test_access_log.py 全部通过且测试文件未被修改。",
+    "仅修改 src/task_queue.py 中 next_delay() 内计算 exp 的那一行，使第一次重试的退避倍数为 1，即首次延迟等于 BASE_DELAY_SEC（1 秒），不再多等一档；不修改 next_delay() 的其他逻辑及其他函数；tests/test_task_queue.py 全部通过且测试文件未被修改。"
+  ],
+  "approved_done_when": [
+    "src/order.py 的 settle() 仅将 tax 计算行入参从 after_coupon 改为 after_coupon + shipping，且 tests/test_order.py 全部通过。",
+    "src/access_log.py 的 error_rate() 仅将筛选条件改为只统计 5xx，docstring 与 by_path() 未改动，且 tests/test_access_log.py 全部通过。",
+    "src/task_queue.py 的 next_delay() 仅调整 exp 那一行，使第一次重试等待 BASE_DELAY_SEC（1 秒），且 tests/test_task_queue.py 全部通过。",
+    "未修改 tests/ 下任何测试文件。",
+    "仅修改 src/order.py 中 settle() 内计算 tax 的那一行：将税额入参从 after_coupon 改为 after_coupon + shipping，使『商品实付 + 运费』一起计税；不修改 settle() 的其他逻辑，也不修改其他函数；tests/test_order.py 全部通过且测试文件未被修改。",
+    "仅修改 src/access_log.py 中 error_rate() 内那一行状态码筛选条件：从包含 4xx 改为只统计 5xx；error_rate() 的 docstring 保持不变，by_path() 保持不变且其 err 仍按 4xx+5xx 统计；其他函数不变；tests/test_access_log.py 全部通过且测试文件未被修改。",
+    "仅修改 src/task_queue.py 中 next_delay() 内计算 exp 的那一行，使第一次重试的退避倍数为 1，即首次延迟等于 BASE_DELAY_SEC（1 秒），不再多等一档；不修改 next_delay() 的其他逻辑及其他函数；tests/test_task_queue.py 全部通过且测试文件未被修改。"
+  ],
+  "approved_done_when_revision": 0,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": ""
+}

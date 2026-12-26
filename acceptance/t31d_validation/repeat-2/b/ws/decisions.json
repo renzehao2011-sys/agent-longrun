@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "decisions": [],
+  "steps": 3,
+  "artifacts": [
+    "src/pricing.py",
+    "src/report.py",
+    "src/shapes.py"
+  ],
+  "tokens": 709,
+  "started_at": 1798260243.1247573,
+  "progress_steps": 0,
+  "progress_artifacts": 0
+}

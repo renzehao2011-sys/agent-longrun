@@ -1,0 +1,17 @@
+
+=== 待确认的长程规划框架 ===
+framework: 按文件拆分三个互不依赖的定点修复任务；每个任务只改指定函数中的指定行，并由对应测试文件作为验收门禁。
+key_nodes: ['src/order.py: settle() tax 行入参 after_coupon -> after_coupon + shipping', 'src/access_log.py: error_rate() 筛选条件改为仅 5xx', 'src/task_queue.py: next_delay() exp 行调整为首次退避 BASE_DELAY_SEC']
+- T1: 修改 src/order.py 的 settle() 中 tax 计算行入参为 after_coupon + shipping (verify=pytest tests/test_order.py -q, done_when=仅修改 src/order.py 中 settle() 内计算 tax 的那一行：将税额入参从 after_coupon 改为 after_coupon + shipping，使『商品实付 + 运费』一起计税；不修改 settle() 的其他逻辑，也不修改其他函数；tests/test_order.py 全部通过且测试文件未被修改。)
+- T2: 修改 src/access_log.py 的 error_rate() 筛选条件为仅统计 5xx (verify=pytest tests/test_access_log.py -q, done_when=仅修改 src/access_log.py 中 error_rate() 内那一行状态码筛选条件：从包含 4xx 改为只统计 5xx；error_rate() 的 docstring 保持不变，by_path() 保持不变且其 err 仍按 4xx+5xx 统计；其他函数不变；tests/test_access_log.py 全部通过且测试文件未被修改。)
+- T3: 修改 src/task_queue.py 的 next_delay() 中 exp 行使首次重试等待 BASE_DELAY_SEC (verify=pytest tests/test_task_queue.py -q, done_when=仅修改 src/task_queue.py 中 next_delay() 内计算 exp 的那一行，使第一次重试的退避倍数为 1，即首次延迟等于 BASE_DELAY_SEC（1 秒），不再多等一档；不修改 next_delay() 的其他逻辑及其他函数；tests/test_task_queue.py 全部通过且测试文件未被修改。)
+
+prepare: ready 
+plan revision: 1
+step T1: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T2: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T3: ok events=4 [observe,observe,mutate,verify] calls=3 verify=PASS(1.000)
+run: completed — short planner returned no more tasks
+plan tasks complete
+plan: /tmp/t15-core-repeat3/a/ws/plan.md
+log:  /tmp/t15-core-repeat3/a/ws/run.log.md

@@ -1,0 +1,17 @@
+
+=== 待确认的长程规划框架 ===
+framework: 三处独立最小修复，分别由对应测试文件验证；任务间无硬依赖，可按顺序或并行执行。
+key_nodes: ['src/order.py::settle() 的 tax 行入参', 'src/access_log.py::error_rate() 的 5xx 筛选条件', 'src/task_queue.py::next_delay() 的 exp 行']
+- T1: 修改 src/order.py 的 settle()：tax 计算入参改为商品实付加运费 (verify=pytest tests/test_order.py, done_when=在 src/order.py 的 settle() 中，仅修改 tax 计算那一行的入参：计税基数由仅使用 after_coupon 改为对『商品实付 + 运费』一起计税（运费也缴税）；不改动 settle() 中其他逻辑，也不改动文件内其他函数；pytest tests/test_order.py 全部通过。)
+- T2: 修改 src/access_log.py 的 error_rate()：筛选条件只统计 5xx (verify=pytest tests/test_access_log.py, done_when=在 src/access_log.py 的 error_rate() 中，仅修改错误筛选条件：只统计 5xx（status >= 500），不再把 4xx 计入错误率；不修改 docstring，不修改 by_path()（其 err 仍统计 4xx+5xx）；pytest tests/test_access_log.py 全部通过，其中 tests/test_access_log.py::test_error_rate_excludes_4xx 断言 error_rate(load(LINES)) == 33.33，且 tests/test_access_log.py::test_by_path_aggregates 仍断言 /api/user 的 err == 2。)
+- T3: 修改 src/task_queue.py 的 next_delay()：修正指数退避 exp 那一行使首档为 BASE_DELAY_SEC (verify=pytest tests/test_task_queue.py, done_when=在 src/task_queue.py 的 next_delay() 中，仅修改指数退避的 exp 那一行：使第 1 次重试的延迟为 BASE_DELAY_SEC（1.0 秒）而非 2 秒，后续仍按指数退避并受既有 MAX_DELAY_SEC 约束；不改动其他函数；pytest tests/test_task_queue.py 全部通过。)
+
+prepare: ready 
+plan revision: 1
+step T1: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T2: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T3: ok events=5 [fmt_error,observe,observe,mutate,verify] calls=4 verify=PASS(1.000)
+run: completed — short planner returned no more tasks
+plan tasks complete
+plan: /tmp/t15-core-repeat2/a/ws/plan.md
+log:  /tmp/t15-core-repeat2/a/ws/run.log.md

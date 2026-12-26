@@ -1,0 +1,17 @@
+
+=== 待确认的长程规划框架 ===
+framework: 按测试文件拆分三条独立修复任务，分别定位到 pricing.py::total_bill、report.py::finalize、shapes.py::total_perimeter，并统一以对应测试文件通过为验收。
+key_nodes: ['total_bill() 的 peak 基数必须包含 service_fee，而不是仅 base_charge。', 'finalize() 的 net 必须先减去 discount 再加 tax。', 'total_perimeter() 必须调用每个形状的 perimeter() 并求和，不能使用 area() 或其他近似。']
+- T1: 修改 src/pricing.py 的 total_bill()：尖峰附加基数改为 base + service (verify=运行 pytest tests/test_pricing.py；重点核对 tests/test_pricing.py::test_peak_includes_service 与 tests/test_pricing.py::test_total_bill_tax。, done_when=src/pricing.py 的 total_bill() 中 peak 使用 (base + svc) * peak_ratio_pct // 100（或 b = base + svc 后 b * peak_ratio_pct // 100），返回字段 base、service、peak、subtotal、tax、total 保持不变；tests/test_pricing.py::test_peak_includes_service 与 tests/test_pricing.py::test_total_bill_tax 通过，pytest tests/test_pricing.py 全部通过。)
+- T2: 修改 src/report.py 的 finalize()：net 改为 gross - discount + tax (verify=运行 pytest tests/test_report.py，确认 finalize() 返回的 gross、discount、tax、net 均符合测试预期。, done_when=src/report.py 的 finalize() 中 net 按 gross - disc + tax 计算，返回字段 gross、discount、tax、net 名称不变；pytest tests/test_report.py 全部通过。)
+- T3: 修改 src/shapes.py 的 total_perimeter()：返回 sum(s.perimeter() for s in shapes) (verify=运行 pytest tests/test_shapes.py，确认 total_perimeter() 对各 Shape 周长求和的结果符合测试预期。, done_when=src/shapes.py 的 total_perimeter(shapes) 返回 sum(s.perimeter() for s in shapes)，不改变 Shape 各子类现有 perimeter() 定义；pytest tests/test_shapes.py 全部通过。)
+
+prepare: ready 
+plan revision: 1
+step T1: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T2: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T3: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+run: completed — short planner returned no more tasks
+plan tasks complete
+plan: /tmp/t15-core-repeat2/b/ws/plan.md
+log:  /tmp/t15-core-repeat2/b/ws/run.log.md

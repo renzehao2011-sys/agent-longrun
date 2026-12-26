@@ -164,7 +164,7 @@ def f():
 5. 离线门禁再次全绿后移除 `vendor/agent-pap`、legacy backend 与旧
    `tools/qfp.py`，并新增 vendor 独立性守卫测试。
 
-## 新核心真实模型 smoke（2026-12-26）
+## 新核心真实模型 smoke 与多轮验证（2026-12-26）
 
 在切换后的自有 `core/` 上，用 `deepseek-flash` / `v_lean` / `reviewer=auto` /
 `review_mode=milestone` 对 A/B/C 同题做了真实模型复跑：
@@ -179,6 +179,20 @@ def f():
 原始证据固定在 `acceptance/t31d_smoke/`（含 MANIFEST、plan/reviews/cost/
 source.history 与 README）；**不覆盖** `acceptance/runs/{a,b,c}` 的旧 backend
 accepted 夹具。这是同题 smoke/复跑证据，仍不宣称 T15 整体验收或 T20/T19 通过。
+
+随后用同设置又跑了 A/B/C 第 2、3 轮，并把证据固定在
+`acceptance/t31d_validation/`（含 MANIFEST、每轮 plan/reviews/cost/
+source.history、两轮 summary 与 README）：
+
+- 三轮合计：A/B/C 每轮均 30/56/6 passed，9/9 O4 PROCEED，
+  exit 0，测试文件未修改；共 73 次执行调用、tokens in/out
+  175275/57773，账本 0 errors；
+- 人工核验 9 份 O4 报告：8 份 0 findings，唯一 finding 是第 1 轮 B 的
+  已知 `peak_surcharge` minor；无新增审查失败/人工升级；
+- 重写后的 golden runner 也用真实模型验证：g01 ×3 全过，
+  p1=1.00 / P3=1.00（证据在 `acceptance/t31d_validation/golden-g01/`）。
+
+这仍只是同一批简单任务、单一模型的三轮复跑，不替代 T15 整体长程验收。
 
 未执行/未宣称：T15 整体长程验收、T15 R2、T19/T20 整体验收、T9/T7 执行期接线。
 `workflow.reviews*`/`inspect` 已按 T31-c5 结论在 T31-d 后删除。

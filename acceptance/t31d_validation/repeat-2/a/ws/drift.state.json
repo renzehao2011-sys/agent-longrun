@@ -1,0 +1,27 @@
+{
+  "baseline_goal": "分别修复 src/order.py、src/access_log.py、src/task_queue.py 中的三处计算问题，使 tests/test_order.py、tests/test_access_log.py、tests/test_task_queue.py 全部通过且不修改测试。",
+  "baseline_done_when": [
+    "src/order.py 的 settle() 中 tax 计算对『商品实付 + 运费』一起计税，仅修改 tax 那一行的入参，其他函数不变；pytest tests/test_order.py 全部通过。",
+    "src/access_log.py 的 error_rate() 仅统计 5xx 错误，不再计入 4xx；不修改 docstring 与 by_path()；pytest tests/test_access_log.py 全部通过。",
+    "src/task_queue.py 的 next_delay() 指数退避首档正确，第一次重试等待 BASE_DELAY_SEC（1.0 秒）；仅修改 exp 那一行，其他函数不变；pytest tests/test_task_queue.py 全部通过。",
+    "未修改 tests/ 下任何测试文件。",
+    "在 src/order.py 的 settle() 中，仅修改 tax 计算那一行的入参：计税基数由仅使用 after_coupon 改为对『商品实付 + 运费』一起计税（运费也缴税）；不改动 settle() 中其他逻辑，也不改动文件内其他函数；pytest tests/test_order.py 全部通过。",
+    "在 src/access_log.py 的 error_rate() 中，仅修改错误筛选条件：只统计 5xx（status >= 500），不再把 4xx 计入错误率；不修改 docstring，不修改 by_path()（其 err 仍统计 4xx+5xx）；pytest tests/test_access_log.py 全部通过，其中 tests/test_access_log.py::test_error_rate_excludes_4xx 断言 error_rate(load(LINES)) == 33.33，且 tests/test_access_log.py::test_by_path_aggregates 仍断言 /api/user 的 err == 2。",
+    "在 src/task_queue.py 的 next_delay() 中，仅修改指数退避的 exp 那一行：使第 1 次重试的延迟为 BASE_DELAY_SEC（1.0 秒）而非 2 秒，后续仍按指数退避并受既有 MAX_DELAY_SEC 约束；不改动其他函数；pytest tests/test_task_queue.py 全部通过。"
+  ],
+  "approved_done_when": [
+    "src/order.py 的 settle() 中 tax 计算对『商品实付 + 运费』一起计税，仅修改 tax 那一行的入参，其他函数不变；pytest tests/test_order.py 全部通过。",
+    "src/access_log.py 的 error_rate() 仅统计 5xx 错误，不再计入 4xx；不修改 docstring 与 by_path()；pytest tests/test_access_log.py 全部通过。",
+    "src/task_queue.py 的 next_delay() 指数退避首档正确，第一次重试等待 BASE_DELAY_SEC（1.0 秒）；仅修改 exp 那一行，其他函数不变；pytest tests/test_task_queue.py 全部通过。",
+    "未修改 tests/ 下任何测试文件。",
+    "在 src/order.py 的 settle() 中，仅修改 tax 计算那一行的入参：计税基数由仅使用 after_coupon 改为对『商品实付 + 运费』一起计税（运费也缴税）；不改动 settle() 中其他逻辑，也不改动文件内其他函数；pytest tests/test_order.py 全部通过。",
+    "在 src/access_log.py 的 error_rate() 中，仅修改错误筛选条件：只统计 5xx（status >= 500），不再把 4xx 计入错误率；不修改 docstring，不修改 by_path()（其 err 仍统计 4xx+5xx）；pytest tests/test_access_log.py 全部通过，其中 tests/test_access_log.py::test_error_rate_excludes_4xx 断言 error_rate(load(LINES)) == 33.33，且 tests/test_access_log.py::test_by_path_aggregates 仍断言 /api/user 的 err == 2。",
+    "在 src/task_queue.py 的 next_delay() 中，仅修改指数退避的 exp 那一行：使第 1 次重试的延迟为 BASE_DELAY_SEC（1.0 秒）而非 2 秒，后续仍按指数退避并受既有 MAX_DELAY_SEC 约束；不改动其他函数；pytest tests/test_task_queue.py 全部通过。"
+  ],
+  "approved_done_when_revision": 0,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": ""
+}

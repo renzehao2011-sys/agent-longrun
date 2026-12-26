@@ -1,0 +1,9 @@
+{
+  "task_id": "T3",
+  "pre": {
+    "src/mod_3.py": "ZGVmIHNhZmVfZGl2KGEsIGIpOgogICAgcmV0dXJuIGEgLyBiCg=="
+  },
+  "post": {
+    "src/mod_3.py": "ZGVmIHNhZmVfZGl2KGEsIGIpOgogICAgaWYgYiA9PSAwOgogICAgICAgIHJldHVybiAwLjAKICAgIHJldHVybiBhIC8gYgo="
+  }
+}

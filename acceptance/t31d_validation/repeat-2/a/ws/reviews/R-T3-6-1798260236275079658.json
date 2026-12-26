@@ -1,0 +1,180 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T3-6-1798260236275079658",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "R-T3-6-1798260236275079658",
+      "readonly": true
+    },
+    "node": {
+      "id": "T3",
+      "kind": "key_node",
+      "plan_revision": 6
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate.test_task_queue:python3 -m pytest tests/test_task_queue.py -q -> 12 passed",
+        "gate.test_order:python3 -m pytest tests/test_order.py -q -> 6 passed",
+        "gate.test_access_log:python3 -m pytest tests/test_access_log.py -q -> 12 passed"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/task_queue.py",
+        "content_hash": "sha256:5a6bda4e7f84926d48e848534ac3e49e027e7f62c77edf5b134000483226f83d",
+        "change": "next_delay() 中指数退避的 exp 由导致首档为 2 秒的表达式改为 attempts - 1，使首档延迟为 BASE_DELAY_SEC；其余函数未见改动迹象",
+        "task_ids": [
+          "T3"
+        ],
+        "evidence_refs": [
+          "artifact:src/task_queue.py@sha256:5a6bda4e7f84926d48e848534ac3e49e027e7f62c77edf5b134000483226f83d",
+          "gate.test_task_queue"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "next_delay() 的退避语义：attempts<=0 返回 0.0；attempts=1..4 得 1,2,4,8 秒；attempts=20 被封顶为 MAX_DELAY_SEC(60.0)",
+        "reason": "实现 exp = attempts - 1 后 delay = BASE_DELAY_SEC * 2**exp，并用 min(delay, MAX_DELAY_SEC) 封顶，与判据和 docstring 一致",
+        "evidence_refs": [
+          "artifact:src/task_queue.py#next_delay"
+        ]
+      },
+      {
+        "item": "fail() 用 next_delay(t.attempts) 计算重排 due，首次失败后延迟 1.0 秒",
+        "reason": "t.attempts 先自增再调用 next_delay，首次失败 attempts=1 得 1.0 秒，与判据一致",
+        "evidence_refs": [
+          "artifact:src/task_queue.py#Queue.fail"
+        ]
+      },
+      {
+        "item": "next_delay() docstring 仍描述 1,2,4,8 序列且首档为 BASE_DELAY_SEC，与新实现一致",
+        "reason": "无需额外修改文档口径",
+        "evidence_refs": [
+          "artifact:src/task_queue.py#next_delay"
+        ]
+      },
+      {
+        "item": "其余函数（put/take/complete/dead/requeue_dead/sweep_timeout/stats/run_once/drain）行为与既有测试断言一致",
+        "reason": "门禁 test_task_queue 12 项全部通过，未见语义冲突",
+        "evidence_refs": [
+          "gate.test_task_queue",
+          "evidence:tests/test_task_queue.py"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "src/order.py、src/access_log.py 及其测试",
+        "reason": "不在本节点任务范围（仅 next_delay 的 exp 一行），门禁结果仅作为回归旁证。"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "本次改动仅触及 exp 那一行、未改动其他函数",
+        "reason": "证据只提供了当前文件全文与哈希，未提供基线版本或 git diff，无法逐行比对确认改动范围。"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "next_delay() 已改为 exp = attempts - 1，首档延迟为 BASE_DELAY_SEC(1.0s)、后续按 2 的幂增长并受 MAX_DELAY_SEC 封顶，验收判据逐项满足，test_task_queue 12 项断言覆盖首档/序列/封顶/零值且全部通过，无 findings。"
+  },
+  "gate_results": [
+    {
+      "name": "test_order",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_order.py",
+        "-q"
+      ],
+      "scope": [
+        "src/order.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 266,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "......                                                                   [100%]\n6 passed in 0.02s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_access_log",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_access_log.py",
+        "-q"
+      ],
+      "scope": [
+        "src/access_log.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 287,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "............                                                             [100%]\n12 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_task_queue",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_task_queue.py",
+        "-q"
+      ],
+      "scope": [
+        "src/task_queue.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 271,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "............                                                             [100%]\n12 passed in 0.03s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}
