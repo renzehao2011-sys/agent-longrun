@@ -103,3 +103,6 @@
 - 未做/未宣称：T9/T7 执行期接线、T15 R2、新核心真实模型长程复跑、T19/T20
   验收；`workflow/reviews.py`、`reviews_query.py`、`inspect.py` 仍为非默认
   legacy 参考，删除/合并等单独确认。
+- 用户 2026-12-26 明确：**T7 上下文栈要保留**
+  （`workflow/context.py`、`context_policy.py`、`pressure.py`、`historian.py`、
+  `progress.py`），不属于 legacy 删除建议；后续只做接线/增强，不删除。

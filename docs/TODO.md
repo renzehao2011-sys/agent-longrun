@@ -18,7 +18,7 @@ progress: T31-c5 legacy 逐项分析完成（docs/REVIEW_LEGACY_ANALYSIS.md）�
 decision: 自有协议保留三区信封但 META 只要求 s，不继承旧七行/旧 compiler 关键词推断；v_lean system 686B 字节与哈希固定；executor 可写范围 = 任务 paths ∪ 显式 allow_paths，denylist 优先、测试默认不可写；verify 跑任务列出的全部测试，无净改动不得 ok；旧 backend 在离线门禁通过、默认切换后移除。
 why: T29 旧证据不支持继续在 vendor 核心上堆改动；自有核心与 fixture 自持才能保证离线门禁不依赖外部快照，同时保留 O4 审查正本和用户全部初始设计。
 pitfall: T9/T7 执行期接线、T15 R2、新核心下的真实模型长程 smoke、T19/T20 整体验收仍未做/未宣称；workflow.reviews* 与 inspect 仍是非默认 legacy 参考（未删除，等确认）；旧 accepted A/B/C 与历史真实运行记录只能证明旧 backend，不能当新核心验收；不用 model 自称 verify/token。
-constraint: 不改 accepted A/B/C 任务数据、不改 v_lean/默认 system；不宣称 T15/R2/T19/T20 通过；保留 O4 审查正本；T9/T7 未接线项继续后置；agent-pap 原仓库不修改。
+constraint: 不改 accepted A/B/C 任务数据、不改 v_lean/默认 system；不宣称 T15/R2/T19/T20 通过；保留 O4 审查正本；保留 T7 上下文栈（workflow.context/context_policy/pressure/historian/progress，用户 2026-12-26 明确要留）；T9/T7 未接线项继续后置；agent-pap 原仓库不修改。
 -->
 
 ## 依赖顺序
@@ -117,7 +117,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
    - [ ] T31-a5：D13 `claims_ttl_steps` 标定的归属决定——新 workflow 已明确
      不搬旧 claims TTL 老化（最小 claims/store 只做 answer append/verify），
      若以后恢复 TTL/老化，需另立设计，不沿用默认 8。
-2. **T31-b · T7 上下文栈（第二优先）✅ 2026-12-23 模块搬运完成**：
+2. **T31-b · T7 上下文栈（第二优先）✅ 2026-12-23 模块搬运完成；必须保留**（用户 2026-12-26 明确“上下文模块要留”，不属于 T31-c5 的删除建议）：
    `context.py`、`context_policy.py`、`pressure.py`、`historian.py`、
    `progress.py` 已搬到 `workflow/`；`context` 用本地 code_anchors，
    `progress` 不再读旧 config（用本地默认 3072B/60 行），

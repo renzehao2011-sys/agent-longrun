@@ -38,7 +38,7 @@
   `code_anchors.py` 与最小 `workflow/claims.py`/`store.py`。
 - T7：`workflow/context.py`、`context_policy.py`、`pressure.py`、
   `historian.py`、`progress.py`（模块已搬，**尚未接 T15 执行循环**；
-  T31-b1 待做）。
+  T31-b1 待做；**必须保留**，用户 2026-12-26 明确要留，不属于 legacy 删除对象）。
 - legacy 参考：`workflow/reviews.py`、`reviews_query.py`、`inspect.py`
   未接线、不默认启用；T31-c5 建议删除实现，等单独确认。
 
