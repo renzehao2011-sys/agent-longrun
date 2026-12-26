@@ -1,11 +1,18 @@
 """T15 StepRequest adapter backed by the own runner (no vendor imports)."""
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 from typing import Callable, Sequence
 
 from core import llm as core_llm
+from core.context_bridge import (
+    ContextBridge,
+    DEFAULT_CONTEXT_BUDGET,
+    DEFAULT_HISTORIAN_KEEP_ENTRIES,
+    DEFAULT_HISTORIAN_MIN_ENTRIES,
+)
 from core.runner import drive
 from core.system import DEFAULT_SLOT, build_system
 from core.worker import (
@@ -15,6 +22,7 @@ from core.worker import (
     normalize_rel,
 )
 from t15_driver import StepOutcome, StepRequest
+from workflow import context as t7_context
 
 _PATH_RE = re.compile(r"[\w./\-]+\.(?:py|json|yaml|yml|md|txt|ts|js|kt)\b")
 _WILDCARD = set("*?[")
@@ -173,6 +181,13 @@ def make_step_executor(
     budget: int | None = None,
     allow_signature_change: bool = False,
     deny_paths: Sequence[str] | None = None,
+    context_window: int | None = None,
+    context_budget: int = DEFAULT_CONTEXT_BUDGET,
+    pressure_policy=None,
+    historian_call: Callable[..., dict] | None = None,
+    historian_min_entries: int = DEFAULT_HISTORIAN_MIN_ENTRIES,
+    historian_keep_entries: int = DEFAULT_HISTORIAN_KEEP_ENTRIES,
+    context_archive_path: str | pathlib.Path | None = None,
 ) -> Callable[[StepRequest], StepOutcome]:
     """Build the own T15 executor.
 
@@ -233,26 +248,59 @@ def make_step_executor(
                 "当前只实现本 task.title+done_when 对应的部分，不要实现其它子任务）：\n"
                 + request.source_task
             )
+        if request.requirements:
+            task_text += (
+                "\n\n已确认的需求回答（必须遵守）：\n"
+                + json.dumps(
+                    request.requirements, ensure_ascii=False, indent=2)
+            )
         context = _source_context(root, scope)
         if context:
             task_text += f"\n\n当前目标文件内容（只读参考）：\n{context}"
 
         pre = _snapshot(root, writable)
         worker = Worker(root, writable, deny_patterns=deny)
-        result = drive(
-            root=root,
-            task=task_text,
-            writable_patterns=writable,
-            test_paths=tests,
-            system=system_text,
-            call=call_fn,
-            model=model,
-            max_turns=max_turns,
-            budget=budget,
-            worker=worker,
-            allow_signature_change=allow_signature_change,
-            require_change=True,
+        archive_path = (
+            pathlib.Path(context_archive_path)
+            if context_archive_path is not None
+            else root / "context.archive.json"
         )
+        if not archive_path.is_absolute():
+            archive_path = root / archive_path
+        archive = (
+            t7_context.ContextArchive.load(archive_path)
+            if archive_path.is_file() else None
+        )
+        bridge = ContextBridge(
+            archive,
+            context_window=context_window,
+            context_budget=context_budget,
+            pressure_policy=pressure_policy,
+            historian_call=historian_call,
+            historian_min_entries=historian_min_entries,
+            historian_keep_entries=historian_keep_entries,
+        )
+        try:
+            result = drive(
+                root=root,
+                task=task_text,
+                writable_patterns=writable,
+                test_paths=tests,
+                system=system_text,
+                call=call_fn,
+                model=model,
+                max_turns=max_turns,
+                budget=budget,
+                worker=worker,
+                allow_signature_change=allow_signature_change,
+                require_change=True,
+                context_bridge=bridge,
+                retention_signals=request.retention_signals,
+            )
+        finally:
+            if (bridge.archive.entries() or bridge.archive.compartments()
+                    or archive_path.exists()):
+                bridge.archive.save(archive_path)
         post = _snapshot(root, writable, extra=pre.keys())
         all_paths = sorted(set(pre) | set(post))
         pre_images = tuple((rel, pre.get(rel)) for rel in all_paths)
@@ -265,6 +313,16 @@ def make_step_executor(
         if result.ok and not changed:
             ok = False
             note += " E_NO_DIFF (no net file change)"
+        context_evidence = (
+            f"context:entries={len(bridge.archive.entries())},"
+            f"compartments={len(bridge.archive.compartments())}"
+        )
+        if bridge.historian_runs:
+            context_evidence += f",historian={len(bridge.historian_runs)}"
+        if result.context_bands:
+            context_evidence += (
+                ",pressure=" + "/".join(result.context_bands)
+            )
         return StepOutcome(
             ok=ok,
             evidence=(
@@ -272,6 +330,7 @@ def make_step_executor(
                 f"turns:{result.calls}",
                 f"calls:{result.calls}",
                 f"tests:{','.join(tests)}",
+                context_evidence,
             ),
             changed_paths=changed,
             tokens_used=result.tokens_out,

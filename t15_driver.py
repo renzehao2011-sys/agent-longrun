@@ -14,7 +14,7 @@ import json
 import base64
 import re
 import copy
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping, Sequence
 
 from ask_queue import append_assumed_decisions, mark_human_resolution
@@ -36,6 +36,9 @@ from operation_log import OperationLog
 from plan_state import Plan, PlanStore, Task, project_window, validate_plan
 from planning_loop import PlanDraft, PlanningResult, run_initial_planning
 from review_queue import HumanReviewItem, ReviewQueue
+from workflow import context_policy as t7_context_policy
+from workflow import requirements as t9_requirements
+from workflow import store as t9_store
 
 
 class DriverError(RuntimeError):
@@ -57,6 +60,8 @@ class StepRequest:
     task: Task
     window: Mapping[str, Any]
     source_task: str = ""
+    requirements: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    retention_signals: Any = None
 
 
 @dataclass(frozen=True)
@@ -100,6 +105,7 @@ class ShortPlanRequest:
     plan: Plan
     window: Mapping[str, Any]
     reason: str
+    requirements_text: str = ""
 
 
 @dataclass(frozen=True)
@@ -189,6 +195,15 @@ class T15Driver:
         self.cost_warn_ratio = cost_warn_ratio
         self._budget_warned: set[tuple[int, str]] = set()
         self.short_planner = short_planner
+        # T9 execution-phase clarification callbacks are populated by prepare()
+        # and reused by run_step()/replan().
+        self._questioner: Callable[..., Any] | None = None
+        self._clarifier: Callable[..., Any] | None = None
+        self._answerer: Callable[[Any], str | None] | None = None
+        self._allow_assume = False
+        self._max_questions: int | None = None
+        self._conn: Any = None
+        self._clarify_rounds = 2
         self.decision_queue = decision_queue or DecisionQueue()
         self.decision_reviewer = decision_reviewer
         self.decision_step_limit = decision_step_limit
@@ -615,6 +630,12 @@ class T15Driver:
             return PrepareOutcome(
                 planning.status, None, planning, planning.reason)
         draft = planning.plan
+        self._questioner = questioner
+        self._clarifier = clarifier
+        self._answerer = answerer
+        self._allow_assume = allow_assume
+        self._max_questions = max_questions
+        self._conn = conn
         plan = self._plan_from_draft(draft)
         saved = self.store.save(
             plan, actor="planner",
@@ -688,6 +709,245 @@ class T15Driver:
             if event.kind == "plan.source_task":
                 return str(event.data.get("task", "") or "")
         return ""
+
+    # ── T9 execution-phase clarification / T7 retention ─────────
+
+    def _clarify_conn(self):
+        if self._conn is None:
+            self._conn = t9_store.connect(self.root / "app.db")
+        return self._conn
+
+    def _requirements_text(self) -> str:
+        path = self.root / "REQUIREMENTS.md"
+        if not path.is_file():
+            return ""
+        try:
+            return path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            return ""
+
+    @staticmethod
+    def _task_need_refs(task: Task) -> tuple[str, ...]:
+        refs: list[str] = []
+        for ref in task.requirement_refs:
+            value = str(ref).strip().lstrip("#")
+            if value and value not in refs:
+                refs.append(value)
+        for text in (task.title, task.done_when, task.verify):
+            for ref in t9_requirements.need_refs(text):
+                if ref not in refs:
+                    refs.append(ref)
+        return tuple(refs)
+
+    def _missing_task_requirements(self, task: Task) -> tuple[str, ...]:
+        refs = self._task_need_refs(task)
+        if not refs:
+            return ()
+        text = self._requirements_text()
+        missing: list[str] = []
+        for ref in refs:
+            data = t9_requirements.fields(text, ref) if text else None
+            if data is None or not str(data.get("answer") or "").strip():
+                missing.append(ref)
+        return tuple(missing)
+
+    def _answered_requirements(self, task: Task) -> dict[str, dict[str, Any]]:
+        refs = self._task_need_refs(task)
+        if not refs:
+            return {}
+        text = self._requirements_text()
+        out: dict[str, dict[str, Any]] = {}
+        for ref in refs:
+            data = t9_requirements.fields(text, ref) if text else None
+            if data is None:
+                continue
+            answer = str(data.get("answer") or "").strip()
+            if not answer:
+                continue
+            out[ref] = {
+                "field": data.get("field", ""),
+                "question": data.get("question", ""),
+                "answer": answer,
+                "source": data.get("source", ""),
+            }
+        return out
+
+    @staticmethod
+    def _plan_summary(plan: Plan) -> str:
+        tasks = "; ".join(
+            f"{task.id}[{task.status}] {(task.title or '')[:80]}"
+            for task in plan.tasks
+        ) or "（无）"
+        return (
+            f"goal: {plan.goal}\n"
+            f"big_step: {plan.big_step}\n"
+            f"now: {plan.now}\n"
+            f"done_when: {list(plan.done_when)}\n"
+            f"tasks: {tasks}"
+        )
+
+    def _progress_text(self, plan: Plan) -> str:
+        """Minimal PROGRESS-shaped text for T7 retention signals."""
+        lines = ["# P: t15-driver", f"G: {plan.goal}", "DONE:"]
+        for task in plan.tasks:
+            if task.status == "done":
+                lines.append(f"- {task.id} {(task.title or '')[:80]}")
+        lines.append("NOW: " + (plan.now or ""))
+        lines.append("NEXT:")
+        lines.extend(f"- {item}" for item in plan.next)
+        lines.append("BLOCK: 无")
+        lines.append("DEBT: 无")
+        lines.append("CUT:")
+        return "\n".join(lines) + "\n"
+
+    def _retention_signals(self, plan: Plan):
+        if self._conn is None:
+            return None
+        return t7_context_policy.signals_from(
+            self._conn, self._progress_text(plan), None,
+        )
+
+    def _requirement_ambiguity(
+        self, missing_refs: Sequence[str],
+    ) -> tuple[list[dict[str, Any]], tuple[str, ...]]:
+        text = self._requirements_text()
+        questions: list[dict[str, Any]] = []
+        unresolved: list[str] = []
+        for ref in missing_refs:
+            data = t9_requirements.fields(text, ref) if text else None
+            if data is None:
+                unresolved.append(ref)
+                continue
+            question = str(data.get("question") or "").strip()
+            options = [
+                str(item).strip() for item in (data.get("options") or [])
+                if str(item).strip()
+            ]
+            default = str(data.get("default") or "").strip()
+            if not question or not options or not default:
+                unresolved.append(ref)
+                continue
+            questions.append({
+                "id": ref,
+                "field": str(data.get("field") or ref),
+                "question": question,
+                "options": options,
+                "default": default,
+                "impact": str(data.get("impact") or ""),
+            })
+        return questions, tuple(unresolved)
+
+    def _run_clarify(
+        self,
+        *,
+        task_text: str,
+        plan_text: str,
+        gaps: Sequence[str],
+        missing_refs: Sequence[str] = (),
+    ) -> tuple[bool, str]:
+        """Run one questioner/clarify round; fail-closed with a reason."""
+        if self._clarifier is None:
+            return False, "没有可用的 clarify 回调"
+        questions: list[dict[str, Any]] = []
+        if missing_refs:
+            found, unresolved = self._requirement_ambiguity(missing_refs)
+            if unresolved:
+                return False, (
+                    "缺需求锚点/定义：" + ", ".join(unresolved)
+                )
+            questions.extend(found)
+        if gaps:
+            if self._questioner is None:
+                return False, "没有可用的 questioner 回调"
+            try:
+                raw = self._questioner(
+                    task_text, self.root, plan=plan_text,
+                    gaps=list(gaps),
+                )
+            except Exception as exc:  # noqa: BLE001 — fail closed
+                return False, f"questioner 失败：{type(exc).__name__}: {exc}"
+            generated = [
+                dict(item) for item in (raw or ())
+                if isinstance(item, Mapping)
+            ]
+            if not generated and not questions:
+                return False, "questioner 没有为 gaps 提出新问题"
+            questions.extend(generated)
+        if not questions:
+            return False, "没有可澄清的问题"
+        ir = {
+            "task": task_text,
+            "ambiguity": questions,
+            "need": list(missing_refs),
+        }
+        try:
+            result = self._clarifier(
+                ir, self.root, self._clarify_conn(),
+                answerer=self._answerer,
+                allow_assume=self._allow_assume,
+                max_questions=self._max_questions,
+            )
+        except Exception as exc:  # noqa: BLE001 — fail closed
+            return False, f"clarify 失败：{type(exc).__name__}: {exc}"
+        if not getattr(result, "ok", False):
+            return False, (
+                getattr(result, "reason", "") or "clarification failed"
+            )
+        return True, ""
+
+    def _clarify_task_requirements(self, task: Task) -> tuple[bool, str]:
+        missing = self._missing_task_requirements(task)
+        if not missing:
+            return True, ""
+        plan = self.store.load() if self.store.exists() else Plan(
+            plan_id="", goal="", done_when=())
+        ok, reason = self._run_clarify(
+            task_text=(task.title + "\n" + task.done_when).strip(),
+            plan_text=self._plan_summary(plan),
+            gaps=(),
+            missing_refs=missing,
+        )
+        if not ok:
+            return False, reason
+        still = self._missing_task_requirements(task)
+        if still:
+            return False, "澄清后仍缺需求回答：" + ", ".join(still)
+        self.store.append_event(
+            "requirements.clarified", actor="driver",
+            data={"task_id": task.id, "refs": list(missing)},
+        )
+        self.operation_log.record(
+            "requirements.clarified",
+            zh=f"任务 {task.id} 的需求引用已澄清：{list(missing)}。",
+            en=f"Requirement refs for task {task.id} clarified: {list(missing)}.",
+            rollback_zh="需求回答已写入 REQUIREMENTS.md/claims；如需回滚请人工检查。",
+            rollback_en="Requirement answers were written to REQUIREMENTS.md/claims; review before rollback.",
+        )
+        return True, ""
+
+    def _clarify_short_plan_gaps(
+        self, plan: Plan, gaps: Sequence[str], round_no: int,
+    ) -> tuple[bool, str]:
+        task_text = self._source_task() or plan.goal
+        ok, reason = self._run_clarify(
+            task_text=task_text,
+            plan_text=self._plan_summary(plan),
+            gaps=tuple(gaps),
+        )
+        if not ok:
+            return False, reason
+        self.store.append_event(
+            "replan.clarified", actor="driver",
+            data={"round": round_no, "gaps": list(gaps)},
+        )
+        self.operation_log.record(
+            "replan.clarified",
+            zh=f"短程规划缺口已澄清（第 {round_no} 轮）：{list(gaps)}。",
+            en=f"Short planner gaps clarified (round {round_no}): {list(gaps)}.",
+            rollback_zh="需求回答已写入 REQUIREMENTS.md/claims；如需回滚请人工检查。",
+            rollback_en="Requirement answers were written to REQUIREMENTS.md/claims; review before rollback.",
+        )
+        return True, ""
 
     def _activate(self, plan: Plan, task: Task) -> Plan:
         tasks = tuple(
@@ -769,6 +1029,28 @@ class T15Driver:
             return StepRecord(
                 "human_review_needed", plan, task.id, reason=blocked.id,
             )
+        missing = self._missing_task_requirements(task)
+        if missing:
+            self.operation_log.record(
+                "requirements.missing",
+                zh=f"任务 {task.id} 缺需求回答：{list(missing)}，尝试澄清。",
+                en=f"Task {task.id} is missing requirement answers: {list(missing)}; attempting clarification.",
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
+            )
+            ok, clarify_reason = self._clarify_task_requirements(task)
+            if not ok:
+                self.operation_log.record(
+                    "requirements.blocked",
+                    zh=f"任务 {task.id} 需求未澄清，阻止执行：{clarify_reason}",
+                    en=f"Task {task.id} requirements not clarified; execution blocked: {clarify_reason}",
+                    rollback_zh=self._rollback_hint(plan.revision)[0],
+                    rollback_en=self._rollback_hint(plan.revision)[1],
+                )
+                return StepRecord(
+                    "needs_clarification", plan, task.id,
+                    reason=clarify_reason,
+                )
         active_plan = self._activate(plan, task)
         if active_plan != plan:
             plan = self.store.save(
@@ -784,6 +1066,8 @@ class T15Driver:
         request = StepRequest(
             root=self.root, plan=plan, task=task,
             window=project_window(plan), source_task=self._source_task(),
+            requirements=self._answered_requirements(task),
+            retention_signals=self._retention_signals(plan),
         )
         outcome = self.executor(request)
         self._save_source_history(task, outcome)
@@ -1168,15 +1452,28 @@ class T15Driver:
         self._set_cost_context("replan", "", plan.revision)
         if any(task.status == "active" for task in plan.tasks):
             raise DriverError("有 active 任务时不能 short replan")
-        short = self.short_planner(ShortPlanRequest(
-            root=self.root, plan=plan, window=project_window(plan),
-            reason=reason,
-        ))
-        if short.gaps:
-            return ReplanOutcome(
-                "needs_clarification", plan, tuple(short.gaps),
-                "short planner reported gaps: " + "; ".join(short.gaps),
-            )
+        short = None
+        last_gaps: tuple[str, ...] = ()
+        for round_no in range(1, self._clarify_rounds + 1):
+            short = self.short_planner(ShortPlanRequest(
+                root=self.root, plan=plan, window=project_window(plan),
+                reason=reason, requirements_text=self._requirements_text(),
+            ))
+            if not short.gaps:
+                break
+            last_gaps = tuple(short.gaps)
+            base_reason = "short planner reported gaps: " + "; ".join(last_gaps)
+            if round_no >= self._clarify_rounds:
+                return ReplanOutcome(
+                    "needs_clarification", plan, last_gaps, base_reason)
+            ok, clarify_reason = self._clarify_short_plan_gaps(
+                plan, last_gaps, round_no)
+            if not ok:
+                return ReplanOutcome(
+                    "needs_clarification", plan, last_gaps,
+                    f"{base_reason}; clarify: {clarify_reason}",
+                )
+        assert short is not None
         if not short.tasks:
             return ReplanOutcome(
                 "completed", plan, (), "short planner returned no more tasks")

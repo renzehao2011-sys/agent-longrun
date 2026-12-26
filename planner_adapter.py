@@ -204,14 +204,18 @@ def build_short_prompt(request: ShortPlanRequest) -> str:
         f"evidence={list(task.evidence)}"
         for task in request.plan.tasks
     ) or "（无）"
+    requirements = request.requirements_text or "（无）"
     return (
         f"# 为什么重规划\n{request.reason}\n\n"
         f"# 当前滚动窗口\n{window}\n\n"
         f"# 全部任务状态与证据（已完成任务不要重复）\n{tasks}\n\n"
+        f"# 已有 REQUIREMENTS\n{requirements}\n\n"
         f"# 输出契约\n{SHORT_SCHEMA}\n"
         "只给下一大步骤的新任务，旧 done 任务不要重复；"
         "executor 只做代码/文件修改，测试由每步 O3 gate 自动跑；"
         "不要单独生成只读/测试/纯验证任务。"
+        "如果已有 REQUIREMENTS 的回答约束了任务范围/验收，必须遵守，"
+        "并在 task.requirement_refs 里引用对应 A<n> 锚点。"
         "新任务的 done_when 必须逐字复制窗口 done_when 中的一条，"
         "或写 D1/D2 这类序号（序号由 planner 适配器映射）；"
         "不要改写、补充词语后当作新判据。"

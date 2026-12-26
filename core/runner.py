@@ -5,6 +5,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
+from core.context_bridge import ContextBridge
 from core.protocol import (
     Mutate,
     Observe,
@@ -37,6 +38,11 @@ class Result:
     turn_tokens: list[int] = field(default_factory=list)
     calls: int = 0
     last_note: str = ""
+    context_pressure: list[float] = field(default_factory=list)
+    context_bands: list[str] = field(default_factory=list)
+    context_reclaimed: list[int] = field(default_factory=list)
+    context_omitted: list[list[str]] = field(default_factory=list)
+    historian_runs: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -60,11 +66,24 @@ def _observation_dict(obs: Observation) -> dict[str, Any]:
     }
     if obs.anchors:
         data["anchors"] = obs.anchors
-    if obs.text:
-        data["text"] = obs.text
     if obs.note:
         data["note"] = obs.note
     return data
+
+
+def _observation_source(worker: Worker, obs: Observation) -> str | None:
+    """Return raw source text to archive (small-file text or file contents)."""
+    if obs.text:
+        return obs.text
+    if not obs.exists:
+        return None
+    path = worker.root / obs.target
+    try:
+        if path.is_file():
+            return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    return None
 
 
 def _build_user(
@@ -77,6 +96,7 @@ def _build_user(
     error: str,
     refuse: str,
     extra_user: str,
+    context: dict[str, Any] | None = None,
 ) -> str:
     lines = ["# TASK"]
     if task.strip():
@@ -86,6 +106,23 @@ def _build_user(
     if obs_state:
         lines.append(
             "obs=" + json.dumps(obs_state, ensure_ascii=False, sort_keys=True)
+        )
+    context = context or {}
+    if context.get("entries"):
+        lines.append(
+            "context_entries="
+            + json.dumps(context["entries"], ensure_ascii=False)
+        )
+    if context.get("compartments"):
+        lines.append("# 上下文摘要\n" + str(context["compartments"]))
+    if context.get("compartment_expansions"):
+        lines.append(
+            "context_compartment_expansions="
+            + json.dumps(context["compartment_expansions"], ensure_ascii=False)
+        )
+    if context.get("omitted"):
+        lines.append(
+            "omitted=" + json.dumps(context["omitted"], ensure_ascii=False)
         )
     if last_verify:
         lines.append("verify=" + json.dumps(last_verify, ensure_ascii=False, sort_keys=True))
@@ -121,6 +158,8 @@ def drive(
     max_bad_retries: int = 5,
     max_observe_per_target: int = 2,
     extra_user: str = "",
+    context_bridge: ContextBridge | None = None,
+    retention_signals: Any = None,
 ) -> Result:
     """Run the model/executor loop until verify passes or a limit hits."""
     if not test_paths:
@@ -128,6 +167,9 @@ def drive(
     writable = tuple(str(p).replace("\\", "/") for p in writable_patterns)
     tests = tuple(str(p) for p in test_paths)
     worker = worker or Worker(root, writable)
+    bridge = context_bridge or ContextBridge()
+    if retention_signals is not None:
+        bridge.apply_retention(retention_signals)
     system_text = (
         system.decode("utf-8", "replace") if isinstance(system, (bytes, bytearray))
         else str(system)
@@ -147,9 +189,15 @@ def drive(
     def finish() -> Result:
         if res.aborted == "E_MAX_TURNS" and res.verify == "FAIL(E_NO_RUN)":
             res.verify = "FAIL(E_MAX_TURNS)"
+        res.context_pressure = list(bridge.pressure_percent)
+        res.context_bands = list(bridge.pressure_bands)
+        res.context_reclaimed = list(bridge.reclaimed)
+        res.context_omitted = [list(item) for item in bridge.omitted_history]
+        res.historian_runs = list(bridge.historian_runs)
         return res
 
     for n in range(1, max_turns + 1):
+        context_payload = bridge.begin_turn()
         user = _build_user(
             task=task,
             writable=writable,
@@ -159,6 +207,7 @@ def drive(
             error=last_error,
             refuse=refuse,
             extra_user=extra_user,
+            context=context_payload,
         )
         out = call(system_text, user, budget)
         res.calls += 1
@@ -167,6 +216,7 @@ def drive(
         res.tokens_in += tokens_in
         res.tokens_out += tokens_out
         res.turn_tokens.append(tokens_out)
+        bridge.record_usage(tokens_in)
         text = str((out or {}).get("text", ""))
         last_error = ""
         refuse = ""
@@ -369,6 +419,17 @@ def drive(
             refused = False
             for action in observes:
                 target = action.target
+                if ContextBridge.is_pointer(target):
+                    if bridge.expand_pointer(target):
+                        res.turns.append(Turn(
+                            n, "observe", detail=f"expand {target}",
+                        ))
+                    else:
+                        last_error = f"上下文指针不可用：{target}"
+                        res.turns.append(Turn(
+                            n, "observe_error", detail=last_error,
+                        ))
+                    continue
                 count = observe_counts.get(target, 0) + 1
                 observe_counts[target] = count
                 if count > max_observe_per_target:
@@ -389,10 +450,14 @@ def drive(
                     res.aborted = "E_NOT_ALLOWED"
                     res.verify = "FAIL(E_NOT_ALLOWED)"
                     return finish()
-                obs_state[target] = _observation_dict(observation)
+                meta = _observation_dict(observation)
+                source = _observation_source(worker, observation)
+                obs_state[target] = bridge.observe(
+                    target, source, meta=meta)
                 res.turns.append(Turn(
                     n, "observe", detail=f"{target} exists={observation.exists}",
                 ))
+            bridge.maybe_compact()
             if not refused:
                 empty_streak = 0
             continue

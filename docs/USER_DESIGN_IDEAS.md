@@ -100,8 +100,9 @@
 - T31-d 自有 `core/` 完成并切换默认；`golden/run.py`、`golden/repeat.py`、
   `acceptance/runs/reproduce_initial.py` 改为本仓数据/核心；`vendor/agent-pap`
   与旧 backend 已移除。
-- 未做/未宣称：T9/T7 执行期接线、T15 R2、T19/T20 验收；新核心 A/B/C
-  已做 3 轮真实模型复跑（`acceptance/t31d_smoke/` +
+- 未做/未宣称：T15 R2、T19/T20 验收；T9/T7 执行期接线已离线完成
+  （T31-a1..a3、T31-b1/b4，2026-12-26；接线后真实模型 smoke 未重跑）；
+  新核心 A/B/C 已做 3 轮真实模型复跑（`acceptance/t31d_smoke/` +
   `acceptance/t31d_validation/`），golden g01×3 通过，但这不等于 T15
   整体长程验收。
 - T31-c5 legacy 实现已清理：`workflow/reviews.py`、`reviews_query.py`、
@@ -120,7 +121,10 @@
 
 - **自提问**：`workflow/questioner.py`、`workflow/clarify.py`、
   `planning_loop.py` 的多轮 `questioner → clarify → planner → gap check`
-  已保留；执行期的 clarify/need/gap 状态机尚未接线（T31-a1..a3）。
+  已保留；执行期 clarify/need/gap 状态机已接线（T31-a1..a3，离线测试）。
+- **T7 上下文**：`context.py`、`context_policy.py`、`pressure.py`、
+  `historian.py`、`progress.py` 保留，并已通过 `core/context_bridge.py`
+  接入执行循环（T31-b1/b4，离线测试；接线后真实模型 smoke 未重跑）。
 - **长规划**：`make_initial_planner` / `run_initial_planning` 保留
   “多轮提问 → 规划框架/关键节点/验收判据/budget → 用户确认前不执行”。
 - **短规划 / 滑动规划**：`make_short_planner` + `T15Driver.replan/run` +
@@ -130,7 +134,7 @@
   initial planner 产出当前大步骤的 `tasks/now/next/big_step`；
   每个大步骤完成后 `T15Driver.replan` 调 short planner 产出下一大步骤的
   `big_step/tasks/now/next`。因此用户所说的中规划已保留在当前实现中，
-  不另做独立模块；执行期 gaps 的再问闭环属于 T31-a3。
+  不另做独立模块；执行期 gaps 的再问闭环已由 T31-a3 接入（离线测试）。
 
 结论：四项都有对应实现/设计记录；除执行期 T9/T7 接线外，属于已有功能，
 不要因为名字不同而误删或重写。

@@ -189,6 +189,15 @@ events: append-only（每步状态变化、计划 diff、审批记录）
 - 自有 executor 适配 [`core/executor.py`](../core/executor.py)：
   调用 `core.runner`/`core.worker`，把结果转成 T15 StepOutcome；test_path(s)
   显式提供，模型调用可注入 stub；无净改动不得 ok。
+- T9 执行期接线：`T15Driver` 在每个任务执行前检查 `requirement_refs`/文本
+  中的 `need: [A<n>]`，缺回答先走 clarify（无法回答则 `needs_clarification`
+  阻止执行）；short planner 返回 gaps 时做有限轮 questioner→clarify→重试；
+  已答需求随 `StepRequest.requirements` 进入 executor。
+- T7 执行期接线：`core/context_bridge.py` 把保留的
+  `ContextArchive`/`pressure`/`historian`/`context_policy` 接入 runner/executor；
+  观察归档、按压力带收预算/回收、historian 自动压缩（fail-closed）并
+  `context.archive.json` 跨 step 持久化；historian 调用在 runtime 中按
+  component=`historian` 记入成本账本。
 - 模型 planner 适配 [`planner_adapter.py`](../planner_adapter.py)：初始规划
   输出 PlanDraft（含当前大步骤 tasks、框架、关键节点、gaps），短程规划输出
   ShortPlan（下一大步骤新 tasks/now/next/gaps）；模型只提案，合法性仍由

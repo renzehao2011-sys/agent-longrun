@@ -89,8 +89,8 @@ def f():
 - **成本记账**：每轮 usage 来自 LLM 返回，runner 累计；T15 的 `tracked_call`
   仍负责 ledger；不猜 token。
 - **context/审查回调**：T15 driver 在 executor 之后跑 gate 和 O4 审查；
-  executor 返回 evidence + pre/post 快照；T7 ContextArchive 接线仍按
-  T31-b1 后置，不在 v1 偷偷改造。
+  executor 返回 evidence + pre/post 快照；T7 ContextArchive/pressure/historian
+  已在 T31-b1/b4 接入（core/context_bridge + archive 持久化 + historian 成本）。
 - **pre/post 快照**：对可写范围内的文件（含显式 allow_paths 展开出的现有文件）
   取前/后字节；changed_paths 由字节比较得出，不依赖模型自报的 target。
 
@@ -194,7 +194,8 @@ source.history、两轮 summary 与 README）：
 
 这仍只是同一批简单任务、单一模型的三轮复跑，不替代 T15 整体长程验收。
 
-未执行/未宣称：T15 整体长程验收、T15 R2、T19/T20 整体验收、T9/T7 执行期接线。
+未执行/未宣称：T15 整体长程验收、T15 R2、T19/T20 整体验收、接线后的真实模型
+smoke（T31-a1..a3、T31-b1/b4 已离线接线）。
 `workflow.reviews*`/`inspect` 已按 T31-c5 结论在 T31-d 后删除。
 
 ## 固定基线（不许改）

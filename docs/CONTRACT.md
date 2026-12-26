@@ -35,10 +35,16 @@
 ## 2. T9/T7（已在本仓 workflow/）
 
 - T9：`workflow/questioner.py`、`clarify.py`、`requirements.py`、
-  `code_anchors.py` 与最小 `workflow/claims.py`/`store.py`。
+  `code_anchors.py` 与最小 `workflow/claims.py`/`store.py`。T15 执行期
+  clarify 已接：`Task.requirement_refs` 与文本 `need: [A1]` 作为执行前置，
+  缺回答走 questioner/clarify；short planner gaps 走有限轮再问（T31-a1..a3，
+  离线测试；真实模型 smoke 未重跑）。
 - T7：`workflow/context.py`、`context_policy.py`、`pressure.py`、
-  `historian.py`、`progress.py`（模块已搬，**尚未接 T15 执行循环**；
-  T31-b1 待做；**必须保留**，用户 2026-12-26 明确要留，不属于 legacy 删除对象）。
+  `historian.py`、`progress.py`（**必须保留**，用户 2026-12-26 明确要留，
+  不属于 legacy 删除对象）。已通过 `core/context_bridge.py` 接入 T15 执行
+  循环：观察归档到 ContextArchive、pressure 预算/回收、context_policy
+  retention、historian 自动压缩（fail-closed）与 `historian` 成本记账；
+  archive 持久化在目标 root 的 `context.archive.json`（T31-b1/b4，离线测试）。
 - T13/T14 legacy 的 `workflow/reviews.py`、`reviews_query.py`、`inspect.py`
   已在 T31-d 后按 T31-c5 结论删除；O4 JSON 归档仍是唯一审查归档路径。
 
@@ -48,8 +54,8 @@
    fixtures 不得 import vendor `pap` 或旧的 `agent_pap`/`agent_pap_executor`；
    `tests/test_vendor_independence.py` 守卫，`vendor/` 不存在。
 2. `v_lean` 默认 system 字节与 accepted A/B/C 夹具任务数据不改；
-3. T9/T7 未接线项（执行期 clarify/need/gap、TTL、T7 接 T15）与 T15 R2、
-   T19/T20 验收仍未完成，不宣称通过。
+3. T9/T7 执行期接线已离线完成（T31-a1..a3、T31-b1/b4），但接线后的真实
+   模型 smoke 未重跑；D13/TTL、T15 R2、T19/T20 验收仍未完成，不宣称通过。
 4. 旧 backend 代码已删除；如后续要对照/接回原 agent-pap，先在 `/root/workspace/agent-pap`
    或 git 历史中取源码，再另行更新本契约。
 

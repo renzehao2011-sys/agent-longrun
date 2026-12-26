@@ -14,6 +14,11 @@ from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
 from core import llm as core_llm
+from core.context_bridge import (
+    DEFAULT_CONTEXT_BUDGET,
+    DEFAULT_HISTORIAN_KEEP_ENTRIES,
+    DEFAULT_HISTORIAN_MIN_ENTRIES,
+)
 from core.executor import make_step_executor
 from cost_ledger import CostContext, CostLedger, tracked_call
 from gate_adapter import GateManifest
@@ -97,6 +102,11 @@ def build_t15_runtime(
     run_id: str | None = None,
     allow_paths: Sequence[str] | None = None,
     allow_signature_change: bool = False,
+    historian_model: str | None = None,
+    context_window: int | None = None,
+    context_budget: int = DEFAULT_CONTEXT_BUDGET,
+    historian_min_entries: int = DEFAULT_HISTORIAN_MIN_ENTRIES,
+    historian_keep_entries: int = DEFAULT_HISTORIAN_KEEP_ENTRIES,
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
     clarify_mod = importlib.import_module("workflow.clarify")
@@ -108,6 +118,7 @@ def build_t15_runtime(
     short_name = short_model or model
     executor_name = executor_model or model
     reviewer_name = reviewer_model or model
+    historian_name = historian_model or executor_name
     ledger = cost_ledger or CostLedger(root_path, run_id=run_id)
     context = CostContext()
 
@@ -127,6 +138,8 @@ def build_t15_runtime(
         base_call(executor_name), ledger, "executor", executor_name, context)
     reviewer_call = tracked_call(
         base_call(reviewer_name), ledger, "reviewer", reviewer_name, context)
+    historian_call = tracked_call(
+        base_call(historian_name), ledger, "historian", historian_name, context)
 
     initial = make_initial_planner(
         call=initial_call, model=initial_name)
@@ -134,7 +147,12 @@ def build_t15_runtime(
     executor = make_step_executor(
         test_path=test_path, paths=paths, call=executor_call,
         model=executor_name, slot=slot, allow_paths=allow_paths,
-        allow_signature_change=allow_signature_change)
+        allow_signature_change=allow_signature_change,
+        context_window=context_window,
+        context_budget=context_budget,
+        historian_call=historian_call,
+        historian_min_entries=historian_min_entries,
+        historian_keep_entries=historian_keep_entries)
     if not use_reviewer:
         reviewer = None
     elif reviewer_kind == "model":
