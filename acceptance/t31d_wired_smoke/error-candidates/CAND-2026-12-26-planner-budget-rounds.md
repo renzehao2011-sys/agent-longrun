@@ -17,7 +17,7 @@ acceptance/t31d_wired_smoke/attempts/ab-run-summary.json 中 c exit_code=3；/tm
 planner 对预算字段无最低约束/未按任务数给轮次；driver 按 plan.budget 执行是预期行为，但 planner 输出与任务规模不一致会使任务提前停。
 
 ## 解决
-未修（候选）：待决定在 planner prompt/校验里要求 rounds>=tasks 数，还是 driver 在 plan 预算语义上增加最小下限；不静默放宽 driver 预算语义。
+已修（commit f569b23，2026-12-26）：planner initial prompt 明确 budget.rounds>=待执行任务数；parse_initial_plan 不足即报 PlannerOutputError；make_initial_planner 带错误反馈重试；不静默放宽 driver 预算语义。
 
 commit ``
 

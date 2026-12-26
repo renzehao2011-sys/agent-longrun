@@ -212,6 +212,12 @@ historian）接线后，以 `bbe1930` 代码状态重新跑了真实模型：
   `budget_exhausted`；全新重跑 C 通过。记录在
   `acceptance/t31d_wired_smoke/attempts/` 与 README。
 
+后续修复（T15-F6，commit `f569b23`）：initial planner prompt 明确
+`budget.rounds >= 待执行任务数`；`parse_initial_plan` 对不足的预算报
+`PlannerOutputError`，初始 planner 重试时带上次错误反馈；不静默放宽 driver
+预算语义。真实 C 重跑 `budget.rounds=3`、6 passed、O4 PROCEED，证据
+`acceptance/t31-f6-fix/`；离线 `./run.sh` 272 passed。
+
 这仍不是 T15 整体长程验收；historian 默认阈值未用真实长轨迹校准。
 
 未执行/未宣称：T15 整体长程验收、T15 R2、T19/T20 整体验收、接线后的真实模型
