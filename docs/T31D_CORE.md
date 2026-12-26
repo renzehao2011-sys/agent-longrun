@@ -216,7 +216,13 @@ historian）接线后，以 `bbe1930` 代码状态重新跑了真实模型：
 `budget.rounds >= 待执行任务数`；`parse_initial_plan` 对不足的预算报
 `PlannerOutputError`，初始 planner 重试时带上次错误反馈；不静默放宽 driver
 预算语义。真实 C 重跑 `budget.rounds=3`、6 passed、O4 PROCEED，证据
-`acceptance/t31-f6-fix/`；离线 `./run.sh` 272 passed。
+`acceptance/t31-f6-fix/`；离线 `./run.sh` 273 passed。
+
+另在 2026-12-26 跑了一个真实 T9 smoke（`acceptance/t31-a4-t9-smoke/`）：
+questioner 对返回值歧义生成 1 个问题，clarify 按默认值写回
+`REQUIREMENTS.md` A1（`source=ASSUME`）并写 `ASK_QUEUE.md`，planner 读取
+需求后 prepare=ready、生成 plan `P1` 和 `budget.rounds=3`；这验证了
+workflow 版 questioner→clarify→planner 基本接线，不等同多轮长程验收。
 
 这仍不是 T15 整体长程验收；historian 默认阈值未用真实长轨迹校准。
 

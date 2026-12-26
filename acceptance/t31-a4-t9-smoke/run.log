@@ -1,0 +1,53 @@
+{
+  "prepare_status": "ready",
+  "prepare_reason": "",
+  "rounds": [
+    {
+      "round_no": 1,
+      "questions": 1,
+      "clarify_ok": true,
+      "clarify_reason": "",
+      "asked": [],
+      "assumed": [
+        "A1"
+      ],
+      "reused": [],
+      "missing": [],
+      "plan_ready": true
+    }
+  ],
+  "plan_id": "P1",
+  "plan_tasks": [
+    "T1"
+  ],
+  "plan_budget": {
+    "rounds": 3
+  },
+  "requirements_present": true,
+  "requirements_text": "\n## A1\n- 字段：Counter.reset 返回值语义\n- 问题：Counter.reset() 清空计数后应返回什么？\n- 选项：None（仅执行清空、不返回有效值，符合 Python 惯例） | True（表示已成功清空） | self（返回实例本身以支持链式调用） | 都不对，我直接说\n- 默认：None（仅执行清空、不返回有效值，符合 Python 惯例）\n- 影响：决定 reset() 的返回语句实现；现有 tests/test_a.py 只断言 reset 可导入，不会验证返回值，因此返回值语义无法由测试或仓库推断，需你确认后实现。\n- 回答：None（仅执行清空、不返回有效值，符合 Python 惯例）\n- 来源：ASSUME\n",
+  "ask_queue_present": true,
+  "ask_queue_text": "# ASK QUEUE\n\n## A1\n- 问题：Counter.reset() 清空计数后应返回什么？\n- 默认：None（仅执行清空、不返回有效值，符合 Python 惯例）\n- 来源：ASSUME\n- 影响：决定 reset() 的返回语句实现；现有 tests/test_a.py 只断言 reset 可导入，不会验证返回值，因此返回值语义无法由测试或仓库推断，需你确认后实现。\n",
+  "cost_components": {
+    "questioner": {
+      "calls": 1,
+      "tokens_in": 471,
+      "tokens_out": 287,
+      "elapsed_ms": 1600.8,
+      "errors": 0
+    },
+    "planner": {
+      "calls": 1,
+      "tokens_in": 1018,
+      "tokens_out": 795,
+      "elapsed_ms": 2783.7,
+      "errors": 0
+    }
+  },
+  "tokens": {
+    "calls": 2,
+    "tokens_in": 1489,
+    "tokens_out": 1082,
+    "elapsed_ms": 4384.5,
+    "errors": 0
+  }
+}

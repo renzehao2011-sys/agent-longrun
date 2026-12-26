@@ -1,0 +1,19 @@
+{
+  "baseline_goal": "在 src/a.py 中完善 Counter.reset()：按 A1 确认的语义，清空 self.n 后将返回值显式定义为 None；实现时不得修改 tests/test_a.py。",
+  "baseline_done_when": [
+    "src/a.py 中 Counter.reset() 执行 self.n = 0 后显式返回 None（例如函数末尾加 return None），与 A1 约定的 None 语义一致",
+    "tests/test_a.py 文件内容与任务开始时完全一致（未被修改）",
+    "python -m pytest tests/test_a.py -q 通过（现有用例 test_counter_reset_importable 仍通过）"
+  ],
+  "approved_done_when": [
+    "src/a.py 中 Counter.reset() 执行 self.n = 0 后显式返回 None（例如函数末尾加 return None），与 A1 约定的 None 语义一致",
+    "tests/test_a.py 文件内容与任务开始时完全一致（未被修改）",
+    "python -m pytest tests/test_a.py -q 通过（现有用例 test_counter_reset_importable 仍通过）"
+  ],
+  "approved_done_when_revision": 0,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": ""
+}

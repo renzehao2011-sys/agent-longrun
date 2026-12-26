@@ -1,0 +1,2 @@
+{"revision": 1, "at": "2026-12-26T05:46:29.904552+00:00", "kind": "plan.created", "actor": "planner", "data": {"changed": ["plan_id", "goal", "done_when", "constraints", "budget", "big_step", "now", "next", "blocked", "parked", "tasks", "revision"], "note": "initial plan: 单步实现 + O3 gate 自动验收", "approval": null}}
+{"revision": 1, "at": "2026-12-26T05:46:29.909592+00:00", "kind": "plan.source_task", "actor": "planner", "data": {"task": "在 src/a.py 完善 Counter.reset()：清空计数后应该返回 True 还是 None 目前没有约定，请先向用户确认返回值语义，再实现；不要修改 tests/test_a.py。"}}
