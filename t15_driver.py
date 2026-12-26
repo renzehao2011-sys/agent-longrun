@@ -66,6 +66,10 @@ class StepOutcome:
     changed_paths: tuple[str, ...] = ()
     decisions: tuple[DecisionRecord, ...] = ()
     tokens_used: int = 0
+    turn_tokens: tuple[int, ...] = ()
+    calls: int = 0
+    turn_kinds: tuple[str, ...] = ()
+    aborted: str = ""
     pre_images: tuple[tuple[str, bytes | None], ...] = ()
     post_images: tuple[tuple[str, bytes | None], ...] = ()
     note: str = ""

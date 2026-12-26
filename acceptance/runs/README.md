@@ -41,8 +41,8 @@
 ## 初始工作区重建
 
 原始临时 setup/run 命令没有保存成脚本，但从仓内固定来源可以重建初始
-工作区：A/B 来自 `vendor/agent-pap/golden/cases/g21..g26` 的 `base`/`test`，
-C 来自 `vendor/agent-pap/pap/step_run.py` 的 broken 定义与
+工作区：A/B 来自本仓 `golden/cases/g21..g26` 的 `base`/`test`，
+C 来自内嵌在 `reproduce_initial.py` 的 broken 定义与
 `acceptance/real/tests/test_mod_3_before.py`。`reproduce_initial.py`
 只写初始失败工作区以及该运行的 `task.txt`/`gates.yaml`，不调用模型，
 也不冒充已复现真实模型运行：

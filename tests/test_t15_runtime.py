@@ -1,15 +1,15 @@
 """End-to-end T15 wiring with real questioner/clarify/planner/runner/reviewer adapters."""
 from __future__ import annotations
 
-import importlib
 import json
 import os
 
 import pytest
 
-from agent_pap import import_agent_pap
+from core.protocol import build_response
 from gate_adapter import GateManifest
 from t15_runtime import build_t15_runtime, load_env_file
+from workflow import questioner as questioner_mod
 
 
 PLAN = {
@@ -52,13 +52,10 @@ def _repo(tmp_path):
 @pytest.mark.parametrize("reviewer_kind", ("model", "tool"))
 def test_runtime_runs_prepare_step_with_stub_models(tmp_path, reviewer_kind):
     _repo(tmp_path)
-    import_agent_pap()
-    envelope = importlib.import_module("pap.envelope")
-    envelope_text = envelope.emit(envelope.Envelope(
-        s="ok", conf=0.9, next="ME", intent="mutate",
-        tokens_used="200 / 1200", verify="PASS",
-        delta=["- mut: src/a.py#/f"], note="fix f",
-    )) + "```python\ndef f():\n    return 2\n```\n"
+    envelope_text = build_response(
+        status="ok", actions=["- mut: src/a.py#/f"], note="fix f",
+        code="def f():\n    return 2\n",
+    )
 
     def call(system, user, budget):
         if "需求澄清 questioner" in system:
@@ -139,17 +136,15 @@ def test_runtime_records_explicit_allow_paths(tmp_path):
 
 def test_runtime_retries_questioner_format_error_once(tmp_path, monkeypatch):
     _repo(tmp_path)
-    import_agent_pap()
-    questioner = importlib.import_module("workflow.questioner")
     calls = []
 
     def flaky(*args, **kwargs):
         calls.append(1)
         if len(calls) == 1:
-            raise questioner.QuestionerOutputError("bad json once")
+            raise questioner_mod.QuestionerOutputError("bad json once")
         return []
 
-    monkeypatch.setattr(questioner, "propose_ambiguity", flaky)
+    monkeypatch.setattr(questioner_mod, "propose_ambiguity", flaky)
     runtime = build_t15_runtime(
         tmp_path, manifest=GateManifest(gates=()),
         call=lambda *args, **kwargs: {"text": ""},
@@ -160,15 +155,13 @@ def test_runtime_retries_questioner_format_error_once(tmp_path, monkeypatch):
 
 def test_runtime_questioner_format_error_raises_after_retry(tmp_path, monkeypatch):
     _repo(tmp_path)
-    import_agent_pap()
-    questioner = importlib.import_module("workflow.questioner")
     calls = []
 
     def always_bad(*args, **kwargs):
         calls.append(1)
-        raise questioner.QuestionerOutputError("still bad")
+        raise questioner_mod.QuestionerOutputError("still bad")
 
-    monkeypatch.setattr(questioner, "propose_ambiguity", always_bad)
+    monkeypatch.setattr(questioner_mod, "propose_ambiguity", always_bad)
     runtime = build_t15_runtime(
         tmp_path, manifest=GateManifest(gates=()),
         call=lambda *args, **kwargs: {"text": ""},

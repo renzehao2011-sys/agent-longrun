@@ -7,13 +7,12 @@ being accepted.
 from __future__ import annotations
 
 import hashlib
-import importlib
 import json
 import pathlib
 from dataclasses import asdict, is_dataclass
 from typing import Any, Callable, Mapping
 
-from agent_pap import import_agent_pap
+from core.llm import call as llm_call
 from checkpoint_review import (
     ReviewRequest,
     ReviewValidationError,
@@ -99,9 +98,7 @@ class ReviewerOutputError(ValueError):
 
 
 def default_model_call(model: str) -> Callable[..., dict]:
-    import_agent_pap()
-    llm = importlib.import_module("pap.llm")
-    return lambda system, user, budget: llm.call(
+    return lambda system, user, budget: llm_call(
         model, str(system).encode("utf-8"), user, budget)
 
 

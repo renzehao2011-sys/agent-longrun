@@ -1,8 +1,9 @@
 """Wire real T15 adapters into one runtime object.
 
-This is the glue between agent-pap T9/runner and the T15 planner/executor/
-reviewer adapters. It does not itself call a model when ``call`` is injected;
-production defaults use agent-pap's llm.call through each adapter.
+This is the glue between workflow T9, the own core runner (or the explicit
+legacy agent-pap backend) and the T15 planner/executor/reviewer adapters. It
+does not itself call a model when ``call`` is injected; production defaults use
+``core.llm.call`` through each adapter.
 """
 from __future__ import annotations
 
@@ -12,8 +13,8 @@ import pathlib
 from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
-from agent_pap import import_agent_pap
-from agent_pap_executor import make_agent_pap_executor
+from core import llm as core_llm
+from core.executor import make_step_executor
 from cost_ledger import CostContext, CostLedger, tracked_call
 from gate_adapter import GateManifest
 from plan_state import PlanStore
@@ -30,7 +31,9 @@ DEFAULT_ENV_FILE = "/root/.config/pap/.env"
 
 def load_env_file(path: str | pathlib.Path | None = None) -> pathlib.Path | None:
     """Load KEY=VALUE lines without overriding already-set environment vars."""
-    source = pathlib.Path(path or os.environ.get("PAP_ENV_FILE", DEFAULT_ENV_FILE))
+    source = pathlib.Path(path or os.environ.get(
+        "AGENT_LONGRUN_ENV_FILE") or os.environ.get(
+        "PAP_ENV_FILE", DEFAULT_ENV_FILE))
     if not source.is_file():
         return None
     for raw in source.read_text(encoding="utf-8").splitlines():
@@ -93,13 +96,14 @@ def build_t15_runtime(
     cost_ledger: CostLedger | None = None,
     run_id: str | None = None,
     allow_paths: Sequence[str] | None = None,
+    executor_backend: str = "core",
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
-    import_agent_pap()
-    llm_mod = importlib.import_module("pap.llm")
     clarify_mod = importlib.import_module("workflow.clarify")
     questioner_mod = importlib.import_module("workflow.questioner")
     store_mod = importlib.import_module("workflow.store")
+    if executor_backend not in ("core", "legacy"):
+        raise ValueError(f"unknown executor_backend: {executor_backend!r}")
     if conn is None:
         conn = store_mod.connect(root_path / "app.db")
     initial_name = initial_model or model
@@ -112,8 +116,8 @@ def build_t15_runtime(
     def base_call(model_name):
         if call is not None:
             return call
-        return lambda system, user, budget: llm_mod.call(
-            model_name, str(system).encode("utf-8"), user, budget)
+        return lambda system, user, budget: core_llm.call(
+            model_name, system, user, budget)
 
     initial_call = tracked_call(
         base_call(initial_name), ledger, "planner", initial_name, context)
@@ -129,9 +133,15 @@ def build_t15_runtime(
     initial = make_initial_planner(
         call=initial_call, model=initial_name)
     short = make_short_planner(call=short_call, model=short_name)
-    executor = make_agent_pap_executor(
-        test_path=test_path, paths=paths, call=executor_call,
-        model=executor_name, slot=slot, allow_paths=allow_paths)
+    if executor_backend == "core":
+        executor = make_step_executor(
+            test_path=test_path, paths=paths, call=executor_call,
+            model=executor_name, slot=slot, allow_paths=allow_paths)
+    else:
+        from agent_pap_executor import make_agent_pap_executor
+        executor = make_agent_pap_executor(
+            test_path=test_path, paths=paths, call=executor_call,
+            model=executor_name, slot=slot, allow_paths=allow_paths)
     if not use_reviewer:
         reviewer = None
     elif reviewer_kind == "model":

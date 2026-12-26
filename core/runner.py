@@ -1,0 +1,410 @@
+"""Multi-turn loop for the own protocol and workspace executor."""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from typing import Any, Callable
+
+from core.protocol import (
+    Mutate,
+    Observe,
+    ProtocolError,
+    PROTOCOL_HINT,
+    Replace,
+    parse_response,
+)
+from core.worker import Observation, Worker
+
+
+@dataclass
+class Turn:
+    n: int
+    kind: str
+    verify: str = ""
+    detail: str = ""
+    applied: bool = False
+    changed: bool = False
+
+
+@dataclass
+class Result:
+    turns: list[Turn] = field(default_factory=list)
+    verify: str = "FAIL(E_NO_RUN)"
+    aborted: str = ""
+    mutations: list[dict] = field(default_factory=list)
+    tokens_in: int = 0
+    tokens_out: int = 0
+    turn_tokens: list[int] = field(default_factory=list)
+    calls: int = 0
+    last_note: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.verify.startswith("PASS") and not self.aborted
+
+    def line(self) -> str:
+        kinds = ",".join(turn.kind for turn in self.turns) or "-"
+        return (
+            f"events={len(self.turns)} [{kinds}] calls={self.calls} "
+            f"verify={self.verify}"
+            + (f" abort={self.aborted}" if self.aborted else "")
+        )
+
+
+def _observation_dict(obs: Observation) -> dict[str, Any]:
+    data: dict[str, Any] = {
+        "exists": obs.exists,
+        "sha": obs.sha,
+        "size": obs.size,
+        "lines": obs.lines,
+    }
+    if obs.anchors:
+        data["anchors"] = obs.anchors
+    if obs.text:
+        data["text"] = obs.text
+    if obs.note:
+        data["note"] = obs.note
+    return data
+
+
+def _build_user(
+    *,
+    task: str,
+    writable: tuple[str, ...],
+    test_paths: tuple[str, ...],
+    obs_state: dict[str, dict[str, Any]],
+    last_verify: dict[str, Any] | None,
+    error: str,
+    refuse: str,
+    extra_user: str,
+) -> str:
+    lines = ["# TASK"]
+    if task.strip():
+        lines.append(task.strip())
+    lines.append("writable=" + json.dumps(sorted(writable), ensure_ascii=False))
+    lines.append("tests=" + json.dumps(list(test_paths), ensure_ascii=False))
+    if obs_state:
+        lines.append(
+            "obs=" + json.dumps(obs_state, ensure_ascii=False, sort_keys=True)
+        )
+    if last_verify:
+        lines.append("verify=" + json.dumps(last_verify, ensure_ascii=False, sort_keys=True))
+    if error:
+        lines.append("error=" + str(error))
+    if refuse:
+        lines.append(
+            f"refuse=已观察 {refuse} 达到上限，本轮禁止再观察该目标；"
+            "必须修改文件或明确说明做不了。"
+        )
+    if extra_user.strip():
+        lines.append(extra_user.strip())
+    lines.append(PROTOCOL_HINT.rstrip())
+    return "\n".join(lines) + "\n"
+
+
+def drive(
+    *,
+    root,
+    task: str,
+    writable_patterns: list[str] | tuple[str, ...],
+    test_paths: list[str] | tuple[str, ...],
+    system: str | bytes,
+    call: Callable[..., dict],
+    model: str = "deepseek-flash",
+    max_turns: int = 6,
+    budget: int | None = None,
+    worker: Worker | None = None,
+    allow_signature_change: bool = False,
+    require_change: bool = True,
+    max_format_retries: int = 1,
+    max_empty_streak: int = 3,
+    max_bad_retries: int = 5,
+    max_observe_per_target: int = 2,
+    extra_user: str = "",
+) -> Result:
+    """Run the model/executor loop until verify passes or a limit hits."""
+    if not test_paths:
+        raise ValueError("runner 需要至少一个测试文件")
+    writable = tuple(str(p).replace("\\", "/") for p in writable_patterns)
+    tests = tuple(str(p) for p in test_paths)
+    worker = worker or Worker(root, writable)
+    system_text = (
+        system.decode("utf-8", "replace") if isinstance(system, (bytes, bytearray))
+        else str(system)
+    )
+    res = Result()
+    obs_state: dict[str, dict[str, Any]] = {}
+    observe_counts: dict[str, int] = {}
+    last_verify: dict[str, Any] | None = None
+    last_error = ""
+    refuse = ""
+    empty_streak = 0
+    bad_retries = 0
+    format_streak = 0
+    changed_total = False
+    budget = int(budget) if budget is not None else 8000
+
+    def finish() -> Result:
+        if res.aborted == "E_MAX_TURNS" and res.verify == "FAIL(E_NO_RUN)":
+            res.verify = "FAIL(E_MAX_TURNS)"
+        return res
+
+    for n in range(1, max_turns + 1):
+        user = _build_user(
+            task=task,
+            writable=writable,
+            test_paths=tests,
+            obs_state=obs_state,
+            last_verify=last_verify,
+            error=last_error,
+            refuse=refuse,
+            extra_user=extra_user,
+        )
+        out = call(system_text, user, budget)
+        res.calls += 1
+        tokens_in = int((out or {}).get("tokens_in", 0) or 0)
+        tokens_out = int((out or {}).get("tokens_out", 0) or 0)
+        res.tokens_in += tokens_in
+        res.tokens_out += tokens_out
+        res.turn_tokens.append(tokens_out)
+        text = str((out or {}).get("text", ""))
+        last_error = ""
+        refuse = ""
+
+        try:
+            response = parse_response(text)
+        except ProtocolError as exc:
+            format_streak += 1
+            res.turns.append(Turn(n, "fmt_error", detail=f"{exc.code}: {exc}"))
+            last_error = f"{exc.code}: {exc}"
+            if format_streak > max_format_retries:
+                res.aborted = exc.code
+                res.verify = f"FAIL({exc.code})"
+                return finish()
+            continue
+        format_streak = 0
+        res.last_note = response.note
+
+        writes = [
+            action for action in response.actions
+            if isinstance(action, (Mutate, Replace))
+        ]
+        observes = [action for action in response.actions if isinstance(action, Observe)]
+
+        if response.status in ("fail", "need") and not writes and not observes:
+            code = "E_MODEL_FAIL" if response.status == "fail" else "E_MODEL_NEED"
+            res.aborted = code
+            res.verify = f"FAIL({code})"
+            res.turns.append(Turn(n, "model_" + response.status, detail=response.note))
+            return finish()
+
+        if writes:
+            progressed = False
+            for action in writes:
+                if isinstance(action, Replace):
+                    try:
+                        target = worker.rel(action.path)
+                        path = worker.root / target
+                        if path.exists() and len(
+                            path.read_text(encoding="utf-8", errors="replace").splitlines()
+                        ) > worker.big_file_lines:
+                            last_error = (
+                                f"{target} 超过 {worker.big_file_lines} 行，禁止整份重写；"
+                                "请用 - mut: path#/func 与函数代码块。"
+                            )
+                            res.turns.append(Turn(n, "rejected_big_rewrite", detail=last_error))
+                            continue
+                        if not response.code:
+                            last_error = "replace 缺少代码块。"
+                            res.turns.append(Turn(n, "no_code", detail=last_error))
+                            continue
+                        result = worker.act(target, response.code)
+                    except PermissionError:
+                        res.aborted = "E_NOT_ALLOWED"
+                        res.verify = "FAIL(E_NOT_ALLOWED)"
+                        return finish()
+                    except (ValueError, OSError) as exc:
+                        last_error = str(exc)
+                        bad_retries += 1
+                        res.turns.append(Turn(n, "bad_source_retry", detail=last_error[:150]))
+                        if bad_retries > max_bad_retries:
+                            res.aborted = "E_BAD_SOURCE"
+                            res.verify = "FAIL(E_BAD_SOURCE)"
+                            return finish()
+                        continue
+                    progressed = True
+                    changed = bool(result.get("changed"))
+                    changed_total = changed_total or changed
+                    res.mutations.append({
+                        "turn": n, "action": "replace", "path": target,
+                        "changed": changed,
+                    })
+                    res.turns.append(Turn(
+                        n, "mutate", applied=True, changed=changed,
+                        detail=f"replace {target} {result.get('stat', '')}",
+                    ))
+                    continue
+
+                assert isinstance(action, Mutate)
+                if action.kind == "json":
+                    try:
+                        result = worker.json_pointer_set(
+                            action.path, action.target, action.value
+                        )
+                    except PermissionError:
+                        res.aborted = "E_NOT_ALLOWED"
+                        res.verify = "FAIL(E_NOT_ALLOWED)"
+                        return finish()
+                    except (ValueError, OSError) as exc:
+                        last_error = str(exc)
+                        bad_retries += 1
+                        res.turns.append(Turn(n, "bad_json", detail=last_error[:150]))
+                        if bad_retries > max_bad_retries:
+                            res.aborted = "E_BAD_JSON"
+                            res.verify = "FAIL(E_BAD_JSON)"
+                            return finish()
+                        continue
+                    progressed = True
+                    changed = bool(result.get("changed"))
+                    changed_total = changed_total or changed
+                    res.mutations.append({
+                        "turn": n, "action": "json_set", "path": action.path,
+                        "pointer": action.target, "changed": changed,
+                    })
+                    res.turns.append(Turn(
+                        n, "mutate", applied=True, changed=changed,
+                        detail=f"json {action.path}#{action.target}",
+                    ))
+                    continue
+
+                if not response.code:
+                    last_error = (
+                        f"{action.path}#{action.target} 收到 mut 但没有代码块；"
+                        "请把对应代码放进 ```python 块。"
+                    )
+                    res.turns.append(Turn(n, "no_code", detail=last_error))
+                    continue
+                try:
+                    if action.kind == "docstring":
+                        result = worker.set_docstring(
+                            action.path, action.target, response.code
+                        )
+                        kind = "mutate_doc"
+                    else:
+                        result = worker.replace_function(
+                            action.path, action.target, response.code,
+                            allow_signature_change=allow_signature_change,
+                        )
+                        kind = "mutate"
+                except PermissionError:
+                    res.aborted = "E_NOT_ALLOWED"
+                    res.verify = "FAIL(E_NOT_ALLOWED)"
+                    return finish()
+                except FileNotFoundError as exc:
+                    last_error = f"目标文件不存在：{exc}"
+                    res.turns.append(Turn(n, "no_target", detail=last_error))
+                    empty_streak += 1
+                    continue
+                except KeyError as exc:
+                    last_error = f"目标函数不存在：{exc}"
+                    res.turns.append(Turn(n, "no_such_func", detail=last_error))
+                    empty_streak += 1
+                    continue
+                except (ValueError, OSError) as exc:
+                    last_error = str(exc)
+                    bad_retries += 1
+                    res.turns.append(Turn(
+                        n, "bad_source_retry",
+                        detail=f"{last_error[:150]}（第 {bad_retries} 次）",
+                    ))
+                    if bad_retries > max_bad_retries:
+                        res.aborted = "E_BAD_SOURCE"
+                        res.verify = "FAIL(E_BAD_SOURCE)"
+                        return finish()
+                    continue
+                progressed = True
+                changed = bool(result.get("changed"))
+                changed_total = changed_total or changed
+                res.mutations.append({
+                    "turn": n,
+                    "action": "docstring" if action.kind == "docstring" else "function",
+                    "path": action.path, "target": action.target,
+                    "changed": changed,
+                })
+                res.turns.append(Turn(
+                    n, kind, applied=True, changed=changed,
+                    detail=f"{action.path}#{action.target} {result.get('stat', '')}",
+                ))
+
+            if not progressed:
+                empty_streak += 1
+                if empty_streak >= max_empty_streak:
+                    res.aborted = "E_EMPTY_DELTA"
+                    res.verify = "FAIL(E_EMPTY_DELTA)"
+                    return finish()
+                continue
+
+            verify = worker.verify(list(tests))
+            res.verify = verify.verdict
+            last_verify = {
+                "verdict": verify.verdict,
+                "detail": verify.detail,
+                "tests": list(verify.tests),
+            }
+            res.turns.append(Turn(
+                n, "verify", verify=verify.verdict, detail=verify.detail,
+                applied=True, changed=changed_total,
+            ))
+            if verify.ok:
+                if require_change and not changed_total:
+                    res.aborted = "E_NO_DIFF"
+                    res.verify = "FAIL(E_NO_DIFF)"
+                    return finish()
+                return finish()
+            bad_retries = 0
+            empty_streak = 0
+            continue
+
+        if observes:
+            refused = False
+            for action in observes:
+                target = action.target
+                count = observe_counts.get(target, 0) + 1
+                observe_counts[target] = count
+                if count > max_observe_per_target:
+                    if count > 2 * max_observe_per_target:
+                        res.aborted = "E_OBSERVE_LOOP"
+                        res.verify = "FAIL(E_OBSERVE_LOOP)"
+                        return finish()
+                    refuse = target
+                    refused = True
+                    res.turns.append(Turn(
+                        n, "observe_refused",
+                        detail=f"{target} 已观察 {count - 1} 次，不再观察",
+                    ))
+                    continue
+                try:
+                    observation = worker.observe(target, detail=count > 1)
+                except PermissionError:
+                    res.aborted = "E_NOT_ALLOWED"
+                    res.verify = "FAIL(E_NOT_ALLOWED)"
+                    return finish()
+                obs_state[target] = _observation_dict(observation)
+                res.turns.append(Turn(
+                    n, "observe", detail=f"{target} exists={observation.exists}",
+                ))
+            if not refused:
+                empty_streak = 0
+            continue
+
+        # Parser rejects ok/partial without actions, and fail/need without
+        # actions returned above; this is a defensive fallback.
+        empty_streak += 1
+        res.turns.append(Turn(n, "empty", detail="无行动"))
+        if empty_streak >= max_empty_streak:
+            res.aborted = "E_EMPTY_DELTA"
+            res.verify = "FAIL(E_EMPTY_DELTA)"
+            return finish()
+
+    res.aborted = "E_MAX_TURNS"
+    return finish()

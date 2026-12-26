@@ -2,10 +2,10 @@
 """Recreate the initial workspace of one accepted real long-task fixture.
 
 The original ad-hoc setup/run scripts were not saved, but the initial task
-inputs are recoverable from the vendored agent-pap golden cases (A/B) and
-step_run definitions (C). This script writes only the initial broken workspace
-plus the run's task.txt/gates.yaml; it does not call a model and does not
-pretend to reproduce the accepted run itself.
+inputs are recoverable from this repository's own golden cases (A/B) and the
+embedded C broken definitions. This script writes only the initial broken
+workspace plus the run's task.txt/gates.yaml; it does not call a model and does
+not pretend to reproduce the accepted run itself.
 
 Usage:
     python3 reproduce_initial.py a /tmp/t15-initial-a
@@ -21,12 +21,13 @@ import shutil
 
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-GOLDEN = REPO / "vendor" / "agent-pap" / "golden" / "cases"
+GOLDEN = REPO / "golden" / "cases"
 
 A_CASES = ("g21_bigfile_tax", "g22_access_log", "g23_task_queue")
 B_CASES = ("g24_similar_vars", "g25_base_override", "g26_order_matter")
 
-# Copied from vendor/agent-pap/pap/step_run.py SPECS[].broken.
+# Embedded copy of the old step_run broken definitions; kept locally so this
+# script does not depend on vendor/agent-pap.
 C_BROKEN = {
     "src/mod_1.py": "def clamp(x, lo, hi):\n    return x\n",
     "src/mod_2.py": "def is_even(n):\n    return True\n",

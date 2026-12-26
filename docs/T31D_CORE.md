@@ -1,0 +1,169 @@
+# T31-d 自有核心设计（进行中，2026-12-26）
+
+> 目标：用 agent-longrun 自己的协议/LLM/executor/runner/verify 替换 T15
+> 默认执行路径对 `vendor/agent-pap` 的依赖；旧 backend 保留为显式 legacy
+> 对照，默认关闭。T31-c5 的 legacy 结论见 `REVIEW_LEGACY_ANALYSIS.md`。
+> 约束：不改 accepted A/B/C 夹具（`acceptance/runs/{a,b,c}` 的任务数据）；
+> 不改 `v_lean`/默认 system 字节；不宣称 T9/T7 接线、T15 R2、T19/T20 验收通过。
+
+## 模块与所有权
+
+新增 `core/`（本仓自有，不 import `pap`/`agent_pap`）：
+
+| 模块 | 职责 |
+|---|---|
+| `core/protocol.py` | 自有模型输出协议：三区信封解析/校验、DELTA 行动语法、错误分类、协议提示词 |
+| `core/system.py` | 自有 system 构造：默认 `v_lean` 字节不变；读取本仓 `protocol/v1.yaml` |
+| `core/llm.py` | 独立 OpenAI 兼容 HTTP 调用、重试/错误分类、usage、离线 stub、密钥检查 |
+| `core/worker.py` | 工作区执行器：observe/act/replace_function/set_docstring/JSON set/verify；路径与 allowlist/denylist |
+| `core/runner.py` | 多轮闭环：调模型 → 解析协议 → 观察/改文件 → verify → 回填失败；轮次/重试上限与 token 累计 |
+| `core/executor.py` | T15 `StepRequest` → 自有 runner → `StepOutcome`；pre/post 快照、changed_paths、evidence |
+| `protocol/v1.yaml` | 从当前快照复制的协议文本；`v_lean` 字节与哈希固定（见下） |
+
+`planner_adapter.py`、`reviewer_adapter.py`、`t15_runtime.py` 的默认模型调用
+也切到 `core.llm`；`agent_pap_executor.py` 保留为显式 legacy backend 供对照
+（不默认启用），T31-d5 再决定其去留。`workflow/` 的 T9/T7 是独立包，继续保留。
+
+## T31-d-o1：自有输出协议
+
+**决定**：保留三区信封（META / DELTA / NOTE）作为线格式，但**不继承旧 META
+七行**；自有协议只要求 META 一行 `s`，其余字段由执行结果产生而不是让模型
+自报。保留三区的原因：`v_lean` 系统字节禁止改动且本身不含格式说明，T29 的
+当前 runner 对照显示 `v_lean + HINT` 可用、无 HINT 时 0/15；重写协议格式会
+改变 HINT 且没有当前 runner 证据。旧字段 `conf/next/intent/tokens_used/verify/
+artifacts` 和报告四键不进入新协议（它们不是 T15 执行所需，token 由 provider
+usage 记账，verify 由真实测试判定）。
+
+线格式（每轮一条回复，代码块放在 NOTE 之后，不属于 NOTE）：
+
+```text
+=== META ===
+s: ok
+=== DELTA ===
+- mut: src/a.py#/f
+=== NOTE ===
+<=120 chars, may be empty
+```python
+def f():
+    ...
+```
+```
+
+- `s`：`ok | partial | fail | need`。`ok/partial` 必须至少有一个行动；`fail/need`
+  可无行动，runner 以 `E_MODEL_FAIL`/`E_MODEL_NEED` 结束并带上 NOTE。
+- DELTA 支持的行动：
+  - `- mut: <path>#/<func>`：替换/新增函数；代码块放该函数完整源码。
+  - `- mut: <path>#/<func>.__doc__`：只换 docstring；代码块放 docstring 文本。
+  - `- mut: <path>#/<json-pointer> set <json>`：只支持 `.json/.yaml/.yml` 配置。
+  - `- replace: <path>`：整文件替换；代码块放完整文件（大文件默认拒绝，须用函数级 mut）。
+  - `- need: observe <path>`：请求观察，执行体代跑后回填；同一 target 默认最多 2 次。
+- 错误码保持明确分类：`E_UNPARSABLE`、`E_ACTION_CHANNEL`（输出 tool_call/函数
+  调用标记）、`E_EMPTY_DELTA`、`E_BAD_MUT`、`E_OBSERVE_LOOP`、`E_MAX_TURNS`、
+  `E_BAD_SOURCE`、`E_NO_DIFF`、`E_NOT_ALLOWED`、`E_BIG_REWRITE`、`E_MODEL_FAIL`、
+  `E_MODEL_NEED`、`E_BAD_JSON`、`E_NO_TARGET`。
+- 格式错给明确回填并可重试（默认最多 1 次）；不自称 verify 结果，真实结果由
+  executor 跑测试决定；`E_EMPTY_OK` 改为 `E_EMPTY_DELTA`/`E_MODEL_FAIL` 语义。
+- 继承的保护原则（不是旧实现）：`v_lean` 系统字节不变；路径必须逐字匹配；
+  不把模型自报 token 入账；verify 不认模型自称；NOTE 超限不算通过。
+
+## T31-d-o2：T15 真正需要的能力
+
+- **路径范围/allowlist**：T15 任务显式给出 `paths`（目标文件），`--allow-path`
+  显式扩展；新 executor 的有效可写范围 = `paths ∪ allow_paths`（路径参数仍须
+  仓库内相对路径，禁止 `..`/绝对路径；denylist 优先，见 `core.worker`）。
+  这与 T27 的“显式扩展、默认不放开、denylist 优先”一致；不再用旧协议全局
+  allowlist 打包所有 `src/tests/docs` 可写（避免测试被默认放开）。
+- **观察**：`need: observe` → sha/行数/锚点或（第二次/`detail`）全文；只读、
+  不越出 root，denylist 文件拒绝观察。
+- **改文件/新增函数**：整文件替换、函数替换、新增函数、docstring-only、JSON
+  pointer set；AST 校验、签名检查（`allow_signature_change` 显式参数，不由关键词推断）。
+- **测试选择**：支持多测试文件集合；全部任务 verify/done_when/title 中提到的
+  测试都运行（ERR-048/042）；显式 `test_path(s)` 与任务 verify 冲突时报错；
+  结果记录实际跑过的测试集合。
+- **verify 反馈**：pytest 失败摘要（FAILED/ERROR/E 行）回填给下一轮；不只看
+  “失败了几条”。verify 通过但净改动为空 → `E_NO_DIFF`，不得 ok。
+- **失败重试**：格式错、坏源码、空转分别计数；总模型调用数/观察次数/重试次数
+  都有硬上限（runner 参数显式可配，默认值固定并测试）。
+- **成本记账**：每轮 usage 来自 LLM 返回，runner 累计；T15 的 `tracked_call`
+  仍负责 ledger；不猜 token。
+- **context/审查回调**：T15 driver 在 executor 之后跑 gate 和 O4 审查；
+  executor 返回 evidence + pre/post 快照；T7 ContextArchive 接线仍按
+  T31-b1 后置，不在 v1 偷偷改造。
+- **pre/post 快照**：对可写范围内的文件（含显式 allow_paths 展开出的现有文件）
+  取前/后字节；changed_paths 由字节比较得出，不依赖模型自报的 target。
+
+## T31-d-o3：去掉旧 compiler 推断
+
+- 新 executor **不再调用** `pap.compiler.compile_intent`，不按中文关键词推断
+  intent/risk/L2，不生成旧 IR/mandate。
+- `paths`/`test_paths` 由显式参数给出；缺省时只用**简单本地规则**：从
+  `task.title`/`done_when` 中抽取已存在的文件路径（测试文件不作为默认可写目标）。
+  找不到路径或测试时显式报错，不静默猜。
+- 风险分类不靠关键词：文件执行器只做 allowlist 内的可回滚文本写入，无删除/
+  对外发送/支付动作；这些动作不在 v1 executor 能力内（需要时另立 L2 设计）。
+- 函数签名变更由调用方显式 `allow_signature_change` 决定（默认 False），
+  不继承旧 runner 的“参数/签名”关键词启发式。
+
+## T31-d-o4：独立 LLM wrapper 与成本
+
+- `core.llm.call(model, system, user, max_tokens)`，不 import `pap.llm`；
+  只用标准库 `urllib`，不复用 vendor 的 protocol/quirks 模块。
+- 配置：优先 `AGENT_LONGRUN_BASE_URL`/`AGENT_LONGRUN_API_KEY`/
+  `AGENT_LONGRUN_MODEL_ID`，兼容旧 `PAP_BASE_URL`/`PAP_API_KEY`/`PAP_MODEL_ID`；
+  env 文件入口保持现有 `t15_runtime.load_env_file`（默认仍读旧路径，另支持新变量）。
+- 请求：`system`/`user`/`max_tokens`/`temperature`（默认 0，可 env 覆盖）；
+  超时、重试次数显式；传输/429/5xx 重试，401/400 等不重试；
+  错误抛自有异常并保留 provider 错误信息，不 `SystemExit` 直接杀进程。
+- usage：`tokens_in/tokens_out/hit_rate/cached` 全部来自 provider 响应；
+  offline 默认仍可配置（与旧 `PAP_OFFLINE` 兼容），stub 不伪造“成功改代码”。
+- 密钥保护：发送前检查 system/user 不含 `sk-`/`Bearer ` 明文；不把 key 写入
+  prompt/ledger/日志；不做旧的全盘扫描（避免误报），只做发送内容检查。
+- 成本记账由 `cost_ledger.tracked_call` 继续包装；新增测试覆盖 provider usage、
+  失败记录、离线 stub、错误分类。
+
+## T31-d-o5：executor/runner/verify 的明确规则
+
+- **多测试**：verify 列表来自任务文本中的测试路径（全部）或显式参数；
+  全部运行，失败摘要返回；不得静默只取第一个（ERR-048）。
+- **新增函数**：`replace_function` 在目标函数缺失时追加；但代码块必须有匹配
+  的 `def <目标名>`，改名/删函数/改签名按显式规则拒绝或报错。
+- **格式错误**：`E_UNPARSABLE`/`E_ACTION_CHANNEL`/`E_EMPTY_DELTA` 有上限重试并
+  回填具体错误；不把格式错当成功。
+- **循环上限**：总模型调用上限、同一 observe target 次数、坏源码重试、空转
+  连续次数、最大轮次都显式；超限返回带错误码的 FAIL。
+- **source pre/post 快照**：executor 在运行前/后拍可写路径字节；changed_paths
+  由真实差异计算；无净改动不能 ok（ERR-048）。
+- **测试防篡改**：默认可写范围不含测试文件（任务 `paths`/`allow_paths` 要显式
+  包含才能写）；golden runner 重写后继续接 `golden.guard` 测试篡改守卫。
+
+## T31-d-o6：fixtures 归属
+
+- `golden/cases/` 本仓已有 26 条金标数据；`acceptance/runs/reproduce_initial.py`
+  从 vendor golden 改为读本仓 `golden/cases`（A/B 用 g21..g26），C 仍用本仓
+  `acceptance/real/tests/test_mod_3_before.py` 与内嵌 broken；
+  修改该脚本/README 后重算 `acceptance/runs/MANIFEST.sha256`。
+- accepted A/B/C 的任务数据（plan/events/reviews/src/tests/task.txt/gates.yaml）
+  不改；只改重建脚本/说明等元数据并同步 manifest。
+- `golden/run.py`/`golden/repeat.py` 在 T31-d 后重写为基于 `core/` 的 runner；
+  `golden/guard.py` 保留并补本仓测试。
+- `acceptance/real/` 与 `golden/cases/` 保持既有用途；不互相替换。
+- 旧 vendor QFP/golden runner 测试只迁移思路，不迁旧核心依赖。
+
+## T31-d-o7：切换顺序
+
+1. 实现 `core/` 自有协议/LLM/worker/runner/executor 与离线测试；旧 backend
+   仍可显式对照。
+2. 将 `t15_runtime.build_t15_runtime` 默认 executor/模型调用切到 `core`
+   （`executor_backend="core"` 默认；`"legacy"` 保留调用 `agent_pap_executor`）。
+3. `planner_adapter.py`/`reviewer_adapter.py`/`t15_runtime.py` 默认模型调用
+   切到 `core.llm`；旧 vendor 仅 legacy backend 使用。
+4. 离线门禁 `./run.sh` 全绿、accepted 夹具 manifest 不破后，再迁移 fixtures
+   并移除 `vendor/agent-pap`（T31-d5）；期间不删 vendor。
+5. 删除 legacy 实现或将其明确标为不可用；不得默认启用旧 backend。
+
+## 固定基线（不许改）
+
+- `v_lean` system 686B，sha256：
+  `c506a12a9da68f62737303034a31351c5b1937230a2a41b9f61ce0230ed403ae`
+- accepted A/B/C 夹具任务数据不改；本仓 `golden/cases` 26 条不改。
+- T31-a/T31-b 的未接线项（执行期 clarify/need/gap、TTL、T7 接 T15）继续后置。

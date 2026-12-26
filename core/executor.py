@@ -1,0 +1,287 @@
+"""T15 StepRequest adapter backed by the own runner (no vendor imports)."""
+from __future__ import annotations
+
+import pathlib
+import re
+from typing import Callable, Sequence
+
+from core import llm as core_llm
+from core.runner import drive
+from core.system import DEFAULT_SLOT, build_system
+from core.worker import (
+    DEFAULT_DENYLIST,
+    Worker,
+    is_test_path,
+    normalize_rel,
+)
+from t15_driver import StepOutcome, StepRequest
+
+_PATH_RE = re.compile(r"[\w./\-]+\.(?:py|json|yaml|yml|md|txt|ts|js|kt)\b")
+_WILDCARD = set("*?[")
+
+
+def _dedupe(items: Sequence[str]) -> tuple[str, ...]:
+    out: list[str] = []
+    for item in items:
+        if item not in out:
+            out.append(item)
+    return tuple(out)
+
+
+def _validated_allow_paths(patterns: Sequence[str] | None) -> tuple[str, ...]:
+    out: list[str] = []
+    for raw in patterns or ():
+        try:
+            pattern = normalize_rel(str(raw))
+        except ValueError as exc:
+            raise ValueError(f"allow_path 必须是仓库内相对路径：{raw!r}") from exc
+        if pattern not in out:
+            out.append(pattern)
+    return tuple(out)
+
+
+def _validate_paths(paths: Sequence[str] | None) -> tuple[str, ...] | None:
+    if paths is None:
+        return None
+    return _dedupe([normalize_rel(str(path)) for path in paths])
+
+
+def _paths_in(text: str) -> list[str]:
+    out = []
+    for match in _PATH_RE.findall(text or ""):
+        if match.startswith("http"):
+            continue
+        try:
+            rel = normalize_rel(match)
+        except ValueError:
+            continue
+        if rel not in out:
+            out.append(rel)
+    return out
+
+
+def _derive_paths(request: StepRequest, explicit: tuple[str, ...] | None) -> tuple[str, ...]:
+    if explicit is not None:
+        if not explicit:
+            raise ValueError("executor 的 paths 为空")
+        return explicit
+    task = request.task
+    candidates = _paths_in(task.title + "\n" + task.done_when)
+    if not candidates:
+        candidates = _paths_in(request.source_task)
+    source_paths = [path for path in candidates if not is_test_path(path)]
+    if not source_paths:
+        raise ValueError("executor 没有路径：task 标题需含源码路径或传 paths")
+    return tuple(source_paths)
+
+
+def _derive_tests(
+    request: StepRequest,
+    explicit: tuple[str, ...],
+) -> tuple[str, ...]:
+    task = request.task
+    derived = [
+        path for path in _paths_in(
+            "\n".join((task.verify, task.done_when, task.title))
+        )
+        if is_test_path(path)
+    ]
+    derived = list(_dedupe(derived))
+    if derived:
+        if explicit and any(path not in derived for path in explicit):
+            raise ValueError(
+                f"test_path {list(explicit)} 与任务 verify 冲突：{derived}；"
+                "多任务请去掉全局 --test，按 task.verify 推导"
+            )
+        return tuple(derived)
+    if explicit:
+        return explicit
+    raise ValueError("executor 没有 test_path：task.verify/title 未含测试文件")
+
+
+def _source_context(
+    root: pathlib.Path,
+    paths: Sequence[str],
+    *,
+    per_file: int = 4000,
+    total: int = 12000,
+) -> str:
+    blocks = []
+    used = 0
+    for rel in paths:
+        path = root / rel
+        if not path.is_file() or used >= total:
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        block = f"## {rel}\n{text[:min(per_file, total - used)]}\n"
+        blocks.append(block)
+        used += len(block)
+    return "\n".join(blocks)
+
+
+def _expand(root: pathlib.Path, patterns: Sequence[str]) -> list[str]:
+    out: list[str] = []
+    for pattern in patterns:
+        if any(ch in pattern for ch in _WILDCARD):
+            for path in root.glob(pattern):
+                if not path.is_file():
+                    continue
+                try:
+                    rel = path.relative_to(root).as_posix()
+                except ValueError:
+                    continue
+                if rel not in out:
+                    out.append(rel)
+        elif pattern not in out:
+            out.append(pattern)
+    return sorted(out)
+
+
+def _read_or_none(root: pathlib.Path, rel: str) -> bytes | None:
+    path = root / rel
+    if not path.is_file():
+        return None
+    try:
+        return path.read_bytes()
+    except OSError:
+        return None
+
+
+def _snapshot(
+    root: pathlib.Path,
+    patterns: Sequence[str],
+    extra: Sequence[str] = (),
+) -> dict[str, bytes | None]:
+    rels = sorted(set(_expand(root, patterns)) | set(extra))
+    return {rel: _read_or_none(root, rel) for rel in rels}
+
+
+def make_step_executor(
+    *,
+    test_path: str | Callable[[StepRequest], str] | None = None,
+    test_paths: Sequence[str] | None = None,
+    paths: Sequence[str] | None = None,
+    allow_paths: Sequence[str] | None = None,
+    model: str = "deepseek-flash",
+    slot: str = DEFAULT_SLOT,
+    max_turns: int = 6,
+    call: Callable[..., dict] | None = None,
+    system: str | bytes | None = None,
+    budget: int | None = None,
+    allow_signature_change: bool = False,
+    deny_paths: Sequence[str] | None = None,
+) -> Callable[[StepRequest], StepOutcome]:
+    """Build the own T15 executor.
+
+    The model call is injectable for tests; production uses ``core.llm.call``.
+    Only the frozen ``v_lean`` slot is supported unless a custom system is
+    supplied, because the own protocol hint is appended to the user prompt.
+    """
+    explicit_paths = _validate_paths(paths)
+    extra_allow = _validated_allow_paths(allow_paths)
+    explicit_tests = _validate_paths(
+        test_paths if test_paths is not None else (
+            (test_path,) if isinstance(test_path, str) and test_path else None
+        )
+    )
+    if callable(test_path):
+        static_test = test_path
+    else:
+        static_test = None
+    if system is None:
+        if slot != DEFAULT_SLOT:
+            raise ValueError(
+                f"core executor v1 只支持默认槽 {DEFAULT_SLOT}（收到 {slot!r}）；"
+                "其他槽请用 legacy backend 对照"
+            )
+        system_text = build_system(DEFAULT_SLOT).decode("utf-8")
+    else:
+        system_text = (
+            system.decode("utf-8", "replace") if isinstance(system, bytes)
+            else str(system)
+        )
+    deny = tuple(deny_paths) if deny_paths is not None else DEFAULT_DENYLIST
+    call_fn = call or (
+        lambda sys_text, user_text, turn_budget: core_llm.call(
+            model, sys_text, user_text, turn_budget
+        )
+    )
+
+    def execute(request: StepRequest) -> StepOutcome:
+        root = pathlib.Path(request.root).resolve()
+        scope = _derive_paths(request, explicit_paths)
+        dynamic_test = ""
+        if callable(static_test):
+            dynamic_test = static_test(request)
+        explicit = explicit_tests
+        if dynamic_test:
+            explicit = _dedupe((*explicit, normalize_rel(dynamic_test)))
+        tests = _derive_tests(request, explicit)
+        writable = _dedupe((*scope, *extra_allow))
+
+        task_text = request.task.title.strip() or request.task.id
+        if request.task.done_when:
+            task_text += "\n验收判据：" + request.task.done_when
+        if request.task.verify:
+            task_text += "\n验收命令：" + request.task.verify
+        if request.source_task:
+            task_text += (
+                "\n\n原始任务与验收契约（只作为验收字段/标签/接口名的逐字参考；"
+                "当前只实现本 task.title+done_when 对应的部分，不要实现其它子任务）：\n"
+                + request.source_task
+            )
+        context = _source_context(root, scope)
+        if context:
+            task_text += f"\n\n当前目标文件内容（只读参考）：\n{context}"
+
+        pre = _snapshot(root, writable)
+        worker = Worker(root, writable, deny_patterns=deny)
+        result = drive(
+            root=root,
+            task=task_text,
+            writable_patterns=writable,
+            test_paths=tests,
+            system=system_text,
+            call=call_fn,
+            model=model,
+            max_turns=max_turns,
+            budget=budget,
+            worker=worker,
+            allow_signature_change=allow_signature_change,
+            require_change=True,
+        )
+        post = _snapshot(root, writable, extra=pre.keys())
+        all_paths = sorted(set(pre) | set(post))
+        pre_images = tuple((rel, pre.get(rel)) for rel in all_paths)
+        post_images = tuple((rel, post.get(rel)) for rel in all_paths)
+        changed = tuple(
+            rel for rel in all_paths if pre.get(rel) != post.get(rel)
+        )
+        ok = result.ok and bool(changed)
+        note = result.line()
+        if result.ok and not changed:
+            ok = False
+            note += " E_NO_DIFF (no net file change)"
+        return StepOutcome(
+            ok=ok,
+            evidence=(
+                f"verify:{result.verify}",
+                f"turns:{result.calls}",
+                f"calls:{result.calls}",
+                f"tests:{','.join(tests)}",
+            ),
+            changed_paths=changed,
+            tokens_used=result.tokens_out,
+            turn_tokens=tuple(result.turn_tokens),
+            calls=result.calls,
+            turn_kinds=tuple(turn.kind for turn in result.turns),
+            aborted=result.aborted,
+            pre_images=pre_images,
+            post_images=post_images,
+            note=note,
+        )
+
+    return execute

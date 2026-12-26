@@ -55,6 +55,9 @@ def main(argv=None) -> int:
     parser.add_argument("--manifest", required=True, help="gate manifest YAML")
     parser.add_argument("--model", default="deepseek-flash")
     parser.add_argument("--slot", default="v_lean")
+    parser.add_argument(
+        "--executor-backend", choices=("core", "legacy"), default="core",
+        help="executor backend: own core (default) or legacy agent-pap for comparison")
     parser.add_argument("--steps", type=int, default=1)
     parser.add_argument("--run", action="store_true",
                         help="use T15Driver.run with short-planner continuation")
@@ -90,6 +93,7 @@ def main(argv=None) -> int:
         allow_paths=tuple(args.allow_path) if args.allow_path else None,
         review_mode=args.review_mode,
         run_id=args.run_id,
+        executor_backend=args.executor_backend,
     )
     prepare_kwargs = {}
     if args.headless:

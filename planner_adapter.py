@@ -6,14 +6,13 @@ call; tests use stub calls.
 """
 from __future__ import annotations
 
-import importlib
 import json
 import pathlib
 import re
 from dataclasses import replace
 from typing import Any, Callable, Mapping, Sequence
 
-from agent_pap import import_agent_pap
+from core.llm import call as llm_call
 from plan_state import Task
 from planning_loop import PlanDraft
 from t15_driver import ShortPlan, ShortPlanRequest
@@ -82,9 +81,7 @@ class PlannerOutputError(ValueError):
 
 
 def _default_call(model: str) -> Callable[..., dict]:
-    import_agent_pap()
-    llm = importlib.import_module("pap.llm")
-    return lambda system, user, budget: llm.call(
+    return lambda system, user, budget: llm_call(
         model, str(system).encode("utf-8"), user, budget)
 
 
