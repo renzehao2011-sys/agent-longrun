@@ -68,10 +68,10 @@ constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 
 
 <!-- handoff
 step: t15-f6-planner-budget-fix-2026-12-26
-progress: T15-F6 已修（commit f569b23）：planner_adapter initial prompt 要求 budget.rounds >= 待执行任务数；parse_initial_plan 对不足预算抛 PlannerOutputError；make_initial_planner 重试时把上次错误反馈给模型；不静默放宽 driver 预算语义。新增测试 tests/test_planner_adapter.py 两条（拒绝不足/带反馈重试），./run.sh 272 passed；真实 C 重跑 6 passed、O4 PROCEED、plan budget.rounds=3、7 calls/tokens 8737/3632，证据 acceptance/t31-f6-fix/（含 MANIFEST 与测试守卫）。同轮完成错误集审查与更正：23 条 ERR 加复核注记/纠正，ERR-004/006 状态改 Mitigated，错误集 lint 通过，error-dataset push 成功。
+progress: T15-F6 已修（commit f569b23）：planner_adapter initial prompt 要求 budget.rounds >= 待执行任务数；parse_initial_plan 对不足预算抛 PlannerOutputError；make_initial_planner 重试时把上次错误反馈给模型；不静默放宽 driver 预算语义。新增测试 tests/test_planner_adapter.py 两条（拒绝不足/带反馈重试），./run.sh 272 passed；真实 C 重跑 6 passed、O4 PROCEED、plan budget.rounds=3、7 calls/tokens 8737/3632；另用真实模型强制第一次 budget.rounds=0（1 任务）验证 2 次真实调用、第二次带错误反馈后通过，证据 acceptance/t31-f6-fix/（含 retry-real-smoke、MANIFEST 与测试守卫）。同轮完成错误集审查与更正：23 条 ERR 加复核注记/纠正，ERR-004/006 状态改 Mitigated，错误集 lint 通过，error-dataset push 成功。
 decision: 把“planner 预算必须覆盖任务数”作为 planner 输出契约和解析校验，重试带错误反馈；不在 driver 里偷偷把预算调大；C 真实验证只证明修复后通过，重试路径由离线测试覆盖。
 why: 真实 smoke 暴露 planner rounds=2/3 tasks 会让任务被预算提前截断；预算本应由 planner 负责且用户确认，driver 静默改预算会改变语义；带反馈重试让模型能修正格式/约束错误。
-pitfall: 真实 C 首输已给 rounds=3，未实际走到重试；若未来模型持续给不足预算，4 次重试后仍会报错（预期），不能把“修了校验”说成“永不 budget_exhausted”；错误集里 020/021 提到 agent-pap 文档/注释残留旧结论，未在本次改动 agent-pap。
+pitfall: 真实 C 首输已给 rounds=3，重试链路靠 retry-real-smoke 人为注入第一次预算不足来验证；若未来模型持续给不足预算，4 次重试后仍会报错（预期），不能把“修了校验”说成“永不 budget_exhausted”；错误集里 020/021 提到 agent-pap 文档/注释残留旧结论，未在本次改动 agent-pap。
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；planner 预算语义改动需保持 driver 显式预算检查。
 -->
 

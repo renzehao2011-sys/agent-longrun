@@ -26,3 +26,20 @@
 证据：`c/ws/`、`c/cli.log`、`summary.json`、`MANIFEST.sha256`。
 修复前 C 的失败记录仍保留在
 `acceptance/t31d_wired_smoke/attempts/ab-run-summary.json`。
+
+## 强制预算不足重试（真实模型）
+
+为了真实走到“预算不足 → 报错 → 带反馈重试”路径，`retry-real-smoke/script.py`
+使用真实模型调用 planner，但在第一次真实返回后**故意只改写**
+`budget.rounds` 为 `pending - 1`（本例 1 个任务→0）；第二次重新调用真实模型，
+并把上次 `budget.rounds=0 小于待执行任务数 1` 的错误反馈给它。
+
+结果（`retry-real-smoke/result.json`）：
+
+- 共 2 次真实模型调用（778/454、831/411 tokens）；
+- 第二次请求确实包含 `# 上次输出问题` 和 `budget.rounds=`；
+- 最终 plan `P1`、1 个任务、`budget.rounds=1`，通过校验。
+
+注意：第一次的预算不足是脚本人为注入的（真实模型原始输出是合法的），
+目的是稳定覆盖重试链路，不代表模型天然总是写错预算。原始两轮用户提示在
+`retry-real-smoke/users.json`。

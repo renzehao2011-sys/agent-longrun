@@ -1,0 +1,14 @@
+{
+  "calls": 2,
+  "first_sabotaged_rounds": 0,
+  "first_pending_tasks": 1,
+  "first_tokens_in": 778,
+  "first_tokens_out": 454,
+  "second_tokens_in": 831,
+  "second_tokens_out": 411,
+  "second_saw_feedback": true,
+  "second_saw_budget_error": true,
+  "final_plan_id": "P1",
+  "final_budget_rounds": 1,
+  "final_tasks": 1
+}

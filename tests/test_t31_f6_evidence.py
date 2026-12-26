@@ -36,3 +36,10 @@ def test_t15_f6_manifest_and_real_smoke_result():
     assert summary["tasks"][0]["status"] == "completed"
     plan = (EVIDENCE / "c" / "ws" / "plan.md").read_text(encoding="utf-8")
     assert "rounds: 3" in plan
+    retry = json.loads(
+        (EVIDENCE / "retry-real-smoke" / "result.json").read_text(
+            encoding="utf-8"))
+    assert retry["calls"] == 2
+    assert retry["second_saw_feedback"] is True
+    assert retry["second_saw_budget_error"] is True
+    assert retry["final_budget_rounds"] >= retry["final_tasks"]
