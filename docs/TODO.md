@@ -14,7 +14,7 @@
 
 <!-- handoff
 step: agent-longrun-v1-t31d-2026-12-26
-progress: T31-c5 legacy 逐项分析完成（docs/REVIEW_LEGACY_ANALYSIS.md）；T31-c1/c2/c5..c10 已收口，workflow legacy T13/T14（reviews*、inspect）与旧 tools/qfp.py 已删除；T31-d 自有协议/LLM/executor/runner/verify 已实现并接默认路径（core/），planner/reviewer 默认模型调用切到 core.llm；golden/run.py、golden/repeat.py 已按 core 重写；acceptance/runs/reproduce_initial.py 改读本仓 golden/cases 并重算 manifest；vendor/agent-pap、旧 backend 已移除；新增 tests/test_vendor_independence.py 守卫；新核心真实模型 A/B/C 已跑 3 轮，9/9 O4 PROCEED、测试 30/56/6 全过、测试未修改，证据固定到 acceptance/t31d_smoke/ 与 acceptance/t31d_validation/；golden runner g01×3 真实通过（p1/P3=1.00）；用户要求的旧门禁挑选与错误集新回归已加；T31-a1..a3 执行期 clarify/need/gap 与 T31-b1/b4 T7 ContextArchive/pressure/historian（含 context_policy retention、historian 成本记账）已离线接线并有测试；接线后真实模型 A/B/C 与定向 clarify/historian smoke 通过（修复 planner requirement_refs 非 A<n> 误拦），证据在 acceptance/t31d_wired_smoke/；./run.sh 269 passed。
+progress: T31-c5 legacy 逐项分析完成（docs/REVIEW_LEGACY_ANALYSIS.md）；T31-c1/c2/c5..c10 已收口，workflow legacy T13/T14（reviews*、inspect）与旧 tools/qfp.py 已删除；T31-d 自有协议/LLM/executor/runner/verify 已实现并接默认路径（core/），planner/reviewer 默认模型调用切到 core.llm；golden/run.py、golden/repeat.py 已按 core 重写；acceptance/runs/reproduce_initial.py 改读本仓 golden/cases 并重算 manifest；vendor/agent-pap、旧 backend 已移除；新增 tests/test_vendor_independence.py 守卫；新核心真实模型 A/B/C 已跑 3 轮，9/9 O4 PROCEED、测试 30/56/6 全过、测试未修改，证据固定到 acceptance/t31d_smoke/ 与 acceptance/t31d_validation/；golden runner g01×3 真实通过（p1/P3=1.00）；用户要求的旧门禁挑选与错误集新回归已加；T31-a1..a3 执行期 clarify/need/gap 与 T31-b1/b4 T7 ContextArchive/pressure/historian（含 context_policy retention、historian 成本记账）已离线接线并有测试；接线后真实模型 A/B/C 与定向 clarify/historian smoke 通过（修复 planner requirement_refs 非 A<n> 误拦），证据在 acceptance/t31d_wired_smoke/；D13/TTL 决定不恢复固定步数 TTL（docs/TTL_D13_DECISION.md）；./run.sh 269 passed。
 decision: 自有协议保留三区信封但 META 只要求 s，不继承旧七行/旧 compiler 关键词推断；v_lean system 686B 字节与哈希固定；executor 可写范围 = 任务 paths ∪ 显式 allow_paths，denylist 优先、测试默认不可写；verify 跑任务列出的全部测试，无净改动不得 ok；旧 backend 在离线门禁通过、默认切换后移除。
 why: T29 旧证据不支持继续在 vendor 核心上堆改动；自有核心与 fixture 自持才能保证离线门禁不依赖外部快照，同时保留 O4 审查正本和用户全部初始设计。
 pitfall: T9/T7 接线只做了离线测试，接线后的真实模型 smoke 未重跑；D13/TTL、T15 R2、T15 整体验收、T19/T20 整体验收仍未做/未宣称；新核心 A/B/C 真实模型 smoke 证据在 acceptance/t31d_smoke/，不能替代长程整体验收；旧 accepted A/B/C 与历史真实运行记录仍是旧 backend 证据；workflow legacy T13/T14 模块（reviews*、inspect）与旧 tools/qfp.py 已按 T31-c5 删除；不用 model 自称 verify/token。
@@ -55,6 +55,15 @@ decision: 真实 smoke 证据也固定到仓库并带 manifest；requirement_ref
 why: 接线后真实模型运行能暴露离线测试看不到的 planner 输出形状；修复后用 A/B/C 与定向场景验证 clarify/T7/historian/cost，不把同题 smoke 当整体验收。
 pitfall: A/B/C 本次 B/C 无 observe，未触发 historian；定向 smoke 的 planner 是固定假 planner；C 首次尝试因 planner budget rounds=2 未完成（非接线失败）；真实长程 T9/T7 行为、T15 整体验收、T20/T19 仍未宣称；D13/TTL 未做。
 constraint: 不覆盖 acceptance/runs/{a,b,c}；不改 accepted 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；真实 smoke 证据不进入离线门禁实跑；不宣称 T15/R2/T19/T20 通过。
+-->
+
+<!-- handoff
+step: d13-ttl-decision-2026-12-26
+progress: D13/TTL 决策落盘 docs/TTL_D13_DECISION.md：不恢复旧 claims_ttl_steps=8/固定步数 TTL；当前只产生 answer claims，按 REQUIREMENTS 锚点证据哈希 verify 失效，并走显式 invalidate_requirement/rework/人工回答；workflow.claims.due() 空、debt_line()“无”保持有意设计；未来若引入 behavior/verification claims，再另立证据新鲜度设计并经 T24 校准，默认关闭，不沿用 8。
+decision: 不把未标定的旧 TTL 搬到新 workflow；answer claim 不按步数老化；D13 不阻塞 T9 执行期接线；行为 claim TTL 是新设计而非迁移。
+why: 旧 TTL 默认 8 是估算；用户回答/需求不应因走 N 步静默过期；当前代码证据由 gate/verify/pre-post 快照/O4 审查承担，无行为 claim。
+pitfall: 未来引入行为 claim 时不能直接复用此决定或旧 8；需要哈希/门禁证据与 T24 数据；当前 due 空意味着 context_policy 的 due pin 不生效，这是预期而非漏接。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；D13/TTL 变更需另立设计与证据。
 -->
 
 ## 依赖顺序
@@ -160,9 +169,12 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
      short planner 每次重新读取 REQUIREMENTS；仍失败 fail-closed。
    - [ ] T31-a4：搬迁后真实模型/长程 T9 smoke 重跑，确认 workflow 版
      questioner/clarify 与旧版 T15 行为一致；
-   - [ ] T31-a5：D13 `claims_ttl_steps` 标定的归属决定——新 workflow 已明确
+   - [x] T31-a5：D13 `claims_ttl_steps` 标定的归属决定——新 workflow 已明确
      不搬旧 claims TTL 老化（最小 claims/store 只做 answer append/verify），
      若以后恢复 TTL/老化，需另立设计，不沿用默认 8。
+     → 2026-12-26 决定：不恢复固定步数 TTL；answer claim 按证据哈希/显式
+     invalidate_requirement 失效，不按步数老化；行为 claim 的新鲜度设计待
+     未来引入时另立；见 `docs/TTL_D13_DECISION.md`。
 2. **T31-b · T7 上下文栈（第二优先）✅ 2026-12-23 模块搬运完成；必须保留**（用户 2026-12-26 明确“上下文模块要留”，不属于 T31-c5 的删除建议）：
    `context.py`、`context_policy.py`、`pressure.py`、`historian.py`、
    `progress.py` 已搬到 `workflow/`；`context` 用本地 code_anchors，
@@ -177,8 +189,10 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
      ContextArchive（观察归档）、pressure（预算带/回收）、historian 自动压缩、
      context_policy retention signals；`context.archive.json` 由 executor
      跨 step 载入/原子保存；有离线测试。
-   - [ ] T31-b2：旧 claims TTL 老化未搬，`workflow.claims.due()` 暂返回空，
+   - [x] T31-b2：旧 claims TTL 老化未搬，`workflow.claims.due()` 暂返回空，
      `debt_line()` 暂为“无”；若要 TTL/DEBT 行为需另立设计（与 T31-a5 同）。
+     → 2026-12-26 决定：`due()` 空/`debt_line()`“无”是有意设计；不实现
+     step TTL；见 `docs/TTL_D13_DECISION.md`。
    - [ ] T31-b3：旧 `progress_max_*` 配置覆盖未继承，当前固定默认；需要时
      在 agent-longrun 定义自己的配置来源。
    - [x] T31-b4：historian 自动调用/成本记录仍未接；当前只有模块与测试。

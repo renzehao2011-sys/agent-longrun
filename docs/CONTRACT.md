@@ -54,8 +54,10 @@
    fixtures 不得 import vendor `pap` 或旧的 `agent_pap`/`agent_pap_executor`；
    `tests/test_vendor_independence.py` 守卫，`vendor/` 不存在。
 2. `v_lean` 默认 system 字节与 accepted A/B/C 夹具任务数据不改；
-3. T9/T7 执行期接线已离线完成（T31-a1..a3、T31-b1/b4），但接线后的真实
-   模型 smoke 未重跑；D13/TTL、T15 R2、T19/T20 验收仍未完成，不宣称通过。
+3. T9/T7 执行期接线已离线完成（T31-a1..a3、T31-b1/b4）并做过接线后真实
+   smoke（`acceptance/t31d_wired_smoke/`）；D13/TTL 已决定不恢复固定步数
+   TTL（answer claim 用哈希/显式失效，见 `docs/TTL_D13_DECISION.md`）；
+   T15 R2、T19/T20 验收仍未完成，不宣称通过。
 4. 旧 backend 代码已删除；如后续要对照/接回原 agent-pap，先在 `/root/workspace/agent-pap`
    或 git 历史中取源码，再另行更新本契约。
 

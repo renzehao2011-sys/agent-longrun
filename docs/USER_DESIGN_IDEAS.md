@@ -117,6 +117,9 @@
   验证执行期 clarify（A1 回答写回）、T7 archive 持久化与 historian 自动压缩/
   成本；修复 planner `requirement_refs` 非 A<n> 文本误拦执行。证据在
   `acceptance/t31d_wired_smoke/`。
+- D13/TTL 决策：不恢复旧 `claims_ttl_steps=8`/固定步数老化；answer claims
+  用证据哈希 + 显式 invalidate/rework/人工回答；行为 claim 的 TTL 未来另立
+  设计并经 T24 校准（`docs/TTL_D13_DECISION.md`）。
 
 ## H. 2026-12-26 用户确认的规划层级
 
