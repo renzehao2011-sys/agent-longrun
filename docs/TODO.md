@@ -12,6 +12,15 @@
 > **2026-12-24 架构决定**：先完成 agent-longrun v1；agent-pap 暂冻结为参考，
 > v1 后评估整理/接回；工作流统一在 longrun 开发，原优化模块可继续。
 
+<!-- handoff
+step: agent-longrun-v1-2026-12-26
+progress: 交接摘要已整理到 /root/workspace/handoff/agent-longrun-2026-12-26.md；项目已改名 agent-longrun，远端已更新，当前 HEAD eb4eb9e、./run.sh 199 passed；T31-a T9、T31-b T7、T31-c T13/T14 与 T20/T21 金标/QFP 已搬；v1 以 T31-c5 legacy 分析 + T31-d 自有协议/核心重写为主。
+decision: 先完成 agent-longrun v1；原 agent-pap 冻结参考，v1 后再评估整理/接回；工作流在 agent-longrun 统一开发，原优化模块可继续；保留所有用户初始设计与 O4 正本。
+why: 继续在未审清的原 pap 核心上改会重复出现 submodule 不生效、compiler 误判、测试选错等问题；先独立并保留用户设计，再按自有协议重写。
+pitfall: T15 R2/真实模型长程 smoke 仍暂缓；T9/T7 未接线；T31-c legacy 产物（workflow.reviews*、inspect、tools/qfp、golden run/repeat）不能默认启用；fixtures 的 reproduce_initial 仍读 vendor/agent-pap golden；agent-pap 原仓库不要改。
+constraint: 不改 accepted A/B/C 夹具；不改 v_lean/默认 system；不删 vendor/agent-pap 直到 T31-d 与 fixtures 迁移完成；不宣称 T15/R2/T19/T20 验收通过。
+-->
+
 ## 依赖顺序
 
 ```
