@@ -84,6 +84,15 @@ pitfall: 这是单轮、单模型、受控小仓库；questioner 只产生 1 个
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；真实 smoke 证据不进入离线门禁实跑。
 -->
 
+<!-- handoff
+step: v0.9-release-2026-12-26
+progress: 发布 agent-longrun v0.9：新增 CHANGELOG.md（v0.9 - 2026-12-26）并更新 README 顶部状态；发行内容覆盖自有 core/、T9/T7 执行期接线（T31-a1..a4、T31-b1/b4）、T15-F5/F6 修复、T31-d fixtures/O4 保留、真实模型 A/B/C 与接线后/定向/T15-F6/T9 smoke 证据；./run.sh 273 passed。错误集 55 条复核与 23 条修正在独立 error-dataset 仓库 fa6a189，不包含在本仓发行代码内。
+decision: v0.9 作为 1.0 前预发布，按当前 HEAD 打 annotated tag；README/CHANGELOG 如实保留未完成边界，不把 smoke 写成 T15 整体验收。
+why: 核心与 T31 收口、T9/T7 接线和真实模型证据已能形成一个可回看的预发布基线；先冻结版本便于后续 T24/长程验收在独立证据上继续。
+pitfall: 未包含 T24 阈值校准、T15 R2、T19/T20、真实多轮长程 T9 验收；historian 默认阈值未用真实长轨迹校准；T15-F1/F2/F3 仍 deferred；错误集候选 T15-F5/F6 仍为 run-side candidate，未合并；错误集修正与 agent-pap 文档残留不在本发行版。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；发行 tag 推送后不重写已发布 tag。
+-->
+
 ## 依赖顺序
 
 ```

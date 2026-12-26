@@ -2,7 +2,7 @@
 
 **长程自规划、自执行、检查点自审查；自有模型执行核心。**
 
-> **状态（2026-12-26，T31-d 离线版完成）**：默认 T15 执行路径已切到本仓
+> **v0.9 发行版（2026-12-26，T31-d 离线版基线）**：默认 T15 执行路径已切到本仓
 > `core/`（三区自有协议、独立 LLM/成本封装、workspace executor、多轮
 > runner/verify、pre/post 源码快照）；planner/reviewer 默认模型调用使用
 > `core.llm`；`golden/run.py`/`repeat.py` 与 `acceptance/runs/reproduce_initial.py`
@@ -18,14 +18,19 @@
 > 30/56/6 passed、O4 PROCEED；定向 smoke 验证执行期 clarify、T7 archive
 > 持久化和 historian 成本；证据在
 > [`acceptance/t31d_wired_smoke/`](./acceptance/t31d_wired_smoke/README.md)。
+> 随后修复 T15-F6（planner budget 校验/反馈重试）并完成真实 C smoke，
+> 补了 T31-a4 的真实 questioner→clarify→planner smoke；证据分别在
+> [`acceptance/t31-f6-fix/`](./acceptance/t31-f6-fix/README.md) 与
+> [`acceptance/t31-a4-t9-smoke/`](./acceptance/t31-a4-t9-smoke/README.md)，
+> 完整发行说明见 [CHANGELOG.md](./CHANGELOG.md)。
 >
 > 保留的用户设计：O4 检查点审查正本（`checkpoint_review.py` 等）、独立只读
 > 审查、错误集双审、双语操作日志、否决不全量重来、初始多轮提问规划流程，
 > 以及 T22/T26/T28/T29/T30/T31 的方向。
 >
-> **仍未完成/未宣称**：T15 R2、T19/T20 整体验收、接线后的真实模型 smoke、
-> 更一般的长程验收（本次 A/B/C 是旧接线前 smoke/同题复跑）。T9/T7 执行期
-> 接线已离线完成（T31-a1..a3、T31-b1/b4）；D13/TTL 仍后置。
+> **仍未完成/未宣称**：T15 R2、T19/T20 整体验收、T15 整体长程验收、真实
+> 多轮长程 T9 行为一致性和 T24 参数/阈值校准。T9/T7 执行期接线（T31-a1..a4、
+> T31-b1/b4）与接线后 smoke 已完成；D13/TTL 已决定不恢复固定步数 TTL。
 > `docs/T15_ACCEPTANCE.md` 中的 3 条真实长任务是旧 backend 的历史记录，
 > 不能直接当新核心的验收结论。
 >
