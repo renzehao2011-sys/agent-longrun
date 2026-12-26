@@ -80,6 +80,18 @@ class PlannerOutputError(ValueError):
     """Model planner output does not match the protocol."""
 
 
+_ANCHOR_RE = re.compile(r"^A\d+$")
+
+
+def _requirement_refs(raw: Any) -> tuple[str, ...]:
+    out: list[str] = []
+    for item in raw or ():
+        value = str(item).strip().lstrip("#")
+        if _ANCHOR_RE.match(value) and value not in out:
+            out.append(value)
+    return tuple(out)
+
+
 def _default_call(model: str) -> Callable[..., dict]:
     return lambda system, user, budget: llm_call(
         model, str(system).encode("utf-8"), user, budget)
@@ -118,7 +130,7 @@ def _task(raw: Mapping[str, Any]) -> Task:
             soft_deps=tuple(raw.get("soft_deps") or ()),
             verify=str(raw.get("verify", "")),
             evidence=tuple(raw.get("evidence") or ()),
-            requirement_refs=tuple(raw.get("requirement_refs") or ()),
+            requirement_refs=_requirement_refs(raw.get("requirement_refs")),
             done_when=str(raw.get("done_when", "")),
         )
     except KeyError as exc:
@@ -191,6 +203,8 @@ def build_initial_prompt(task: str, root: str | pathlib.Path, *,
         "只规划当前大步骤，任务要能交给 T15 executor；"
         "executor 只做代码/文件修改，测试由每步 O3 gate 自动跑；"
         "不要单独生成只读/测试/纯验证任务。"
+        "requirement_refs 只能填 REQUIREMENTS 里确实存在且已答的 A<n> 锚点，"
+        "没有就写 []；不要填任务描述、编号或问题文本。"
         "文件内容已经提供；不要因为“执行时需要再读取确认”而写 gaps——"
         "这种情况用读取任务覆盖即可。gaps 只放会影响验收目标/范围/用户决策、"
         "且仓库文件无法回答的信息。"
@@ -215,7 +229,8 @@ def build_short_prompt(request: ShortPlanRequest) -> str:
         "executor 只做代码/文件修改，测试由每步 O3 gate 自动跑；"
         "不要单独生成只读/测试/纯验证任务。"
         "如果已有 REQUIREMENTS 的回答约束了任务范围/验收，必须遵守，"
-        "并在 task.requirement_refs 里引用对应 A<n> 锚点。"
+        "并在 task.requirement_refs 里只引用确实存在且已答的 A<n> 锚点；"
+        "没有就写 []，不要填任务描述或编号。"
         "新任务的 done_when 必须逐字复制窗口 done_when 中的一条，"
         "或写 D1/D2 这类序号（序号由 planner 适配器映射）；"
         "不要改写、补充词语后当作新判据。"

@@ -93,6 +93,18 @@ def test_short_planner_returns_new_tasks_and_gaps():
     assert empty.tasks == () and empty.gaps == ("缺信息",)
 
 
+def test_planner_filters_non_anchor_requirement_refs():
+    text = json.dumps({
+        "plan": "P",
+        "tasks": [{
+            "id": "T1", "title": "t", "done_when": "D1",
+            "requirement_refs": ["A1", "问题1：改 src/a.py", "1", "A1"],
+        }],
+    })
+    draft = parse_initial_plan(text)
+    assert draft.tasks[0].requirement_refs == ("A1",)
+
+
 def test_short_planner_prompt_shows_completed_tasks_and_exact_done_when_rule():
     seen = {}
     request = ShortPlanRequest(

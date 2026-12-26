@@ -731,7 +731,9 @@ class T15Driver:
         refs: list[str] = []
         for ref in task.requirement_refs:
             value = str(ref).strip().lstrip("#")
-            if value and value not in refs:
+            # Planner models sometimes put prose/task numbers in
+            # requirement_refs; only real A<n> anchors are requirement refs.
+            if re.fullmatch(r"A\d+", value) and value not in refs:
                 refs.append(value)
         for text in (task.title, task.done_when, task.verify):
             for ref in t9_requirements.need_refs(text):

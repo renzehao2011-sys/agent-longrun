@@ -151,6 +151,16 @@ def test_need_text_in_task_is_checked_as_requirement_ref(tmp_path):
     assert seen[0].requirements["A1"]["answer"] == "先校验"
 
 
+def test_non_anchor_requirement_refs_are_ignored(tmp_path):
+    root = _repo(tmp_path)
+    driver, store, conn, seen = _prepare(
+        root, _draft(requirement_refs=("问题1：改 src/a.py", "1")),
+    )
+    record = driver.run_step()
+    assert record.status == "ok"
+    assert seen[0].requirements == {}
+
+
 def test_short_plan_gaps_ask_then_retry_planner(tmp_path):
     root = _repo(tmp_path)
     questioner_calls = []
