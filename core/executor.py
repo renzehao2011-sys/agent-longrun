@@ -187,6 +187,7 @@ def make_step_executor(
     max_turns: int = 6,
     call: Callable[..., dict] | None = None,
     system: str | bytes | None = None,
+    extra_user: str = "",
     budget: int | None = None,
     allow_signature_change: bool = False,
     deny_paths: Sequence[str] | None = None,
@@ -313,6 +314,7 @@ def make_step_executor(
                 retention_signals=request.retention_signals,
                 protocol_hint=protocol_hint,
                 response_parser=response_parser,
+                extra_user=extra_user,
             )
         finally:
             if (bridge.archive.entries() or bridge.archive.compartments()

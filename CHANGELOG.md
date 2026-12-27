@@ -25,6 +25,9 @@
   g17（测试路径）两个 golden/harness bug 后全部通过，`text` 总 token 仍最低。
   证据：[acceptance/structured-output-ab-all/](./acceptance/structured-output-ab-all/README.md)、
   [structured-output-ab-long](./acceptance/structured-output-ab-long/README.md)。
+- 追加 system 策略对照（role / v_lean / 无 system 两种），48 次全通过；
+  无 system 仅 PROTOCOL_HINT 成本最低但样本小，默认仍保留 `executor_role`。
+  证据：[acceptance/system-strategy-ab/](./acceptance/system-strategy-ab/README.md)。
 
 ## [v0.9.1] - 2026-12-27
 

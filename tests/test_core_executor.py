@@ -80,6 +80,21 @@ def test_executor_json_protocol_mode(tmp_path):
     assert calls[0]["system"].startswith("# T15 EXECUTOR\n")
 
 
+def test_executor_extra_user_is_appended(tmp_path):
+    _repo(tmp_path)
+    call, calls = _scripted([_mut("def f():\n    return 2\n")])
+    executor = make_step_executor(
+        test_path="tests/test_a.py", call=call,
+        extra_user="ROLE-IN-USER",
+    )
+    outcome = executor(_request(
+        tmp_path, title="改 src/a.py 的 f 返回 2",
+        verify="pytest tests/test_a.py",
+    ))
+    assert outcome.ok
+    assert "ROLE-IN-USER" in calls[0]["user"]
+
+
 def test_executor_edits_function_snapshots_and_evidence(tmp_path):
     _repo(tmp_path)
     call, calls = _scripted([_mut("def f():\n    return 2\n")])

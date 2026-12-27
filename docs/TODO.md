@@ -228,6 +228,15 @@ pitfall: 26 金标不是长程真实项目；g11/g17 修复只影响 golden harn
 constraint: 不改 accepted A/B/C 任务数据；保留 legacy v_lean 686B 与 T7 上下文栈、O4 正本；默认文本信封；真实 smoke 不进入离线门禁；error-dataset 只由独立+人工审批后合并。
 -->
 
+<!-- handoff
+step: system-strategy-ab-2026-12-27
+progress: 补 system 策略对照（acceptance/system-strategy-ab/）：role/v_lean/no_system_hint（role 文本放 extra_user）/no_system_only_hint ×6 金标（2 短+4 长文件）×2 repeats=48 次全 12/12 通过。总 tokens：role 22890/7853，v_lean 24318/11658，no_system_hint 24577/10274，no_system_only_hint 22036/6575；无 system 仅 PROTOCOL_HINT 最低，role 低于 v_lean；空 system 被 provider 接受。默认仍保留 executor_role（48 次小样本不足以切无 system）。用户问的其他可改项已拆 TODO：OUTPUT-TOOL-CALLING、OUTPUT-DYNAMIC-SLOT、OUTPUT-CODE-ENFORCE 未做；OUTPUT-AB-C-REPORT 设计已记录未跑。./run.sh 298 passed。
+decision: 按实验轴拆分而不是一次大杂烩：动作通道序列化、system 策略、报告层 A/B/C 分开；tool calling/动态槽/更多代码约束单列。无 system 结果只作为候选，不改默认；不把 no-system 的 HINT 简化外推到长程复杂任务。
+why: 这些可改项作用于不同层，混在一起会造成不可归因；当前 48 次实验足以说明“简单金标上无 system 也可工作且更省”，但不足以证明长程安全；显式记录未做项，避免看起来已经全部验证。
+pitfall: 6 个金标×2 repeats 样本小；role 和 no_system 差距也可能来自波动；空 system 仍是 provider 收到空 system 消息，不是彻底移除消息；tool calling 未实现；默认不是 no-system。
+constraint: 不改 accepted A/B/C 任务数据；保留 legacy v_lean 686B 与 T7 上下文栈、O4 正本；默认文本信封/executor_role；真实 smoke 不进入离线门禁；error-dataset 只由独立+人工审批后合并。
+-->
+
 ## 依赖顺序
 
 ```
@@ -489,13 +498,17 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **O5-F10** | T15-F10 every-step 审查门禁层候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查通过并提 2 个精确化点；已把现象改为“首次尝试（kill→resume 后）”、补 pap-longrun 合计 17→18；并入 error-dataset ERR-061（61 条，commit `6ccc663`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f10/`。 |
 | **STRUCTURED-OUTPUT-AB** | 文本信封 vs 结构化输出四组 pilot | ✅ 2026-12-27 | text/json_prompt/json_object/json_schema ×4 金标×2 repeats=32/32 通过；text 总 tokens 最少（21834），json_schema 输入增加、json_prompt/object 输出增加；未发现新运行时 bug；默认仍文本信封；证据 `acceptance/structured-output-ab/`。 |
 | **STRUCTURED-OUTPUT-AB2** | 结构化输出扩大实验（全金标/多任务） | 部分完成（all-26 金标 + 自写 6 任务）；planner/reviewer 未做 | 26 金标×4 组=104 次 initial 104 中存在 7 个失败（均 g11/g17 golden/harness bug）；修复后 g11/g17 重跑 8/8；自写 6 任务×4 组=24 次全 6/6；text 总 token 仍最低；证据 `acceptance/structured-output-ab-all/`、`structured-output-ab-long/`。 |
+| **SYSTEM-STRATEGY-AB** | system 策略对照（role/v_lean/无 system） | ✅ 2026-12-27 | 6 金标×4 组×2 repeats=48 次全通过；no_system_only_hint 总 token 最低（22036/6575），role 12/12 且低于 v_lean；无 system 样本仍小，默认保留 executor_role；证据 `acceptance/system-strategy-ab/`。 |
+| **OUTPUT-TOOL-CALLING** | 结构化 tool calling vs 文本/JSON action 协议 | 待做 | 需要 provider 工具接口与 `core.llm`/runner 支持；当前实验不含 tool calling，不能宣称等价。 |
+| **OUTPUT-DYNAMIC-SLOT** | 动态 system 槽/任务自适应 | 待做 | 需要定义短/长/高风险条件集合；当前 no-system 仅 HINT 可用，但长任务适配未测；不与静态 role/v_lean 混为一组。 |
+| **OUTPUT-CODE-ENFORCE** | 更多代码执行约束 vs prompt 约束 | 待做/设计 | 当前 protocol parser/worker/gates/verify 已代码化；应选一条可机检规则做 prompt-only vs code-enforced 对照，不能直接把内部防护当输出格式组。 |
 | **OUTPUT-AB-C-REPORT** | 报告层 A/B/C 输出约束对照实验 | 待做 | 用户提出 A/B/C 三档；修正为只用于报告/交接层，动作通道保持严格 C；设计见 `docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md`；短任务成功 + 长任务部分完成/not_run 状态，A/B/C，测信息完整/准确/虚构/下游解析/token/一致性/任务质量。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**296 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**298 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -511,7 +524,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/t15-long-ac3/`、`acceptance/t15-long-ac4/`、
   `acceptance/t15-long-ac5/`、`acceptance/executor-system-ab/`、
   `acceptance/structured-output-ab/`、`acceptance/structured-output-ab-all/`、
-  `acceptance/structured-output-ab-long/`。
+  `acceptance/structured-output-ab-long/`、`acceptance/system-strategy-ab/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为

@@ -50,3 +50,11 @@
   长程验收通过。
 - 若后续需要对比更多模型/任务或切换结构化输出，应另做受控 A/B；
   `v_lean` 保留可回退。
+
+## 后续 system 策略对照（2026-12-27）
+
+又比较了 6 个金标×2 repeats 的四组：role（当前）、v_lean、无 system 且
+role 文本放 user hint、无 system 仅 `PROTOCOL_HINT`。48 次全部通过；
+无 system 仅 HINT 总 tokens 最低，role 低于 v_lean。样本仍小，默认保留
+role；详见 [acceptance/system-strategy-ab/](../acceptance/system-strategy-ab/README.md)。
+tool calling、动态槽、更多代码约束不在该实验中，已拆 TODO。

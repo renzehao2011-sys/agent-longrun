@@ -5,7 +5,8 @@
 `v_lean`。
 
 > 2026-12-27 后续：executor 默认 system 已切换为 `executor_role`（legacy
-> `v_lean` 保留）；追加结构化输出 A/B；当前 main 为 **296 passed**，
+> `v_lean` 保留）；追加结构化输出 A/B 与 system 策略对照；当前 main 为
+> **298 passed**，
 > v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
@@ -54,6 +55,11 @@ A/B/C 报告层约束的设计见
 [OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md](./OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md)，
 尚未运行。
 
+System 策略对照（role / v_lean / 无 system 两种）6 金标×2 repeats=48 次，
+四组全通过；无 system 仅 `PROTOCOL_HINT` 总 tokens 最低，但样本小，默认
+仍保留 `executor_role`。证据：
+[acceptance/system-strategy-ab/](../acceptance/system-strategy-ab/README.md)。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准通过；
@@ -68,7 +74,7 @@ A/B/C 报告层约束的设计见
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 296 passed
+./run.sh                       # 298 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```
