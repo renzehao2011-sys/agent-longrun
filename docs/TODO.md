@@ -506,6 +506,19 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
+### 当前未完成（精简，2026-12-27）
+
+| 优先级 | 项 | 时间/依赖 | 说明 |
+|---|---|---|---|
+| **P1 下一步** | `OUTPUT-AB-C-REPORT` | 可直接开始 | 报告层 A/B/C pilot：短成功 + 长 partial/not_run 两状态；`kind/state` 分轴，fact evidence_refs、inference basis、plan 不计 done、空状态 reason；测完整/准确/虚构/下游解析/token/一致性/任务质量。设计见 `docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md`。 |
+| P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 等报告层实验后 | 已做全 26 金标+自写 6 任务；剩 planner/reviewer 结构化输出（response_format）与更大真实任务。 |
+| P3 | `OUTPUT-TOOL-CALLING` | 需要改 `core.llm`/runner | provider tool calling vs 当前文本/JSON action 协议；工程量较大。 |
+| P4 | `OUTPUT-DYNAMIC-SLOT` / `OUTPUT-CODE-ENFORCE` | 后置 | 动态槽需定义任务条件；代码约束应挑一条可机检规则做 prompt-only vs code-enforced 对照。 |
+| P5 | 发布 `v0.9.2`（暂未建 tag） | 待确认 | 当前 main 已有 executor_role、结构化输出实验、金标修复等未发布改动；v0.9.1 仍指向旧提交。 |
+
+仍后置、不在当前主线：T15 R2、T19/T20 整体验收、T15 整体长程验收、T24
+阈值校准、T15-F1/F2/F3、T31-b3、T31-c10；需要真实项目/需求确认。
+
 ### 已完成的近期基线（不重复做）
 
 - 离线门禁 `./run.sh`：**298 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
