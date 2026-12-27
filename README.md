@@ -2,11 +2,13 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9 预发布（2026-12-26，tag `v0.9`）** ｜ 离线门禁 **288 passed**
+**v0.9.1（2026-12-27，tag `v0.9.1`）** ｜ 离线门禁 **288 passed**
+
+v0.9.1 在 v0.9 基础上补 T24/T15 长轨迹证据、人工审查/恢复路径、T15-F9/F10 审查层修复和 error-dataset ERR-056～061；v0.9 tag 保持不动。详见 [CHANGELOG](./CHANGELOG.md) 与 [证据汇总](./docs/EVIDENCE_SUMMARY_2026-12-27.md)。
 
 agent-longrun 关注的是一个比“单次问答写对代码”更难的问题：模型能否围绕一个较长目标，持续维护计划、执行修改、跑测试、接受独立审查，并在失败时继续或返工。
 
-v0.9 的默认执行路径已经切到本仓自有 `core/`：三区协议、LLM/成本封装、workspace executor、多轮 runner/verify、pre/post 源码快照；planner/reviewer 默认使用 `core.llm`，不再依赖 `vendor/agent-pap` 或旧 backend。
+默认执行路径已经切到本仓自有 `core/`：三区协议、LLM/成本封装、workspace executor、多轮 runner/verify、pre/post 源码快照；planner/reviewer 默认使用 `core.llm`，不再依赖 `vendor/agent-pap` 或旧 backend。
 
 这版还接入了需求澄清（T9）、上下文归档与压缩（T7）、滑动窗口规划（T15）和检查点审查（O4），并用真实模型跑了 A/B/C 三轮、接线后 smoke、T15-F6 与 T9 smoke；证据固定在 `acceptance/`。
 
@@ -26,7 +28,7 @@ v0.9 的默认执行路径已经切到本仓自有 `core/`：三区协议、LLM/
 
 T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：观察归档、按压力回收、旧条目压缩、archive 跨 step 持久化。
 
-## v0.9 包含
+## v0.9 / v0.9.1 包含
 
 - **自有执行核心**：`core/` 三区协议、`v_lean` 686B system、LLM/成本封装、workspace executor、多轮 runner/verify、pre/post 快照；planner/reviewer 默认走 `core.llm`。
 - **T9 执行期接线**：`requirement_refs` / `need:` 执行前置检查，缺回答先澄清；short planner gaps 走 `questioner → clarify → 重试`；缺锚点或无法回答时不执行。
@@ -123,7 +125,8 @@ python3 tools/rerun_real.py --tasks a b c --env-file /path/to/pap.env
 
 ## 文档入口
 
-- [CHANGELOG.md](./CHANGELOG.md) — v0.9 发行说明
+- [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 发行说明
+- [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-12-27.md) — T15/T24 证据汇总
 - [docs/TODO.md](./docs/TODO.md) — 执行清单与交接记录
 - [docs/DESIGN.md](./docs/DESIGN.md) — 工作流设计
 - [docs/T31D_CORE.md](./docs/T31D_CORE.md) — 自有核心设计

@@ -1,5 +1,47 @@
 # 变更记录
 
+## [v0.9.1] - 2026-12-27
+
+主题：**长轨迹证据补强 + 人工审查/恢复路径 + 审查层修复 + 错误集候选并入。**
+
+这是 v0.9 之后的补丁预发布；`v0.9` tag 保持不动。
+
+### 长轨迹验证
+
+- T24-T7 三条：默认窗口基线（8 任务/16 observations、2 次 historian 压缩）、
+  显式小窗口 pressure/reclaim/omitted probe、12 任务默认窗口长轨迹
+  （archive 23 条、3 次 historian 压缩、3 compartments）。
+- T15-LONG-AC1..AC5：新 6 任务链路、8 任务 multi-big-step、人工 accept/reject/
+  回滚/重启、真实 planner 10 任务、真实 O4 **every-step** + gates +
+  SIGKILL 恢复。证据固定在 `acceptance/`。
+
+### 修复
+
+- T15-F7：planner `next` 超过 2 个时在解析期报错并带反馈重试，不再等到
+  prepare 校验失败（`3ad26dd`）。
+- T15-F8：planner 把“不要改测试”写进 `done_when` 导致任务完成后 short
+  planner 返回 gaps；prompt 明确约束只放 `constraints`（`3ad26dd`）。
+- T15-F9：`accept_review` 人工 accept 后未恢复原 reviewer，后续任务被强制
+  PROCEED；现在 `finally` 恢复，并补异常/非 ok 失败路径回归（`a1b4d4d`）。
+- T15-F10：every-step 审查误用 milestone 全量门禁，未来任务未完成会阻塞当前
+  任务；现在按 `review_mode` 使用 `step` 或 `milestone` 层（`2937b53`）。
+
+### 错误集
+
+- error-dataset 从 55 条补齐到 **61 条**：复核 55 条并做 23 条修正/加注；
+  并入 T15-F5/F6/F7/F8/F9/F10 为 ERR-056..061（`c16481d`、`78f4387`、
+  `6ccc663`）。
+- agent-pap 的 ERR-019/020/021 文档残留清理（`2f6f4b1`，独立旧仓库）。
+
+### 验证与边界
+
+- 离线门禁：`./run.sh`，**288 passed**。
+- 汇总入口：[docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-12-27.md)。
+- 仍未宣称：T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准；
+  T15-F1/F2/F3、T31-b3、T31-c10 仍后置。
+- 新增长轨迹仍是自造小仓库；AC2 初始计划固定、AC3 reviewer/gates 为受控
+  设置、AC5 SIGKILL 点固定；T24 阈值仍需真实项目数据。
+
 ## [v0.9] - 2026-12-26
 
 主题：**自有长程核心 + T31 收口 + T9/T7 执行期接线。**

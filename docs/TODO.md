@@ -192,6 +192,15 @@ pitfall: 错误集编号 061 已占用，后续从 ERR-062 起；下次合并仍
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；error-dataset 后续修改仍需 SPEC + ./run.sh；真实 smoke 不进入离线门禁。
 -->
 
+<!-- handoff
+step: v0.9.1-release-2026-12-27
+progress: 完成 v0.9.1 发布准备：新增 docs/EVIDENCE_SUMMARY_2026-12-27.md 汇总 T15-LONG-AC1..AC5、T24-T7 三条、error-dataset ERR-056..061 与未覆盖边界；CHANGELOG 新增 v0.9.1；README 状态/文档入口更新；REL-V0.9-POST 关闭。离线门禁 288 passed；v0.9 tag 保持不动；新建 annotated tag v0.9.1 指向发布提交并推送。
+decision: v0.9.1 作为 v0.9 后的证据/修复补丁预发布，不移动 v0.9 tag；发布说明明确不宣称 T15 R2/T19/T20/T24 验收或整体长程通过；证据汇总只做索引不新增验收结论。
+why: v0.9 之后积累了大量真实模型证据与两个审查层/恢复缺陷修复，旧 tag 内容已落后；单独打 v0.9.1 保留已有 tag 可复现性，同时让 README/CHANGELOG 与最新证据对齐。
+pitfall: v0.9.1 仍是 pre-1.0、仍以自造小仓库为主；AC2/AC3/AC5 的受控边界、T24 阈值未校准必须保留；不要移动或重建 v0.9 tag；不要宣称 T15 整体验收。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20/T24 验收通过；真实 smoke 不进入离线门禁；error-dataset 只由独立+人工审批后合并。
+-->
+
 ## 依赖顺序
 
 ```
@@ -451,7 +460,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | ✅ 2026-12-27 | 4 条候选已按独立审查 + 人工审批并入 error-dataset：ERR-056..059，59 条，合并 commit `c16481d`；审阅包与审批记录在 `acceptance/error-candidates-review-2026-12-27/`。 |
 | **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查基本通过并指出 3 个小点；已补 reviewer evidence 要求、attempt1-error.log、失败路径回归 `test_human_accept_restores_reviewer_on_failure_paths`；并入 error-dataset ERR-060（60 条，commit `78f4387`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f9/`。 |
 | **O5-F10** | T15-F10 every-step 审查门禁层候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查通过并提 2 个精确化点；已把现象改为“首次尝试（kill→resume 后）”、补 pap-longrun 合计 17→18；并入 error-dataset ERR-061（61 条，commit `6ccc663`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f10/`。 |
-| **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | 可选，待确认 | tag `v0.9` 已推送；README 重写在 tag 后（commit `0cca027`），tag 不移动；如果要求 release tag 本身包含新 README，可另发 `v0.9.1`。 |
+| **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
 ### 已完成的近期基线（不重复做）

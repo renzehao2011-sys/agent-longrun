@@ -1,0 +1,53 @@
+# T15 / T24 证据汇总（v0.9.1，2026-12-27）
+
+这是把 v0.9 之后新增的真实模型证据做一页索引；**不是新的验收结论**。离线
+门禁当前为 **288 passed**（`./run.sh`）；真实模型使用 `deepseek-flash` /
+`v_lean`。
+
+## T15 / 规划 / 审查证据
+
+| 证据 | 结果 | 边界 / 入口 |
+|---|---|---|
+| T31-d A/B/C 三轮 | 每轮 30/56/6 passed；9/9 O4 PROCEED；测试未修改 | [t31d_smoke](../acceptance/t31d_smoke/README.md) / [t31d_validation](../acceptance/t31d_validation/README.md) |
+| T31-a/b 接线后 smoke | A/B/C 30/56/6 passed；定向 clarify / archive / historian | [t31d_wired_smoke](../acceptance/t31d_wired_smoke/README.md) |
+| T15-F6 修复 | 真实 C 6 passed、O4 PROCEED；强制预算不足重试链路通过 | [t31-f6-fix](../acceptance/t31-f6-fix/README.md) |
+| T31-a4 真实 T9 smoke | questioner → clarify 写 A1 / ASK_QUEUE → planner prepare=ready | [t31-a4-t9-smoke](../acceptance/t31-a4-t9-smoke/README.md) |
+| T15-LONG-AC1 | 6 任务；真实 questioner/planner/executor + O4 milestone；6/6 done、6 tests passed；11 calls、14456/5875 tokens；暴露并修 T15-F7/F8 | [t15-long-ac1](../acceptance/t15-long-ac1/README.md) |
+| T15-LONG-AC2 | 8 任务、3 批 multi-big-step；真实 short planner 3 次（T5–T6、T7–T8、收敛）；8/8 done；12 calls、12854/1930 tokens | [t15-long-ac2](../acceptance/t15-long-ac2/README.md) |
+| T15-LONG-AC3 | 3 任务；受控 ASK_ME reviewer + 真实 executor；人工 accept 不重跑、reject 回滚后重跑、driver 实例重启恢复；4 calls、2304/330；暴露并修 T15-F9 | [t15-long-ac3](../acceptance/t15-long-ac3/README.md) |
+| T15-LONG-AC4 | 10 任务；真实 initial planner/short planner/executor；O4 milestone 1 次（T9）PROCEED；14 calls、16800/4403 tokens | [t15-long-ac4](../acceptance/t15-long-ac4/README.md) |
+| T15-LONG-AC5 | 4 任务；真实 O4 **every-step** + 4 gates；SIGKILL 后恢复，T1 不重跑；4/4 done、4 次 O4 PROCEED；11 calls、14546/6338 tokens；暴露并修 T15-F10 | [t15-long-ac5](../acceptance/t15-long-ac5/README.md) |
+
+## T24 / T7 上下文证据
+
+| 证据 | 结果 | 边界 / 入口 |
+|---|---|---|
+| T24-T7-BASE | 8 任务/16 observations；默认 historian 8/2 两次压缩成 2 compartments（12 compacted/4 live）；pressure 全 defer；executor 32 calls / historian 2 calls | [t24-t7-baseline](../acceptance/t24-t7-baseline/README.md) |
+| T24-T7-PRESSURE | 显式小窗口 2000/2000；historian-on 压力触发 6 次压缩/6 compartments；no-historian 出现 4 dropped、pending_reclaim=[5,6,7] | [t24-t7-pressure](../acceptance/t24-t7-pressure/README.md) |
+| T24-T7-LONG2 | 12 任务；默认 `context_window=None`；archive 23 条（18 compacted/5 live/3 compartments）、historian 3 次；46 calls、72770/19442 tokens | [t24-t7-long2](../acceptance/t24-t7-long2/README.md) |
+
+## 错误集与文档
+
+- error-dataset 当前 **61 条**（`6ccc663`）；ERR-056..061 对应
+  T15-F5/F6/F7/F8/F9/F10。此前 55 条已复核并做 23 条修正/加注。
+- agent-pap 文档残留清理：commit `2f6f4b1`（README/README.en/
+  PARAM_SENSITIVITY/`pap/llm.py`；非本仓代码）。
+
+## 仍未覆盖 / 不要误读
+
+- **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准通过；
+  T15-F1/F2/F3、T31-b3、T31-c10 仍后置。
+- AC2 的初始计划由脚本固定；AC3 reviewer 是受控 stub、gates 关闭、重启是
+  driver 实例模拟；AC5 SIGKILL 点固定（T1 执行后、真实 O4 前），不是随机
+  崩溃；T24-LONG2 计划固定、reviewer/gate 关闭且未采集 per-step pressure。
+- 这些轨迹都是自造小仓库，不能替代真实项目上的阈值校准；后续若继续补长
+  轨迹，应换真实项目快照。
+
+## 复算入口
+
+```bash
+cd /root/workspace/pap-longrun
+./run.sh                       # 288 passed
+cd /root/workspace/error-dataset
+./run.sh                       # 61 entries, index synced
+```
