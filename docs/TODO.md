@@ -120,6 +120,15 @@ pitfall: 单模型、单条自造小仓库任务；O4 只在 milestone 节点 T6
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；真实 smoke 不进入离线门禁；已推送 tag 不移动。
 -->
 
+<!-- handoff
+step: t24-t7-pressure-2026-12-27
+progress: 完成 T24-T7-PRESSURE 显式小窗口 probe（acceptance/t24-t7-pressure/）：context_window=2000/context_budget=2000、大源文件每条约 2932 tokens；两条受控真实 executor 轨迹都出现 defer/execute/force。historian-on（默认 8/2）20 executor calls、pressure 下 historian 6 次压缩/6 compartments、无 dropped/omitted；no-historian 隔离 20 executor calls、4 条 dropped、8 live、pending_reclaim=[5,6,7]，验证 force 回收与窗口 omitted（非默认组合）。./run.sh 278 passed；之前 T15-LONG-AC1 6 任务已 completed（next>2 与纯验证 done_when 修复 commit 3ad26dd，T15-F7/F8 candidate）。T24 仍未完成，不改默认。
+decision: 把两条 probe 分别记为默认 historian 行为与非默认回收隔离行为；不把 no-historian 回收结果外推到默认组合，不据单条小窗口采样改 T24 阈值。
+why: 默认 context_window=None 永远 defer；小窗口下 historian 先压缩会掩盖回收/omitted 路径，必须用隔离 probe 才能验证 force drop 与 pending_reclaim；这也解释了默认长任务中为何只看到 historian 压缩。
+pitfall: 源文件故意放大、计划固定、reviewer/gate 关闭、historian no-historian 是非默认设置；只能作为 T7 pressure 路径数据，不是真实长项目阈值校准或 T15 整体验收；T24 仍需更长真实项目轨迹。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20/T24 验收通过；真实 probe 不进入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -369,7 +378,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | ID | 事项 | 状态 | 说明 / 验收 |
 |---|---|---|---|
 | **T24-T7-BASE** | T7 historian/pressure 真实长轨迹基线采样 | ✅ 2026-12-27 | 8 步受控真实执行：archive 16 条 observation，默认 historian 8/2 触发 2 次压缩成 2 个 compartment；executor 32 calls / historian 2 calls；pressure 全 defer（默认 128k 假设窗口）。证据 `acceptance/t24-t7-baseline/`。 |
-| **T24-T7-PRESSURE** | T7 pressure/回收/omitted 采样 | 可选，待做 | 默认窗口下本轮全部 defer、无 omitted；要校准 pressure 阈值，另造大上下文或显式小窗口 probe，不改默认；不能把本轮当成 pressure 验证。 |
+| **T24-T7-PRESSURE** | T7 pressure/回收/omitted 采样 | ✅ 2026-12-27 | 显式小窗口 2000/2000 两个 probe：historian-on pressure 触发 6 次 historian 压缩、6 compartments；no-historian isolation 出现 4 条 dropped、pending_reclaim=[5,6,7]；证明 pressure execute/force、回收和 omitted 路径可触发。证据 `acceptance/t24-t7-pressure/`；不改默认。 |
 | **T15-LONG-AC1** | 新的 T15 长任务验收（非 A/B/C） | ✅ 2026-12-27 | 6 个跨文件任务的真实链路：questioner 提 A1（shipping 负重量）→ clarify 写 REQUIREMENTS/ASK_QUEUE → planner 6 任务 → executor 6/6 done、6 tests passed → O4 PROCEED；T6 一次 fmt_error 后重试；11 calls、14456/5875 tokens、errors=0；两次失败尝试（next>2、纯验证 done_when）暴露并修复 planner 问题。证据 `acceptance/t15-long-ac1/`。 |
 | **O5-F5F6** | 错误集候选 T15-F5/F6 审阅与合并 | 等待独立+人工审查 | 两条候选已修复并有真实验证证据，仍在 `acceptance/t31d_wired_smoke/error-candidates/`；合并 `error-dataset` 需要独立审查 + 人工审查，不自动写正本。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | 可选，待确认 | tag `v0.9` 已推送；README 重写在 tag 后（commit `0cca027`），tag 不移动；如果要求 release tag 本身包含新 README，可另发 `v0.9.1`。 |
@@ -377,13 +386,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**277 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**278 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
+  T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
   T15-LONG-AC1 6 任务长验收 completed。
 - 真实模型证据：`acceptance/t31d_smoke/`、`acceptance/t31d_validation/`、
   `acceptance/t31d_wired_smoke/`、`acceptance/t31-f6-fix/`、
   `acceptance/t31-a4-t9-smoke/`、`acceptance/t24-t7-baseline/`、
+  `acceptance/t24-t7-pressure/`、
   `acceptance/t15-long-ac1/`。
 - 错误集 55 条已复核、23 条修正/加注（独立仓库 `fa6a189`）；`T15-F5/F6`
   候选见上表 **O5-F5F6**。
@@ -833,6 +844,20 @@ summary、plan.events、drift.state、run.log、cost；不调用模型）。首�
   因此单列 **T24-T7-PRESSURE**：需要另做显式小窗口或大上下文 probe，
   不能把本轮当作 pressure 阈值验证。
 - 结论：不据本轮改默认阈值；T24 仍未完成，下一主线是 T15-LONG-AC1。
+
+**2026-12-27 T24-T7-PRESSURE 结果（`acceptance/t24-t7-pressure/`）**：
+
+- 显式 `context_window=2000`、`context_budget=2000`、大源文件（~2932
+  tokens/条）做两个受控真实 executor probe；pressure 确实出现
+  `defer/execute/force`。
+- historian-on（默认 8/2）：5 任务、20 executor calls；pressure 下 historian
+  自动压缩 6 次、6 个 compartment；live 保持不超过 protection 窗口，没有
+  dropped/reclaim/omitted。
+- no-historian（隔离回收路径）：6 任务、20 executor calls；出现 4 条 dropped，
+  8 条 live，pending_reclaim=[5,6,7]；证明 force 回收与窗口 omitted 路径都能
+  触发（非默认组合）。
+- 结论：pressure/回收/omitted 路径验证完成；不改默认参数，T24 阈值仍需更长
+  真实项目轨迹；下一步保留 O5-F5F6/T15-F7/F8 candidate 与更长任务验收。
 
 <!-- handoff
 step: tier-terminal-check-and-long-term-goals

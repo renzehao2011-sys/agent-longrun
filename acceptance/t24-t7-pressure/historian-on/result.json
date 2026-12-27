@@ -1,0 +1,217 @@
+{
+  "prepare_status": "ready",
+  "run_status": "completed",
+  "run_reason": "",
+  "params": {
+    "context_window": 2000,
+    "context_budget": 2000,
+    "historian_min_entries": 8,
+    "historian_keep_entries": 2
+  },
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=4 [observe,observe,mutate,verify] calls=3 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=7 [observe,observe,observe,observe_refused,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T3",
+      "reason": "events=8 [fmt_error,observe,observe,observe,observe_refused,observe,mutate,verify] calls=5 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T4",
+      "reason": "events=5 [observe,observe,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T5",
+      "reason": "events=8 [observe,observe,observe,observe,observe_refused,observe_refused,mutate,verify] calls=4 verify=PASS(1.000)"
+    },
+    {
+      "status": "idle",
+      "task_id": "",
+      "reason": "所有任务已完成"
+    }
+  ],
+  "executor_records": [
+    {
+      "task_id": "T1",
+      "ok": true,
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:3",
+        "calls:3",
+        "tests:tests/test_mod_1.py",
+        "context:entries=2,compartments=0,pressure=defer/execute/force"
+      ],
+      "changed_paths": [
+        "src/mod_1.py"
+      ],
+      "tokens_used": 775
+    },
+    {
+      "task_id": "T2",
+      "ok": true,
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:4",
+        "calls:4",
+        "tests:tests/test_mod_2.py",
+        "context:entries=4,compartments=2,historian=2,pressure=defer/force/force/force"
+      ],
+      "changed_paths": [
+        "src/mod_2.py"
+      ],
+      "tokens_used": 1092
+    },
+    {
+      "task_id": "T3",
+      "ok": true,
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:5",
+        "calls:5",
+        "tests:tests/test_mod_3.py",
+        "context:entries=6,compartments=3,historian=1,pressure=defer/force/force/force/force"
+      ],
+      "changed_paths": [
+        "src/mod_3.py"
+      ],
+      "tokens_used": 1523
+    },
+    {
+      "task_id": "T4",
+      "ok": true,
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:4",
+        "calls:4",
+        "tests:tests/test_mod_4.py",
+        "context:entries=8,compartments=5,historian=2,pressure=defer/force/force/force"
+      ],
+      "changed_paths": [
+        "src/mod_4.py"
+      ],
+      "tokens_used": 1202
+    },
+    {
+      "task_id": "T5",
+      "ok": true,
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:4",
+        "calls:4",
+        "tests:tests/test_mod_5.py",
+        "context:entries=10,compartments=6,historian=1,pressure=defer/force/force/force"
+      ],
+      "changed_paths": [
+        "src/mod_5.py"
+      ],
+      "tokens_used": 1708
+    }
+  ],
+  "archive_entries": [
+    {
+      "id": 1,
+      "kind": "observation",
+      "state": "compacted",
+      "key": "src/mod_1.py",
+      "tokens": 2932
+    },
+    {
+      "id": 2,
+      "kind": "observation",
+      "state": "compacted",
+      "key": "tests/test_mod_1.py",
+      "tokens": 17
+    },
+    {
+      "id": 3,
+      "kind": "observation",
+      "state": "compacted",
+      "key": "src/mod_2.py",
+      "tokens": 2932
+    },
+    {
+      "id": 4,
+      "kind": "observation",
+      "state": "compacted",
+      "key": "tests/test_mod_2.py",
+      "tokens": 17
+    },
+    {
+      "id": 5,
+      "kind": "observation",
+      "state": "compacted",
+      "key": "src/mod_3.py",
+      "tokens": 2932
+    },
+    {
+      "id": 6,
+      "kind": "observation",
+      "state": "compacted",
+      "key": "tests/test_mod_3.py",
+      "tokens": 17
+    },
+    {
+      "id": 7,
+      "kind": "observation",
+      "state": "compacted",
+      "key": "src/mod_4.py",
+      "tokens": 2932
+    },
+    {
+      "id": 8,
+      "kind": "observation",
+      "state": "compacted",
+      "key": "tests/test_mod_4.py",
+      "tokens": 17
+    },
+    {
+      "id": 9,
+      "kind": "observation",
+      "state": "live",
+      "key": "src/mod_5.py",
+      "tokens": 2932
+    },
+    {
+      "id": 10,
+      "kind": "observation",
+      "state": "live",
+      "key": "tests/test_mod_5.py",
+      "tokens": 17
+    }
+  ],
+  "archive_compartments": 6,
+  "pending_reclaim": [],
+  "cost_components": {
+    "executor": {
+      "calls": 20,
+      "tokens_in": 71827,
+      "tokens_out": 6300,
+      "elapsed_ms": 43766.6,
+      "errors": 0
+    },
+    "historian": {
+      "calls": 6,
+      "tokens_in": 11144,
+      "tokens_out": 3768,
+      "elapsed_ms": 19198.8,
+      "errors": 0
+    }
+  },
+  "tokens": {
+    "calls": 26,
+    "tokens_in": 82971,
+    "tokens_out": 10068,
+    "elapsed_ms": 62965.4,
+    "errors": 0
+  }
+}
