@@ -9,6 +9,8 @@ import pytest
 
 from planner_adapter import (
     PlannerOutputError,
+    build_initial_prompt,
+    build_short_prompt,
     make_initial_planner,
     make_short_planner,
     parse_initial_plan,
@@ -181,6 +183,41 @@ def test_initial_planner_retries_budget_mismatch_with_feedback(tmp_path):
     assert "budget.rounds" in users[0]
     assert "上次输出问题" in users[1]
     assert "budget.rounds=1" in users[1]
+
+
+def test_planner_rejects_next_over_two():
+    raw = json.loads(json.dumps(PLAN))
+    raw["next"] = ["T2", "T3", "T4"]
+    with pytest.raises(PlannerOutputError, match="next 最多 2 个"):
+        parse_initial_plan(json.dumps(raw, ensure_ascii=False))
+    raw["next"] = ["T2", "T3"]
+    draft = parse_initial_plan(json.dumps(raw, ensure_ascii=False))
+    assert draft.next == ("T2", "T3")
+    short = {
+        "tasks": [], "big_step": "S2", "now": "T2",
+        "next": ["T2", "T3", "T4"], "blocked": [], "parked": [],
+        "gaps": [],
+    }
+    with pytest.raises(PlannerOutputError, match="next 最多 2 个"):
+        parse_short_plan(json.dumps(short, ensure_ascii=False))
+
+
+def test_planner_prompts_avoid_validation_only_done_when(tmp_path):
+    initial = build_initial_prompt(
+        "x", tmp_path, plan="", gaps=(), round_no=1,
+        requirements_text="")
+    assert "next 最多 2 个" in initial
+    assert "不要另列成 done_when" in initial
+    request = ShortPlanRequest(
+        root=tmp_path,
+        plan=Plan(plan_id="P1", goal="g", done_when=("D1",),
+                  tasks=(Task("T1", done_when="D1"),)),
+        window={"now": "", "goal": "g"},
+        reason="window_exhausted",
+    )
+    short = build_short_prompt(request)
+    assert "next 最多 2 个" in short
+    assert "纯验证项" in short
 
 
 def test_short_planner_retries_one_bad_json(tmp_path):

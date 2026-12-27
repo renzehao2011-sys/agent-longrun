@@ -203,8 +203,11 @@ def build_initial_prompt(task: str, root: str | pathlib.Path, *,
         "只规划当前大步骤，任务要能交给 T15 executor；"
         "executor 只做代码/文件修改，测试由每步 O3 gate 自动跑；"
         "不要单独生成只读/测试/纯验证任务。"
+        "done_when 只放可由任务代码变更或测试结果验证的判据；"
+        "“不要修改测试”这类约束放 constraints，不要另列成 done_when。"
         "budget.rounds 必须 ≥ 本计划待执行任务数（每个任务至少一步），"
         "不能少写；需要更多轮可以更大。"
+        "next 最多 2 个任务 id（滚动窗口的后续候选），不要列出全部剩余任务。"
         "requirement_refs 只能填 REQUIREMENTS 里确实存在且已答的 A<n> 锚点，"
         "没有就写 []；不要填任务描述、编号或问题文本。"
         "文件内容已经提供；不要因为“执行时需要再读取确认”而写 gaps——"
@@ -230,9 +233,12 @@ def build_short_prompt(request: ShortPlanRequest) -> str:
         "只给下一大步骤的新任务，旧 done 任务不要重复；"
         "executor 只做代码/文件修改，测试由每步 O3 gate 自动跑；"
         "不要单独生成只读/测试/纯验证任务。"
+        "测试文件未修改等约束已由 executor 可写范围/门禁保证，"
+        "不要为这类纯验证项生成任务或 gaps；没有代码任务就返回 tasks=[]。"
         "如果已有 REQUIREMENTS 的回答约束了任务范围/验收，必须遵守，"
         "并在 task.requirement_refs 里只引用确实存在且已答的 A<n> 锚点；"
         "没有就写 []，不要填任务描述或编号。"
+        "next 最多 2 个任务 id，只放滚动窗口的后续候选。"
         "新任务的 done_when 必须逐字复制窗口 done_when 中的一条，"
         "或写 D1/D2 这类序号（序号由 planner 适配器映射）；"
         "不要改写、补充词语后当作新判据。"
@@ -249,6 +255,7 @@ def parse_initial_plan(text: str) -> PlanDraft:
             _normalize_done_when(task, done_when)
             for task in _tasks(raw.get("tasks") or []))
         budget = _initial_budget(raw.get("budget"), tasks)
+        next_ids = _next_ids(raw.get("next"))
         return PlanDraft(
             plan=str(raw.get("plan", "")),
             gaps=tuple(str(item) for item in (raw.get("gaps") or ())),
@@ -261,7 +268,7 @@ def parse_initial_plan(text: str) -> PlanDraft:
             constraints=tuple(str(item) for item in (raw.get("constraints") or ())),
             big_step=str(raw.get("big_step", "")),
             now=str(raw.get("now", "")),
-            next=tuple(str(item) for item in (raw.get("next") or ())),
+            next=next_ids,
             blocked=tuple(str(item) for item in (raw.get("blocked") or ())),
             parked=tuple(str(item) for item in (raw.get("parked") or ())),
             tasks=tasks,
@@ -311,7 +318,7 @@ def parse_short_plan(text: str,
             tasks=tasks,
             big_step=str(raw.get("big_step", "")),
             now=str(raw.get("now", "")),
-            next=tuple(str(item) for item in (raw.get("next") or ())),
+            next=_next_ids(raw.get("next")),
             blocked=tuple(str(item) for item in (raw.get("blocked") or ())),
             parked=tuple(str(item) for item in (raw.get("parked") or ())),
             gaps=tuple(str(item) for item in (raw.get("gaps") or ())),
@@ -319,6 +326,15 @@ def parse_short_plan(text: str,
     except (TypeError, ValueError) as exc:
         raise PlannerOutputError(str(exc)) from exc
 
+
+def _next_ids(raw: Any) -> tuple[str, ...]:
+    """Rolling-window next list is capped at two ids by plan_state."""
+    values = tuple(str(item) for item in (raw or ()))
+    if len(values) > 2:
+        raise PlannerOutputError(
+            f"next 最多 2 个，实际 {len(values)} 个；"
+            "只保留滚动窗口里接下来最多 2 个任务 id，不要列出全部剩余任务")
+    return values
 
 def make_initial_planner(call: Callable[..., dict] | None = None,
                          model: str = "deepseek-flash",
