@@ -156,6 +156,15 @@ pitfall: reviewer 是 stub、人工动作是 driver API 模拟、重启不是 ki
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；真实 smoke 不进入离线门禁；error-dataset 只由独立+人工审批后合并。
 -->
 
+<!-- handoff
+step: more-long-trajectories-2026-12-27
+progress: 补两条长轨迹。T15-LONG-AC4（acceptance/t15-long-ac4/）：真实 questioner + initial planner + 10 任务 executor + O4 milestone（节点 T9）+ short planner；10/10 done、run completed、budget rounds=10、revision 21；1 次 O4 PROCEED/0 findings；14 calls/16800/4403 tokens、errors=0；无 requirements/ASK/T7 observe。T24-T7-LONG2（acceptance/t24-t7-long2/）：12 任务默认 context_window=None 长轨迹，真实 executor/historian；archive 23 条（18 compacted/5 live/3 compartments）、historian 3 次；43 executor calls、共 46 calls/72770/19442 tokens、errors=0。另整理 T15-F9 待审包（acceptance/error-candidates-review-2026-12-27-t15-f9/）：候选快照、拟 ERR-060、candidates.json、README、MANIFEST，merge_approved=false，等待用户批量审阅；未写 error-dataset（当前 pin 7b444aa，59 条）。./run.sh 284 passed。
+decision: 在 AC1/AC2/AC3 之外补真实 planner 长轨迹和默认窗口 historian 长轨迹两条；前者补真实初始规划/10 任务/O4 成本数据，后者补默认 historian 多次压缩数据；不改任何阈值。T15-F9 单独做待审包，不并入已合并的 ERR-056..059 包。
+why: 之前 T24 默认窗口只有 8 任务 16 obs、T15 只有 6/8/3 任务；更长轨迹能暴露 task 顺序、预算、historian 压缩次数与成本差异；T15-F9 是新缺陷，必须先走独立+人工审批再进权威错误集。
+pitfall: AC4 仍是自造小仓库、一个 big-step、O4 只审节点 T9；T24-LONG2 计划固定、reviewer/gate 关闭、未采集 pressure 明细；默认窗口仍不代表真实项目阈值；两条都不能宣称 T15/T24 验收通过。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20/T24 验收通过；真实长轨迹不进入离线门禁；error-dataset 只由独立+人工审批后合并。
+-->
+
 ## 依赖顺序
 
 ```
@@ -409,25 +418,28 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T15-LONG-AC1** | 新的 T15 长任务验收（非 A/B/C） | ✅ 2026-12-27 | 6 个跨文件任务的真实链路：questioner 提 A1（shipping 负重量）→ clarify 写 REQUIREMENTS/ASK_QUEUE → planner 6 任务 → executor 6/6 done、6 tests passed → O4 PROCEED；T6 一次 fmt_error 后重试；11 calls、14456/5875 tokens、errors=0；两次失败尝试（next>2、纯验证 done_when）暴露并修复 planner 问题。证据 `acceptance/t15-long-ac1/`。 |
 | **T15-LONG-AC2** | 多 big-step 滑动窗口验收 | ✅ 2026-12-27 | 8 任务 / 3 批：初始 T1–T4（脚本固定）→真实 short planner 生成 T5–T6（阶段 1）→再生成 T7–T8（阶段 2）→第三次返回 tasks=[]；8/8 done，12 calls/12854/1930 tokens，short_planner 3 calls，run completed。证据 `acceptance/t15-long-ac2/`。 |
 | **T15-LONG-AC3** | 人工审查/拒绝回滚/重启恢复验收 | ✅ 2026-12-27 | 3 任务真实 executor + 受控 ASK_ME reviewer：T1 跨实例人工 accept 不重跑；T2 人工 reject 回滚后重跑 PROCEED；T3 新 driver 重启后完成；3/3 done，4 calls/2304/330 tokens。暴露并修复 T15-F9（human accept 后 reviewer 泄漏），commit `a1b4d4d`；证据 `acceptance/t15-long-ac3/`。 |
+| **T15-LONG-AC4** | 真实 planner 的 10 任务长轨迹 | ✅ 2026-12-27 | 真实 questioner/planner/short planner/executor/O4；10/10 done，run completed；10 条 pytest gates；O4 milestone 1 次（节点 T9）PROCEED、0 findings；14 calls/16800/4403 tokens，errors=0；证据 `acceptance/t15-long-ac4/`。 |
+| **T24-T7-LONG2** | 12 任务默认窗口长轨迹 | ✅ 2026-12-27 | 12 任务真实 executor/historian，默认 context_window=None；archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；43 executor calls/46 total calls、72770/19442 tokens，errors=0；证据 `acceptance/t24-t7-long2/`。 |
 | **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | ✅ 2026-12-27 | 4 条候选已按独立审查 + 人工审批并入 error-dataset：ERR-056..059，59 条，合并 commit `c16481d`；审阅包与审批记录在 `acceptance/error-candidates-review-2026-12-27/`。 |
-| **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | 待独立+人工审查 | 候选 `acceptance/t15-long-ac3/error-candidates/CAND-2026-12-27-human-accept-reviewer-leak.md`；已修复+回归+AC3 真实验证，但未写 error-dataset；需按 O5 独立审查 + 人工审批。 |
+| **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | 审阅包已整理，待独立+人工审查 | 待审包 `acceptance/error-candidates-review-2026-12-27-t15-f9/`（拟 ERR-060，merge_approved=false）；修复+回归+AC3 证据齐全，但未写 error-dataset；需按 O5 独立审查 + 人工审批。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | 可选，待确认 | tag `v0.9` 已推送；README 重写在 tag 后（commit `0cca027`），tag 不移动；如果要求 release tag 本身包含新 README，可另发 `v0.9.1`。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**282 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**284 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
   T15-LONG-AC1 6 任务长验收 completed；T15-LONG-AC2 多 big-step 验收 completed；
-  T15-LONG-AC3 人工审查/回滚/重启验收 completed。
+  T15-LONG-AC3 人工审查/回滚/重启验收 completed；
+  T15-LONG-AC4 10 任务真实 planner 长轨迹、T24-T7-LONG2 12 任务默认窗口轨迹 completed。
 - 真实模型证据：`acceptance/t31d_smoke/`、`acceptance/t31d_validation/`、
   `acceptance/t31d_wired_smoke/`、`acceptance/t31-f6-fix/`、
   `acceptance/t31-a4-t9-smoke/`、`acceptance/t24-t7-baseline/`、
-  `acceptance/t24-t7-pressure/`、
+  `acceptance/t24-t7-pressure/`、`acceptance/t24-t7-long2/`、
   `acceptance/t15-long-ac1/`、`acceptance/t15-long-ac2/`、
-  `acceptance/t15-long-ac3/`。
+  `acceptance/t15-long-ac3/`、`acceptance/t15-long-ac4/`。
 - 错误集 59 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）。

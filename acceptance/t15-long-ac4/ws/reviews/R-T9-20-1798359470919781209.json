@@ -1,0 +1,365 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T9-20-1798359470919781209",
+    "reviewer": {
+      "model": "agent-pap",
+      "session": "independent-readonly",
+      "readonly": true
+    },
+    "node": {
+      "id": "T9",
+      "kind": "key_node",
+      "plan_revision": 20
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:test_ops_9",
+        "tests/test_ops_9.py"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/ops_9.py",
+        "content_hash": "sha256:9b4b8ff578513e025fa0b8777e0c9a6cce8526f80374e63ac959844e7570f423",
+        "change": "apply_9(x) 实现为返回 x + 9",
+        "task_ids": [
+          "T9"
+        ],
+        "evidence_refs": [
+          "src/ops_9.py",
+          "tests/test_ops_9.py",
+          "gate:test_ops_9"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "src/ops_9.py 中 apply_9(x) 返回 x + 9 的实现",
+        "reason": "与任务验收判据一致；测试断言 apply_9(2) == 11 覆盖了该行为，且门禁 test_ops_9 通过。",
+        "evidence_refs": [
+          "src/ops_9.py",
+          "tests/test_ops_9.py",
+          "gate:test_ops_9"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "src/ops_9.py 之外的模块（src/ops_1.py 至 src/ops_10.py 中除 src/ops_9.py 的部分）",
+        "reason": "本节点任务范围仅限 src/ops_9.py 的 apply_9(x)；其他模块测试结果虽在门禁中出现，但不属于当前节点审查范围。"
+      }
+    ],
+    "unverified": [],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "src/ops_9.py 的 apply_9(x) 返回 x + 9，符合验收判据，tests/test_ops_9.py 及门禁 test_ops_9 均通过。"
+  },
+  "gate_results": [
+    {
+      "name": "test_ops_1",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_ops_1.py",
+        "-q"
+      ],
+      "scope": [
+        "src/ops_1.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 310,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_ops_2",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_ops_2.py",
+        "-q"
+      ],
+      "scope": [
+        "src/ops_2.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 317,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_ops_3",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_ops_3.py",
+        "-q"
+      ],
+      "scope": [
+        "src/ops_3.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 308,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_ops_4",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_ops_4.py",
+        "-q"
+      ],
+      "scope": [
+        "src/ops_4.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 312,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_ops_5",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_ops_5.py",
+        "-q"
+      ],
+      "scope": [
+        "src/ops_5.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 307,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_ops_6",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_ops_6.py",
+        "-q"
+      ],
+      "scope": [
+        "src/ops_6.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 315,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_ops_7",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_ops_7.py",
+        "-q"
+      ],
+      "scope": [
+        "src/ops_7.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 304,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_ops_8",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_ops_8.py",
+        "-q"
+      ],
+      "scope": [
+        "src/ops_8.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 293,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_ops_9",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_ops_9.py",
+        "-q"
+      ],
+      "scope": [
+        "src/ops_9.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 311,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_ops_10",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_ops_10.py",
+        "-q"
+      ],
+      "scope": [
+        "src/ops_10.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 307,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}

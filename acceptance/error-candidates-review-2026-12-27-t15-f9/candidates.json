@@ -1,0 +1,34 @@
+{
+  "schema": "error-candidate-review-v1",
+  "created": "2026-12-27",
+  "author": "agent",
+  "status": "ready_for_review",
+  "merge_approved": false,
+  "pinned_error_dataset_commit": "7b444aa70c0e40785fd6ec16931f6c7b6ee607b9",
+  "merge_gate": {
+    "requires_independent_review": true,
+    "requires_human_approval": true,
+    "reviewer_cannot_equal_author": true,
+    "human_cannot_equal_reviewer": true
+  },
+  "candidates": [
+    {
+      "id": "T15-F9",
+      "proposed_error_id": "ERR-060",
+      "title": "human accept 后未恢复原 reviewer，后续任务跳过独立审查",
+      "candidate_file": "candidates/CAND-2026-12-27-human-accept-reviewer-leak.md",
+      "candidate_source": "acceptance/t15-long-ac3/error-candidates/CAND-2026-12-27-human-accept-reviewer-leak.md",
+      "proposed_entry": "proposed/ERR-060-human-accept-reviewer-leak.md",
+      "severity": "S1",
+      "status": "Fixed",
+      "fix_commit": "a1b4d4d",
+      "evidence": [
+        "acceptance/t15-long-ac3/attempts/attempt1-reviewer-leak/",
+        "acceptance/t15-long-ac3/README.md"
+      ],
+      "tests": [
+        "tests/test_t15_driver.py::test_human_accept_restores_reviewer_for_later_tasks"
+      ]
+    }
+  ]
+}

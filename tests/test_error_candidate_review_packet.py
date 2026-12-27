@@ -51,3 +51,26 @@ def test_error_candidate_review_packet_is_complete_and_merged():
         assert source.is_file()
         assert source.read_bytes() == (
             PACKET / item["candidate_file"]).read_bytes()
+
+
+def test_t15_f9_pending_review_packet_is_complete_and_unapproved():
+    packet = ROOT / "acceptance" / "error-candidates-review-2026-12-27-t15-f9"
+    listed = {}
+    for line in (packet / "MANIFEST.sha256").read_text(
+            encoding="utf-8").splitlines():
+        digest, rel = line.split("  ", 1)
+        listed[rel] = digest
+    assert set(listed) == _files(packet)
+    for rel, digest in listed.items():
+        assert hashlib.sha256((packet / rel).read_bytes()).hexdigest() == digest
+    index = json.loads((packet / "candidates.json").read_text(encoding="utf-8"))
+    assert index["merge_approved"] is False
+    assert len(index["candidates"]) == 1
+    item = index["candidates"][0]
+    assert item["id"] == "T15-F9"
+    assert item["proposed_error_id"] == "ERR-060"
+    assert (packet / item["candidate_file"]).is_file()
+    assert (packet / item["proposed_entry"]).is_file()
+    source = ROOT / item["candidate_source"]
+    assert source.read_bytes() == (
+        packet / item["candidate_file"]).read_bytes()

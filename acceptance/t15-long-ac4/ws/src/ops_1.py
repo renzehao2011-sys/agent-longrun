@@ -1,0 +1,2 @@
+def apply_1(x):
+    return x + 1

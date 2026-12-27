@@ -1,0 +1,9 @@
+{
+  "task_id": "T10",
+  "pre": {
+    "src/mod_10.py": "ZGVmIGZfMTAoeCk6CiAgICByZXR1cm4geAo="
+  },
+  "post": {
+    "src/mod_10.py": "ZGVmIGZfMTAoeCk6CiAgICByZXR1cm4geCArIDEwCg=="
+  }
+}

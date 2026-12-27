@@ -1,0 +1,81 @@
+gates:
+  - name: test_ops_1
+    command: ["python3", "-m", "pytest", "tests/test_ops_1.py", "-q"]
+    scope: ["src/ops_1.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_ops_2
+    command: ["python3", "-m", "pytest", "tests/test_ops_2.py", "-q"]
+    scope: ["src/ops_2.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_ops_3
+    command: ["python3", "-m", "pytest", "tests/test_ops_3.py", "-q"]
+    scope: ["src/ops_3.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_ops_4
+    command: ["python3", "-m", "pytest", "tests/test_ops_4.py", "-q"]
+    scope: ["src/ops_4.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_ops_5
+    command: ["python3", "-m", "pytest", "tests/test_ops_5.py", "-q"]
+    scope: ["src/ops_5.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_ops_6
+    command: ["python3", "-m", "pytest", "tests/test_ops_6.py", "-q"]
+    scope: ["src/ops_6.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_ops_7
+    command: ["python3", "-m", "pytest", "tests/test_ops_7.py", "-q"]
+    scope: ["src/ops_7.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_ops_8
+    command: ["python3", "-m", "pytest", "tests/test_ops_8.py", "-q"]
+    scope: ["src/ops_8.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_ops_9
+    command: ["python3", "-m", "pytest", "tests/test_ops_9.py", "-q"]
+    scope: ["src/ops_9.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_ops_10
+    command: ["python3", "-m", "pytest", "tests/test_ops_10.py", "-q"]
+    scope: ["src/ops_10.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120

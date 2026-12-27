@@ -1,0 +1,11 @@
+请完成以下 10 个独立修复，使对应测试全部通过；不要修改测试。
+1. src/ops_1.py 的 apply_1(x) 返回 x + 1。
+2. src/ops_2.py 的 apply_2(x) 返回 x + 2。
+3. src/ops_3.py 的 apply_3(x) 返回 x + 3。
+4. src/ops_4.py 的 apply_4(x) 返回 x + 4。
+5. src/ops_5.py 的 apply_5(x) 返回 x + 5。
+6. src/ops_6.py 的 apply_6(x) 返回 x + 6。
+7. src/ops_7.py 的 apply_7(x) 返回 x + 7。
+8. src/ops_8.py 的 apply_8(x) 返回 x + 8。
+9. src/ops_9.py 的 apply_9(x) 返回 x + 9。
+10. src/ops_10.py 的 apply_10(x) 返回 x + 10。
