@@ -219,6 +219,15 @@ pitfall: 32 次全部通过可能是任务容易而非组无差异；tokens 是 
 constraint: 不改 accepted A/B/C 任务数据；保留 legacy v_lean 686B 与 T7 上下文栈、O4 正本；默认文本信封；真实 smoke 不进入离线门禁；error-dataset 只由独立+人工审批后合并。
 -->
 
+<!-- handoff
+step: structured-output-expanded-2026-12-27
+progress: 扩大结构化输出实验并修复两个金标/harness bug。全 26 金标×4 组=104 次；initial 7 个失败全部是 g11（任务要求加 sorted 参数但 golden runner 不允许签名变更；text 组靠 replace 绕过，3 个 JSON 组模型拒绝/失败）与 g17（任务写 tests/test_coupon.py，harness 实际写 tests/test_case.py，四组都 E1）。已修 case 支持 allow_signature_change 并在 golden/run.py 透传；g17 任务路径改 tests/test_case.py；commit 74fbd9d；修复后 g11/g17×4 组 8/8 通过。自写 6 任务×4 组=24 次全 6/6；text 总 token 仍最低。用户新提出 A/B/C 三档与短/长策略；已修正为动作通道保持严格 C，A/B/C 用于报告/交接层，并沉淀 docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md、TODO OUTPUT-AB-C-REPORT（未跑）。./run.sh 296 passed。
+decision: 动作通道（executor DELTA/actions）不能做 A/B/C 试验，必须精确可执行；A/B/C 只用于报告/交接/审查摘要等语义可读层；关键字段允许 not_run/unknown+reason，不能强制填满产生虚构；报告层实验作为独立任务，不阻塞当前默认协议。
+why: 用户框架解决的是“固定信息接口、不固定信息表达”；现有 text/json 对照都是 C 级动作协议序列化，与报告层 A/B/C 不是同一问题；全金标实验的失败也说明先修 harness bug 才能比较协议；短任务 ceiling effect 说明需要 harder/报告层指标。
+pitfall: 26 金标不是长程真实项目；g11/g17 修复只影响 golden harness/case，不证明模型能力；A/B/C 报告实验尚未实现；不能根据本轮数据断言 A/B/C 优劣；当前 main 仍未发布新 tag（v0.9.1 指向 bfa1a86）。
+constraint: 不改 accepted A/B/C 任务数据；保留 legacy v_lean 686B 与 T7 上下文栈、O4 正本；默认文本信封；真实 smoke 不进入离线门禁；error-dataset 只由独立+人工审批后合并。
+-->
+
 ## 依赖顺序
 
 ```
@@ -479,13 +488,14 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查基本通过并指出 3 个小点；已补 reviewer evidence 要求、attempt1-error.log、失败路径回归 `test_human_accept_restores_reviewer_on_failure_paths`；并入 error-dataset ERR-060（60 条，commit `78f4387`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f9/`。 |
 | **O5-F10** | T15-F10 every-step 审查门禁层候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查通过并提 2 个精确化点；已把现象改为“首次尝试（kill→resume 后）”、补 pap-longrun 合计 17→18；并入 error-dataset ERR-061（61 条，commit `6ccc663`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f10/`。 |
 | **STRUCTURED-OUTPUT-AB** | 文本信封 vs 结构化输出四组 pilot | ✅ 2026-12-27 | text/json_prompt/json_object/json_schema ×4 金标×2 repeats=32/32 通过；text 总 tokens 最少（21834），json_schema 输入增加、json_prompt/object 输出增加；未发现新运行时 bug；默认仍文本信封；证据 `acceptance/structured-output-ab/`。 |
-| **STRUCTURED-OUTPUT-AB2** | 结构化输出扩大实验（全金标/多任务/planner/reviewer） | 待做 | 当前 4 个简单金标 ceiling effect，需更难/多任务、全部/代表金标、planner/reviewer 结构化输出与 strict schema 对照后再决定是否接入；不阻塞当前默认。 |
+| **STRUCTURED-OUTPUT-AB2** | 结构化输出扩大实验（全金标/多任务） | 部分完成（all-26 金标 + 自写 6 任务）；planner/reviewer 未做 | 26 金标×4 组=104 次 initial 104 中存在 7 个失败（均 g11/g17 golden/harness bug）；修复后 g11/g17 重跑 8/8；自写 6 任务×4 组=24 次全 6/6；text 总 token 仍最低；证据 `acceptance/structured-output-ab-all/`、`structured-output-ab-long/`。 |
+| **OUTPUT-AB-C-REPORT** | 报告层 A/B/C 输出约束对照实验 | 待做 | 用户提出 A/B/C 三档；修正为只用于报告/交接层，动作通道保持严格 C；设计见 `docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md`；短任务成功 + 长任务部分完成/not_run 状态，A/B/C，测信息完整/准确/虚构/下游解析/token/一致性/任务质量。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**294 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**296 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -500,7 +510,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/t15-long-ac1/`、`acceptance/t15-long-ac2/`、
   `acceptance/t15-long-ac3/`、`acceptance/t15-long-ac4/`、
   `acceptance/t15-long-ac5/`、`acceptance/executor-system-ab/`、
-  `acceptance/structured-output-ab/`。
+  `acceptance/structured-output-ab/`、`acceptance/structured-output-ab-all/`、
+  `acceptance/structured-output-ab-long/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为

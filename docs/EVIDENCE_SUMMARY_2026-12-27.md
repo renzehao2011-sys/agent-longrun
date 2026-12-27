@@ -5,7 +5,7 @@
 `v_lean`。
 
 > 2026-12-27 后续：executor 默认 system 已切换为 `executor_role`（legacy
-> `v_lean` 保留）；追加结构化输出 A/B；当前 main 为 **294 passed**，
+> `v_lean` 保留）；追加结构化输出 A/B；当前 main 为 **296 passed**，
 > v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
@@ -46,6 +46,14 @@ json_object 输出 token 更大，json_schema 增加输入 token。证据：
 这只是一次 ceiling-effect pilot，默认仍保持文本信封；扩大样本的后续项已记
 TODO。
 
+扩大到全 26 金标×4 组（104 次）和自写 6 任务×4 组（24 次）后，修复 g11/g17
+两个 golden/harness bug 后四组全部通过，`text` 总 token 仍最低；详见
+[structured-output-ab-all](../acceptance/structured-output-ab-all/README.md) 与
+[structured-output-ab-long](../acceptance/structured-output-ab-long/README.md)。
+A/B/C 报告层约束的设计见
+[OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md](./OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md)，
+尚未运行。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准通过；
@@ -60,7 +68,7 @@ TODO。
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 294 passed
+./run.sh                       # 296 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

@@ -11,7 +11,7 @@
   A/B；`t15_runtime`/`t15_cli` 默认槽改为 `executor_role`，golden 记录同步。
 - 证据：[docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md)、
   [acceptance/executor-system-ab/](./acceptance/executor-system-ab/README.md)。
-- 离线门禁：**294 passed**。
+- 离线门禁：**296 passed**。
 
 ### 结构化输出实验
 
@@ -21,6 +21,10 @@
 - 4 组 × 4 金标 × 2 repeats 的真实 A/B 32/32 通过；`text` 总 token 最少，
   `json_prompt`/`json_object` 更啰嗦，`json_schema` 增加 schema 输入开销。
   证据：[acceptance/structured-output-ab/](./acceptance/structured-output-ab/README.md)。
+- 扩展到全 26 金标×4 组 + 自写 6 任务×4 组；修复 g11（签名变更标志）与
+  g17（测试路径）两个 golden/harness bug 后全部通过，`text` 总 token 仍最低。
+  证据：[acceptance/structured-output-ab-all/](./acceptance/structured-output-ab-all/README.md)、
+  [structured-output-ab-long](./acceptance/structured-output-ab-long/README.md)。
 
 ## [v0.9.1] - 2026-12-27
 

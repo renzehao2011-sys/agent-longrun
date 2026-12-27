@@ -2,7 +2,7 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.1（2026-12-27，tag `v0.9.1`）** ｜ 当前 main 离线门禁 **294 passed**
+**v0.9.1（2026-12-27，tag `v0.9.1`）** ｜ 当前 main 离线门禁 **296 passed**
 
 v0.9.1 在 v0.9 基础上补 T24/T15 长轨迹证据、人工审查/恢复路径、T15-F9/F10 审查层修复和 error-dataset ERR-056～061；v0.9 tag 保持不动。详见 [CHANGELOG](./CHANGELOG.md) 与 [证据汇总](./docs/EVIDENCE_SUMMARY_2026-12-27.md)。
 
@@ -58,6 +58,7 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | T15-LONG-AC4 | 真实 planner 的 10 任务长轨迹：10/10 done、O4 milestone 1 次 PROCEED；14 calls、16800/4403 tokens | [t15-long-ac4](./acceptance/t15-long-ac4/README.md) |
 | T15-LONG-AC5 | 真实 O4 every-step + gates + SIGKILL 恢复：T1 不重跑、4/4 真实 O4 PROCEED；发现并修复 T15-F10 门禁层错误 | [t15-long-ac5](./acceptance/t15-long-ac5/README.md) |
 | 结构化输出 A/B | text / json_prompt / json_object / json_schema ×4 金标×2 repeats：32/32 通过；text 总 token 最少 | [structured-output-ab](./acceptance/structured-output-ab/README.md) |
+| 结构化输出扩展 | 全 26 金标×4 组 + 自写 6 任务×4 组；修复 g11/g17 两个 golden/harness bug 后全通过；text 总 token 最低 | [structured-output-ab-all](./acceptance/structured-output-ab-all/README.md) / [long](./acceptance/structured-output-ab-long/README.md) |
 | T24-T7-LONG2 | 12 任务默认窗口：archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；46 calls、72770/19442 tokens | [t24-t7-long2](./acceptance/t24-t7-long2/README.md) |
 | 离线门禁 | **288 passed** | `./run.sh` |
 
@@ -132,6 +133,7 @@ python3 tools/rerun_real.py --tasks a b c --env-file /path/to/pap.env
 - [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 发行说明
 - [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-12-27.md) — T15/T24 证据汇总
 - [docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md) — executor_role / v_lean 方案与 A/B
+- [docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md](./docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md) — 报告层 A/B/C 约束设计（待做实验）
 - [docs/TODO.md](./docs/TODO.md) — 执行清单与交接记录
 - [docs/DESIGN.md](./docs/DESIGN.md) — 工作流设计
 - [docs/T31D_CORE.md](./docs/T31D_CORE.md) — 自有核心设计

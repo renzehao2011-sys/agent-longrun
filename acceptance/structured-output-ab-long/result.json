@@ -1,0 +1,354 @@
+{
+  "tasks": 6,
+  "repeats": 1,
+  "rows": [
+    {
+      "repeat": 1,
+      "group": "text",
+      "protocol_mode": "text",
+      "response_format": null,
+      "prepare_status": "ready",
+      "run_status": "completed",
+      "steps": [
+        {
+          "status": "ok",
+          "task_id": "T1",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T2",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T3",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T4",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T5",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T6",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "idle",
+          "task_id": "",
+          "reason": "所有任务已完成"
+        }
+      ],
+      "final_tasks": [
+        {
+          "id": "T1",
+          "status": "done"
+        },
+        {
+          "id": "T2",
+          "status": "done"
+        },
+        {
+          "id": "T3",
+          "status": "done"
+        },
+        {
+          "id": "T4",
+          "status": "done"
+        },
+        {
+          "id": "T5",
+          "status": "done"
+        },
+        {
+          "id": "T6",
+          "status": "done"
+        }
+      ],
+      "cost_components": {
+        "executor": {
+          "calls": 6,
+          "tokens_in": 2790,
+          "tokens_out": 911,
+          "elapsed_ms": 6279.4,
+          "errors": 0
+        }
+      },
+      "tokens": {
+        "calls": 6,
+        "tokens_in": 2790,
+        "tokens_out": 911,
+        "elapsed_ms": 6279.4,
+        "errors": 0
+      }
+    },
+    {
+      "repeat": 1,
+      "group": "json_prompt",
+      "protocol_mode": "json",
+      "response_format": null,
+      "prepare_status": "ready",
+      "run_status": "completed",
+      "steps": [
+        {
+          "status": "ok",
+          "task_id": "T1",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T2",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T3",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T4",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T5",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T6",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "idle",
+          "task_id": "",
+          "reason": "所有任务已完成"
+        }
+      ],
+      "final_tasks": [
+        {
+          "id": "T1",
+          "status": "done"
+        },
+        {
+          "id": "T2",
+          "status": "done"
+        },
+        {
+          "id": "T3",
+          "status": "done"
+        },
+        {
+          "id": "T4",
+          "status": "done"
+        },
+        {
+          "id": "T5",
+          "status": "done"
+        },
+        {
+          "id": "T6",
+          "status": "done"
+        }
+      ],
+      "cost_components": {
+        "executor": {
+          "calls": 6,
+          "tokens_in": 2772,
+          "tokens_out": 1063,
+          "elapsed_ms": 7636.5,
+          "errors": 0
+        }
+      },
+      "tokens": {
+        "calls": 6,
+        "tokens_in": 2772,
+        "tokens_out": 1063,
+        "elapsed_ms": 7636.5,
+        "errors": 0
+      }
+    },
+    {
+      "repeat": 1,
+      "group": "json_object",
+      "protocol_mode": "json",
+      "response_format": "json_object",
+      "prepare_status": "ready",
+      "run_status": "completed",
+      "steps": [
+        {
+          "status": "ok",
+          "task_id": "T1",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T2",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T3",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T4",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T5",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T6",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "idle",
+          "task_id": "",
+          "reason": "所有任务已完成"
+        }
+      ],
+      "final_tasks": [
+        {
+          "id": "T1",
+          "status": "done"
+        },
+        {
+          "id": "T2",
+          "status": "done"
+        },
+        {
+          "id": "T3",
+          "status": "done"
+        },
+        {
+          "id": "T4",
+          "status": "done"
+        },
+        {
+          "id": "T5",
+          "status": "done"
+        },
+        {
+          "id": "T6",
+          "status": "done"
+        }
+      ],
+      "cost_components": {
+        "executor": {
+          "calls": 6,
+          "tokens_in": 2904,
+          "tokens_out": 1002,
+          "elapsed_ms": 39686.1,
+          "errors": 0
+        }
+      },
+      "tokens": {
+        "calls": 6,
+        "tokens_in": 2904,
+        "tokens_out": 1002,
+        "elapsed_ms": 39686.1,
+        "errors": 0
+      }
+    },
+    {
+      "repeat": 1,
+      "group": "json_schema",
+      "protocol_mode": "json",
+      "response_format": "json_schema",
+      "prepare_status": "ready",
+      "run_status": "completed",
+      "steps": [
+        {
+          "status": "ok",
+          "task_id": "T1",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T2",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T3",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T4",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T5",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "ok",
+          "task_id": "T6",
+          "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+        },
+        {
+          "status": "idle",
+          "task_id": "",
+          "reason": "所有任务已完成"
+        }
+      ],
+      "final_tasks": [
+        {
+          "id": "T1",
+          "status": "done"
+        },
+        {
+          "id": "T2",
+          "status": "done"
+        },
+        {
+          "id": "T3",
+          "status": "done"
+        },
+        {
+          "id": "T4",
+          "status": "done"
+        },
+        {
+          "id": "T5",
+          "status": "done"
+        },
+        {
+          "id": "T6",
+          "status": "done"
+        }
+      ],
+      "cost_components": {
+        "executor": {
+          "calls": 6,
+          "tokens_in": 4104,
+          "tokens_out": 733,
+          "elapsed_ms": 5008.7,
+          "errors": 0
+        }
+      },
+      "tokens": {
+        "calls": 6,
+        "tokens_in": 4104,
+        "tokens_out": 733,
+        "elapsed_ms": 5008.7,
+        "errors": 0
+      }
+    }
+  ]
+}
