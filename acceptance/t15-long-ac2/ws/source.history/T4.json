@@ -1,0 +1,9 @@
+{
+  "task_id": "T4",
+  "pre": {
+    "src/calc_4.py": "ZGVmIGNhbGNfNCh4KToKICAgIHJldHVybiB4Cg=="
+  },
+  "post": {
+    "src/calc_4.py": "ZGVmIGNhbGNfNCh4KToKICAgIHJldHVybiB4ICsgNAo="
+  }
+}

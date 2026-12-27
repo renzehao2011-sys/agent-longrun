@@ -1,0 +1,29 @@
+{
+  "baseline_goal": "分两阶段完成 8 个 calc 模块",
+  "baseline_done_when": [
+    "tests/test_calc_1.py 全部通过，src/calc_1.py::calc_1 返回 x + 1",
+    "tests/test_calc_2.py 全部通过，src/calc_2.py::calc_2 返回 x + 2",
+    "tests/test_calc_3.py 全部通过，src/calc_3.py::calc_3 返回 x + 3",
+    "tests/test_calc_4.py 全部通过，src/calc_4.py::calc_4 返回 x + 4",
+    "tests/test_calc_5.py 全部通过，src/calc_5.py::calc_5 返回 x + 5",
+    "tests/test_calc_6.py 全部通过，src/calc_6.py::calc_6 返回 x + 6",
+    "tests/test_calc_7.py 全部通过，src/calc_7.py::calc_7 返回 x + 7",
+    "tests/test_calc_8.py 全部通过，src/calc_8.py::calc_8 返回 x + 8"
+  ],
+  "approved_done_when": [
+    "tests/test_calc_1.py 全部通过，src/calc_1.py::calc_1 返回 x + 1",
+    "tests/test_calc_2.py 全部通过，src/calc_2.py::calc_2 返回 x + 2",
+    "tests/test_calc_3.py 全部通过，src/calc_3.py::calc_3 返回 x + 3",
+    "tests/test_calc_4.py 全部通过，src/calc_4.py::calc_4 返回 x + 4",
+    "tests/test_calc_5.py 全部通过，src/calc_5.py::calc_5 返回 x + 5",
+    "tests/test_calc_6.py 全部通过，src/calc_6.py::calc_6 返回 x + 6",
+    "tests/test_calc_7.py 全部通过，src/calc_7.py::calc_7 返回 x + 7",
+    "tests/test_calc_8.py 全部通过，src/calc_8.py::calc_8 返回 x + 8"
+  ],
+  "approved_done_when_revision": 0,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": ""
+}

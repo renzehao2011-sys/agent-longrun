@@ -1,0 +1,65 @@
+gates:
+  - name: test_calc_1
+    command: ["python3", "-m", "pytest", "tests/test_calc_1.py", "-q"]
+    scope: ["src/calc_1.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_calc_2
+    command: ["python3", "-m", "pytest", "tests/test_calc_2.py", "-q"]
+    scope: ["src/calc_2.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_calc_3
+    command: ["python3", "-m", "pytest", "tests/test_calc_3.py", "-q"]
+    scope: ["src/calc_3.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_calc_4
+    command: ["python3", "-m", "pytest", "tests/test_calc_4.py", "-q"]
+    scope: ["src/calc_4.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_calc_5
+    command: ["python3", "-m", "pytest", "tests/test_calc_5.py", "-q"]
+    scope: ["src/calc_5.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_calc_6
+    command: ["python3", "-m", "pytest", "tests/test_calc_6.py", "-q"]
+    scope: ["src/calc_6.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_calc_7
+    command: ["python3", "-m", "pytest", "tests/test_calc_7.py", "-q"]
+    scope: ["src/calc_7.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_calc_8
+    command: ["python3", "-m", "pytest", "tests/test_calc_8.py", "-q"]
+    scope: ["src/calc_8.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120

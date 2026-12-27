@@ -1,0 +1,159 @@
+{
+  "prepare_status": "ready",
+  "run_status": "completed",
+  "run_reason": "short planner returned no more tasks",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T3",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T4",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T5",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T6",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T7",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T8",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    }
+  ],
+  "final_plan_big_step": "阶段 2",
+  "final_plan_now": "",
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "src/calc_1.py: 修改 calc_1(x) 返回 x + 1"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "src/calc_2.py: 修改 calc_2(x) 返回 x + 2"
+    },
+    {
+      "id": "T3",
+      "status": "done",
+      "title": "src/calc_3.py: 修改 calc_3(x) 返回 x + 3"
+    },
+    {
+      "id": "T4",
+      "status": "done",
+      "title": "src/calc_4.py: 修改 calc_4(x) 返回 x + 4"
+    },
+    {
+      "id": "T5",
+      "status": "done",
+      "title": "src/calc_5.py: 修改 calc_5(x) 返回 x + 5"
+    },
+    {
+      "id": "T6",
+      "status": "done",
+      "title": "src/calc_6.py: 修改 calc_6(x) 返回 x + 6"
+    },
+    {
+      "id": "T7",
+      "status": "done",
+      "title": "src/calc_7.py: 修改 calc_7(x) 返回 x + 7"
+    },
+    {
+      "id": "T8",
+      "status": "done",
+      "title": "src/calc_8.py: 修改 calc_8(x) 返回 x + 8"
+    }
+  ],
+  "revisions": 19,
+  "cost_components": {
+    "questioner": {
+      "calls": 1,
+      "tokens_in": 828,
+      "tokens_out": 63,
+      "elapsed_ms": 1145.5,
+      "errors": 0
+    },
+    "executor": {
+      "calls": 8,
+      "tokens_in": 6680,
+      "tokens_out": 1110,
+      "elapsed_ms": 8644.3,
+      "errors": 0
+    },
+    "short_planner": {
+      "calls": 3,
+      "tokens_in": 5346,
+      "tokens_out": 757,
+      "elapsed_ms": 8634.2,
+      "errors": 0
+    }
+  },
+  "tokens": {
+    "calls": 12,
+    "tokens_in": 12854,
+    "tokens_out": 1930,
+    "elapsed_ms": 18424.0,
+    "errors": 0
+  },
+  "short_planner_calls": 3,
+  "requirement_refs": {
+    "T1": [],
+    "T2": [],
+    "T3": [],
+    "T4": [],
+    "T5": [],
+    "T6": [],
+    "T7": [],
+    "T8": []
+  },
+  "replans": [
+    {
+      "big_step": "阶段 1",
+      "new_tasks": [
+        "T5",
+        "T6"
+      ],
+      "plan_revision": 10
+    },
+    {
+      "big_step": "阶段 2",
+      "new_tasks": [
+        "T7",
+        "T8"
+      ],
+      "plan_revision": 15
+    }
+  ],
+  "controlled_initial_plan": [
+    "T1",
+    "T2",
+    "T3",
+    "T4"
+  ],
+  "reviewer": "disabled (AC1 covered O4)",
+  "gate_manifest": "8 pytest gates loaded"
+}

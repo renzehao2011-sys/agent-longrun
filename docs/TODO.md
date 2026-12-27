@@ -129,6 +129,15 @@ pitfall: 源文件故意放大、计划固定、reviewer/gate 关闭、historian
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20/T24 验收通过；真实 probe 不进入离线门禁。
 -->
 
+<!-- handoff
+step: t15-long-ac2-2026-12-27
+progress: 完成 T15-LONG-AC2 多 big-step 验收（acceptance/t15-long-ac2/）：8 任务，初始计划由脚本固定 T1–T4 且 done_when 含 8 条；真实 short planner 3 次调用——T4 后生成 T5–T6（阶段 1，revision 10），T6 后生成 T7–T8（阶段 2，revision 15），T8 后返回 tasks=[]；8/8 任务 done，run completed，12 calls/12854/1930 tokens，errors=0（questioner 1、executor 8、short_planner 3）；plan revision 19；无 requirements/T7 archive/人工队列；reviewer 关闭（AC1 覆盖 O4）。./run.sh 279 passed。
+decision: AC2 用受控初始计划（脚本固定 T1–T4）专门验证 short planner 接续；真实 questioner/clarify、short planner、executor 调用；reviewer 关闭并在证据中注明，不重复 AC1 的 O4 验证。
+why: AC1 只走了一个 big step、短程规划直接收敛，没有覆盖“所有当前任务完成→short planner 生成下一批→再收敛”的滑动窗口路径；AC2 用 3 批任务验证了这个路径。
+pitfall: 初始计划不是真实 initial planner 输出；单模型、单条自造小仓库；无人工/恢复路径；short planner 一次只生成 2 个任务（T5–T6、T7–T8）可能受窗口限制，不能外推到任意长项目；不能宣称 T15 整体验收通过。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；真实 smoke 不进入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -380,22 +389,23 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T24-T7-BASE** | T7 historian/pressure 真实长轨迹基线采样 | ✅ 2026-12-27 | 8 步受控真实执行：archive 16 条 observation，默认 historian 8/2 触发 2 次压缩成 2 个 compartment；executor 32 calls / historian 2 calls；pressure 全 defer（默认 128k 假设窗口）。证据 `acceptance/t24-t7-baseline/`。 |
 | **T24-T7-PRESSURE** | T7 pressure/回收/omitted 采样 | ✅ 2026-12-27 | 显式小窗口 2000/2000 两个 probe：historian-on pressure 触发 6 次 historian 压缩、6 compartments；no-historian isolation 出现 4 条 dropped、pending_reclaim=[5,6,7]；证明 pressure execute/force、回收和 omitted 路径可触发。证据 `acceptance/t24-t7-pressure/`；不改默认。 |
 | **T15-LONG-AC1** | 新的 T15 长任务验收（非 A/B/C） | ✅ 2026-12-27 | 6 个跨文件任务的真实链路：questioner 提 A1（shipping 负重量）→ clarify 写 REQUIREMENTS/ASK_QUEUE → planner 6 任务 → executor 6/6 done、6 tests passed → O4 PROCEED；T6 一次 fmt_error 后重试；11 calls、14456/5875 tokens、errors=0；两次失败尝试（next>2、纯验证 done_when）暴露并修复 planner 问题。证据 `acceptance/t15-long-ac1/`。 |
+| **T15-LONG-AC2** | 多 big-step 滑动窗口验收 | ✅ 2026-12-27 | 8 任务 / 3 批：初始 T1–T4（脚本固定）→真实 short planner 生成 T5–T6（阶段 1）→再生成 T7–T8（阶段 2）→第三次返回 tasks=[]；8/8 done，12 calls/12854/1930 tokens，short_planner 3 calls，run completed。证据 `acceptance/t15-long-ac2/`。 |
 | **O5-F5F6** | 错误集候选 T15-F5/F6 审阅与合并 | 等待独立+人工审查 | 两条候选已修复并有真实验证证据，仍在 `acceptance/t31d_wired_smoke/error-candidates/`；合并 `error-dataset` 需要独立审查 + 人工审查，不自动写正本。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | 可选，待确认 | tag `v0.9` 已推送；README 重写在 tag 后（commit `0cca027`），tag 不移动；如果要求 release tag 本身包含新 README，可另发 `v0.9.1`。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-020/021 的旧结论残留 | 可选，独立旧仓库 | `agent-pap` 的 README/`llm.py` 注释仍留旧说法；不在本仓范围，需单独确认后改。 |
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**278 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**279 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
-  T15-LONG-AC1 6 任务长验收 completed。
+  T15-LONG-AC1 6 任务长验收 completed；T15-LONG-AC2 多 big-step 验收 completed。
 - 真实模型证据：`acceptance/t31d_smoke/`、`acceptance/t31d_validation/`、
   `acceptance/t31d_wired_smoke/`、`acceptance/t31-f6-fix/`、
   `acceptance/t31-a4-t9-smoke/`、`acceptance/t24-t7-baseline/`、
   `acceptance/t24-t7-pressure/`、
-  `acceptance/t15-long-ac1/`。
+  `acceptance/t15-long-ac1/`、`acceptance/t15-long-ac2/`。
 - 错误集 55 条已复核、23 条修正/加注（独立仓库 `fa6a189`）；`T15-F5/F6`
   候选见上表 **O5-F5F6**。
 

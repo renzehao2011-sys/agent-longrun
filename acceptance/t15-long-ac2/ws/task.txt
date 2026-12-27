@@ -1,0 +1,12 @@
+请分两个阶段完成下列 8 个独立小问题，使对应测试文件全部通过；不要修改测试。
+阶段 1（T1-T4）：
+1. src/calc_1.py 的 calc_1(x) 返回 x + 1。
+2. src/calc_2.py 的 calc_2(x) 返回 x + 2。
+3. src/calc_3.py 的 calc_3(x) 返回 x + 3。
+4. src/calc_4.py 的 calc_4(x) 返回 x + 4。
+阶段 2（T5-T8）：
+5. src/calc_5.py 的 calc_5(x) 返回 x + 5。
+6. src/calc_6.py 的 calc_6(x) 返回 x + 6。
+7. src/calc_7.py 的 calc_7(x) 返回 x + 7。
+8. src/calc_8.py 的 calc_8(x) 返回 x + 8。
+初始规划只规划阶段 1（T1-T4）；阶段 1 全部完成后，再由 short planner 规划阶段 2（T5-T8）。
