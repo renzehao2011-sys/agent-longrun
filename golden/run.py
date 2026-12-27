@@ -87,6 +87,8 @@ def once(
                 call=call,
                 model=model,
                 max_turns=max_turns,
+                allow_signature_change=bool(
+                    case.get("allow_signature_change", False)),
             )
         outcome = executor(request)
         verify = _verify_of(outcome)

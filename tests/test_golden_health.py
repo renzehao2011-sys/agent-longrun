@@ -44,3 +44,13 @@ def test_no_case_passes_at_start():
         if _run_base(case) == 0:
             offenders.append(case["id"])
     assert not offenders, f"这些金标起始即通过，任务不成立：{offenders}"
+
+
+def test_golden_harness_flags_for_g11_and_g17():
+    g11 = json.loads(
+        (CASES / "g11_strict_order.json").read_text(encoding="utf-8"))
+    assert g11["allow_signature_change"] is True
+    g17 = json.loads(
+        (CASES / "g17_demo_floor.json").read_text(encoding="utf-8"))
+    assert "tests/test_coupon.py" not in g17["task"]
+    assert "tests/test_case.py" in g17["task"]

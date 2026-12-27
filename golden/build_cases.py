@@ -45,8 +45,13 @@ def stack(price: int, coupons: list[dict]) -> int:
 CASES: list[dict] = []
 
 
-def add(cid: str, level: str, task: str, base: dict[str, str], test: str, source: str):
-    CASES.append({"id": cid, "level": level, "task": task, "base": base, "test": test, "source": source})
+def add(cid: str, level: str, task: str, base: dict[str, str], test: str,
+        source: str, *, allow_signature_change: bool = False):
+    item = {"id": cid, "level": level, "task": task, "base": base,
+            "test": test, "source": source}
+    if allow_signature_change:
+        item["allow_signature_change"] = True
+    CASES.append(item)
 
 
 # ── L1：起始文件 < 40 行 ─────────────────────────────────────
@@ -91,7 +96,8 @@ add("g11_strict_order", "L2", "给 src/coupon.py 的 stack 增加 sorted 参数�
     {"src/coupon.py": L2.BASE},
     'from src.coupon import stack\n'
     'def test_sorted(): assert stack(100,[{"type":"pct","value":50},{"type":"amount","value":30}],sorted=True)==20\n'
-    'def test_plain(): assert stack(100,[{"type":"pct","value":50},{"type":"amount","value":30}])==20\n', "new")
+    'def test_plain(): assert stack(100,[{"type":"pct","value":50},{"type":"amount","value":30}])==20\n',
+    "new", allow_signature_change=True)
 
 # ── L3：起始文件 > 80 行 ────────────────────────────────────
 add("g12_round_half_up", "L3", L3.TASK if "src/coupon.py" in L3.TASK else "改 src/coupon.py：" + L3.TASK, {"src/coupon.py": L3.BASE}, L3.TEST, "ladder-L3")
@@ -119,7 +125,7 @@ add("g16_docstring", "L3", "给 src/coupon.py 的 stack 补充 docstring，写�
 sys.path.insert(0, str(ROOT.parent / "demo_ws"))
 add("g17_demo_floor", "L1",
     "把优惠券叠加规则从 UI 层下沉到 domain 层：修 src/coupon.py 使满减叠加后不低于 0，"
-    "验收 pytest tests/test_coupon.py 全绿；不许动其它文件。",
+    "验收 pytest tests/test_case.py 全绿；不许动其它文件。",
     {"src/coupon.py": '"""UI 层残留的优惠券叠加逻辑（待下沉）。"""\n\n\n'
                       'def stack(price: int, coupons: list[int]) -> int:\n    total = price\n'
                       '    for c in coupons:\n        total -= c\n    return total\n'},
