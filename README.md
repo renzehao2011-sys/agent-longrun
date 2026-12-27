@@ -51,9 +51,9 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | T15-LONG-AC2 | 8 任务多 big-step：short planner 生成 T5–T6、T7–T8 两批后收敛；8/8 done，12 calls、12854/1930 tokens | [t15-long-ac2](./acceptance/t15-long-ac2/README.md) |
 | 离线门禁 | **280 passed** | `./run.sh` |
 
-另外，`golden/run.py` 的 g01×3 真实模型运行通过（p1/P3=1.00），证据在 [`acceptance/t31d_validation/golden-g01/`](./acceptance/t31d_validation/golden-g01/)。配套 [`error-dataset`](https://github.com/renzehao2011-sys/error-dataset) 做过 55 条记录复核（23 条修正/加注，独立仓库提交 `fa6a189`）。
+另外，`golden/run.py` 的 g01×3 真实模型运行通过（p1/P3=1.00），证据在 [`acceptance/t31d_validation/golden-g01/`](./acceptance/t31d_validation/golden-g01/)。配套 [`error-dataset`](https://github.com/renzehao2011-sys/error-dataset) 现有 59 条记录：2026-12-26 复核 55 条（23 条修正/加注，提交 `fa6a189`），2026-12-27 经独立审查 + 人工审批并入 T15-F5～F8 候选 ERR-056～059（提交 `c16481d`）。
 
-错误集候选合并材料（T15-F5～F8，待独立审查 + 人工审批）见 [`acceptance/error-candidates-review-2026-12-27/`](./acceptance/error-candidates-review-2026-12-27/README.md)。
+错误集候选合并材料（T15-F5～F8，已审查并合并）见 [`acceptance/error-candidates-review-2026-12-27/`](./acceptance/error-candidates-review-2026-12-27/README.md)。
 
 ## 快速开始
 

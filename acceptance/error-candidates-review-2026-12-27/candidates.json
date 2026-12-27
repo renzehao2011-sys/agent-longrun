@@ -2,9 +2,27 @@
   "schema": "error-candidate-review-v1",
   "created": "2026-12-27",
   "author": "agent",
-  "status": "ready_for_review",
-  "merge_approved": false,
+  "status": "merged",
+  "merge_approved": true,
   "pinned_error_dataset_commit": "fa6a18919a6b8384484b5eeba122b639adea71ae",
+  "merged_error_dataset_commit": "c16481d861bfe0dce51bf30c13dbda934bd39a71",
+  "merged_at": "2026-12-27",
+  "independent_review": {
+    "reviewer": "lead",
+    "verdict": "APPROVE",
+    "evidence": [
+      "acceptance/error-candidates-review-2026-12-27/README.md",
+      "acceptance/error-candidates-review-2026-12-27/MANIFEST.sha256",
+      "pap-longrun commit 599b269（审阅包修正）",
+      "error-dataset commit c16481d（合并与错误集修复）"
+    ],
+    "date": "2026-12-27"
+  },
+  "human_approval": {
+    "approver": "用户（本对话）",
+    "note": "确认“我都看过了”，同意把 ERR-056～059 并入 error-dataset",
+    "date": "2026-12-27"
+  },
   "merge_gate": {
     "requires_independent_review": true,
     "requires_human_approval": true,

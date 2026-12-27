@@ -1,4 +1,4 @@
-"""O5 error-candidate review packet: four candidates, no implicit merge."""
+"""O5 error-candidate review packet: four candidates, reviewed and merged."""
 from __future__ import annotations
 
 import hashlib
@@ -21,7 +21,7 @@ def _files(root: pathlib.Path) -> set[str]:
     }
 
 
-def test_error_candidate_review_packet_is_complete_and_unapproved():
+def test_error_candidate_review_packet_is_complete_and_merged():
     listed = {}
     for line in (PACKET / "MANIFEST.sha256").read_text(
             encoding="utf-8").splitlines():
@@ -31,7 +31,15 @@ def test_error_candidate_review_packet_is_complete_and_unapproved():
     for rel, digest in listed.items():
         assert hashlib.sha256((PACKET / rel).read_bytes()).hexdigest() == digest
     index = json.loads((PACKET / "candidates.json").read_text(encoding="utf-8"))
-    assert index["merge_approved"] is False
+    assert index["merge_approved"] is True
+    assert index["status"] == "merged"
+    assert index["merged_error_dataset_commit"]
+    review = index["independent_review"]
+    assert review["verdict"] == "APPROVE"
+    assert review["reviewer"] and review["reviewer"] != index["author"]
+    assert review["evidence"]
+    human = index["human_approval"]
+    assert human["approver"] and human["approver"] != review["reviewer"]
     assert len(index["candidates"]) == 4
     for item in index["candidates"]:
         assert item["proposed_error_id"] in {
