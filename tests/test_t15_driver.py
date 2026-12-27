@@ -482,6 +482,51 @@ def test_human_accept_restores_reviewer_on_failure_paths(tmp_path):
         assert driver.review_queue.open_items()
 
 
+def test_every_step_review_uses_step_gate_layer(tmp_path):
+    layers = []
+    passed_flags = []
+
+    def reviewer(request):
+        layers.append(request.layer)
+        passed_flags.append(request.gate.passed)
+        report = _report(
+            review_id=request.review_id,
+            verdict="PROCEED" if request.gate.passed else "NARROW",
+        )
+        report["node"] = {
+            "id": request.node_id, "kind": "key_node",
+            "plan_revision": request.plan_revision,
+        }
+        report["gate"]["status"] = "pass" if request.gate.passed else "fail"
+        return report
+
+    manifest = GateManifest(gates=(
+        Gate(
+            name="gate_a",
+            command=("python3", "-c", "import sys; sys.exit(0)"),
+            scope=("src/a.py",),
+        ),
+        Gate(
+            name="gate_b",
+            command=("python3", "-c", "import sys; sys.exit(1)"),
+            scope=("src/b.py",),
+        ),
+    ))
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, manifest,
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",)),
+        reviewer=reviewer,
+        review_mode="every_step",
+    )
+    assert _prepare(driver).status == "ready"
+    assert driver.run_step().status == "ok"
+    assert layers == ["step"]
+    assert passed_flags == [True]
+    assert store.load().tasks[0].status == "done"
+
+
 def test_human_reject_rolls_back_and_clears_pending(tmp_path):
     src = tmp_path / "src"
     src.mkdir()

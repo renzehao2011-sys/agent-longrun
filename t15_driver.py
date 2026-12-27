@@ -1132,12 +1132,14 @@ class T15Driver:
             or all(item.status == "done" for item in updated.tasks))
         if should_review:
             self._write_pending_review(plan, task, outcome)
+            review_layer = (
+                "step" if self.review_mode == "every_step" else "milestone")
             try:
                 review = run_checkpoint_review(
                     self.manifest, self.root,
                     node_id=task.id, node_kind="key_node",
                     plan_revision=plan.revision,
-                    reviewer=self.reviewer, layer="milestone",
+                    reviewer=self.reviewer, layer=review_layer,
                     trigger="marked_done",
                     changed_paths=outcome.changed_paths,
                     task_context=(
