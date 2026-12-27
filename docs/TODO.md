@@ -140,7 +140,7 @@ constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 
 
 <!-- handoff
 step: error-candidate-review-packet-2026-12-27
-progress: 整理 T15-F5/F6/F7/F8 四条错误候选合并审阅包（acceptance/error-candidates-review-2026-12-27/）：candidates.json 含四条元数据/证据/测试，候选快照 candidates/，按 error-dataset SPEC 起草 proposed/ERR-056..ERR-059，README 含审阅清单与审批门；修正 F5 模块拼写、F6 修复 commit/回归测试字段；候选源文件与快照 manifest 已同步；明确 merge_approved=false，未写 error-dataset（当前 pin fa6a189，55 条）。./run.sh 280 passed。
+progress: 整理 T15-F5/F6/F7/F8 四条错误候选合并审阅包（acceptance/error-candidates-review-2026-12-27/）：candidates.json 含四条元数据/证据/测试，候选快照 candidates/，按 error-dataset SPEC 起草 proposed/ERR-056..ERR-059，README 含审阅清单与审批门；修正 F5 模块拼写、F6 修复 commit/回归测试字段；候选源文件与快照 manifest 已同步；明确 merge_approved=false，未写 error-dataset（当前 pin fa6a189，55 条）。随后按 12-27 审阅修正 README/ERR-059：测试基线 279→280、SPEC 必填项口径、CATEGORIES 计数同步提醒、ERR-059 标注“仅 prompt 约束未加机制兜底”；manifest 已重算，审批门表述按用户要求不改。./run.sh 280 passed。
 decision: 只整理待审包，不自行合并；建议编号 ERR-056..059 待合并时确认；独立审查人不能是作者 agent，人工审批不能与审查同人；审批前 error-dataset 不动。
 why: 四条候选已修复且有真实失败/修复证据，但 O5 规则要求独立审查 + 人工审批；先给审查者结构化索引、证据链接和规范草案，可避免把候选文字当已批准事实。
 pitfall: proposed 条目尚未经过独立审查，可能还需按审查意见改级别/状态/表述；F6 candidate 原数据集 pin 更新为 fa6a189；本轮不改 agent-pap 或 error-dataset；候选合并后才会进权威索引。

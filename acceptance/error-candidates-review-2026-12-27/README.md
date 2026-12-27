@@ -7,7 +7,7 @@
 - 候选发现时间：2026-12-26 ～ 2026-12-27
 - 当前 error-dataset pin：`fa6a18919a6b8384484b5eeba122b639adea71ae`（55 条）
 - 建议新增编号：`ERR-056` ～ `ERR-059`（合并前请再次确认当前编号）
-- 当前 pap-longrun 验证基线：`./run.sh` **279 passed**
+- 当前 pap-longrun 验证基线：`./run.sh` **280 passed**
 
 ## 候选一览
 
@@ -26,10 +26,10 @@
 1. 候选的现象、根因、修复是否与代码和 commit 对应；尤其确认没有把
    “prompt 修复”写成“机制已被穷尽证明”。
 2. 测试是否真实存在并在当前离线门禁中通过：
-   `./run.sh`（279 passed）。
+   `./run.sh`（280 passed）。
 3. 失败原始尝试、修复后真实运行证据是否可复核，而不是只信候选文字。
-4. 拟合并条目是否符合 error-dataset 的 SPEC（14 行结构、必填字段、
-   分类/级别/状态）；是否应保持 `Fixed`，还是应标注更多边界。
+4. 拟合并条目是否符合 error-dataset 的 SPEC（现象/根因/解决/预防/现场、
+   日期/级别/状态/模块/分类等必填项与章节）；是否应保持 `Fixed`，还是应标注更多边界。
 5. 合并范围是否只为新增 ERR-056～059 + 索引同步，不覆盖已有条目。
 
 ## 审批门
@@ -50,7 +50,8 @@
 
 1. 把 `proposed/` 四个文件复制到 error-dataset `errors/`（必要时确认编号）；
 2. 更新 `error-dataset/errors/README.md`、`errors/CATEGORIES.md` 与根 `README.md`
-   索引/总数；
+   索引/总数；`CATEGORIES.md` 总览需同步为 pap-longrun S1 8→11、S2 4→5、
+   总数 12→16，全库 55→59（lint 不校验该计数表）；
 3. 在 error-dataset 运行 `./run.sh`（lint 必须通过）；
 4. 把 error-dataset 的合并 commit 写回本包/相应 handoff，再关闭 O5-F5F8。
 

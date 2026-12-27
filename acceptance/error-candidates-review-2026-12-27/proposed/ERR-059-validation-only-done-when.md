@@ -1,6 +1,6 @@
 # ERR-059：planner 把 tests 未修改列成 done_when，任务全完成后 short planner 返回 gaps
 
-- **日期**：2026-12-27 ｜ **级别**：S1 ｜ **状态**：Fixed
+- **日期**：2026-12-27 ｜ **级别**：S1 ｜ **状态**：Fixed（仅 prompt 约束，未加机制兜底）
 - **模块**：T15 planner / short planner（`planner_adapter.py`）
 - **分类**：pap-longrun / 规划与任务契约
 
@@ -26,6 +26,9 @@ initial planner prompt 要求“不要修改测试”这类约束只放 `constra
 保证，不为纯验证项生成任务或 gaps。commit `3ad26dd`；第三次真实运行
 completed（6 passed、O4 PROCEED）。测试：
 `tests/test_planner_adapter.py::test_planner_prompts_avoid_validation_only_done_when`。
+
+注意：本次只改 prompt，未改 short planner/driver 的 gaps 判定逻辑；
+该测试只断言 prompt 文案，行为证据来自这一次真实运行。
 
 ## 预防
 
