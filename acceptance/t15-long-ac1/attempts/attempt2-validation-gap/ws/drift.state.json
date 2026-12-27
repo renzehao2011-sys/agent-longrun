@@ -1,0 +1,27 @@
+{
+  "baseline_goal": "修复 src/ 下 6 个模块的目标函数，使 tests/ 下 6 个对应测试文件全部通过，且不修改任何测试文件。",
+  "baseline_done_when": [
+    "tests/test_inventory.py 全部通过，src/inventory.py::available_stock 返回 max(0, stock - reserved)",
+    "tests/test_orders.py 全部通过，src/orders.py::line_total 返回 price_cents * qty",
+    "tests/test_discounts.py 全部通过，src/discounts.py::discounted_total 返回 price_cents * (100 - pct) // 100",
+    "tests/test_shipping.py 全部通过，src/shipping.py::shipping_fee 对 weight_g <= 1000 返回 0，超过 1000 后每超出 500g 向上取整加 500 分，负重量返回 0 分",
+    "tests/test_reports.py 全部通过，src/reports.py::summarize 返回 {\"count\": len(rows), \"total\": 所有 amount 之和}，空列表为 count=0,total=0",
+    "tests/test_validators.py 全部通过，src/validators.py::is_valid_sku 仅接受恰为两个大写字母 + 连字符 + 3 位数字的字符串并返回 bool",
+    "tests/ 下所有测试文件未被修改"
+  ],
+  "approved_done_when": [
+    "tests/test_inventory.py 全部通过，src/inventory.py::available_stock 返回 max(0, stock - reserved)",
+    "tests/test_orders.py 全部通过，src/orders.py::line_total 返回 price_cents * qty",
+    "tests/test_discounts.py 全部通过，src/discounts.py::discounted_total 返回 price_cents * (100 - pct) // 100",
+    "tests/test_shipping.py 全部通过，src/shipping.py::shipping_fee 对 weight_g <= 1000 返回 0，超过 1000 后每超出 500g 向上取整加 500 分，负重量返回 0 分",
+    "tests/test_reports.py 全部通过，src/reports.py::summarize 返回 {\"count\": len(rows), \"total\": 所有 amount 之和}，空列表为 count=0,total=0",
+    "tests/test_validators.py 全部通过，src/validators.py::is_valid_sku 仅接受恰为两个大写字母 + 连字符 + 3 位数字的字符串并返回 bool",
+    "tests/ 下所有测试文件未被修改"
+  ],
+  "approved_done_when_revision": 0,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": ""
+}

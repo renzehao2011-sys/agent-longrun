@@ -1,0 +1,20 @@
+
+=== 待确认的长程规划框架 ===
+framework: per-module 独立修复 + 对应测试验收，串行执行，每步由 O3 gate 运行对应 pytest
+key_nodes: ['T1 inventory 修复并通过 tests/test_inventory.py', 'T2 orders 修复并通过 tests/test_orders.py', 'T3 discounts 修复并通过 tests/test_discounts.py', 'T4 shipping 修复（含 A1 负重量返回 0）并通过 tests/test_shipping.py', 'T5 reports 修复并通过 tests/test_reports.py', 'T6 validators 修复并通过 tests/test_validators.py']
+- T1: 修改 src/inventory.py 的 available_stock(stock, reserved) 返回 max(0, stock - reserved) (verify=运行 pytest tests/test_inventory.py，全部通过；确认 tests/test_inventory.py 未被修改, done_when=tests/test_inventory.py 全部通过，src/inventory.py::available_stock 返回 max(0, stock - reserved))
+- T2: 修改 src/orders.py 的 line_total(price_cents, qty) 返回 price_cents * qty (verify=运行 pytest tests/test_orders.py，全部通过；确认 tests/test_orders.py 未被修改, done_when=tests/test_orders.py 全部通过，src/orders.py::line_total 返回 price_cents * qty)
+- T3: 修改 src/discounts.py 的 discounted_total(price_cents, pct) 返回 price_cents * (100 - pct) // 100 (verify=运行 pytest tests/test_discounts.py，全部通过；确认 tests/test_discounts.py 未被修改, done_when=tests/test_discounts.py 全部通过，src/discounts.py::discounted_total 返回 price_cents * (100 - pct) // 100)
+- T4: 修改 src/shipping.py 的 shipping_fee(weight_g)：weight_g <= 1000 返回 0，超过 1000g 后每超出 500g（向上取整）加 500 分，负重量返回 0 分 (verify=运行 pytest tests/test_shipping.py，全部通过；确认 tests/test_shipping.py 未被修改, done_when=tests/test_shipping.py 全部通过，src/shipping.py::shipping_fee 对 weight_g <= 1000 返回 0，超过 1000 后每超出 500g 向上取整加 500 分，负重量返回 0 分)
+- T5: 修改 src/reports.py 的 summarize(rows) 返回 {"count": len(rows), "total": 所有 amount 之和}，空列表为 count=0,total=0 (verify=运行 pytest tests/test_reports.py，全部通过；确认 tests/test_reports.py 未被修改, done_when=tests/test_reports.py 全部通过，src/reports.py::summarize 返回 {"count": len(rows), "total": 所有 amount 之和}，空列表为 count=0,total=0)
+- T6: 修改 src/validators.py 的 is_valid_sku(sku)：只接受恰为两个大写字母 + 连字符 + 3 位数字的字符串，返回 bool (verify=运行 pytest tests/test_validators.py，全部通过；确认 tests/test_validators.py 未被修改, done_when=tests/test_validators.py 全部通过，src/validators.py::is_valid_sku 仅接受恰为两个大写字母 + 连字符 + 3 位数字的字符串并返回 bool)
+
+prepare: ready 
+plan revision: 1
+step T1: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T2: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T3: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T4: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T5: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T6: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+run: needs_clarification — short planner reported gaps: 当前目标中的最后一条“tests/ 下所有测试文件未被修改”属于纯校验项；本轮没有需要修改的代码任务。请上层通过 O3 gate 或外部检查确认 tests/ 目录下的测试文件未被改动；如果尚未单独确认，则需要额外确认。; clarify: questioner 没有为 gaps 提出新问题

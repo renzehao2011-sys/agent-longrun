@@ -1,0 +1,49 @@
+gates:
+  - name: test_inventory
+    command: ["python3", "-m", "pytest", "tests/test_inventory.py", "-q"]
+    scope: ["src/inventory.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_orders
+    command: ["python3", "-m", "pytest", "tests/test_orders.py", "-q"]
+    scope: ["src/orders.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_discounts
+    command: ["python3", "-m", "pytest", "tests/test_discounts.py", "-q"]
+    scope: ["src/discounts.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_shipping
+    command: ["python3", "-m", "pytest", "tests/test_shipping.py", "-q"]
+    scope: ["src/shipping.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_reports
+    command: ["python3", "-m", "pytest", "tests/test_reports.py", "-q"]
+    scope: ["src/reports.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_validators
+    command: ["python3", "-m", "pytest", "tests/test_validators.py", "-q"]
+    scope: ["src/validators.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120

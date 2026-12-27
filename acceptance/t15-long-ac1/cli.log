@@ -1,0 +1,23 @@
+
+=== 待确认的长程规划框架 ===
+framework: 单文件单函数修复，按模块拆分为 6 个独立可执行修改任务，每个任务用其对应测试文件作为验收；负重量分支按已确认的 A1 实现。
+key_nodes: ['A1 已确认：shipping_fee 负重量返回 0', 'T4 需同时覆盖 <=1000、>1000 的向上取整、负数三类边界', 'T6 需严格匹配 ^[A-Z]{2}-[0-9]{3}$ 并返回 bool，注意非字符串/长度不符输入不得抛异常（若测试覆盖）']
+- T1: 修改 src/inventory.py 的 available_stock(stock, reserved)：返回 max(0, stock - reserved) (verify=运行 tests/test_inventory.py 全部通过, done_when=src/inventory.py 中 available_stock(stock, reserved) 返回 max(0, stock - reserved)；tests/test_inventory.py 全部通过。)
+- T2: 修改 src/orders.py 的 line_total(price_cents, qty)：返回 price_cents * qty (verify=运行 tests/test_orders.py 全部通过, done_when=src/orders.py 中 line_total(price_cents, qty) 返回 price_cents * qty；tests/test_orders.py 全部通过。)
+- T3: 修改 src/discounts.py 的 discounted_total(price_cents, pct)：返回 price_cents * (100 - pct) // 100 (verify=运行 tests/test_discounts.py 全部通过, done_when=src/discounts.py 中 discounted_total(price_cents, pct) 返回 price_cents * (100 - pct) // 100；tests/test_discounts.py 全部通过。)
+- T4: 修改 src/shipping.py 的 shipping_fee(weight_g)：<=1000g 返回 0，超出部分每 500g 向上取整加 500 分，负重量返回 0 (verify=运行 tests/test_shipping.py 全部通过, done_when=src/shipping.py 中 shipping_fee(weight_g) 在 weight_g <= 1000 时返回 0；超过 1000g 后按超出重量每 500g（向上取整）加 500 分；对负重量（weight_g < 0）按 A1 约定返回 0；tests/test_shipping.py 全部通过。)
+- T5: 修改 src/reports.py 的 summarize(rows)：返回 {"count": len(rows), "total": 所有 amount 之和}，空列表为 count=0,total=0 (verify=运行 tests/test_reports.py 全部通过, done_when=src/reports.py 中 summarize(rows) 返回 {"count": len(rows), "total": 所有 amount 之和}，空列表返回 {"count": 0, "total": 0}；tests/test_reports.py 全部通过。)
+- T6: 修改 src/validators.py 的 is_valid_sku(sku)：仅接受恰为两个大写字母 + 连字符 + 3 位数字的字符串并返回 bool (verify=运行 tests/test_validators.py 全部通过, done_when=src/validators.py 中 is_valid_sku(sku) 仅当 sku 为恰好两个大写字母 + '-' + 3 位数字的字符串时返回 True，否则返回 False（返回类型为 bool）；tests/test_validators.py 全部通过。)
+
+prepare: ready 
+plan revision: 1
+step T1: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T2: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T3: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T4: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T5: ok events=2 [mutate,verify] calls=1 verify=PASS(1.000)
+step T6: ok events=3 [fmt_error,mutate,verify] calls=2 verify=PASS(1.000)
+run: completed — short planner returned no more tasks
+plan tasks complete
+plan: /tmp/t15-long-ac1/plan.md
+log:  /tmp/t15-long-ac1/run.log.md

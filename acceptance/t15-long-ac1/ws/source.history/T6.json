@@ -1,0 +1,9 @@
+{
+  "task_id": "T6",
+  "pre": {
+    "src/validators.py": "ZGVmIGlzX3ZhbGlkX3NrdShza3UpOgogICAgcmV0dXJuIFRydWUK"
+  },
+  "post": {
+    "src/validators.py": "ZGVmIGlzX3ZhbGlkX3NrdShza3UpOgogICAgaWYgbm90IGlzaW5zdGFuY2Uoc2t1LCBzdHIpIG9yIGxlbihza3UpICE9IDYgb3Igc2t1WzJdICE9ICItIjoKICAgICAgICByZXR1cm4gRmFsc2UKICAgIHJldHVybiAoCiAgICAgICAgIkEiIDw9IHNrdVswXSA8PSAiWiIKICAgICAgICBhbmQgIkEiIDw9IHNrdVsxXSA8PSAiWiIKICAgICAgICBhbmQgYWxsKCIwIiA8PSBjIDw9ICI5IiBmb3IgYyBpbiBza3VbMzpdKQogICAgKQo="
+  }
+}

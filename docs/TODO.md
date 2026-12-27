@@ -111,6 +111,15 @@ pitfall: 计划是脚本固定、reviewer/gate 关闭、仅 executor/historian �
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20/T24 验收通过；真实模型采样不进入离线门禁。
 -->
 
+<!-- handoff
+step: t15-long-ac1-2026-12-27
+progress: 完成 T15-LONG-AC1 新的 6 任务跨文件长验收（acceptance/t15-long-ac1/）：真实 questioner 提 A1（shipping 负重量）→ clarify 写 REQUIREMENTS/ASK_QUEUE（source=ASSUME）→ planner 生成 6 任务并引用 A1 → executor 6/6 done、6 tests passed（T6 一次 fmt_error 后重试）→ O4 milestone 审查 T6 PROCEED，0 findings；短程 planner 返回 tasks=[]，run completed，CLI exit 0。总成本 11 calls、tokens 14456/5875、errors=0（questioner 1、planner 1、executor 7、reviewer 1、short_planner 1）；plan budget.rounds=8；A1 待人工确认；无 rollback/人工队列触发；无 T7 archive（无 observe）。途中两次失败：next>2 prepare 失败、纯验证 done_when 导致 short planner gaps（needs_clarification）；拆分修复（commit 3ad26dd：next 上限校验 + prompt 约束）后第三次 completed；两个缺陷均登记 run 侧 candidate（T15-F7/F8）。./run.sh 277 passed。
+decision: 把这次真实 6 任务完成作为 T15-LONG-AC1 证据，不改 T15 整体验收口径；两个 planner 缺陷用 prompt/解析校验修复而非放宽 driver/plan 校验；A1 的 ASSUME 保持待人工确认，不在脚本里伪装人工回答。
+why: A/B/C 之外的新 6 任务、真实 questioner/planner/executor/reviewer 才能暴露 planner 输出字段和结束条件的真实问题；修复后完成链路，且保留了两次失败尝试可复核。
+pitfall: 单模型、单条自造小仓库任务；O4 只在 milestone 节点 T6 一次、不是逐任务审查；人工队列未触发；A1 是 ASSUME；没有 T7 observe/historian；不能宣称 T15 整体或长程一般性通过。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；真实 smoke 不进入离线门禁；已推送 tag 不移动。
+-->
+
 ## 依赖顺序
 
 ```
@@ -361,19 +370,21 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 |---|---|---|---|
 | **T24-T7-BASE** | T7 historian/pressure 真实长轨迹基线采样 | ✅ 2026-12-27 | 8 步受控真实执行：archive 16 条 observation，默认 historian 8/2 触发 2 次压缩成 2 个 compartment；executor 32 calls / historian 2 calls；pressure 全 defer（默认 128k 假设窗口）。证据 `acceptance/t24-t7-baseline/`。 |
 | **T24-T7-PRESSURE** | T7 pressure/回收/omitted 采样 | 可选，待做 | 默认窗口下本轮全部 defer、无 omitted；要校准 pressure 阈值，另造大上下文或显式小窗口 probe，不改默认；不能把本轮当成 pressure 验证。 |
-| **T15-LONG-AC1** | 新的 T15 长任务验收（非 A/B/C） | **下一步**（T24-T7-BASE 已完成） | 造一条更多任务、跨多步、非 A/B/C 的真实任务；跑 clarify→planner→executor→gate→O4，记录成本/人工/恢复；不宣称 T15 整体。 |
+| **T15-LONG-AC1** | 新的 T15 长任务验收（非 A/B/C） | ✅ 2026-12-27 | 6 个跨文件任务的真实链路：questioner 提 A1（shipping 负重量）→ clarify 写 REQUIREMENTS/ASK_QUEUE → planner 6 任务 → executor 6/6 done、6 tests passed → O4 PROCEED；T6 一次 fmt_error 后重试；11 calls、14456/5875 tokens、errors=0；两次失败尝试（next>2、纯验证 done_when）暴露并修复 planner 问题。证据 `acceptance/t15-long-ac1/`。 |
 | **O5-F5F6** | 错误集候选 T15-F5/F6 审阅与合并 | 等待独立+人工审查 | 两条候选已修复并有真实验证证据，仍在 `acceptance/t31d_wired_smoke/error-candidates/`；合并 `error-dataset` 需要独立审查 + 人工审查，不自动写正本。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | 可选，待确认 | tag `v0.9` 已推送；README 重写在 tag 后（commit `0cca027`），tag 不移动；如果要求 release tag 本身包含新 README，可另发 `v0.9.1`。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-020/021 的旧结论残留 | 可选，独立旧仓库 | `agent-pap` 的 README/`llm.py` 注释仍留旧说法；不在本仓范围，需单独确认后改。 |
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**274 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**277 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
-  T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）。
+  T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
+  T15-LONG-AC1 6 任务长验收 completed。
 - 真实模型证据：`acceptance/t31d_smoke/`、`acceptance/t31d_validation/`、
   `acceptance/t31d_wired_smoke/`、`acceptance/t31-f6-fix/`、
-  `acceptance/t31-a4-t9-smoke/`、`acceptance/t24-t7-baseline/`。
+  `acceptance/t31-a4-t9-smoke/`、`acceptance/t24-t7-baseline/`、
+  `acceptance/t15-long-ac1/`。
 - 错误集 55 条已复核、23 条修正/加注（独立仓库 `fa6a189`）；`T15-F5/F6`
   候选见上表 **O5-F5F6**。
 
@@ -1295,6 +1306,8 @@ constraint: 不修改 agent-pap 主仓库；不改 accepted 夹具；不改 v_le
 | **T15-F4** | 验收夹具与一键真实复跑 | ✅ 2026-12-21：QFP holdout 源码/测试已入 `acceptance/real/`；accepted A/B/C 夹具与重建脚本已入 `acceptance/runs/`；新增 `tools/rerun_real.py`，默认重建 A/B/C 初始工作区并调用 `t15_cli.py`（deepseek-flash/v_lean、auto/milestone、12 steps），保存每任务 cli.log 与 summary.json，支持 `--dry-run`/子集/自定义 base；`tests/test_rerun_real.py` 3 条通过。原始历史启动命令未单独保存，但当前配置已可一键复跑。 |
 | **T15-F5** | planner `requirement_refs` 非 A<n> 文本误拦执行 | ✅ 2026-12-26：接线后真实 smoke 中 B/C 的 plan 把问题文本/序号写进 `requirement_refs`，执行前置检查误当缺失锚点返回 `needs_clarification`；已修 planner adapter/T15Driver 只接受 `A<n>` 并加回归；run 侧 candidate 见 `acceptance/t31d_wired_smoke/error-candidates/`。 |
 | **T15-F6** | planner `budget.rounds` 小于任务数导致提前 `budget_exhausted` | ✅ 2026-12-26：planner initial prompt 要求 rounds≥待执行任务数，`parse_initial_plan` 不足即抛 `PlannerOutputError`，重试带错误反馈；不静默放宽 driver；离线测试 + C 真实验证 6 passed，证据 `acceptance/t31-f6-fix/`；candidate 见 `acceptance/t31d_wired_smoke/error-candidates/`。 |
+| **T15-F7** | planner `next` 列出超过 2 个任务导致 prepare 失败 | ✅ 2026-12-27：T15-LONG-AC1 首次运行被 `next 最多 2 个` 拒绝；prompt 明确上限，parse initial/short 超限抛 `PlannerOutputError` 并重试；commit `3ad26dd`；candidate 见 `acceptance/t15-long-ac1/error-candidates/`。 |
+| **T15-F8** | planner 把“tests 未修改”列成 done_when，任务全完成后 short planner 返回 gaps | ✅ 2026-12-27：T15-LONG-AC1 第二次运行 6/6 执行成功但仍 needs_clarification；prompt 要求这类约束只放 constraints、short planner 不为纯验证项出任务/gaps；commit `3ad26dd`；第三次 completed；candidate 同目录。 |
 | **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
 
 <!-- handoff

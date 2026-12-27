@@ -1,0 +1,9 @@
+{
+  "task_id": "T3",
+  "pre": {
+    "src/discounts.py": "ZGVmIGRpc2NvdW50ZWRfdG90YWwocHJpY2VfY2VudHMsIHBjdCk6CiAgICByZXR1cm4gcHJpY2VfY2VudHMgLSBwY3QK"
+  },
+  "post": {
+    "src/discounts.py": "ZGVmIGRpc2NvdW50ZWRfdG90YWwocHJpY2VfY2VudHMsIHBjdCk6CiAgICByZXR1cm4gcHJpY2VfY2VudHMgKiAoMTAwIC0gcGN0KSAvLyAxMDAK"
+  }
+}

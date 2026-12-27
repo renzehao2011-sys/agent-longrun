@@ -1,0 +1,9 @@
+{
+  "task_id": "T1",
+  "pre": {
+    "src/inventory.py": "ZGVmIGF2YWlsYWJsZV9zdG9jayhzdG9jaywgcmVzZXJ2ZWQpOgogICAgcmV0dXJuIHN0b2NrICsgcmVzZXJ2ZWQK"
+  },
+  "post": {
+    "src/inventory.py": "ZGVmIGF2YWlsYWJsZV9zdG9jayhzdG9jaywgcmVzZXJ2ZWQpOgogICAgcmV0dXJuIG1heCgwLCBzdG9jayAtIHJlc2VydmVkKQo="
+  }
+}

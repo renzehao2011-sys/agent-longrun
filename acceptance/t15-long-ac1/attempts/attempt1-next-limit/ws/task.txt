@@ -1,0 +1,8 @@
+请分别完成下列 6 个问题，使对应测试文件全部通过；不要修改测试：
+1. 修改 src/inventory.py 的 available_stock(stock, reserved)：返回 max(0, stock - reserved)。
+2. 修改 src/orders.py 的 line_total(price_cents, qty)：返回 price_cents * qty。
+3. 修改 src/discounts.py 的 discounted_total(price_cents, pct)：返回 price_cents * (100 - pct) // 100。
+4. 修改 src/shipping.py 的 shipping_fee(weight_g)：weight_g <= 1000 返回 0；超过 1000g 后每超出 500g（向上取整）加 500 分。
+5. 修改 src/reports.py 的 summarize(rows)：返回 {"count": len(rows), "total": 所有 amount 之和}，空列表为 count=0,total=0。
+6. 修改 src/validators.py 的 is_valid_sku(sku)：只接受恰为两个大写字母 + 连字符 + 3 位数字的字符串，返回 bool。
+另外，src/shipping.py 的 shipping_fee 对负重量应返回什么，仓库和测试都没有约定，请在实现前先向用户确认。

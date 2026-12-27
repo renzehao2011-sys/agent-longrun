@@ -1,0 +1,271 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T6-12-1798348833942570868",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "R-T6-12-1798348833942570868",
+      "readonly": true
+    },
+    "node": {
+      "id": "T6",
+      "kind": "key_node",
+      "plan_revision": 12
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:test_validators",
+        "tests/test_validators.py"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/validators.py",
+        "content_hash": "sha256:3129e40a27c08679c6a31077b11c3bef8ef2068427521d09f7924bbc6ab6c3bd",
+        "change": "实现 is_valid_sku(sku)：类型/长度/连字符位置校验 + 两个大写字母 + 3 位数字，返回 bool",
+        "task_ids": [
+          "T6"
+        ],
+        "evidence_refs": [
+          "src/validators.py",
+          "tests/test_validators.py",
+          "gate:test_validators"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "is_valid_sku 的返回类型与判据一致：各分支均返回 True/False 字面量，测试用 `is True`/`is False` 校验了 bool 身份",
+        "reason": "满足“返回类型为 bool”的验收要求",
+        "evidence_refs": [
+          "src/validators.py",
+          "tests/test_validators.py"
+        ]
+      },
+      {
+        "item": "校验结构正确：len(sku)!=6 与 sku[2]!='-' 先排除，再用 'A'<=c<='Z' 判定两位大写字母、all('0'<=c<='9' for c in sku[3:]) 判定恰好 3 位数字",
+        "reason": "与“恰好两个大写字母 + '-' + 3 位数字”的判据逐项对应，长度 6 保证数字段恰为 3 位",
+        "evidence_refs": [
+          "src/validators.py"
+        ]
+      },
+      {
+        "item": "非 str 输入（isinstance(sku, str) 为假）直接返回 False，不会因 len/切片报错",
+        "reason": "满足“否则返回 False”的一般性要求",
+        "evidence_refs": [
+          "src/validators.py"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "src/validators.py 之外的模块（inventory/orders/discounts/shipping/reports）及其测试",
+        "reason": "不在 T6 任务范围内，门禁结果虽全部 pass，但未逐行审查其内容"
+      },
+      {
+        "scope": "tests/test_validators.py 未直接断言的边界类别：非字符串输入、连字符错位（如 'A-B123'）、字母位为数字（如 'A1-123'）、数字位为非数字（如 'AB-12A'）、非 ASCII 数字",
+        "reason": "这些类别为旁证性覆盖；按源码阅读实现已按判据处理（ASCII 范围比较 + isinstance），但测试文件未给出直接用例"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "未提供 claim/decision 记录，无法核验是否存在与本次实现相关的既定决策或假设",
+        "reason": "输入中无 decisions/claims 字段，缺失本身不作为 finding"
+      },
+      {
+        "claim": "门禁 commit 字段为空，无法确认门禁测试运行的确切提交与当前产物哈希的对应关系",
+        "reason": "门禁结果 commit 为空字符串，只能依赖 content_hash 与提供的文件证据一致"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "src/validators.py 的 is_valid_sku 严格按“两个大写字母 + '-' + 3 位数字”实现并返回 bool，tests/test_validators.py 覆盖有效例与主要反例且门禁通过，无阻断问题。"
+  },
+  "gate_results": [
+    {
+      "name": "test_inventory",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_inventory.py",
+        "-q"
+      ],
+      "scope": [
+        "src/inventory.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 251,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_orders",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_orders.py",
+        "-q"
+      ],
+      "scope": [
+        "src/orders.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 252,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_discounts",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_discounts.py",
+        "-q"
+      ],
+      "scope": [
+        "src/discounts.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 250,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_shipping",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_shipping.py",
+        "-q"
+      ],
+      "scope": [
+        "src/shipping.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 262,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_reports",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_reports.py",
+        "-q"
+      ],
+      "scope": [
+        "src/reports.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 262,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_validators",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_validators.py",
+        "-q"
+      ],
+      "scope": [
+        "src/validators.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 256,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}

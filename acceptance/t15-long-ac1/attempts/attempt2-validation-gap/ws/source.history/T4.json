@@ -1,0 +1,9 @@
+{
+  "task_id": "T4",
+  "pre": {
+    "src/shipping.py": "ZGVmIHNoaXBwaW5nX2ZlZSh3ZWlnaHRfZyk6CiAgICByZXR1cm4gd2VpZ2h0X2cK"
+  },
+  "post": {
+    "src/shipping.py": "ZGVmIHNoaXBwaW5nX2ZlZSh3ZWlnaHRfZyk6CiAgICBpZiB3ZWlnaHRfZyA8PSAxMDAwOgogICAgICAgIHJldHVybiAwCiAgICBleHRyYSA9IHdlaWdodF9nIC0gMTAwMAogICAgcmV0dXJuICgoZXh0cmEgKyA0OTkpIC8vIDUwMCkgKiA1MDAK"
+  }
+}
