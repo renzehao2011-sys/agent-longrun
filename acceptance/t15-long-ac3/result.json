@@ -1,0 +1,209 @@
+{
+  "prepare_status": "ready",
+  "step1_status": "review_blocked",
+  "step1_review_item": {
+    "id": "HR-11190995",
+    "kind": "review_blocked",
+    "task_id": "T1",
+    "verdict": "ASK_ME"
+  },
+  "t1_before_accept_source": "def f(x):\n    return x + 1\n",
+  "after_t1_accept": {
+    "status": "ok",
+    "t1_source": "def f(x):\n    return x + 1\n",
+    "execution_count_after_accept": 1,
+    "pending_exists": false,
+    "open_review_items": []
+  },
+  "step2_status": "review_blocked",
+  "step2_review_item": {
+    "id": "HR-e6acef51",
+    "kind": "review_blocked",
+    "task_id": "T2",
+    "verdict": "ASK_ME"
+  },
+  "t2_before_reject_source": "def g(x):\n    return x + 2\n",
+  "after_t2_reject": {
+    "restored": [
+      "src/calc_b.py"
+    ],
+    "t2_source": "def g(x):\n    return x\n",
+    "task2_status": "active",
+    "pending_exists": false
+  },
+  "retry_t2_status": "ok",
+  "driver3_run_status": "completed",
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:1",
+        "calls:1",
+        "tests:tests/test_calc_a.py",
+        "context:entries=0,compartments=0,pressure=defer"
+      ]
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:1",
+        "calls:1",
+        "tests:tests/test_calc_b.py",
+        "context:entries=0,compartments=0,pressure=defer"
+      ]
+    },
+    {
+      "id": "T3",
+      "status": "done",
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:1",
+        "calls:1",
+        "tests:tests/test_calc_c.py",
+        "context:entries=0,compartments=0,pressure=defer"
+      ]
+    }
+  ],
+  "review_calls": [
+    {
+      "node_id": "T1",
+      "review_id": "R-T1-2-1798358252996920244"
+    },
+    {
+      "node_id": "T2",
+      "review_id": "R-T2-4-1798358253896366910"
+    },
+    {
+      "node_id": "T2",
+      "review_id": "R-T2-4-1798358254872950764"
+    },
+    {
+      "node_id": "T3",
+      "review_id": "R-T3-6-1798358256105764930"
+    }
+  ],
+  "review_files": [
+    {
+      "file": "R-T1-2-1798358252996920244.json",
+      "node": "T1",
+      "verdict": "ASK_ME",
+      "human_required": true,
+      "summary": "ASK_ME for T1"
+    },
+    {
+      "file": "R-T1-2-1798358253018398421.json",
+      "node": "T1",
+      "verdict": "PROCEED",
+      "human_required": false,
+      "summary": "HUMAN ACCEPT (HR-11190995): 人工核对：T1 实现满足验收 | ASK_ME for T1"
+    },
+    {
+      "file": "R-T2-4-1798358253896366910.json",
+      "node": "T2",
+      "verdict": "ASK_ME",
+      "human_required": true,
+      "summary": "ASK_ME for T2"
+    },
+    {
+      "file": "R-T2-4-1798358254872950764.json",
+      "node": "T2",
+      "verdict": "PROCEED",
+      "human_required": false,
+      "summary": "PROCEED for T2"
+    },
+    {
+      "file": "R-T3-6-1798358256105764930.json",
+      "node": "T3",
+      "verdict": "PROCEED",
+      "human_required": false,
+      "summary": "PROCEED for T3"
+    }
+  ],
+  "final_review_queue": [],
+  "final_pending_exists": false,
+  "execution_records": [
+    {
+      "task_id": "T1",
+      "ok": true,
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:1",
+        "calls:1",
+        "tests:tests/test_calc_a.py",
+        "context:entries=0,compartments=0,pressure=defer"
+      ],
+      "changed_paths": [
+        "src/calc_a.py"
+      ],
+      "tokens_used": 85
+    },
+    {
+      "task_id": "T2",
+      "ok": true,
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:1",
+        "calls:1",
+        "tests:tests/test_calc_b.py",
+        "context:entries=0,compartments=0,pressure=defer"
+      ],
+      "changed_paths": [
+        "src/calc_b.py"
+      ],
+      "tokens_used": 57
+    },
+    {
+      "task_id": "T2",
+      "ok": true,
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:1",
+        "calls:1",
+        "tests:tests/test_calc_b.py",
+        "context:entries=0,compartments=0,pressure=defer"
+      ],
+      "changed_paths": [
+        "src/calc_b.py"
+      ],
+      "tokens_used": 87
+    },
+    {
+      "task_id": "T3",
+      "ok": true,
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:1",
+        "calls:1",
+        "tests:tests/test_calc_c.py",
+        "context:entries=0,compartments=0,pressure=defer"
+      ],
+      "changed_paths": [
+        "src/calc_c.py"
+      ],
+      "tokens_used": 101
+    }
+  ],
+  "t1_executions": 1,
+  "t2_executions": 2,
+  "t3_executions": 1,
+  "cost_components": {
+    "executor": {
+      "calls": 4,
+      "tokens_in": 2304,
+      "tokens_out": 330,
+      "elapsed_ms": 3163.7,
+      "errors": 0
+    }
+  },
+  "tokens": {
+    "calls": 4,
+    "tokens_in": 2304,
+    "tokens_out": 330,
+    "elapsed_ms": 3163.7,
+    "errors": 0
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T1-2-1798358252996920244",
+    "reviewer": {
+      "model": "stub-human-path",
+      "session": "acl3",
+      "readonly": true
+    },
+    "node": {
+      "id": "T1",
+      "kind": "key_node",
+      "plan_revision": 2
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:1"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/calc_a.py",
+        "content_hash": "sha256:stub"
+      }
+    ],
+    "findings": [],
+    "preserve": [],
+    "assumption_check": [],
+    "not_reviewed": [],
+    "unverified": [],
+    "human_required": true,
+    "verdict": "ASK_ME",
+    "summary": "ASK_ME for T1"
+  },
+  "gate_results": [],
+  "layer": "milestone",
+  "requires_review": false
+}

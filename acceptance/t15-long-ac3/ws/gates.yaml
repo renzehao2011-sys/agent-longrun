@@ -1,0 +1,25 @@
+gates:
+  - name: test_calc_a
+    command: ["python3", "-m", "pytest", "tests/test_calc_a.py", "-q"]
+    scope: ["src/calc_a.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_calc_b
+    command: ["python3", "-m", "pytest", "tests/test_calc_b.py", "-q"]
+    scope: ["src/calc_b.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_calc_c
+    command: ["python3", "-m", "pytest", "tests/test_calc_c.py", "-q"]
+    scope: ["src/calc_c.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120

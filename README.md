@@ -2,7 +2,7 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9 预发布（2026-12-26，tag `v0.9`）** ｜ 离线门禁 **280 passed**
+**v0.9 预发布（2026-12-26，tag `v0.9`）** ｜ 离线门禁 **282 passed**
 
 agent-longrun 关注的是一个比“单次问答写对代码”更难的问题：模型能否围绕一个较长目标，持续维护计划、执行修改、跑测试、接受独立审查，并在失败时继续或返工。
 
@@ -49,7 +49,8 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | T24-T7 pressure probe | 小窗口 2000：pressure defer/execute/force；historian-on 6 次压缩；no-historian 4 条 dropped、pending_reclaim | [t24-t7-pressure](./acceptance/t24-t7-pressure/README.md) |
 | T15-LONG-AC1 | 新 6 任务跨文件长任务：6/6 done、6 tests passed、O4 PROCEED；11 calls、14456/5875 tokens | [t15-long-ac1](./acceptance/t15-long-ac1/README.md) |
 | T15-LONG-AC2 | 8 任务多 big-step：short planner 生成 T5–T6、T7–T8 两批后收敛；8/8 done，12 calls、12854/1930 tokens | [t15-long-ac2](./acceptance/t15-long-ac2/README.md) |
-| 离线门禁 | **280 passed** | `./run.sh` |
+| T15-LONG-AC3 | 人工审查/回滚/重启：T1 人工 accept 不重跑、T2 reject 回滚后重跑、T3 新 driver 续跑；发现并修复 T15-F9 reviewer 泄漏 | [t15-long-ac3](./acceptance/t15-long-ac3/README.md) |
+| 离线门禁 | **282 passed** | `./run.sh` |
 
 另外，`golden/run.py` 的 g01×3 真实模型运行通过（p1/P3=1.00），证据在 [`acceptance/t31d_validation/golden-g01/`](./acceptance/t31d_validation/golden-g01/)。配套 [`error-dataset`](https://github.com/renzehao2011-sys/error-dataset) 现有 59 条记录：2026-12-26 复核 55 条（23 条修正/加注，提交 `fa6a189`），2026-12-27 经独立审查 + 人工审批并入 T15-F5～F8 候选 ERR-056～059（提交 `c16481d`）。
 

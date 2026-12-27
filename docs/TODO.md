@@ -147,6 +147,15 @@ pitfall: error-dataset 编号只增不减，下一条从 ERR-060 起；原条目
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；error-dataset 后续修改仍需遵守 SPEC 并跑 ./run.sh。
 -->
 
+<!-- handoff
+step: t15-long-ac3-2026-12-27
+progress: 完成 T15-LONG-AC3 人工审查/拒绝回滚/重启恢复验收（acceptance/t15-long-ac3/）：3 个 calc 任务，真实 deepseek-flash executor，受控 ASK_ME reviewer，计划固定、gates 关闭。T1 executor 1 次→review_blocked→新 driver 实例 accept_review 成功、不重跑；T2 executor 1 次→ASK_ME→reject_review 回滚 src/calc_b.py、task active、pending 清空→第 2 次 executor→PROCEED；T3 再次新 driver 实例重启后完成；3/3 done、4 calls/2304/330 tokens、errors=0、review queue 空、pending 不存在。首次尝试暴露 T15-F9（accept_review 未恢复原 reviewer，T2 被强制 PROCEED 跳过审查）；已修 `accept_review` finally 恢复 reviewer，新增 test_human_accept_restores_reviewer_for_later_tasks，修复 commit a1b4d4d；首次失败现场保留 attempts/attempt1-reviewer-leak/，候选 CAND-2026-12-27-human-accept-reviewer-leak.md 未合并 error-dataset。./run.sh 282 passed。
+decision: 用受控计划 + 受控 ASK_ME reviewer 专测人工/恢复路径；真实 executor 保留；gates 关闭、reviewer 不是真实 O4，边界写入 README；新 driver 实例模拟重启；T15-F9 立即修复并保留 fail 证据，候选不自动写权威错误集。
+why: AC1/AC2 全是正常路径，未覆盖人工 accept/reject、源码回滚、review-only 恢复和跨实例续跑；受控 reviewer 才能稳定触发 ASK_ME；首次运行正好暴露了 accept_review 的真实状态泄漏。
+pitfall: reviewer 是 stub、人工动作是 driver API 模拟、重启不是 kill -9、gates 关闭；不能宣称真实 O4/人工 UI/崩溃恢复；单模型、自造小仓库；T15 整体验收仍未完成。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；真实 smoke 不进入离线门禁；error-dataset 只由独立+人工审批后合并。
+-->
+
 ## 依赖顺序
 
 ```
@@ -399,22 +408,26 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T24-T7-PRESSURE** | T7 pressure/回收/omitted 采样 | ✅ 2026-12-27 | 显式小窗口 2000/2000 两个 probe：historian-on pressure 触发 6 次 historian 压缩、6 compartments；no-historian isolation 出现 4 条 dropped、pending_reclaim=[5,6,7]；证明 pressure execute/force、回收和 omitted 路径可触发。证据 `acceptance/t24-t7-pressure/`；不改默认。 |
 | **T15-LONG-AC1** | 新的 T15 长任务验收（非 A/B/C） | ✅ 2026-12-27 | 6 个跨文件任务的真实链路：questioner 提 A1（shipping 负重量）→ clarify 写 REQUIREMENTS/ASK_QUEUE → planner 6 任务 → executor 6/6 done、6 tests passed → O4 PROCEED；T6 一次 fmt_error 后重试；11 calls、14456/5875 tokens、errors=0；两次失败尝试（next>2、纯验证 done_when）暴露并修复 planner 问题。证据 `acceptance/t15-long-ac1/`。 |
 | **T15-LONG-AC2** | 多 big-step 滑动窗口验收 | ✅ 2026-12-27 | 8 任务 / 3 批：初始 T1–T4（脚本固定）→真实 short planner 生成 T5–T6（阶段 1）→再生成 T7–T8（阶段 2）→第三次返回 tasks=[]；8/8 done，12 calls/12854/1930 tokens，short_planner 3 calls，run completed。证据 `acceptance/t15-long-ac2/`。 |
+| **T15-LONG-AC3** | 人工审查/拒绝回滚/重启恢复验收 | ✅ 2026-12-27 | 3 任务真实 executor + 受控 ASK_ME reviewer：T1 跨实例人工 accept 不重跑；T2 人工 reject 回滚后重跑 PROCEED；T3 新 driver 重启后完成；3/3 done，4 calls/2304/330 tokens。暴露并修复 T15-F9（human accept 后 reviewer 泄漏），commit `a1b4d4d`；证据 `acceptance/t15-long-ac3/`。 |
 | **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | ✅ 2026-12-27 | 4 条候选已按独立审查 + 人工审批并入 error-dataset：ERR-056..059，59 条，合并 commit `c16481d`；审阅包与审批记录在 `acceptance/error-candidates-review-2026-12-27/`。 |
+| **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | 待独立+人工审查 | 候选 `acceptance/t15-long-ac3/error-candidates/CAND-2026-12-27-human-accept-reviewer-leak.md`；已修复+回归+AC3 真实验证，但未写 error-dataset；需按 O5 独立审查 + 人工审批。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | 可选，待确认 | tag `v0.9` 已推送；README 重写在 tag 后（commit `0cca027`），tag 不移动；如果要求 release tag 本身包含新 README，可另发 `v0.9.1`。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**280 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**282 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
-  T15-LONG-AC1 6 任务长验收 completed；T15-LONG-AC2 多 big-step 验收 completed。
+  T15-LONG-AC1 6 任务长验收 completed；T15-LONG-AC2 多 big-step 验收 completed；
+  T15-LONG-AC3 人工审查/回滚/重启验收 completed。
 - 真实模型证据：`acceptance/t31d_smoke/`、`acceptance/t31d_validation/`、
   `acceptance/t31d_wired_smoke/`、`acceptance/t31-f6-fix/`、
   `acceptance/t31-a4-t9-smoke/`、`acceptance/t24-t7-baseline/`、
   `acceptance/t24-t7-pressure/`、
-  `acceptance/t15-long-ac1/`、`acceptance/t15-long-ac2/`。
+  `acceptance/t15-long-ac1/`、`acceptance/t15-long-ac2/`、
+  `acceptance/t15-long-ac3/`。
 - 错误集 59 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）。
@@ -1353,6 +1366,7 @@ constraint: 不修改 agent-pap 主仓库；不改 accepted 夹具；不改 v_le
 | **T15-F6** | planner `budget.rounds` 小于任务数导致提前 `budget_exhausted` | ✅ 2026-12-26：planner initial prompt 要求 rounds≥待执行任务数，`parse_initial_plan` 不足即抛 `PlannerOutputError`，重试带错误反馈；不静默放宽 driver；离线测试 + C 真实验证 6 passed，证据 `acceptance/t31-f6-fix/`；candidate 见 `acceptance/t31d_wired_smoke/error-candidates/`。 |
 | **T15-F7** | planner `next` 列出超过 2 个任务导致 prepare 失败 | ✅ 2026-12-27：T15-LONG-AC1 首次运行被 `next 最多 2 个` 拒绝；prompt 明确上限，parse initial/short 超限抛 `PlannerOutputError` 并重试；commit `3ad26dd`；candidate 见 `acceptance/t15-long-ac1/error-candidates/`。 |
 | **T15-F8** | planner 把“tests 未修改”列成 done_when，任务全完成后 short planner 返回 gaps | ✅ 2026-12-27：T15-LONG-AC1 第二次运行 6/6 执行成功但仍 needs_clarification；prompt 要求这类约束只放 constraints、short planner 不为纯验证项出任务/gaps；commit `3ad26dd`；第三次 completed；candidate 同目录。 |
+| **T15-F9** | human accept 后未恢复原 reviewer，后续任务跳过独立审查 | ✅ 2026-12-27：T15-LONG-AC3 首次尝试中 T1 人工 accept 后 T2 被强制 PROCEED；`accept_review` 在 `finally` 恢复原 reviewer；新增回归 `test_human_accept_restores_reviewer_for_later_tasks`；commit `a1b4d4d`；候选 `acceptance/t15-long-ac3/error-candidates/`，未合并 error-dataset。 |
 | **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
 
 <!-- handoff

@@ -1,0 +1,9 @@
+{
+  "task_id": "T2",
+  "pre": {
+    "src/calc_b.py": "ZGVmIGcoeCk6CiAgICByZXR1cm4geAo="
+  },
+  "post": {
+    "src/calc_b.py": "ZGVmIGcoeCk6CiAgICByZXR1cm4geCArIDIK"
+  }
+}

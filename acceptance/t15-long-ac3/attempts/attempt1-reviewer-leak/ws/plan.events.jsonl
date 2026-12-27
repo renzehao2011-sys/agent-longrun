@@ -1,0 +1,6 @@
+{"revision": 1, "at": "2026-12-27T07:56:39.990799+00:00", "kind": "plan.created", "actor": "planner", "data": {"changed": ["plan_id", "goal", "done_when", "constraints", "budget", "big_step", "now", "next", "blocked", "parked", "tasks", "revision"], "note": "initial plan: 受控 human-path", "approval": null}}
+{"revision": 1, "at": "2026-12-27T07:56:39.995959+00:00", "kind": "plan.source_task", "actor": "planner", "data": {"task": "修复 src/calc_a.py、src/calc_b.py、src/calc_c.py 三个函数，使对应测试通过；不要修改测试。"}}
+{"revision": 2, "at": "2026-12-27T07:56:40.010416+00:00", "kind": "plan.updated", "actor": "driver", "data": {"changed": ["tasks", "revision"], "note": "start T1", "approval": null}}
+{"revision": 3, "at": "2026-12-27T07:56:41.174042+00:00", "kind": "plan.updated", "actor": "driver", "data": {"changed": ["now", "tasks", "revision"], "note": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)", "approval": null}}
+{"revision": 4, "at": "2026-12-27T07:56:41.189470+00:00", "kind": "plan.updated", "actor": "driver", "data": {"changed": ["tasks", "revision"], "note": "start T2", "approval": null}}
+{"revision": 5, "at": "2026-12-27T07:56:42.213249+00:00", "kind": "plan.updated", "actor": "driver", "data": {"changed": ["now", "tasks", "revision"], "note": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)", "approval": null}}
