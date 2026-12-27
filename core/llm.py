@@ -147,6 +147,7 @@ def call(
     max_tokens: int | None = None,
     *,
     stub_text: str | None = None,
+    response_format: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Call a chat-completions endpoint; return text and provider usage."""
     system_text = (
@@ -190,6 +191,8 @@ def call(
     retention = _env("AGENT_LONGRUN_CACHE_RETENTION", "PAP_CACHE_RETENTION")
     if retention:
         payload["prompt_cache_retention"] = retention
+    if response_format is not None:
+        payload["response_format"] = response_format
 
     attempts = max(1, int(_env("AGENT_LONGRUN_LLM_ATTEMPTS", "PAP_LLM_ATTEMPTS") or DEFAULT_ATTEMPTS))
     timeout = int(_env("AGENT_LONGRUN_LLM_TIMEOUT", "PAP_LLM_TIMEOUT") or DEFAULT_TIMEOUT)

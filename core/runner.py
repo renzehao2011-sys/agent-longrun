@@ -97,6 +97,7 @@ def _build_user(
     refuse: str,
     extra_user: str,
     context: dict[str, Any] | None = None,
+    protocol_hint: str = PROTOCOL_HINT,
 ) -> str:
     lines = ["# TASK"]
     if task.strip():
@@ -135,7 +136,7 @@ def _build_user(
         )
     if extra_user.strip():
         lines.append(extra_user.strip())
-    lines.append(PROTOCOL_HINT.rstrip())
+    lines.append(protocol_hint.rstrip())
     return "\n".join(lines) + "\n"
 
 
@@ -160,6 +161,8 @@ def drive(
     extra_user: str = "",
     context_bridge: ContextBridge | None = None,
     retention_signals: Any = None,
+    protocol_hint: str | None = None,
+    response_parser: Callable[[str], Any] | None = None,
 ) -> Result:
     """Run the model/executor loop until verify passes or a limit hits."""
     if not test_paths:
@@ -170,6 +173,7 @@ def drive(
     bridge = context_bridge or ContextBridge()
     if retention_signals is not None:
         bridge.apply_retention(retention_signals)
+    response_parser = response_parser or parse_response
     system_text = (
         system.decode("utf-8", "replace") if isinstance(system, (bytes, bytearray))
         else str(system)
@@ -208,6 +212,7 @@ def drive(
             refuse=refuse,
             extra_user=extra_user,
             context=context_payload,
+            protocol_hint=protocol_hint or PROTOCOL_HINT,
         )
         out = call(system_text, user, budget)
         res.calls += 1
@@ -222,7 +227,7 @@ def drive(
         refuse = ""
 
         try:
-            response = parse_response(text)
+            response = response_parser(text)
         except ProtocolError as exc:
             format_streak += 1
             res.turns.append(Turn(n, "fmt_error", detail=f"{exc.code}: {exc}"))

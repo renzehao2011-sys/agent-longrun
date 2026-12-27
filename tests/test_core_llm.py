@@ -43,11 +43,15 @@ def test_payload_and_provider_usage_are_used(monkeypatch):
         }
 
     monkeypatch.setattr(llm, "_request_json", fake_request)
-    result = llm.call("stub-model", b"system-bytes", "user-text", 321)
+    result = llm.call(
+        "stub-model", b"system-bytes", "user-text", 321,
+        response_format={"type": "json_object"},
+    )
     assert captured["url"] == "https://example.invalid/v1/chat/completions"
     assert captured["payload"]["model"] == "stub-model"
     assert captured["payload"]["max_tokens"] == 321
     assert captured["payload"]["messages"][0]["content"] == "system-bytes"
+    assert captured["payload"]["response_format"] == {"type": "json_object"}
     assert result == {
         "text": "hello",
         "tokens_in": 123,

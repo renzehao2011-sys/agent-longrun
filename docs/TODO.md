@@ -210,6 +210,15 @@ pitfall: A/B 只有 4 个简单独立任务、每边 n=1，不能宣称质量或
 constraint: 不改 accepted A/B/C 任务数据；保留 legacy v_lean 686B 字节与 T7 上下文栈、O4 正本；不宣称 T15/R2/T19/T20/T24 验收通过；真实 smoke 不进入离线门禁；error-dataset 只由独立+人工审批后合并。
 -->
 
+<!-- handoff
+step: structured-output-ab-2026-12-27
+progress: 完成结构化输出四组 pilot（acceptance/structured-output-ab/）：text / json_prompt / json_object / json_schema ×4 金标（g01/g03 短、g21/g23 长文件）×2 repeats=32/32 通过；每次独立 workspace、真实 deepseek-flash、executor_role system。无 format retry/abort/bug；text 总 tokens 最少 21834，json_prompt 24145、json_object 23982、json_schema 23931（schema 增输入、prompt/object 增输出）。新增可选 JSON 协议/response_format 支持与单测；默认仍 text 信封；扩大实验（全金标/多任务/planner/reviewer/strict schema）记 TODO STRUCTURED-OUTPUT-AB2。./run.sh 294 passed。
+decision: 只做 pilot 不改默认协议；4 组条件分别为 text、JSON prompt（不开 response_format）、json_object、json_schema；选择 2 短+2 长文件金标，每 case 2 repeats；结果全部通过但样本 ceiling effect 明显，暂不迁移默认，保持 text。
+why: 用户要求结构化输出/非结构化输出对照并细分条件；金标已有可复算 harness，但 4 个简单金标不足以证明结构化输出质量优势；先测出格式/成本方向，再决定是否扩大。
+pitfall: 32 次全部通过可能是任务容易而非组无差异；tokens 是 provider 本地返回/本地估算混合口径，不能直接外推成本；JSON schema 为宽松 schema；planner/reviewer 未测；不能以此改默认协议或宣称结构化输出更优。
+constraint: 不改 accepted A/B/C 任务数据；保留 legacy v_lean 686B 与 T7 上下文栈、O4 正本；默认文本信封；真实 smoke 不进入离线门禁；error-dataset 只由独立+人工审批后合并。
+-->
+
 ## 依赖顺序
 
 ```
@@ -469,12 +478,14 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | ✅ 2026-12-27 | 4 条候选已按独立审查 + 人工审批并入 error-dataset：ERR-056..059，59 条，合并 commit `c16481d`；审阅包与审批记录在 `acceptance/error-candidates-review-2026-12-27/`。 |
 | **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查基本通过并指出 3 个小点；已补 reviewer evidence 要求、attempt1-error.log、失败路径回归 `test_human_accept_restores_reviewer_on_failure_paths`；并入 error-dataset ERR-060（60 条，commit `78f4387`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f9/`。 |
 | **O5-F10** | T15-F10 every-step 审查门禁层候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查通过并提 2 个精确化点；已把现象改为“首次尝试（kill→resume 后）”、补 pap-longrun 合计 17→18；并入 error-dataset ERR-061（61 条，commit `6ccc663`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f10/`。 |
+| **STRUCTURED-OUTPUT-AB** | 文本信封 vs 结构化输出四组 pilot | ✅ 2026-12-27 | text/json_prompt/json_object/json_schema ×4 金标×2 repeats=32/32 通过；text 总 tokens 最少（21834），json_schema 输入增加、json_prompt/object 输出增加；未发现新运行时 bug；默认仍文本信封；证据 `acceptance/structured-output-ab/`。 |
+| **STRUCTURED-OUTPUT-AB2** | 结构化输出扩大实验（全金标/多任务/planner/reviewer） | 待做 | 当前 4 个简单金标 ceiling effect，需更难/多任务、全部/代表金标、planner/reviewer 结构化输出与 strict schema 对照后再决定是否接入；不阻塞当前默认。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**290 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**294 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -488,7 +499,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/t24-t7-pressure/`、`acceptance/t24-t7-long2/`、
   `acceptance/t15-long-ac1/`、`acceptance/t15-long-ac2/`、
   `acceptance/t15-long-ac3/`、`acceptance/t15-long-ac4/`、
-  `acceptance/t15-long-ac5/`。
+  `acceptance/t15-long-ac5/`、`acceptance/executor-system-ab/`、
+  `acceptance/structured-output-ab/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为

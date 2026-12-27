@@ -4,9 +4,14 @@ from __future__ import annotations
 import json
 import pathlib
 import re
-from typing import Callable, Sequence
+from typing import Any, Callable, Sequence
 
 from core import llm as core_llm
+from core.json_protocol import (
+    JSON_PROTOCOL_HINT,
+    parse_json_response,
+)
+from core.protocol import PROTOCOL_HINT
 from core.context_bridge import (
     ContextBridge,
     DEFAULT_CONTEXT_BUDGET,
@@ -192,6 +197,8 @@ def make_step_executor(
     historian_min_entries: int = DEFAULT_HISTORIAN_MIN_ENTRIES,
     historian_keep_entries: int = DEFAULT_HISTORIAN_KEEP_ENTRIES,
     context_archive_path: str | pathlib.Path | None = None,
+    protocol_mode: str = "text",
+    response_format: dict[str, Any] | None = None,
 ) -> Callable[[StepRequest], StepOutcome]:
     """Build the own T15 executor.
 
@@ -222,9 +229,14 @@ def make_step_executor(
             else str(system)
         )
     deny = tuple(deny_paths) if deny_paths is not None else DEFAULT_DENYLIST
+    if protocol_mode not in ("text", "json"):
+        raise ValueError("protocol_mode must be text or json")
+    protocol_hint = PROTOCOL_HINT if protocol_mode == "text" else JSON_PROTOCOL_HINT
+    response_parser = None if protocol_mode == "text" else parse_json_response
     call_fn = call or (
         lambda sys_text, user_text, turn_budget: core_llm.call(
-            model, sys_text, user_text, turn_budget
+            model, sys_text, user_text, turn_budget,
+            response_format=response_format,
         )
     )
 
@@ -299,6 +311,8 @@ def make_step_executor(
                 require_change=True,
                 context_bridge=bridge,
                 retention_signals=request.retention_signals,
+                protocol_hint=protocol_hint,
+                response_parser=response_parser,
             )
         finally:
             if (bridge.archive.entries() or bridge.archive.compartments()

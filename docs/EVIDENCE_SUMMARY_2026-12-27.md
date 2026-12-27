@@ -1,11 +1,12 @@
 # T15 / T24 证据汇总（v0.9.1，2026-12-27）
 
-这是把 v0.9 之后新增的真实模型证据做一页索引；**不是新的验收结论**。离线
-门禁当前为 **288 passed**（`./run.sh`）；真实模型使用 `deepseek-flash` /
+这是把 v0.9 之后新增的真实模型证据做一页索引；**不是新的验收结论**。v0.9.1
+当时离线门禁为 **288 passed**（`./run.sh`）；真实模型使用 `deepseek-flash` /
 `v_lean`。
 
 > 2026-12-27 后续：executor 默认 system 已切换为 `executor_role`（legacy
-> `v_lean` 保留）；当前 main 为 **290 passed**，v0.9.1 tag 本身仍是 288。
+> `v_lean` 保留）；追加结构化输出 A/B；当前 main 为 **294 passed**，
+> v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
 
@@ -36,6 +37,15 @@
 - agent-pap 文档残留清理：commit `2f6f4b1`（README/README.en/
   PARAM_SENSITIVITY/`pap/llm.py`；非本仓代码）。
 
+## 2026-12-27 结构化输出 A/B
+
+4 组（text / json_prompt / json_object / json_schema）× 4 金标（2 短 + 2 长文件）
+× 2 repeats = 32 次，**32/32 通过**。`text` 总 tokens 最少；json_prompt /
+json_object 输出 token 更大，json_schema 增加输入 token。证据：
+[acceptance/structured-output-ab/](../acceptance/structured-output-ab/README.md)。
+这只是一次 ceiling-effect pilot，默认仍保持文本信封；扩大样本的后续项已记
+TODO。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准通过；
@@ -50,7 +60,7 @@
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 288 passed
+./run.sh                       # 294 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

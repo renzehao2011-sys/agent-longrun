@@ -61,6 +61,25 @@ def _mut(text: str) -> str:
     )
 
 
+def test_executor_json_protocol_mode(tmp_path):
+    _repo(tmp_path)
+    text = (
+        '{"s":"ok","actions":[{"type":"mut","path":"src/a.py","func":"f",'
+        '"kind":"function","code":"def f():\\n    return 2"}],"note":"fix"}'
+    )
+    call, calls = _scripted([text])
+    executor = make_step_executor(
+        test_path="tests/test_a.py", call=call, protocol_mode="json",
+    )
+    outcome = executor(_request(
+        tmp_path, title="改 src/a.py 的 f 返回 2",
+        verify="pytest tests/test_a.py",
+    ))
+    assert outcome.ok
+    assert "# 输出格式（JSON" in calls[0]["user"]
+    assert calls[0]["system"].startswith("# T15 EXECUTOR\n")
+
+
 def test_executor_edits_function_snapshots_and_evidence(tmp_path):
     _repo(tmp_path)
     call, calls = _scripted([_mut("def f():\n    return 2\n")])

@@ -2,7 +2,7 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.1（2026-12-27，tag `v0.9.1`）** ｜ 当前 main 离线门禁 **290 passed**
+**v0.9.1（2026-12-27，tag `v0.9.1`）** ｜ 当前 main 离线门禁 **294 passed**
 
 v0.9.1 在 v0.9 基础上补 T24/T15 长轨迹证据、人工审查/恢复路径、T15-F9/F10 审查层修复和 error-dataset ERR-056～061；v0.9 tag 保持不动。详见 [CHANGELOG](./CHANGELOG.md) 与 [证据汇总](./docs/EVIDENCE_SUMMARY_2026-12-27.md)。
 
@@ -57,6 +57,7 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | T15-LONG-AC3 | 人工审查/回滚/重启：T1 人工 accept 不重跑、T2 reject 回滚后重跑、T3 新 driver 续跑；发现并修复 T15-F9 reviewer 泄漏 | [t15-long-ac3](./acceptance/t15-long-ac3/README.md) |
 | T15-LONG-AC4 | 真实 planner 的 10 任务长轨迹：10/10 done、O4 milestone 1 次 PROCEED；14 calls、16800/4403 tokens | [t15-long-ac4](./acceptance/t15-long-ac4/README.md) |
 | T15-LONG-AC5 | 真实 O4 every-step + gates + SIGKILL 恢复：T1 不重跑、4/4 真实 O4 PROCEED；发现并修复 T15-F10 门禁层错误 | [t15-long-ac5](./acceptance/t15-long-ac5/README.md) |
+| 结构化输出 A/B | text / json_prompt / json_object / json_schema ×4 金标×2 repeats：32/32 通过；text 总 token 最少 | [structured-output-ab](./acceptance/structured-output-ab/README.md) |
 | T24-T7-LONG2 | 12 任务默认窗口：archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；46 calls、72770/19442 tokens | [t24-t7-long2](./acceptance/t24-t7-long2/README.md) |
 | 离线门禁 | **288 passed** | `./run.sh` |
 

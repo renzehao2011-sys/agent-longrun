@@ -11,7 +11,16 @@
   A/B；`t15_runtime`/`t15_cli` 默认槽改为 `executor_role`，golden 记录同步。
 - 证据：[docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md)、
   [acceptance/executor-system-ab/](./acceptance/executor-system-ab/README.md)。
-- 离线门禁：**290 passed**。
+- 离线门禁：**294 passed**。
+
+### 结构化输出实验
+
+- 新增可选 JSON 输出协议与 `response_format` 支持
+  （`core.json_protocol`、`core.llm.call`、`core.runner`、`core.executor`），
+  默认仍走文本三区信封。
+- 4 组 × 4 金标 × 2 repeats 的真实 A/B 32/32 通过；`text` 总 token 最少，
+  `json_prompt`/`json_object` 更啰嗦，`json_schema` 增加 schema 输入开销。
+  证据：[acceptance/structured-output-ab/](./acceptance/structured-output-ab/README.md)。
 
 ## [v0.9.1] - 2026-12-27
 

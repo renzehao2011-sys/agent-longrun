@@ -25,7 +25,9 @@
 - `core.runner.drive(...)`：多轮闭环、协议错误回填、观察/改文件/verify、
   显式轮次/重试/观察上限、token 累计；无净改动不得 ok（E_NO_DIFF）。
 - `core.executor.make_step_executor(...)`：T15 `StepRequest` → `StepOutcome`，
-  带 pre/post 字节快照、由真实差异计算的 changed_paths、evidence。
+  带 pre/post 字节快照、由真实差异计算的 changed_paths、evidence；默认
+  `protocol_mode="text"`，可选 `protocol_mode="json"` + `response_format`
+  用于结构化输出对照实验。
 
 默认接线：
 
