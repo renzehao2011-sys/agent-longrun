@@ -93,6 +93,15 @@ pitfall: 未包含 T24 阈值校准、T15 R2、T19/T20、真实多轮长程 T9 �
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；发行 tag 推送后不重写已发布 tag。
 -->
 
+<!-- handoff
+step: next-backlog-organized-2026-12-27
+progress: 按用户要求整理下一批待办：主线先做 T24-T7-BASE（真实长轨迹下默认 historian/pressure 采样，默认 8/2 不触发则 4/2、2/1 对照，不改默认），再做 T15-LONG-AC1（非 A/B/C 的更长 T15 验收）；额外记上 O5-F5F6（run-side candidate 需独立+人工审查后合并）、REL-V0.9-POST（tag 不移动，README 在 tag 后更新，必要时另发 v0.9.1）、ERR-PAP-RESIDUAL（agent-pap 旧文档残留，可选）。当前推荐路径与 T24 段已同步；./run.sh 273 passed；README 重写 commit 0cca027，tag v0.9 仍指向 62e60a6。
+decision: 主线顺序定为 T24-T7-BASE → T15-LONG-AC1；候选合并和旧仓库残留不混入主线；v0.9 已发布 tag 不重写，README 收尾作为后续可选发布决定。
+why: 测试/接线/发布已经形成基线，下一步缺的是真实长轨迹数据而不是继续加未验证机制；候选合并需要独立与人工审查，不能由实现者自行合并。
+pitfall: T24-T7-BASE 只是基线采样，不能直接宣称 T24 完成；如果默认阈值不触发，4/2、2/1 对照只是收集边界，不能悄悄改默认；T15-LONG-AC1 也不等于 T15 整体验收；O5-F5F6 不能自动写入 error-dataset。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；真实长轨迹采样不进入离线门禁；已推送 tag 不移动。
+-->
+
 ## 依赖顺序
 
 ```
@@ -337,23 +346,31 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ## 当前推荐路径
 
-1. **守住离线门禁基线（持续执行）**：`agent-longrun/./run.sh`
-   （含 core 协议/LLM/executor/runner、golden guard、fixtures manifest、
-   vendor 独立性守卫）；新增机制先补回归测试，再接门禁。
-2. **新核心真实模型多轮验证（已完成 3 轮）**：A/B/C 三轮与 golden g01×3
-   证据固定在 `acceptance/t31d_smoke/` 与 `acceptance/t31d_validation/`；
-   后续若要继续，扩大任务域/样本/模型或做更一般的长程验收，仍不能把同题
-   3 轮当 T15 整体验收；真实模型 QFP/金标测量不进入离线门禁。
-3. **T31-c 收尾与门禁重建**：legacy T13/T14 与旧 qfp 已删除；QFP 反向
-   测试已补入 run.sh。后续只在需要时补 concurrency/mutation 等剩余方法，
-   不原样复制旧 19 道。
-4. **T9/T7 执行期接线（已完成离线 + 接线后真实 smoke）**：T31-a1..a3（执行期
-   clarify/need/gap）与 T31-b1/b4（T7 ContextArchive/pressure/historian/成本）
-   已接线并有离线回归；A/B/C 与定向 clarify/historian 真实 smoke 已跑，
-   证据在 `acceptance/t31d_wired_smoke/`；真实长程 T9 行为与 D13/TTL 另立设计。
-5. **R2 / T24 / T20/T19 边界**：T28 的对照、T24 真实数据校准、T20/T19
-   整体验收都不能用旧 backend 结果替代；T22/T10 条件明确后再做。
-6. **可能的待做项（不阻塞主线）**：T15-R6/T15-R7（ERR-036）先记录，见候选表。
+### 下一批待办（2026-12-27 整理）
+
+| ID | 事项 | 状态 | 说明 / 验收 |
+|---|---|---|---|
+| **T24-T7-BASE** | T7 historian/pressure 真实长轨迹基线采样 | **下一步** | 临时多文件任务 + 真实模型；默认 historian 阈值（8 条/keep 2）跑，记录 archive 条目、pressure band、回收/omitted、historian 调用与成本；默认不触发再用 4/2、2/1 对照，只采数据不改默认；证据固定到 `acceptance/`。 |
+| **T15-LONG-AC1** | 新的 T15 长任务验收（非 A/B/C） | 待 T24-T7-BASE 之后 | 造一条更多任务、跨多步、非 A/B/C 的真实任务；跑 clarify→planner→executor→gate→O4，记录成本/人工/恢复；不宣称 T15 整体。 |
+| **O5-F5F6** | 错误集候选 T15-F5/F6 审阅与合并 | 等待独立+人工审查 | 两条候选已修复并有真实验证证据，仍在 `acceptance/t31d_wired_smoke/error-candidates/`；合并 `error-dataset` 需要独立审查 + 人工审查，不自动写正本。 |
+| **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | 可选，待确认 | tag `v0.9` 已推送；README 重写在 tag 后（commit `0cca027`），tag 不移动；如果要求 release tag 本身包含新 README，可另发 `v0.9.1`。 |
+| **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-020/021 的旧结论残留 | 可选，独立旧仓库 | `agent-pap` 的 README/`llm.py` 注释仍留旧说法；不在本仓范围，需单独确认后改。 |
+
+### 已完成的近期基线（不重复做）
+
+- 离线门禁 `./run.sh`：**273 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+  T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成。
+- 真实模型证据：`acceptance/t31d_smoke/`、`acceptance/t31d_validation/`、
+  `acceptance/t31d_wired_smoke/`、`acceptance/t31-f6-fix/`、
+  `acceptance/t31-a4-t9-smoke/`。
+- 错误集 55 条已复核、23 条修正/加注（独立仓库 `fa6a189`）；`T15-F5/F6`
+  候选见上表 **O5-F5F6**。
+
+### 仍后置 / 边界
+
+- T15 R2、T19/T20 整体验收、T15 整体长程验收、T24 阈值校准未宣称；
+  T15-F1/F2/F3 deferred；T15-R6/R7、T31-b3、T31-c10 仍待真实需求/数据确认。
+- 新机制先补离线回归再接 `./run.sh`；真实模型/QFP/长任务不进入离线门禁。
 
 ## 可能的待做项（未确认，2026-12-21）
 
@@ -768,6 +785,19 @@ A 的停止不是 T19。数据量仍小（3 条夹具、无真实项目周期）
 summary、plan.events、drift.state、run.log、cost；不调用模型）。首批 A/B/C
 复跑聚合指标：22 calls、tokens_in 52431、tokens_out 20832、9/9 tasks done、
 2 completed / 1 needs_clarification、0 drift、0 预算预警、0 progress 触发。
+
+### 下一项采样：T7 historian/pressure 基线（2026-12-27 登记，待做）
+
+这是 **T24-T7-BASE** 的入口，不改变默认值：
+
+- 造临时多文件小仓库，任务要求跨文件观察/修改，用真实模型连续跑；
+- 先用默认参数（historian 8 条 / keep 2、默认 context budget）收集：
+  `context.archive.json` 条目、pressure band、回收/omitted、historian 调用
+  次数/tokens、成本账本与 O4 结果；
+- 若默认 historian 不触发，再用 4/2、2/1 做对照，记录触发边界；只采数据，
+  不在没有依据时改默认；
+- 证据固定到 `acceptance/` 下新目录；结论写回本段，再决定是否进入 T24
+  阈值调整或 T15-LONG-AC1。
 
 <!-- handoff
 step: tier-terminal-check-and-long-term-goals
