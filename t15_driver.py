@@ -346,6 +346,8 @@ class T15Driver:
         except Exception:
             self.review_queue.reopen(item_id)
             raise
+        finally:
+            self.reviewer = original
         if result.status != "ok":
             self.review_queue.reopen(item_id)
         return result

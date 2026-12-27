@@ -412,6 +412,36 @@ def test_human_accept_resumes_blocked_review_without_executor(tmp_path):
     assert not (tmp_path / "review.pending.json").exists()
 
 
+def test_human_accept_restores_reviewer_for_later_tasks(tmp_path):
+    reviews = []
+
+    def reviewer(request):
+        reviews.append(request.node_id)
+        report = _report(review_id=request.review_id, verdict="ASK_ME")
+        report["node"] = {
+            "id": request.node_id, "kind": "key_node",
+            "plan_revision": request.plan_revision,
+        }
+        return report
+
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        reviewer=reviewer,
+    )
+    assert _prepare(driver).status == "ready"
+    first = driver.run_step()
+    assert first.status == "review_blocked"
+    item = driver.review_queue.open_items()[0]
+    accepted = driver.accept_review(item.id, "人工接受 T1")
+    assert accepted.status == "ok"
+    assert driver.reviewer is reviewer
+    second = driver.run_step()
+    assert second.status == "review_blocked"
+    assert reviews == ["T1", "T2"]
+
+
 def test_human_reject_rolls_back_and_clears_pending(tmp_path):
     src = tmp_path / "src"
     src.mkdir()
