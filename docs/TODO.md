@@ -102,6 +102,15 @@ pitfall: T24-T7-BASE 只是基线采样，不能直接宣称 T24 完成；如果
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；真实长轨迹采样不进入离线门禁；已推送 tag 不移动。
 -->
 
+<!-- handoff
+step: t24-t7-baseline-2026-12-27
+progress: 完成 T24-T7-BASE 默认参数受控真实轨迹采样（acceptance/t24-t7-baseline/）：8 个固定小任务全部 ok，真实 executor 按任务要求先 observe 源/测试再修改，archive 16 条 observation；默认 historian 8/2 在 T4 第一次压缩 6 条，T7 第二次压缩 6 条，最终 12 compacted/4 live/2 compartments；executor 32 calls（45041/9792）、historian 2 calls（1068/2356），errors=0。pressure 全部 defer（默认 context_window=None 的 128k 假设窗口），无回收/omitted；新增 T24-T7-PRESSURE 后续可选采样。./run.sh 274 passed；下一主线 T15-LONG-AC1。
+decision: 只把本轮作为默认 historian 计数阈值和成本基线，不据此改任何默认；pressure 未触发是默认窗口下的观测结果，不能宣称 pressure 已验证；新增可选 T24-T7-PRESSURE。
+why: 之前 T7 只有单测/定向人工阈值（2/1）和短 smoke，缺少真实执行链上默认 8/2 的实测；8 任务受控计划保证 16 条观察，真实 executor/historian 调用提供可复算成本。
+pitfall: 计划是脚本固定、reviewer/gate 关闭、仅 executor/historian 真实调用；pressure 全是 defer，无 omitted/reclaim；模型多次重复 observe 触发 observe_refused；这是基线采样，不是 T24 完成或 T15 整体验收。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20/T24 验收通过；真实模型采样不进入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -350,19 +359,21 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 | ID | 事项 | 状态 | 说明 / 验收 |
 |---|---|---|---|
-| **T24-T7-BASE** | T7 historian/pressure 真实长轨迹基线采样 | **下一步** | 临时多文件任务 + 真实模型；默认 historian 阈值（8 条/keep 2）跑，记录 archive 条目、pressure band、回收/omitted、historian 调用与成本；默认不触发再用 4/2、2/1 对照，只采数据不改默认；证据固定到 `acceptance/`。 |
-| **T15-LONG-AC1** | 新的 T15 长任务验收（非 A/B/C） | 待 T24-T7-BASE 之后 | 造一条更多任务、跨多步、非 A/B/C 的真实任务；跑 clarify→planner→executor→gate→O4，记录成本/人工/恢复；不宣称 T15 整体。 |
+| **T24-T7-BASE** | T7 historian/pressure 真实长轨迹基线采样 | ✅ 2026-12-27 | 8 步受控真实执行：archive 16 条 observation，默认 historian 8/2 触发 2 次压缩成 2 个 compartment；executor 32 calls / historian 2 calls；pressure 全 defer（默认 128k 假设窗口）。证据 `acceptance/t24-t7-baseline/`。 |
+| **T24-T7-PRESSURE** | T7 pressure/回收/omitted 采样 | 可选，待做 | 默认窗口下本轮全部 defer、无 omitted；要校准 pressure 阈值，另造大上下文或显式小窗口 probe，不改默认；不能把本轮当成 pressure 验证。 |
+| **T15-LONG-AC1** | 新的 T15 长任务验收（非 A/B/C） | **下一步**（T24-T7-BASE 已完成） | 造一条更多任务、跨多步、非 A/B/C 的真实任务；跑 clarify→planner→executor→gate→O4，记录成本/人工/恢复；不宣称 T15 整体。 |
 | **O5-F5F6** | 错误集候选 T15-F5/F6 审阅与合并 | 等待独立+人工审查 | 两条候选已修复并有真实验证证据，仍在 `acceptance/t31d_wired_smoke/error-candidates/`；合并 `error-dataset` 需要独立审查 + 人工审查，不自动写正本。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | 可选，待确认 | tag `v0.9` 已推送；README 重写在 tag 后（commit `0cca027`），tag 不移动；如果要求 release tag 本身包含新 README，可另发 `v0.9.1`。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-020/021 的旧结论残留 | 可选，独立旧仓库 | `agent-pap` 的 README/`llm.py` 注释仍留旧说法；不在本仓范围，需单独确认后改。 |
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**273 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
-  T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成。
+- 离线门禁 `./run.sh`：**274 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+  T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
+  T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）。
 - 真实模型证据：`acceptance/t31d_smoke/`、`acceptance/t31d_validation/`、
   `acceptance/t31d_wired_smoke/`、`acceptance/t31-f6-fix/`、
-  `acceptance/t31-a4-t9-smoke/`。
+  `acceptance/t31-a4-t9-smoke/`、`acceptance/t24-t7-baseline/`。
 - 错误集 55 条已复核、23 条修正/加注（独立仓库 `fa6a189`）；`T15-F5/F6`
   候选见上表 **O5-F5F6**。
 
@@ -786,7 +797,7 @@ summary、plan.events、drift.state、run.log、cost；不调用模型）。首�
 复跑聚合指标：22 calls、tokens_in 52431、tokens_out 20832、9/9 tasks done、
 2 completed / 1 needs_clarification、0 drift、0 预算预警、0 progress 触发。
 
-### 下一项采样：T7 historian/pressure 基线（2026-12-27 登记，待做）
+### T7 historian/pressure 基线（2026-12-27 已完成 T24-T7-BASE）
 
 这是 **T24-T7-BASE** 的入口，不改变默认值：
 
@@ -798,6 +809,19 @@ summary、plan.events、drift.state、run.log、cost；不调用模型）。首�
   不在没有依据时改默认；
 - 证据固定到 `acceptance/` 下新目录；结论写回本段，再决定是否进入 T24
   阈值调整或 T15-LONG-AC1。
+
+**2026-12-27 结果（默认参数受控真实轨迹，`acceptance/t24-t7-baseline/`）**：
+
+- 8 个固定任务全部 `ok`，模型按任务要求先 observe 源文件/测试再修改；
+  archive 共 16 条 observation。
+- 默认 historian 8/2 在 T4（8 条 live）第一次压缩 6 条为 1 compartment，
+  在 T7 再压缩 6 条为第 2 个 compartment；最终 12 compacted、4 live。
+- executor 32 calls（45041/9792 tokens），historian 2 calls（1068/2356）；
+  合计 34 calls，errors=0；模型有过 observe_refused，未影响完成。
+- 默认 `context_window=None` 下 pressure 全部 `defer`，没有回收/omitted；
+  因此单列 **T24-T7-PRESSURE**：需要另做显式小窗口或大上下文 probe，
+  不能把本轮当作 pressure 阈值验证。
+- 结论：不据本轮改默认阈值；T24 仍未完成，下一主线是 T15-LONG-AC1。
 
 <!-- handoff
 step: tier-terminal-check-and-long-term-goals

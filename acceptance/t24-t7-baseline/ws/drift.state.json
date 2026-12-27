@@ -1,0 +1,29 @@
+{
+  "baseline_goal": "完成 8 个独立小修复并观察 T7 行为",
+  "baseline_done_when": [
+    "mod_1 修复",
+    "mod_2 修复",
+    "mod_3 修复",
+    "mod_4 修复",
+    "mod_5 修复",
+    "mod_6 修复",
+    "mod_7 修复",
+    "mod_8 修复"
+  ],
+  "approved_done_when": [
+    "mod_1 修复",
+    "mod_2 修复",
+    "mod_3 修复",
+    "mod_4 修复",
+    "mod_5 修复",
+    "mod_6 修复",
+    "mod_7 修复",
+    "mod_8 修复"
+  ],
+  "approved_done_when_revision": 0,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": ""
+}

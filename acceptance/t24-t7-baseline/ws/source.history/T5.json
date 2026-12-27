@@ -1,0 +1,9 @@
+{
+  "task_id": "T5",
+  "pre": {
+    "src/mod_5.py": "ZGVmIGZfNSh4KToKICAgIHJldHVybiB4Cg=="
+  },
+  "post": {
+    "src/mod_5.py": "ZGVmIGZfNSh4KToKICAgIHJldHVybiB4ICsgNQo="
+  }
+}
