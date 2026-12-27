@@ -246,6 +246,15 @@ pitfall: 16 次 pilot 样本小；下游抽取器与报告生成同模型，有�
 constraint: 不改变动作通道严格 C；不宣称 T15/T24 整体验收；真实模型实验不进入离线门禁；默认 executor_role/text 不变。
 -->
 
+<!-- handoff
+step: output-ab-c-report-round2-2026-12-27
+progress: 完成报告层第二轮（acceptance/report-format-ab2/）：短成功/short_failed/long_not_run/long_blocked ×4 组×2 repeats=32 份报告+抽取；抽取器澄清 files 只列修改文件、tests 逐条；32/32 解析成功、wrong=0、31/32 完整。唯一不完整是 C_fields long_blocked 一次未抽出 inference（C_fields 无 kind 约束）。token 每状态两组合计：C_fields 242/454/775/893，C_epistemic 2712/2316/5083/4764。C_fields 平衡；C_epistemic 适合关键节点；仍缺端到端任务质量验证。./run.sh 300 passed。
+decision: 报告层暂不接生产；C_fields+per-test tests[] 作为默认候选，C_epistemic 只用于关键节点/跨轮交接；下一轮 OUTPUT-AB-C-REPORT3 做真实报告交接驱动下一轮动作，测任务质量与结构校验后再决定是否接入 B+局部 C。
+why: 第二轮修复了抽取器对文件/测试的误读，并覆盖失败/阻塞/not_run 状态；结果表明 C_epistemic 结构更完整但成本高，C_fields 已基本稳定，不能为了结构完整每轮强制整套 epistemic schema。
+pitfall: 报告是固定状态后生成，未改最终任务产物；下游抽取仍由同模型完成，31/32 完整中仍有 C_fields 漏 inference；样本小；不能把本轮结果当成生产接入依据。
+constraint: 动作通道仍严格 C；默认 executor_role/text 不变；不宣称 T15/T24 整体验收；真实模型实验不进入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -512,7 +521,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **OUTPUT-DYNAMIC-SLOT** | 动态 system 槽/任务自适应 | 待做 | 需要定义短/长/高风险条件集合；当前 no-system 仅 HINT 可用，但长任务适配未测；不与静态 role/v_lean 混为一组。 |
 | **OUTPUT-CODE-ENFORCE** | 更多代码执行约束 vs prompt 约束 | 待做/设计 | 当前 protocol parser/worker/gates/verify 已代码化；应选一条可机检规则做 prompt-only vs code-enforced 对照，不能直接把内部防护当输出格式组。 |
 | **OUTPUT-AB-C-REPORT** | 报告层 A/B/C 输出约束 pilot | 部分完成（pilot；待下一轮） | 已跑短成功 + 长 partial/not_run ×A/B/C/C_epistemic ×2 repeats；发现单 test_status 无法表达多测试，改为 `tests[]` 后 C_fields/C_epistemic 4/4 完整且 wrong=0；C_epistemic 显著更啰嗦；证据 `acceptance/report-format-ab/`；设计见 `docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md`。 |
-| **OUTPUT-AB-C-REPORT2** | 报告层实验第二轮：抽取器/任务质量/更多状态 | 待做 | 修正当前下游抽取器对文件/测试的误读与一次 JSON 解析异常；补 evidence/kind 校验、任务质量、更多失败/blocked 场景和 repeats；再决定是否接入 B + 局部 C。 |
+| **OUTPUT-AB-C-REPORT2** | 报告层实验第二轮：更多状态 + 更严抽取 | ✅ 2026-12-27 | 新增 short_failed、long_blocked；32/32 抽取成功、wrong=0，31/32 完整；C_fields 平衡但 1 次未抽取 inference，C_epistemic 完整但 token 3–10x；证据 `acceptance/report-format-ab2/`。 |
+| **OUTPUT-AB-C-REPORT3** | 报告层端到端交接/任务质量与接入决策 | 待做 | 用真实报告交接驱动下一轮动作，测任务质量；补 evidence/kind 结构校验；再决定是否接入 B + 局部 C。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
@@ -520,7 +530,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 | 优先级 | 项 | 时间/依赖 | 说明 |
 |---|---|---|---|
-| **P1 下一步** | `OUTPUT-AB-C-REPORT2` | 可直接开始 | 报告层 pilot 已完成：单 test_status 已改 per-test tests[]；C_fields/C_epistemic 完整但 C_epistemic 啰嗦；下一轮修抽取器/补任务质量与更多状态，再决定是否接入。 |
+| **P1 下一步** | `OUTPUT-AB-C-REPORT3` | 可直接开始 | 报告层两轮 pilot 已完成；下一轮做端到端交接/任务质量与结构校验，再决定是否接入 B + 局部 C。 |
 | P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 等报告层实验后 | 已做全 26 金标+自写 6 任务；剩 planner/reviewer 结构化输出（response_format）与更大真实任务。 |
 | P3 | `OUTPUT-TOOL-CALLING` | 需要改 `core.llm`/runner | provider tool calling vs 当前文本/JSON action 协议；工程量较大。 |
 | P4 | `OUTPUT-DYNAMIC-SLOT` / `OUTPUT-CODE-ENFORCE` | 后置 | 动态槽需定义任务条件；代码约束应挑一条可机检规则做 prompt-only vs code-enforced 对照。 |
@@ -531,7 +541,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**299 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**300 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -548,7 +558,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/t15-long-ac5/`、`acceptance/executor-system-ab/`、
   `acceptance/structured-output-ab/`、`acceptance/structured-output-ab-all/`、
   `acceptance/structured-output-ab-long/`、`acceptance/system-strategy-ab/`、
-  `acceptance/report-format-ab/`。
+  `acceptance/report-format-ab/`、`acceptance/report-format-ab2/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为

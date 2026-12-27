@@ -32,6 +32,9 @@
   passed/not_run，改为 per-test `tests[]`；C_fields/C_epistemic 完整但对
   C_epistemic 每轮强制过于啰嗦。证据：
   [acceptance/report-format-ab/](./acceptance/report-format-ab/README.md)。
+- 报告层第二轮加入 short_failed/long_blocked：32/32 抽取、wrong=0、31/32
+  完整；C_epistemic token 3–10x，暂不接生产。证据：
+  [acceptance/report-format-ab2/](./acceptance/report-format-ab2/README.md)。
 
 ## [v0.9.1] - 2026-12-27
 

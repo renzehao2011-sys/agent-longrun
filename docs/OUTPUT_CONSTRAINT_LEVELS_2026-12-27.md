@@ -113,3 +113,17 @@
 - 初步结论：C_fields 是较平衡候选；C_epistemic 区分 fact/inference/plan 更
   适合关键节点，但每轮都强制过于啰嗦；下一轮修抽取器、补任务质量与更多状态
   后再决定接入。
+
+## 第二轮 pilot（2026-12-27）
+
+证据：[acceptance/report-format-ab2/](../acceptance/report-format-ab2/README.md)。
+
+- 增加 `short_failed`、`long_blocked`；4 状态×4 组×2 repeats=32 份报告；
+- 抽取器澄清 files 只列修改文件、tests 逐条列出；32/32 抽取成功、wrong=0；
+  31/32 完整；
+- 唯一不完整：C_fields 的 long_blocked 一次未抽出 inference（C_fields 没有
+  强制 kind 字段）；
+- 报告 token（每状态 2 次合计）：C_fields 242/454/775/893 vs C_epistemic
+  2712/2316/5083/4764；A/B 介于两者但更不稳定；
+- 结论不变：C_fields + per-test tests[] 是较平衡候选；C_epistemic 留给关键
+  节点/跨轮交接；仍需端到端任务质量验证后才能接入。
