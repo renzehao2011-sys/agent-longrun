@@ -1,0 +1,92 @@
+{
+  "schema": "error-candidate-review-v1",
+  "created": "2026-12-27",
+  "author": "agent",
+  "status": "ready_for_review",
+  "merge_approved": false,
+  "pinned_error_dataset_commit": "fa6a18919a6b8384484b5eeba122b639adea71ae",
+  "merge_gate": {
+    "requires_independent_review": true,
+    "requires_human_approval": true,
+    "reviewer_cannot_equal_author": true,
+    "human_cannot_equal_reviewer": true
+  },
+  "candidates": [
+    {
+      "id": "T15-F5",
+      "proposed_error_id": "ERR-056",
+      "title": "planner requirement_refs 写非 A<n> 文本被当作缺失锚点，B/C 被拦截",
+      "candidate_file": "candidates/CAND-2026-12-26-requirement-refs.md",
+      "candidate_source": "acceptance/t31d_wired_smoke/error-candidates/CAND-2026-12-26-requirement-refs.md",
+      "proposed_entry": "proposed/ERR-056-planner-requirement-refs.md",
+      "severity": "S1",
+      "status": "Fixed",
+      "fix_commit": "bbe1930",
+      "evidence": [
+        "acceptance/t31d_wired_smoke/attempts/requirement-refs-misblock/",
+        "acceptance/t31d_wired_smoke/README.md"
+      ],
+      "tests": [
+        "tests/test_execution_clarify.py::test_non_anchor_requirement_refs_are_ignored",
+        "tests/test_planner_adapter.py::test_planner_filters_non_anchor_requirement_refs"
+      ]
+    },
+    {
+      "id": "T15-F6",
+      "proposed_error_id": "ERR-057",
+      "title": "planner budget.rounds 小于任务数导致提前 budget_exhausted",
+      "candidate_file": "candidates/CAND-2026-12-26-planner-budget-rounds.md",
+      "candidate_source": "acceptance/t31d_wired_smoke/error-candidates/CAND-2026-12-26-planner-budget-rounds.md",
+      "proposed_entry": "proposed/ERR-057-planner-budget-rounds.md",
+      "severity": "S2",
+      "status": "Fixed",
+      "fix_commit": "f569b23",
+      "evidence": [
+        "acceptance/t31d_wired_smoke/attempts/ab-run-summary.json",
+        "acceptance/t31-f6-fix/retry-real-smoke/result.json",
+        "acceptance/t31-f6-fix/README.md"
+      ],
+      "tests": [
+        "tests/test_planner_adapter.py::test_initial_plan_requires_budget_rounds_cover_tasks",
+        "tests/test_planner_adapter.py::test_initial_planner_retries_budget_mismatch_with_feedback"
+      ]
+    },
+    {
+      "id": "T15-F7",
+      "proposed_error_id": "ERR-058",
+      "title": "planner next 列出全部任务导致 prepare 失败（next 最多 2 个）",
+      "candidate_file": "candidates/CAND-2026-12-27-planner-next-limit.md",
+      "candidate_source": "acceptance/t15-long-ac1/error-candidates/CAND-2026-12-27-planner-next-limit.md",
+      "proposed_entry": "proposed/ERR-058-planner-next-limit.md",
+      "severity": "S1",
+      "status": "Fixed",
+      "fix_commit": "3ad26dd",
+      "evidence": [
+        "acceptance/t15-long-ac1/attempts/attempt1-next-limit/",
+        "acceptance/t15-long-ac1/README.md"
+      ],
+      "tests": [
+        "tests/test_planner_adapter.py::test_planner_rejects_next_over_two",
+        "tests/test_planner_adapter.py::test_planner_prompts_avoid_validation_only_done_when"
+      ]
+    },
+    {
+      "id": "T15-F8",
+      "proposed_error_id": "ERR-059",
+      "title": "planner 把 tests 未修改列成 done_when，任务全完成后 short planner 返回 gaps",
+      "candidate_file": "candidates/CAND-2026-12-27-validation-only-done-when.md",
+      "candidate_source": "acceptance/t15-long-ac1/error-candidates/CAND-2026-12-27-validation-only-done-when.md",
+      "proposed_entry": "proposed/ERR-059-validation-only-done-when.md",
+      "severity": "S1",
+      "status": "Fixed",
+      "fix_commit": "3ad26dd",
+      "evidence": [
+        "acceptance/t15-long-ac1/attempts/attempt2-validation-gap/",
+        "acceptance/t15-long-ac1/README.md"
+      ],
+      "tests": [
+        "tests/test_planner_adapter.py::test_planner_prompts_avoid_validation_only_done_when"
+      ]
+    }
+  ]
+}

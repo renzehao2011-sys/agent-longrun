@@ -138,6 +138,15 @@ pitfall: 初始计划不是真实 initial planner 输出；单模型、单条自
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；真实 smoke 不进入离线门禁。
 -->
 
+<!-- handoff
+step: error-candidate-review-packet-2026-12-27
+progress: 整理 T15-F5/F6/F7/F8 四条错误候选合并审阅包（acceptance/error-candidates-review-2026-12-27/）：candidates.json 含四条元数据/证据/测试，候选快照 candidates/，按 error-dataset SPEC 起草 proposed/ERR-056..ERR-059，README 含审阅清单与审批门；修正 F5 模块拼写、F6 修复 commit/回归测试字段；候选源文件与快照 manifest 已同步；明确 merge_approved=false，未写 error-dataset（当前 pin fa6a189，55 条）。./run.sh 280 passed。
+decision: 只整理待审包，不自行合并；建议编号 ERR-056..059 待合并时确认；独立审查人不能是作者 agent，人工审批不能与审查同人；审批前 error-dataset 不动。
+why: 四条候选已修复且有真实失败/修复证据，但 O5 规则要求独立审查 + 人工审批；先给审查者结构化索引、证据链接和规范草案，可避免把候选文字当已批准事实。
+pitfall: proposed 条目尚未经过独立审查，可能还需按审查意见改级别/状态/表述；F6 candidate 原数据集 pin 更新为 fa6a189；本轮不改 agent-pap 或 error-dataset；候选合并后才会进权威索引。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；error-dataset 只由独立+人工审批后合并。
+-->
+
 ## 依赖顺序
 
 ```
@@ -390,13 +399,13 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T24-T7-PRESSURE** | T7 pressure/回收/omitted 采样 | ✅ 2026-12-27 | 显式小窗口 2000/2000 两个 probe：historian-on pressure 触发 6 次 historian 压缩、6 compartments；no-historian isolation 出现 4 条 dropped、pending_reclaim=[5,6,7]；证明 pressure execute/force、回收和 omitted 路径可触发。证据 `acceptance/t24-t7-pressure/`；不改默认。 |
 | **T15-LONG-AC1** | 新的 T15 长任务验收（非 A/B/C） | ✅ 2026-12-27 | 6 个跨文件任务的真实链路：questioner 提 A1（shipping 负重量）→ clarify 写 REQUIREMENTS/ASK_QUEUE → planner 6 任务 → executor 6/6 done、6 tests passed → O4 PROCEED；T6 一次 fmt_error 后重试；11 calls、14456/5875 tokens、errors=0；两次失败尝试（next>2、纯验证 done_when）暴露并修复 planner 问题。证据 `acceptance/t15-long-ac1/`。 |
 | **T15-LONG-AC2** | 多 big-step 滑动窗口验收 | ✅ 2026-12-27 | 8 任务 / 3 批：初始 T1–T4（脚本固定）→真实 short planner 生成 T5–T6（阶段 1）→再生成 T7–T8（阶段 2）→第三次返回 tasks=[]；8/8 done，12 calls/12854/1930 tokens，short_planner 3 calls，run completed。证据 `acceptance/t15-long-ac2/`。 |
-| **O5-F5F6** | 错误集候选 T15-F5/F6 审阅与合并 | 等待独立+人工审查 | 两条候选已修复并有真实验证证据，仍在 `acceptance/t31d_wired_smoke/error-candidates/`；合并 `error-dataset` 需要独立审查 + 人工审查，不自动写正本。 |
+| **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | 审阅包已整理，等待独立+人工审查 | 4 条候选（ERR-056..059 草案）、结构化索引与审阅清单在 `acceptance/error-candidates-review-2026-12-27/`；仍需独立审查 + 人工审查，不自动写 error-dataset。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | 可选，待确认 | tag `v0.9` 已推送；README 重写在 tag 后（commit `0cca027`），tag 不移动；如果要求 release tag 本身包含新 README，可另发 `v0.9.1`。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-020/021 的旧结论残留 | 可选，独立旧仓库 | `agent-pap` 的 README/`llm.py` 注释仍留旧说法；不在本仓范围，需单独确认后改。 |
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**279 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**280 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -407,7 +416,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/t24-t7-pressure/`、
   `acceptance/t15-long-ac1/`、`acceptance/t15-long-ac2/`。
 - 错误集 55 条已复核、23 条修正/加注（独立仓库 `fa6a189`）；`T15-F5/F6`
-  候选见上表 **O5-F5F6**。
+  候选见上表 **O5-F5F8**（审阅包 `acceptance/error-candidates-review-2026-12-27/`）。
 
 ### 仍后置 / 边界
 

@@ -1,0 +1,45 @@
+"""O5 error-candidate review packet: four candidates, no implicit merge."""
+from __future__ import annotations
+
+import hashlib
+import json
+import pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+PACKET = ROOT / "acceptance" / "error-candidates-review-2026-12-27"
+
+
+def _files(root: pathlib.Path) -> set[str]:
+    return {
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_file()
+        and path.name != "MANIFEST.sha256"
+        and "__pycache__" not in path.parts
+        and ".pytest_cache" not in path.parts
+        and path.suffix != ".pyc"
+    }
+
+
+def test_error_candidate_review_packet_is_complete_and_unapproved():
+    listed = {}
+    for line in (PACKET / "MANIFEST.sha256").read_text(
+            encoding="utf-8").splitlines():
+        digest, rel = line.split("  ", 1)
+        listed[rel] = digest
+    assert set(listed) == _files(PACKET)
+    for rel, digest in listed.items():
+        assert hashlib.sha256((PACKET / rel).read_bytes()).hexdigest() == digest
+    index = json.loads((PACKET / "candidates.json").read_text(encoding="utf-8"))
+    assert index["merge_approved"] is False
+    assert len(index["candidates"]) == 4
+    for item in index["candidates"]:
+        assert item["proposed_error_id"] in {
+            "ERR-056", "ERR-057", "ERR-058", "ERR-059",
+        }
+        assert (PACKET / item["candidate_file"]).is_file()
+        assert (PACKET / item["proposed_entry"]).is_file()
+        source = ROOT / item["candidate_source"]
+        assert source.is_file()
+        assert source.read_bytes() == (
+            PACKET / item["candidate_file"]).read_bytes()

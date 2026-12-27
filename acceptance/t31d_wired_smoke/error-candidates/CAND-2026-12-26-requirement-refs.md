@@ -2,10 +2,10 @@
 
 - **状态**：candidate
 - **级别**：S1
-- **模块**：paper-longrun / T15 planner+driver
+- **模块**：pap-longrun / T15 planner+driver
 - **作者**：agent
 - **来源错误**：
-- **数据集版本**：4b0f03644af270443f4b93d44f31122e6a1ec372
+- **数据集版本**：fa6a18919a6b8384484b5eeba122b639adea71ae
 
 ## 现象
 T31-a/b 接线后第一次真实 smoke 中，B/C 的 plan 里 requirement_refs 出现“问题1：改 src/report.py…”“1”等非锚点文本；T15Driver 把任意字符串当需求引用，缺 REQUIREMENTS 段落时返回 needs_clarification，任务未执行。
