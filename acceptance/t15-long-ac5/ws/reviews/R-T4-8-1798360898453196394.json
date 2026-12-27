@@ -1,0 +1,109 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T4-8-1798360898453196394",
+    "reviewer": {
+      "model": "pap-reviewer",
+      "session": "readonly",
+      "readonly": true
+    },
+    "node": {
+      "id": "T4",
+      "kind": "key_node",
+      "plan_revision": 8
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:test_lib_4:pass",
+        "tests/test_lib_4.py#sha256:647c40fd9a27245022ac963d7acf67612fe2ff303c3d22f4e7c621927617d376"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/lib_4.py",
+        "content_hash": "sha256:743dd6b036ac33c2b96eafeb16acccfbcf62b18a7a74c6f17bd9ceb9807585a3",
+        "change": "calc_4(x) 的返回值由 x 改为 x + 4",
+        "task_ids": [
+          "T4"
+        ],
+        "evidence_refs": [
+          "src/lib_4.py#sha256:743dd6b036ac33c2b96eafeb16acccfbcf62b18a7a74c6f17bd9ceb9807585a3",
+          "gate:test_lib_4:pass"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "src/lib_4.py 中 calc_4(x) 实现为 return x + 4",
+        "reason": "与验收判据“calc_4(x) 返回 x + 4”逐项一致，且无其他改动痕迹",
+        "evidence_refs": [
+          "src/lib_4.py#sha256:743dd6b036ac33c2b96eafeb16acccfbcf62b18a7a74c6f17bd9ceb9807585a3"
+        ]
+      },
+      {
+        "item": "tests/test_lib_4.py 中 test_calc_4 断言 calc_4(2) == 6",
+        "reason": "2 + 4 == 6，断言直接对应验收判据，且门禁 pytest 通过（1 passed）",
+        "evidence_refs": [
+          "tests/test_lib_4.py#sha256:647c40fd9a27245022ac963d7acf67612fe2ff303c3d22f4e7c621927617d376",
+          "gate:test_lib_4:pass"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "workflow/patch-level diff 及仓库其他文件",
+        "reason": "输入仅提供 src/lib_4.py 与 tests/test_lib_4.py 两个文件的证据片段，未提供变更历史或仓库其余状态"
+      },
+      {
+        "scope": "src/lib_4.py 中 calc_4 之外的符号",
+        "reason": "摘录仅含 calc_4 函数体，未提供文件其余内容"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "tests/test_lib_4.py 未被修改",
+        "reason": "仅提供当前内容的 sha256，未提供基线版本或 git diff 证据，无法独立比对；当前内容与任务描述一致（断言 calc_4(2) == 6），未见被篡改为弱断言的迹象"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "src/lib_4.py 中 calc_4(x) 已返回 x + 4，tests/test_lib_4.py 的 test_calc_4 断言 calc_4(2) == 6 且门禁 pytest 通过，符合全部验收判据；仅测试文件“未被修改”因缺少基线 hash 无法独立核验。"
+  },
+  "gate_results": [
+    {
+      "name": "test_lib_4",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_lib_4.py",
+        "-q"
+      ],
+      "scope": [
+        "src/lib_4.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 337,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

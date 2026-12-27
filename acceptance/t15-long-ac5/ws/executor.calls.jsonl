@@ -1,0 +1,4 @@
+{"phase": "kill", "task_id": "T1", "plan_revision": 2}
+{"phase": "resume", "task_id": "T2", "plan_revision": 4}
+{"phase": "resume", "task_id": "T3", "plan_revision": 6}
+{"phase": "resume", "task_id": "T4", "plan_revision": 8}

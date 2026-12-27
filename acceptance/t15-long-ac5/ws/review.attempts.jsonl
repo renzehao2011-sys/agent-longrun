@@ -1,0 +1,5 @@
+{"phase": "kill", "node_id": "T1", "action": "SIGKILL before real O4"}
+{"phase": "resume", "node_id": "T1"}
+{"phase": "resume", "node_id": "T2"}
+{"phase": "resume", "node_id": "T3"}
+{"phase": "resume", "node_id": "T4"}

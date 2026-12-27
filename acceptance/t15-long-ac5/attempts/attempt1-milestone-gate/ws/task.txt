@@ -1,0 +1,5 @@
+请完成以下 4 个独立修复，使对应测试全部通过；不要修改测试。
+1. src/lib_1.py 的 calc_1(x) 返回 x + 1。
+2. src/lib_2.py 的 calc_2(x) 返回 x + 2。
+3. src/lib_3.py 的 calc_3(x) 返回 x + 3。
+4. src/lib_4.py 的 calc_4(x) 返回 x + 4。

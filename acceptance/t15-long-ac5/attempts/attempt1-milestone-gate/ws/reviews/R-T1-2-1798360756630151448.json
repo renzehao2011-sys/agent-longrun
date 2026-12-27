@@ -1,0 +1,233 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T1-2-1798360756630151448",
+    "reviewer": {
+      "model": "independent-readonly-reviewer",
+      "session": "R-T1-2-1798360756630151448",
+      "readonly": true
+    },
+    "node": {
+      "id": "T1",
+      "kind": "key_node",
+      "plan_revision": 2
+    },
+    "gate": {
+      "status": "fail",
+      "evidence_refs": [
+        "gate.results[name=test_lib_1].status=pass",
+        "gate.results[name=test_lib_1].stdout_tail: 1 passed in 0.01s",
+        "gate.results[name=test_lib_2].status=fail (assert calc_2(2) == 4 -> 2 == 4)",
+        "gate.results[name=test_lib_3].status=fail (assert calc_3(2) == 5 -> 2 == 5)",
+        "gate.results[name=test_lib_4].status=fail (assert calc_4(2) == 6 -> 2 == 6)",
+        "gate.results[name=test_lib_2|test_lib_3|test_lib_4].scope: src/lib_2.py, src/lib_3.py, src/lib_4.py (均不在 T1 范围)"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/lib_1.py",
+        "content_hash": "sha256:a675eda59855ff1d8d95e806e661a89b60dde06079a9cd54440dd60bb22c430e",
+        "change": "calc_1(x) 返回值由 x 改为 x + 1",
+        "task_ids": [
+          "T1"
+        ],
+        "evidence_refs": [
+          "files[src/lib_1.py].content_excerpt: def calc_1(x): return x + 1",
+          "files[src/lib_1.py].content_hash=sha256:a675eda59855ff1d8d95e806e661a89b60dde06079a9cd54440dd60bb22c430e",
+          "nodes.artifacts[src/lib_1.py].content_hash 与文件证据一致"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "test-evidence",
+        "severity": "major",
+        "location": "tests/test_lib_2.py::test_calc_2, tests/test_lib_3.py::test_calc_3, tests/test_lib_4.py::test_calc_4",
+        "wrong": "milestone 门禁聚合结果为 fail：除 test_lib_1 通过外，test_lib_2/3/4 均失败（test_calc_2 断言 calc_2(2)==4 实际 2；test_calc_3 断言 calc_3(2)==5 实际 2；test_calc_4 断言 calc_4(2)==6 实际 2）。",
+        "why": "门禁整体 status=fail 属于验证证据失败，不能报 pass；这三条失败的 scope 分别为 src/lib_2.py、src/lib_3.py、src/lib_4.py，均不在本节点 T1 允许范围（仅 src/lib_1.py），本节点产物未改动这些文件，因此失败不由本次改动引入，本节点自身验收判据仍由 test_lib_1 满足，但里程碑门禁未通过。",
+        "fix": "由负责 src/lib_2.py、src/lib_3.py、src/lib_4.py 的对应节点按各自验收判据修复 calc_2/calc_3/calc_4 的实现（本节点只读，不修改这些文件），然后重跑全量门禁；本节点 T1 的 src/lib_1.py 无需改动。",
+        "reverify": "python3 -m pytest tests/test_lib_1.py tests/test_lib_2.py tests/test_lib_3.py tests/test_lib_4.py -q",
+        "evidence_refs": [
+          "gate.results[name=test_lib_2].stdout_tail: FAILED tests/test_lib_2.py::test_calc_2 - assert 2 == 4",
+          "gate.results[name=test_lib_3].stdout_tail: FAILED tests/test_lib_3.py::test_calc_3 - assert 2 == 5",
+          "gate.results[name=test_lib_4].stdout_tail: FAILED tests/test_lib_4.py::test_calc_4 - assert 2 == 6",
+          "gate.results[name=test_lib_2|3|4].scope: src/lib_2.py, src/lib_3.py, src/lib_4.py"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "src/lib_1.py 中 calc_1(x) 实现为 return x + 1，与任务验收判据逐字一致",
+        "reason": "产物内容与节点清单哈希一致，函数签名与返回表达式正确，无多余改动",
+        "evidence_refs": [
+          "files[src/lib_1.py].content_excerpt: def calc_1(x): return x + 1",
+          "files[src/lib_1.py].content_hash=sha256:a675eda59855ff1d8d95e806e661a89b60dde06079a9cd54440dd60bb22c430e",
+          "nodes.artifacts[src/lib_1.py].content_hash"
+        ]
+      },
+      {
+        "item": "tests/test_lib_1.py::test_calc_1 断言 calc_1(2) == 3，直接覆盖本节点唯一验收行为",
+        "reason": "验收判据要求的 x + 1 行为有对应直接断言，且该门禁结果 test_lib_1 为 pass（1 passed）",
+        "evidence_refs": [
+          "tests[tests/test_lib_1.py].content_excerpt: assert calc_1(2) == 3",
+          "gate.results[name=test_lib_1].status=pass",
+          "gate.results[name=test_lib_1].stdout_tail: 1 passed in 0.01s"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "src/lib_2.py、src/lib_3.py、src/lib_4.py 及 tests/test_lib_2.py、test_lib_3.py、test_lib_4.py 的具体实现与断言细节",
+        "reason": "原始证据仅提供这些测试的失败断言片段与 scope 声明，未提供其文件内容；且这些路径不在本节点任务/允许范围内（仅 src/lib_1.py），不据此评价其实现正确性"
+      },
+      {
+        "scope": "仓库内未在证据中列出的其他文件与测试",
+        "reason": "原始证据只提供 src/lib_1.py 与 tests/test_lib_1.py 的内容，其余文件无法核对"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "calc_2/calc_3/calc_4 的目标公式（如 calc_2(2)==4 对应 x*2 还是 x+2）",
+        "reason": "证据仅给出单点断言值（4、5、6），无法据此确定其应有表达式，且不属于本节点范围"
+      },
+      {
+        "claim": "calc_1 在非整数输入（浮点、字符串等）下的行为",
+        "reason": "任务判据只要求返回值由 x 改为 x + 1，测试仅覆盖 calc_1(2)，无证据表明其他输入类型被要求或验证"
+      },
+      {
+        "claim": "门禁层聚合字段的生成口径（requires_review=false 与存在 fail result 并存）",
+        "reason": "原始结果未给出聚合 status 字段的说明，只能按各 result 的实际 pass/fail 判定聚合结果为 fail"
+      }
+    ],
+    "human_required": false,
+    "verdict": "NARROW",
+    "summary": "本节点产物 src/lib_1.py 的 calc_1(x) 已正确返回 x + 1，tests/test_lib_1.py::test_calc_1 断言 calc_1(2) == 3 且 test_lib_1 门禁 pass，T1 范围实现满足验收；但 milestone 聚合门禁实际为 fail（test_lib_2/3/4 失败，scope 为 src/lib_2.py、src/lib_3.py、src/lib_4.py，属其他节点范围，非本次改动引入），故不能给 PROCEED，仅就 T1 范围给出 NARROW，失败项交由对应节点修复后重跑全量门禁。"
+  },
+  "gate_results": [
+    {
+      "name": "test_lib_1",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_lib_1.py",
+        "-q"
+      ],
+      "scope": [
+        "src/lib_1.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 268,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_lib_2",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_lib_2.py",
+        "-q"
+      ],
+      "scope": [
+        "src/lib_2.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": false,
+      "status": "fail",
+      "exit_code": 1,
+      "elapsed_ms": 295,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_________________________________ test_calc_2 __________________________________\n\n    def test_calc_2():\n>       assert calc_2(2) == 4\nE       assert 2 == 4\nE        +  where 2 = calc_2(2)\n\ntests/test_lib_2.py:4: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_lib_2.py::test_calc_2 - assert 2 == 4\n1 failed in 0.04s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_lib_3",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_lib_3.py",
+        "-q"
+      ],
+      "scope": [
+        "src/lib_3.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": false,
+      "status": "fail",
+      "exit_code": 1,
+      "elapsed_ms": 292,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_________________________________ test_calc_3 __________________________________\n\n    def test_calc_3():\n>       assert calc_3(2) == 5\nE       assert 2 == 5\nE        +  where 2 = calc_3(2)\n\ntests/test_lib_3.py:4: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_lib_3.py::test_calc_3 - assert 2 == 5\n1 failed in 0.04s\n",
+      "stderr_tail": "",
+      "error": ""
+    },
+    {
+      "name": "test_lib_4",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_lib_4.py",
+        "-q"
+      ],
+      "scope": [
+        "src/lib_4.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": false,
+      "status": "fail",
+      "exit_code": 1,
+      "elapsed_ms": 296,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "F                                                                        [100%]\n=================================== FAILURES ===================================\n_________________________________ test_calc_4 __________________________________\n\n    def test_calc_4():\n>       assert calc_4(2) == 6\nE       assert 2 == 6\nE        +  where 2 = calc_4(2)\n\ntests/test_lib_4.py:4: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_lib_4.py::test_calc_4 - assert 2 == 6\n1 failed in 0.04s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "milestone",
+  "requires_review": false
+}

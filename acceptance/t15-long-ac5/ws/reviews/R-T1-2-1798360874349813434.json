@@ -1,0 +1,109 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T1-2-1798360874349813434",
+    "reviewer": {
+      "model": "unknown",
+      "session": "unknown",
+      "readonly": true
+    },
+    "node": {
+      "id": "T1",
+      "kind": "key_node",
+      "plan_revision": 2
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "test_lib_1"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/lib_1.py",
+        "content_hash": "sha256:a675eda59855ff1d8d95e806e661a89b60dde06079a9cd54440dd60bb22c430e",
+        "change": "calc_1(x) 的返回值由 x 改为 x + 1",
+        "task_ids": [
+          "T1"
+        ],
+        "evidence_refs": [
+          "src/lib_1.py",
+          "tests/test_lib_1.py",
+          "test_lib_1"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "src/lib_1.py 中 calc_1(x) 返回 x + 1",
+        "reason": "文件证据显示函数体为 return x + 1，符合验收判据",
+        "evidence_refs": [
+          "src/lib_1.py"
+        ]
+      },
+      {
+        "item": "tests/test_lib_1.py 的 test_calc_1 覆盖返回值断言",
+        "reason": "测试包含 assert calc_1(2) == 3，且门禁 test_lib_1 通过",
+        "evidence_refs": [
+          "tests/test_lib_1.py",
+          "test_lib_1"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "仓库其他文件及与本次任务无关的改动",
+        "reason": "原始证据仅包含 src/lib_1.py 与 tests/test_lib_1.py"
+      },
+      {
+        "scope": "完整 git 历史或 diff 元数据",
+        "reason": "未提供版本库差异信息"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "tests/test_lib_1.py 未被修改",
+        "reason": "仅提供当前文件内容与哈希，未提供修改前基线哈希或 git diff，无法独立确认文件相对基线未变化"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "src/lib_1.py 的 calc_1(x) 已返回 x + 1，门禁测试通过，测试断言覆盖验收行为，未发现阻断问题；测试文件未修改仅因缺少基线证据而列为未验证。"
+  },
+  "gate_results": [
+    {
+      "name": "test_lib_1",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_lib_1.py",
+        "-q"
+      ],
+      "scope": [
+        "src/lib_1.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 328,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

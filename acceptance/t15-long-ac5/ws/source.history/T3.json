@@ -1,0 +1,9 @@
+{
+  "task_id": "T3",
+  "pre": {
+    "src/lib_3.py": "ZGVmIGNhbGNfMyh4KToKICAgIHJldHVybiB4Cg=="
+  },
+  "post": {
+    "src/lib_3.py": "ZGVmIGNhbGNfMyh4KToKICAgIHJldHVybiB4ICsgMwo="
+  }
+}

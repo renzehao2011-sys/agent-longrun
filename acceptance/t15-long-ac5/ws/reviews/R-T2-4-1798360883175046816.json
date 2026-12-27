@@ -1,0 +1,115 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T2-4-1798360883175046816",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "readonly-T2-4",
+      "readonly": true
+    },
+    "node": {
+      "id": "T2",
+      "kind": "key_node",
+      "plan_revision": 4
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:test_lib_2:exit_code=0",
+        "src/lib_2.py#calc_2",
+        "tests/test_lib_2.py#test_calc_2"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "src/lib_2.py",
+        "content_hash": "sha256:7173ae22f327284bfc1f7804b1c6ce9cf74f3a59b850bb3b0d9ed0cf67abda94",
+        "change": "calc_2(x) 的返回值由 x 改为 x + 2（文件仅含该函数两行）",
+        "task_ids": [
+          "T2"
+        ],
+        "evidence_refs": [
+          "src/lib_2.py#calc_2",
+          "gate:test_lib_2"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "src/lib_2.py 中 calc_2(x) 返回 x + 2",
+        "reason": "实现与验收判据逐字一致，且探针断言 calc_2(2) == 4 验证该表达式结果",
+        "evidence_refs": [
+          "src/lib_2.py#calc_2",
+          "tests/test_lib_2.py#test_calc_2"
+        ]
+      },
+      {
+        "item": "tests/test_lib_2.py 未被要求改动且仍断言 calc_2(2) == 4",
+        "reason": "测试文件内容与判据一致，门禁 tests/test_lib_2.py 1 passed（exit_code=0）",
+        "evidence_refs": [
+          "tests/test_lib_2.py",
+          "gate:test_lib_2"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "仓库其余文件及其他节点的改动",
+        "reason": "本节点产物清单与证据仅覆盖 src/lib_2.py 与 tests/test_lib_2.py"
+      },
+      {
+        "scope": "tests/test_lib_2.py 与改动前基线的逐字节对比",
+        "reason": "只读证据仅给出当前 content_hash，未提供基线 hash 或 VCS diff"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "tests/test_lib_2.py 在本次改动中确实未被修改",
+        "reason": "证据未包含改动前的文件内容或基线哈希，无法做前后比对；仅能确认当前内容与验收判据不冲突"
+      },
+      {
+        "claim": "门禁仅用 calc_2(2)==4 一个输入点验证 x + 2 语义",
+        "reason": "证据中测试只有单一断言；因验收判据明确要求测试文件不得修改，此覆盖程度与任务约束一致，但未覆盖其他输入（如负数、0）"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "src/lib_2.py 的 calc_2(x) 已按要求返回 x + 2，tests/test_lib_2.py 的 test_calc_2 门禁通过且测试文件内容未违背“不得修改”的约束，未发现范围内的缺陷。"
+  },
+  "gate_results": [
+    {
+      "name": "test_lib_2",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_lib_2.py",
+        "-q"
+      ],
+      "scope": [
+        "src/lib_2.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 337,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

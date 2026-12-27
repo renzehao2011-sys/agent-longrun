@@ -1,0 +1,33 @@
+gates:
+  - name: test_lib_1
+    command: ["python3", "-m", "pytest", "tests/test_lib_1.py", "-q"]
+    scope: ["src/lib_1.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_lib_2
+    command: ["python3", "-m", "pytest", "tests/test_lib_2.py", "-q"]
+    scope: ["src/lib_2.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_lib_3
+    command: ["python3", "-m", "pytest", "tests/test_lib_3.py", "-q"]
+    scope: ["src/lib_3.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120
+  - name: test_lib_4
+    command: ["python3", "-m", "pytest", "tests/test_lib_4.py", "-q"]
+    scope: ["src/lib_4.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 120

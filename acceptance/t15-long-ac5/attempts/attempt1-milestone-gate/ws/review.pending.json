@@ -1,0 +1,16 @@
+{
+  "plan_revision": 2,
+  "task_id": "T1",
+  "changed_paths": [
+    "src/lib_1.py"
+  ],
+  "evidence": [
+    "verify:PASS(1.000)",
+    "turns:1",
+    "calls:1",
+    "tests:tests/test_lib_1.py",
+    "context:entries=0,compartments=0,pressure=defer"
+  ],
+  "decisions": [],
+  "note": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+}

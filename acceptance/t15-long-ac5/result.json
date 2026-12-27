@@ -1,0 +1,219 @@
+{
+  "killed_run": {
+    "returncode": -9,
+    "marker_exists": true,
+    "review_pending_exists": true,
+    "plan_tasks": [
+      {
+        "id": "T1",
+        "status": "active"
+      },
+      {
+        "id": "T2",
+        "status": "pending"
+      },
+      {
+        "id": "T3",
+        "status": "pending"
+      },
+      {
+        "id": "T4",
+        "status": "pending"
+      }
+    ],
+    "executor_calls": [
+      {
+        "phase": "kill",
+        "task_id": "T1",
+        "plan_revision": 2
+      }
+    ],
+    "review_attempts": [
+      {
+        "phase": "kill",
+        "node_id": "T1",
+        "action": "SIGKILL before real O4"
+      }
+    ]
+  },
+  "resume_returncode": 0,
+  "resume_result": {
+    "phase": "resume",
+    "run_status": "completed",
+    "run_reason": "short planner returned no more tasks",
+    "steps": [
+      {
+        "status": "ok",
+        "task_id": "T1",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T2",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T3",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T4",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      }
+    ],
+    "final_tasks": [
+      {
+        "id": "T1",
+        "status": "done"
+      },
+      {
+        "id": "T2",
+        "status": "done"
+      },
+      {
+        "id": "T3",
+        "status": "done"
+      },
+      {
+        "id": "T4",
+        "status": "done"
+      }
+    ],
+    "cost_components": {
+      "questioner": {
+        "calls": 1,
+        "tokens_in": 588,
+        "tokens_out": 42,
+        "elapsed_ms": 783.4,
+        "errors": 0
+      },
+      "planner": {
+        "calls": 1,
+        "tokens_in": 1037,
+        "tokens_out": 1594,
+        "elapsed_ms": 4513.1,
+        "errors": 0
+      },
+      "executor": {
+        "calls": 4,
+        "tokens_in": 2952,
+        "tokens_out": 470,
+        "elapsed_ms": 4287.2,
+        "errors": 0
+      },
+      "reviewer": {
+        "calls": 4,
+        "tokens_in": 7850,
+        "tokens_out": 4132,
+        "elapsed_ms": 22934.6,
+        "errors": 0
+      },
+      "short_planner": {
+        "calls": 1,
+        "tokens_in": 2119,
+        "tokens_out": 100,
+        "elapsed_ms": 1180.5,
+        "errors": 0
+      }
+    },
+    "tokens": {
+      "calls": 11,
+      "tokens_in": 14546,
+      "tokens_out": 6338,
+      "elapsed_ms": 33698.8,
+      "errors": 0
+    }
+  },
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done"
+    },
+    {
+      "id": "T2",
+      "status": "done"
+    },
+    {
+      "id": "T3",
+      "status": "done"
+    },
+    {
+      "id": "T4",
+      "status": "done"
+    }
+  ],
+  "review_files": [
+    {
+      "file": "R-T1-2-1798360874349813434.json",
+      "node": "T1",
+      "verdict": "PROCEED",
+      "findings": 0
+    },
+    {
+      "file": "R-T2-4-1798360883175046816.json",
+      "node": "T2",
+      "verdict": "PROCEED",
+      "findings": 0
+    },
+    {
+      "file": "R-T3-6-1798360891699513636.json",
+      "node": "T3",
+      "verdict": "PROCEED",
+      "findings": 0
+    },
+    {
+      "file": "R-T4-8-1798360898453196394.json",
+      "node": "T4",
+      "verdict": "PROCEED",
+      "findings": 0
+    }
+  ],
+  "executor_calls": [
+    {
+      "phase": "kill",
+      "task_id": "T1",
+      "plan_revision": 2
+    },
+    {
+      "phase": "resume",
+      "task_id": "T2",
+      "plan_revision": 4
+    },
+    {
+      "phase": "resume",
+      "task_id": "T3",
+      "plan_revision": 6
+    },
+    {
+      "phase": "resume",
+      "task_id": "T4",
+      "plan_revision": 8
+    }
+  ],
+  "review_attempts": [
+    {
+      "phase": "kill",
+      "node_id": "T1",
+      "action": "SIGKILL before real O4"
+    },
+    {
+      "phase": "resume",
+      "node_id": "T1"
+    },
+    {
+      "phase": "resume",
+      "node_id": "T2"
+    },
+    {
+      "phase": "resume",
+      "node_id": "T3"
+    },
+    {
+      "phase": "resume",
+      "node_id": "T4"
+    }
+  ],
+  "review_pending_exists_final": false
+}

@@ -1,0 +1,89 @@
+{
+  "phase": "resume",
+  "run_status": "completed",
+  "run_reason": "short planner returned no more tasks",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T3",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T4",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done"
+    },
+    {
+      "id": "T2",
+      "status": "done"
+    },
+    {
+      "id": "T3",
+      "status": "done"
+    },
+    {
+      "id": "T4",
+      "status": "done"
+    }
+  ],
+  "cost_components": {
+    "questioner": {
+      "calls": 1,
+      "tokens_in": 588,
+      "tokens_out": 42,
+      "elapsed_ms": 783.4,
+      "errors": 0
+    },
+    "planner": {
+      "calls": 1,
+      "tokens_in": 1037,
+      "tokens_out": 1594,
+      "elapsed_ms": 4513.1,
+      "errors": 0
+    },
+    "executor": {
+      "calls": 4,
+      "tokens_in": 2952,
+      "tokens_out": 470,
+      "elapsed_ms": 4287.2,
+      "errors": 0
+    },
+    "reviewer": {
+      "calls": 4,
+      "tokens_in": 7850,
+      "tokens_out": 4132,
+      "elapsed_ms": 22934.6,
+      "errors": 0
+    },
+    "short_planner": {
+      "calls": 1,
+      "tokens_in": 2119,
+      "tokens_out": 100,
+      "elapsed_ms": 1180.5,
+      "errors": 0
+    }
+  },
+  "tokens": {
+    "calls": 11,
+    "tokens_in": 14546,
+    "tokens_out": 6338,
+    "elapsed_ms": 33698.8,
+    "errors": 0
+  }
+}
