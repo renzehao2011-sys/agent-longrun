@@ -1,0 +1,5 @@
+# 首次 AC3 运行输出中的报错摘录（2026-12-27）
+Traceback (most recent call last):
+  File "/tmp/t15_long_ac3.py", line 141, in <module>
+    item2 = driver2.review_queue.open_items()[0]
+IndexError: tuple index out of range

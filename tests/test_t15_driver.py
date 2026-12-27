@@ -16,7 +16,7 @@ from decision_store import DecisionStore
 from gate_adapter import Gate, GateManifest
 from plan_state import Plan, PlanStore, Task
 from planning_loop import PlanDraft
-from t15_driver import ShortPlan, StepOutcome, T15Driver
+from t15_driver import ShortPlan, StepOutcome, StepRecord, T15Driver
 from ask_queue import append_assumed_decisions
 from human_queue import collect_human_items
 
@@ -440,6 +440,46 @@ def test_human_accept_restores_reviewer_for_later_tasks(tmp_path):
     second = driver.run_step()
     assert second.status == "review_blocked"
     assert reviews == ["T1", "T2"]
+
+
+def test_human_accept_restores_reviewer_on_failure_paths(tmp_path):
+    for mode in ("raise", "non_ok"):
+        run_dir = tmp_path / mode
+        run_dir.mkdir()
+        reviews = []
+
+        def reviewer(request):
+            reviews.append(request.node_id)
+            report = _report(review_id=request.review_id, verdict="ASK_ME")
+            report["node"] = {
+                "id": request.node_id, "kind": "key_node",
+                "plan_revision": request.plan_revision,
+            }
+            return report
+
+        store = PlanStore(run_dir)
+        driver = T15Driver(
+            run_dir, store, GateManifest(gates=()),
+            lambda request: StepOutcome(ok=True, evidence=("ev",)),
+            reviewer=reviewer,
+        )
+        assert _prepare(driver).status == "ready"
+        assert driver.run_step().status == "review_blocked"
+        item = driver.review_queue.open_items()[0]
+        if mode == "raise":
+            def boom():
+                raise RuntimeError("accepted review step failed")
+
+            driver.run_step = boom
+            with pytest.raises(RuntimeError, match="accepted review step failed"):
+                driver.accept_review(item.id, "人工接受")
+        else:
+            driver.run_step = lambda: StepRecord(
+                "failed", driver.store.load(), "T1", reason="boom")
+            result = driver.accept_review(item.id, "人工接受")
+            assert result.status == "failed"
+        assert driver.reviewer is reviewer
+        assert driver.review_queue.open_items()
 
 
 def test_human_reject_rolls_back_and_clears_pending(tmp_path):

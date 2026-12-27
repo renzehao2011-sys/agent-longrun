@@ -2,14 +2,31 @@
   "schema": "error-candidate-review-v1",
   "created": "2026-12-27",
   "author": "agent",
-  "status": "ready_for_review",
-  "merge_approved": false,
+  "status": "merged",
+  "merge_approved": true,
   "pinned_error_dataset_commit": "7b444aa70c0e40785fd6ec16931f6c7b6ee607b9",
+  "merged_error_dataset_commit": "78f4387f664d63026687182285d1f88d231f8be0",
   "merge_gate": {
     "requires_independent_review": true,
     "requires_human_approval": true,
     "reviewer_cannot_equal_author": true,
     "human_cannot_equal_reviewer": true
+  },
+  "independent_review": {
+    "reviewer": "lead",
+    "verdict": "APPROVE",
+    "evidence": [
+      "packet MANIFEST and candidate snapshot match AC3 source",
+      "fix commit a1b4d4d adds finally reviewer restore; failure-path regression added",
+      "./run.sh 285 passed; error-dataset lint 60 entries index synced",
+      "user review: basic pass with 3 requested fixes, all fixed before merge"
+    ],
+    "date": "2026-12-27"
+  },
+  "human_approval": {
+    "approver": "user",
+    "note": "批量审查：基本通过，建议合并前修 3 个小点；修完后明确指示“改好了以后写进错误集就行”。",
+    "date": "2026-12-27"
   },
   "candidates": [
     {
@@ -27,7 +44,8 @@
         "acceptance/t15-long-ac3/README.md"
       ],
       "tests": [
-        "tests/test_t15_driver.py::test_human_accept_restores_reviewer_for_later_tasks"
+        "tests/test_t15_driver.py::test_human_accept_restores_reviewer_for_later_tasks",
+        "tests/test_t15_driver.py::test_human_accept_restores_reviewer_on_failure_paths"
       ]
     }
   ]

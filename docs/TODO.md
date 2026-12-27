@@ -165,6 +165,15 @@ pitfall: AC4 仍是自造小仓库、一个 big-step、O4 只审节点 T9；T24-
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20/T24 验收通过；真实长轨迹不进入离线门禁；error-dataset 只由独立+人工审批后合并。
 -->
 
+<!-- handoff
+step: t15-f9-review-merge-2026-12-27
+progress: 完成 T15-F9 批量审查后的 3 项修正并并入 error-dataset ERR-060：F9 审阅包 README 审批门补上独立审查必须提供 evidence；AC3 失败现场补存 attempts/attempt1-reviewer-leak/attempt1-error.log（IndexError traceback）；新增 `test_human_accept_restores_reviewer_on_failure_paths` 覆盖 run_step 抛异常/返回非 ok 后 reviewer 恢复。用户给出“基本通过，可作为独立审查材料；建议修 3 个小点”，修完明确“改好了以后写进错误集就行”。error-dataset 新增 ERR-060，同步 errors/README、CATEGORIES（pap-longrun S1 11→12、总数 59→60）、根 README；lint 60 entries index synced；合并 commit `78f4387`。F9 审阅包记录独立审查 reviewer=lead APPROVE + 人工审批=user，merge_approved=true；`./run.sh` 285 passed。
+decision: 按用户审查意见只修 3 个具体点再合并，不扩大条目；ERR-060 保持 S1/Fixed；独立审查 reviewer=lead、人工审批=user，按既有 O5 角色记录；合并 commit 写回 F9 审阅包。
+why: 用户明确基本通过但要求补齐 evidence 要求、失败 traceback、失败路径回归后才写入；这三项直接对应 O5 审批门和 reviewer 恢复的回归风险。
+pitfall: 错误集编号 060 已占用，后续从 ERR-061 起；failure-path 测试是通过 monkeypatch run_step 模拟异常/非 ok，不是实际内部异常；AC3 的 reviewer 仍是 stub、gates 关闭、重启仍是新 driver 实例；不要把这些证据外推为真实 O4/崩溃恢复。
+constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20 验收通过；error-dataset 后续修改仍需 SPEC + ./run.sh；真实 smoke 不进入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -421,13 +430,13 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T15-LONG-AC4** | 真实 planner 的 10 任务长轨迹 | ✅ 2026-12-27 | 真实 questioner/planner/short planner/executor/O4；10/10 done，run completed；10 条 pytest gates；O4 milestone 1 次（节点 T9）PROCEED、0 findings；14 calls/16800/4403 tokens，errors=0；证据 `acceptance/t15-long-ac4/`。 |
 | **T24-T7-LONG2** | 12 任务默认窗口长轨迹 | ✅ 2026-12-27 | 12 任务真实 executor/historian，默认 context_window=None；archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；43 executor calls/46 total calls、72770/19442 tokens，errors=0；证据 `acceptance/t24-t7-long2/`。 |
 | **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | ✅ 2026-12-27 | 4 条候选已按独立审查 + 人工审批并入 error-dataset：ERR-056..059，59 条，合并 commit `c16481d`；审阅包与审批记录在 `acceptance/error-candidates-review-2026-12-27/`。 |
-| **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | 审阅包已整理，待独立+人工审查 | 待审包 `acceptance/error-candidates-review-2026-12-27-t15-f9/`（拟 ERR-060，merge_approved=false）；修复+回归+AC3 证据齐全，但未写 error-dataset；需按 O5 独立审查 + 人工审批。 |
+| **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查基本通过并指出 3 个小点；已补 reviewer evidence 要求、attempt1-error.log、失败路径回归 `test_human_accept_restores_reviewer_on_failure_paths`；并入 error-dataset ERR-060（60 条，commit `78f4387`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f9/`。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | 可选，待确认 | tag `v0.9` 已推送；README 重写在 tag 后（commit `0cca027`），tag 不移动；如果要求 release tag 本身包含新 README，可另发 `v0.9.1`。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**284 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**285 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -440,9 +449,11 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/t24-t7-pressure/`、`acceptance/t24-t7-long2/`、
   `acceptance/t15-long-ac1/`、`acceptance/t15-long-ac2/`、
   `acceptance/t15-long-ac3/`、`acceptance/t15-long-ac4/`。
-- 错误集 59 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
+- 错误集 60 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
-  审阅包 `acceptance/error-candidates-review-2026-12-27/`）。
+  审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为
+  ERR-060（`78f4387`，见 **O5-F9**，审阅包
+  `acceptance/error-candidates-review-2026-12-27-t15-f9/`）。
 
 ### 仍后置 / 边界
 
@@ -1378,7 +1389,7 @@ constraint: 不修改 agent-pap 主仓库；不改 accepted 夹具；不改 v_le
 | **T15-F6** | planner `budget.rounds` 小于任务数导致提前 `budget_exhausted` | ✅ 2026-12-26：planner initial prompt 要求 rounds≥待执行任务数，`parse_initial_plan` 不足即抛 `PlannerOutputError`，重试带错误反馈；不静默放宽 driver；离线测试 + C 真实验证 6 passed，证据 `acceptance/t31-f6-fix/`；candidate 见 `acceptance/t31d_wired_smoke/error-candidates/`。 |
 | **T15-F7** | planner `next` 列出超过 2 个任务导致 prepare 失败 | ✅ 2026-12-27：T15-LONG-AC1 首次运行被 `next 最多 2 个` 拒绝；prompt 明确上限，parse initial/short 超限抛 `PlannerOutputError` 并重试；commit `3ad26dd`；candidate 见 `acceptance/t15-long-ac1/error-candidates/`。 |
 | **T15-F8** | planner 把“tests 未修改”列成 done_when，任务全完成后 short planner 返回 gaps | ✅ 2026-12-27：T15-LONG-AC1 第二次运行 6/6 执行成功但仍 needs_clarification；prompt 要求这类约束只放 constraints、short planner 不为纯验证项出任务/gaps；commit `3ad26dd`；第三次 completed；candidate 同目录。 |
-| **T15-F9** | human accept 后未恢复原 reviewer，后续任务跳过独立审查 | ✅ 2026-12-27：T15-LONG-AC3 首次尝试中 T1 人工 accept 后 T2 被强制 PROCEED；`accept_review` 在 `finally` 恢复原 reviewer；新增回归 `test_human_accept_restores_reviewer_for_later_tasks`；commit `a1b4d4d`；候选 `acceptance/t15-long-ac3/error-candidates/`，未合并 error-dataset。 |
+| **T15-F9** | human accept 后未恢复原 reviewer，后续任务跳过独立审查 | ✅ 2026-12-27：T15-LONG-AC3 首次尝试中 T1 人工 accept 后 T2 被强制 PROCEED；`accept_review` 在 `finally` 恢复原 reviewer；新增回归 `test_human_accept_restores_reviewer_for_later_tasks` + 失败路径回归 `test_human_accept_restores_reviewer_on_failure_paths`；commit `a1b4d4d`；候选已并入 error-dataset ERR-060（`78f4387`）。 |
 | **T19 / T10** | 目标偏离 / 并行子 agent | T19 先于 T10；T10 等成本核算和并发状态安全。 |
 
 <!-- handoff

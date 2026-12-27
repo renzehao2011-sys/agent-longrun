@@ -7,4 +7,5 @@ driver 仍使用 human override（强制 PROCEED），因此 T2 被直接标记 
 
 证据：`ws/run.log.md` 中 T1 ASK_ME → T1 PROCEED（human override）→ T2
 PROCEED；`ws/review.queue.json` 只有 T1 的已解决项；`ws/plan.md` 中 T1/T2
-均为 done。修复见 T15-F9，代码 commit `a1b4d4d`。
+均为 done；首次运行的 IndexError traceback 摘录见 `attempt1-error.log`。
+修复见 T15-F9，代码 commit `a1b4d4d`。

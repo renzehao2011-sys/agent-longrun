@@ -34,4 +34,6 @@ commit `a1b4d4d`
 
 ## 预防
 保留回归测试；人工 override 只允许覆盖当前 pending review，后续任务必须恢复
-原 reviewer；真实证据见 `acceptance/t15-long-ac3/`。
+原 reviewer；另补 `run_step` 抛异常/返回非 ok 的失败路径回归
+`test_human_accept_restores_reviewer_on_failure_paths`；真实证据见
+`acceptance/t15-long-ac3/`。
