@@ -255,6 +255,15 @@ pitfall: 报告是固定状态后生成，未改最终任务产物；下游抽�
 constraint: 动作通道仍严格 C；默认 executor_role/text 不变；不宣称 T15/T24 整体验收；真实模型实验不进入离线门禁。
 -->
 
+<!-- handoff
+step: output-ab-c-handoff-2026-12-27
+progress: 完成报告交接下游决策实验（acceptance/report-handoff-ab/）：使用第二轮 32 份报告单独交给下一轮 deepseek-flash，只依据报告输出 is_done/needs_continue/next_action_type/required_actor；32/32 全部正确，四组无差异。C_epistemic 报告带 kind/evidence_refs 标记；C_fields long_blocked 一次缺 inference 标签但决策仍对。说明在 4 类简单状态上报告格式对下游决策无差异，epistemic 结构主要利审计；未做真实代码交接后的产物/测试质量，记 OUTPUT-AB-C-REPORT4。./run.sh 301 passed。
+decision: 暂不将 C_epistemic 作为每轮强制；C_fields+per-test tests[] 保持默认候选；下游决策实验证明四组都足够，因此下一步只有做真实代码交接/产物质量才能区分接入价值。
+why: 用户希望报告交接驱动下一轮动作并测任务质量；本轮先做决策层，结果 ceiling effect，说明需要真实代码级交接才有区分度。
+pitfall: 只给下一轮模型看报告、没有代码/环境；32 次都正确不能证明真实任务质量；C_fields 已出现一次 inference 标签缺失；样本小。
+constraint: 动作通道仍严格 C；默认 executor_role/text 不变；不宣称 T15/T24 整体验收；真实模型实验不进入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -522,7 +531,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **OUTPUT-CODE-ENFORCE** | 更多代码执行约束 vs prompt 约束 | 待做/设计 | 当前 protocol parser/worker/gates/verify 已代码化；应选一条可机检规则做 prompt-only vs code-enforced 对照，不能直接把内部防护当输出格式组。 |
 | **OUTPUT-AB-C-REPORT** | 报告层 A/B/C 输出约束 pilot | 部分完成（pilot；待下一轮） | 已跑短成功 + 长 partial/not_run ×A/B/C/C_epistemic ×2 repeats；发现单 test_status 无法表达多测试，改为 `tests[]` 后 C_fields/C_epistemic 4/4 完整且 wrong=0；C_epistemic 显著更啰嗦；证据 `acceptance/report-format-ab/`；设计见 `docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md`。 |
 | **OUTPUT-AB-C-REPORT2** | 报告层实验第二轮：更多状态 + 更严抽取 | ✅ 2026-12-27 | 新增 short_failed、long_blocked；32/32 抽取成功、wrong=0，31/32 完整；C_fields 平衡但 1 次未抽取 inference，C_epistemic 完整但 token 3–10x；证据 `acceptance/report-format-ab2/`。 |
-| **OUTPUT-AB-C-REPORT3** | 报告层端到端交接/任务质量与接入决策 | 待做 | 用真实报告交接驱动下一轮动作，测任务质量；补 evidence/kind 结构校验；再决定是否接入 B + 局部 C。 |
+| **OUTPUT-AB-C-REPORT3** | 报告交接下游决策实验 | ✅ 2026-12-27 | 用 32 份报告单独驱动下一轮模型，判断完成/继续/动作/责任人；32/32 正确，四组无差异；C_epistemic 有 kind/evidence 标记但未提升此轮决策正确率；仍非实际代码任务质量；证据 `acceptance/report-handoff-ab/`。 |
+| **OUTPUT-AB-C-REPORT4** | 真实代码交接的端到端任务质量 | 待做 | 让下游只凭报告接续真实代码任务（fix/补测/unblock），测最终产物与测试；本轮只做了决策层代理。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
@@ -530,7 +540,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 | 优先级 | 项 | 时间/依赖 | 说明 |
 |---|---|---|---|
-| **P1 下一步** | `OUTPUT-AB-C-REPORT3` | 可直接开始 | 报告层两轮 pilot 已完成；下一轮做端到端交接/任务质量与结构校验，再决定是否接入 B + 局部 C。 |
+| **P1 下一步** | `OUTPUT-AB-C-REPORT4` | 可直接开始 | 报告交接决策 32/32 正确、四组无差异；下一步做真实代码交接的端到端任务质量，再决定是否接入 B + 局部 C。 |
 | P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 等报告层实验后 | 已做全 26 金标+自写 6 任务；剩 planner/reviewer 结构化输出（response_format）与更大真实任务。 |
 | P3 | `OUTPUT-TOOL-CALLING` | 需要改 `core.llm`/runner | provider tool calling vs 当前文本/JSON action 协议；工程量较大。 |
 | P4 | `OUTPUT-DYNAMIC-SLOT` / `OUTPUT-CODE-ENFORCE` | 后置 | 动态槽需定义任务条件；代码约束应挑一条可机检规则做 prompt-only vs code-enforced 对照。 |
@@ -541,7 +551,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**300 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**301 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -558,7 +568,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/t15-long-ac5/`、`acceptance/executor-system-ab/`、
   `acceptance/structured-output-ab/`、`acceptance/structured-output-ab-all/`、
   `acceptance/structured-output-ab-long/`、`acceptance/system-strategy-ab/`、
-  `acceptance/report-format-ab/`、`acceptance/report-format-ab2/`。
+  `acceptance/report-format-ab/`、`acceptance/report-format-ab2/`、
+  `acceptance/report-handoff-ab/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为

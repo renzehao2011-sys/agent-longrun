@@ -6,7 +6,7 @@
 
 > 2026-12-27 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出 A/B 与 system 策略对照；当前 main 为
-> **300 passed**，
+> **301 passed**，
 > v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
@@ -67,6 +67,8 @@ C_epistemic 更啰嗦。证据：
 第二轮加入 short_failed/long_blocked：32/32 抽取成功、wrong=0、31/32 完整；
 C_fields 平衡，C_epistemic 3–10x token。证据：
 [acceptance/report-format-ab2/](../acceptance/report-format-ab2/README.md)。
+报告交接决策：32 份报告单独驱动下一轮判断，32/32 正确，四组无差异；
+证据 [acceptance/report-handoff-ab/](../acceptance/report-handoff-ab/README.md)。
 
 ## 仍未覆盖 / 不要误读
 
@@ -82,7 +84,7 @@ C_fields 平衡，C_epistemic 3–10x token。证据：
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 300 passed
+./run.sh                       # 301 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

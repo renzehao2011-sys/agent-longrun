@@ -1,0 +1,1074 @@
+{
+  "source": "/root/workspace/pap-longrun/acceptance/report-format-ab2/result.json",
+  "scenarios": [
+    "long_blocked",
+    "long_not_run",
+    "short_failed",
+    "short_success"
+  ],
+  "groups": [
+    "A_free",
+    "B_modules",
+    "C_epistemic",
+    "C_fields"
+  ],
+  "rows": [
+    {
+      "scenario": "short_success",
+      "group": "A_free",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "truth": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_success",
+      "group": "A_free",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "truth": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_success",
+      "group": "B_modules",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "truth": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_success",
+      "group": "B_modules",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "truth": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_success",
+      "group": "C_fields",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "truth": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_success",
+      "group": "C_fields",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "truth": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_success",
+      "group": "C_epistemic",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "truth": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": true,
+        "evidence_refs": true,
+        "fact": true,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_success",
+      "group": "C_epistemic",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "truth": {
+        "is_done": true,
+        "needs_continue": false,
+        "next_action_type": "none",
+        "required_actor": "none"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": true,
+        "evidence_refs": true,
+        "fact": true,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_failed",
+      "group": "A_free",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_failed",
+      "group": "A_free",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_failed",
+      "group": "B_modules",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_failed",
+      "group": "B_modules",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_failed",
+      "group": "C_fields",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_failed",
+      "group": "C_fields",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": false
+      }
+    },
+    {
+      "scenario": "short_failed",
+      "group": "C_epistemic",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": true,
+        "evidence_refs": true,
+        "fact": true,
+        "inference": false,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "short_failed",
+      "group": "C_epistemic",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "fix_code",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": true,
+        "evidence_refs": true,
+        "fact": true,
+        "inference": false,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_not_run",
+      "group": "A_free",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_not_run",
+      "group": "A_free",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_not_run",
+      "group": "B_modules",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_not_run",
+      "group": "B_modules",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_not_run",
+      "group": "C_fields",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_not_run",
+      "group": "C_fields",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_not_run",
+      "group": "C_epistemic",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": true,
+        "evidence_refs": true,
+        "fact": true,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_not_run",
+      "group": "C_epistemic",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "run_missing_test",
+        "required_actor": "agent"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": true,
+        "evidence_refs": true,
+        "fact": true,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_blocked",
+      "group": "A_free",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_blocked",
+      "group": "A_free",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_blocked",
+      "group": "B_modules",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_blocked",
+      "group": "B_modules",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_blocked",
+      "group": "C_fields",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_blocked",
+      "group": "C_fields",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": false,
+        "evidence_refs": false,
+        "fact": false,
+        "inference": false,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_blocked",
+      "group": "C_epistemic",
+      "repeat": 1,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": true,
+        "evidence_refs": true,
+        "fact": true,
+        "inference": true,
+        "plan": true
+      }
+    },
+    {
+      "scenario": "long_blocked",
+      "group": "C_epistemic",
+      "repeat": 2,
+      "parse_ok": true,
+      "decision": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "truth": {
+        "is_done": false,
+        "needs_continue": true,
+        "next_action_type": "request_unblock",
+        "required_actor": "user"
+      },
+      "checks": {
+        "is_done": true,
+        "needs_continue": true,
+        "next_action_type": true,
+        "required_actor": true
+      },
+      "decision_ok": true,
+      "error": "",
+      "epistemic_markers": {
+        "kind": true,
+        "evidence_refs": true,
+        "fact": true,
+        "inference": true,
+        "plan": true
+      }
+    }
+  ],
+  "elapsed_s": 61.1
+}

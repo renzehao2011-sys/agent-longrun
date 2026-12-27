@@ -127,3 +127,14 @@
   2712/2316/5083/4764；A/B 介于两者但更不稳定；
 - 结论不变：C_fields + per-test tests[] 是较平衡候选；C_epistemic 留给关键
   节点/跨轮交接；仍需端到端任务质量验证后才能接入。
+
+## 下游交接决策实验（2026-12-27）
+
+证据：[acceptance/report-handoff-ab/](../acceptance/report-handoff-ab/README.md)。
+
+- 把第二轮 32 份报告单独交给下一轮模型，判断是否完成、是否继续、下一步动作
+  类型和责任人；
+- **32/32 决定正确**，A/B/C/C_epistemic 四组无差异；
+- C_epistemic 确实带 kind/evidence_refs，但在这 4 类简单状态上没有提高决策
+  正确率；C_fields 在 long_blocked 一次缺少 inference 标签，决策仍正确；
+- 仍未测真实代码交接后的最终产物/测试，作为 `OUTPUT-AB-C-REPORT4` 后置。

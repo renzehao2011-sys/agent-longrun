@@ -35,6 +35,9 @@
 - 报告层第二轮加入 short_failed/long_blocked：32/32 抽取、wrong=0、31/32
   完整；C_epistemic token 3–10x，暂不接生产。证据：
   [acceptance/report-format-ab2/](./acceptance/report-format-ab2/README.md)。
+- 报告交接下游决策：32 份报告单独驱动下一轮模型，32/32 决定正确、四组无
+  差异；C_epistemic 的结构字段主要利审计，真实代码交接质量仍待测。证据：
+  [acceptance/report-handoff-ab/](./acceptance/report-handoff-ab/README.md)。
 
 ## [v0.9.1] - 2026-12-27
 
