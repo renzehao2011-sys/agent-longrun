@@ -502,7 +502,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **OUTPUT-TOOL-CALLING** | 结构化 tool calling vs 文本/JSON action 协议 | 待做 | 需要 provider 工具接口与 `core.llm`/runner 支持；当前实验不含 tool calling，不能宣称等价。 |
 | **OUTPUT-DYNAMIC-SLOT** | 动态 system 槽/任务自适应 | 待做 | 需要定义短/长/高风险条件集合；当前 no-system 仅 HINT 可用，但长任务适配未测；不与静态 role/v_lean 混为一组。 |
 | **OUTPUT-CODE-ENFORCE** | 更多代码执行约束 vs prompt 约束 | 待做/设计 | 当前 protocol parser/worker/gates/verify 已代码化；应选一条可机检规则做 prompt-only vs code-enforced 对照，不能直接把内部防护当输出格式组。 |
-| **OUTPUT-AB-C-REPORT** | 报告层 A/B/C 输出约束对照实验 | 待做 | 用户提出 A/B/C 三档；修正为只用于报告/交接层，动作通道保持严格 C；设计见 `docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md`；短任务成功 + 长任务部分完成/not_run 状态，A/B/C，测信息完整/准确/虚构/下游解析/token/一致性/任务质量。 |
+| **OUTPUT-AB-C-REPORT** | 报告层 A/B/C 输出约束对照实验 | 待做 | 只用于报告/交接层，动作通道保持严格 C；四条原则（固定模块/关键字段严格/允许空状态/非关键自由）+ 事实/推断/计划分离；`kind` 与 `state` 分轴、fact 需 evidence_refs、inference 需 basis（confidence 不当门禁）、plan 不得计 done、空状态需 reason；指标增加 evidence 可追溯、inference 误报 fact、plan 误报 done、not_run 诚实度；设计见 `docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md`。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 

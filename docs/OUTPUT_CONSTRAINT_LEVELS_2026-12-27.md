@@ -42,3 +42,58 @@
 - 先做 pilot，再决定是否将 B + 局部 C 接入 historian/reviewer/handoff 报告层。
 
 该实验已拆入 TODO（`OUTPUT-AB-C-REPORT`），不阻塞当前默认协议。
+
+## 2026-12-27 后续补充：固定结构、关键语义、允许缺省、区分可信度
+
+用户进一步明确四条：
+
+1. 固定模块：模块名、层级和基本结构稳定；
+2. 关键字段严格：存在、类型、含义、取值规则明确；
+3. 允许空状态：`not_run` / `not_applicable` / `unknown` / `blocked` 等，
+   不为填字段而编造；
+4. 非关键内容自由：解释、分析、补充说明不强制长度/表达。
+
+并要求区分事实、推断和计划，避免把推测当事实、把计划当已完成。
+
+### 需要再改的两点
+
+1. **不要把生命周期状态和认知类型塞进同一个 `status` 枚举。**
+   用户示例里 `test.status=not_run`、`architecture.status=inferred`、
+   `next_action.status=planned` 混合了三种轴。建议拆开：
+
+   ```yaml
+   item:
+     kind: fact | inference | plan
+     state: done | partial | failed | planned | not_run | not_applicable | unknown | blocked
+     evidence_refs: []        # fact 必须能指向证据
+     basis: ""                # inference 必填，说明推断依据
+     confidence: low|medium|high   # 仅 inference 可选；事实不靠自报置信度
+     reason: ""               # 空状态/失败必填
+     next_action: ""          # plan/blocked 必填
+   ```
+
+   - **fact**：必须有 `evidence_refs`（文件哈希、测试输出、gate 结果等），
+     不允许编造；
+   - **inference**：必须有 `basis`，`confidence` 只能作为辅助，**不能当
+     验证门禁**；自报置信度未校准；
+   - **plan**：必须明确 `state=planned` + `next_action`，不能计入已完成；
+   - 对 `not_run` / `not_applicable` / `unknown` / `blocked` 都要求 `reason`；
+     `blocked` 另需 blocker / 需要谁做什么。
+
+2. **区分“schema 合法”和“语义为真”。** schema 只能保证字段有合法类型/
+   枚举；事实是否有证据、测试是否真的通过，仍要由 parser/worker/gates/
+   审查和证据链验证。关键字段建议直接复用现有
+   `evidence_refs`、gate、review 的 `unverified/not_reviewed` 等数据，不新造
+   一个自报信封。
+
+### 更新后的报告层实验指标
+
+除信息完整率、准确/虚构率、下游解析成功率、token、跨轮一致性、任务质量
+外，再加：
+
+- fact 的 evidence 可追溯率；
+- inference 被误报为 fact 的比率；
+- plan 被误报为 done 的比率；
+- `not_run`/`unknown`/`blocked` 是否带 reason、是否被强行填成假内容。
+
+该实验仍为 TODO `OUTPUT-AB-C-REPORT`；动作通道继续严格 C，不受此设计影响。
