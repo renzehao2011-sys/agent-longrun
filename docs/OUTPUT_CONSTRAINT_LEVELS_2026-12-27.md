@@ -97,3 +97,19 @@
 - `not_run`/`unknown`/`blocked` 是否带 reason、是否被强行填成假内容。
 
 该实验仍为 TODO `OUTPUT-AB-C-REPORT`；动作通道继续严格 C，不受此设计影响。
+
+## 第一轮 pilot 结果（2026-12-27）
+
+证据：[acceptance/report-format-ab/](../acceptance/report-format-ab/README.md)。
+
+- 第一版 C 只用一个 `test_status` 字段；长状态同时有 5 个 passed + 1 个
+  not_run，模型无法表达，导致 C/C_epistemic 出现 wrong claim。已改
+  `tests[]` 列表（每项 command/status/reason），并在第二版重跑。
+- 第二版：16 次报告（2 状态×4 组×2 repeats），15/16 成功抽取，C_fields /
+  C_epistemic 各 4/4 完整且 wrong=0；A_free 长状态一次抽取器把测试路径误填
+  files（报告正文没有当修改文件）；B 短状态一次抽取 JSON 解析异常。
+- 报告输出 token 合计：短任务 A346/B132/C_fields252/C_epistemic1666；
+  长任务 A1025/B755/C_fields730/C_epistemic5024。
+- 初步结论：C_fields 是较平衡候选；C_epistemic 区分 fact/inference/plan 更
+  适合关键节点，但每轮都强制过于啰嗦；下一轮修抽取器、补任务质量与更多状态
+  后再决定接入。

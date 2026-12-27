@@ -28,6 +28,10 @@
 - 追加 system 策略对照（role / v_lean / 无 system 两种），48 次全通过；
   无 system 仅 PROTOCOL_HINT 成本最低但样本小，默认仍保留 `executor_role`。
   证据：[acceptance/system-strategy-ab/](./acceptance/system-strategy-ab/README.md)。
+- 报告层 A/B/C/C-epistemic pilot：发现单一 test_status 无法表达混合
+  passed/not_run，改为 per-test `tests[]`；C_fields/C_epistemic 完整但对
+  C_epistemic 每轮强制过于啰嗦。证据：
+  [acceptance/report-format-ab/](./acceptance/report-format-ab/README.md)。
 
 ## [v0.9.1] - 2026-12-27
 

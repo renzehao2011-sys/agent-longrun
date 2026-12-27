@@ -6,7 +6,7 @@
 
 > 2026-12-27 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出 A/B 与 system 策略对照；当前 main 为
-> **298 passed**，
+> **299 passed**，
 > v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
@@ -60,6 +60,11 @@ System 策略对照（role / v_lean / 无 system 两种）6 金标×2 repeats=48
 仍保留 `executor_role`。证据：
 [acceptance/system-strategy-ab/](../acceptance/system-strategy-ab/README.md)。
 
+报告层 A/B/C/C-epistemic pilot：单 test_status 无法表达混合
+passed/not_run，已改 per-test `tests[]`；C_fields/C_epistemic 完整但
+C_epistemic 更啰嗦。证据：
+[acceptance/report-format-ab/](../acceptance/report-format-ab/README.md)。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准通过；
@@ -74,7 +79,7 @@ System 策略对照（role / v_lean / 无 system 两种）6 金标×2 repeats=48
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 298 passed
+./run.sh                       # 299 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

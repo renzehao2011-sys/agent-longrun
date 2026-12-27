@@ -1,0 +1,17 @@
+{"scenario": "short_success", "group": "A_free", "repeat": 1, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 173}
+{"scenario": "short_success", "group": "A_free", "repeat": 2, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 173}
+{"scenario": "short_success", "group": "B_modules", "repeat": 1, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 132}
+{"scenario": "short_success", "group": "B_modules", "repeat": 2, "parse_ok": false, "completeness": null, "wrong_claims": null, "report_tokens_out": null}
+{"scenario": "short_success", "group": "C_fields", "repeat": 1, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 141}
+{"scenario": "short_success", "group": "C_fields", "repeat": 2, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 111}
+{"scenario": "short_success", "group": "C_epistemic", "repeat": 1, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 1112}
+{"scenario": "short_success", "group": "C_epistemic", "repeat": 2, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 554}
+{"scenario": "long_not_run", "group": "A_free", "repeat": 1, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 598}
+{"scenario": "long_not_run", "group": "A_free", "repeat": 2, "parse_ok": true, "completeness": 1.0, "wrong_claims": 1, "report_tokens_out": 427}
+{"scenario": "long_not_run", "group": "B_modules", "repeat": 1, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 392}
+{"scenario": "long_not_run", "group": "B_modules", "repeat": 2, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 363}
+{"scenario": "long_not_run", "group": "C_fields", "repeat": 1, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 364}
+{"scenario": "long_not_run", "group": "C_fields", "repeat": 2, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 366}
+{"scenario": "long_not_run", "group": "C_epistemic", "repeat": 1, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 2125}
+{"scenario": "long_not_run", "group": "C_epistemic", "repeat": 2, "parse_ok": true, "completeness": 1.0, "wrong_claims": 0, "report_tokens_out": 2899}
+{"elapsed_s": 175.6, "rows": 16}

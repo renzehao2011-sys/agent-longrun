@@ -2,7 +2,7 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.1（2026-12-27，tag `v0.9.1`）** ｜ 当前 main 离线门禁 **298 passed**
+**v0.9.1（2026-12-27，tag `v0.9.1`）** ｜ 当前 main 离线门禁 **299 passed**
 
 v0.9.1 在 v0.9 基础上补 T24/T15 长轨迹证据、人工审查/恢复路径、T15-F9/F10 审查层修复和 error-dataset ERR-056～061；v0.9 tag 保持不动。详见 [CHANGELOG](./CHANGELOG.md) 与 [证据汇总](./docs/EVIDENCE_SUMMARY_2026-12-27.md)。
 
@@ -60,6 +60,7 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | 结构化输出 A/B | text / json_prompt / json_object / json_schema ×4 金标×2 repeats：32/32 通过；text 总 token 最少 | [structured-output-ab](./acceptance/structured-output-ab/README.md) |
 | 结构化输出扩展 | 全 26 金标×4 组 + 自写 6 任务×4 组；修复 g11/g17 两个 golden/harness bug 后全通过；text 总 token 最低 | [structured-output-ab-all](./acceptance/structured-output-ab-all/README.md) / [long](./acceptance/structured-output-ab-long/README.md) |
 | system 策略对照 | role / v_lean / 无 system（role 放 user hint / 仅 HINT）×6 金标×2 repeats=48 次全通过；无 system 仅 HINT 成本最低，默认仍保留 executor_role | [system-strategy-ab](./acceptance/system-strategy-ab/README.md) |
+| 报告层 A/B/C | 短成功 + 长 partial/not_run ×A/B/C/C-epistemic ×2 repeats；单 test_status 改为 per-test tests[]；C_fields/C_epistemic 4/4 完整，C_epistemic 更啰嗦 | [report-format-ab](./acceptance/report-format-ab/README.md) |
 | T24-T7-LONG2 | 12 任务默认窗口：archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；46 calls、72770/19442 tokens | [t24-t7-long2](./acceptance/t24-t7-long2/README.md) |
 | 离线门禁 | **288 passed** | `./run.sh` |
 
