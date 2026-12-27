@@ -16,6 +16,13 @@ HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 PROTOCOL_PATH = ROOT / "protocol" / "v1.yaml"
 DEFAULT_SLOT = "v_lean"
+DEFAULT_EXECUTOR_SLOT = "executor_role"
+
+EXECUTOR_SYSTEM = """# T15 EXECUTOR
+执行 user 消息中的当前任务，并严格遵守其中的输出协议。
+只输出所要求的文件/diff/协议内容；不要聊天，不要自称测试通过。
+先验证再结论；没有验证不宣布完成。只改当前任务范围，不扩展。
+"""
 
 #: system section order; kept identical to the frozen reference for v_lean,
 #: and still available for older slots as reference text.
@@ -190,3 +197,15 @@ def build_system(
 
 def system_sha(slot: str = DEFAULT_SLOT, protocol: dict | None = None) -> str:
     return hashlib.sha256(build_system(slot, protocol)).hexdigest()
+
+
+def build_executor_system() -> bytes:
+    """Role-scoped system for the T15 executor.
+
+    This replaces the legacy ``v_lean`` protocol slot for the production
+    executor.  Format and verification rules live in the user-side protocol
+    hint and code; the system only states the role boundary.  The frozen
+    ``v_lean`` slot remains available for reproduction/AB via ``slot=``.
+    """
+    assert_prefix_safe(EXECUTOR_SYSTEM)
+    return EXECUTOR_SYSTEM.encode("utf-8")

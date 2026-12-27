@@ -83,7 +83,7 @@ def test_executor_edits_function_snapshots_and_evidence(tmp_path):
     assert (tmp_path / "src" / "a.py").read_text(encoding="utf-8") == (
         "def f():\n    return 2\n"
     )
-    assert calls[0]["system"].startswith("# CONTROL LAW\n")
+    assert calls[0]["system"].startswith("# T15 EXECUTOR\n")
     assert "# 输出格式" in calls[0]["user"]
     assert "tests=" in calls[0]["user"]
     assert "当前目标文件内容" in calls[0]["user"]

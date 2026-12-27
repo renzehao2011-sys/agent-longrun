@@ -14,7 +14,11 @@ from core.context_bridge import (
     DEFAULT_HISTORIAN_MIN_ENTRIES,
 )
 from core.runner import drive
-from core.system import DEFAULT_SLOT, build_system
+from core.system import (
+    DEFAULT_EXECUTOR_SLOT,
+    build_executor_system,
+    build_system,
+)
 from core.worker import (
     DEFAULT_DENYLIST,
     Worker,
@@ -174,7 +178,7 @@ def make_step_executor(
     paths: Sequence[str] | None = None,
     allow_paths: Sequence[str] | None = None,
     model: str = "deepseek-flash",
-    slot: str = DEFAULT_SLOT,
+    slot: str = DEFAULT_EXECUTOR_SLOT,
     max_turns: int = 6,
     call: Callable[..., dict] | None = None,
     system: str | bytes | None = None,
@@ -192,8 +196,9 @@ def make_step_executor(
     """Build the own T15 executor.
 
     The model call is injectable for tests; production uses ``core.llm.call``.
-    Only the frozen ``v_lean`` slot is supported unless a custom system is
-    supplied, because the own protocol hint is appended to the user prompt.
+    The default system is the role-scoped ``executor_role`` prompt; explicit
+    legacy slots (including ``v_lean``) and custom systems remain available
+    for reproduction and AB.
     """
     explicit_paths = _validate_paths(paths)
     extra_allow = _validated_allow_paths(allow_paths)
@@ -207,12 +212,10 @@ def make_step_executor(
     else:
         static_test = None
     if system is None:
-        if slot != DEFAULT_SLOT:
-            raise ValueError(
-                f"core executor v1 只支持默认槽 {DEFAULT_SLOT}（收到 {slot!r}）；"
-                "其他槽请用 legacy backend 对照"
-            )
-        system_text = build_system(DEFAULT_SLOT).decode("utf-8")
+        if slot == DEFAULT_EXECUTOR_SLOT:
+            system_text = build_executor_system().decode("utf-8")
+        else:
+            system_text = build_system(slot).decode("utf-8")
     else:
         system_text = (
             system.decode("utf-8", "replace") if isinstance(system, bytes)

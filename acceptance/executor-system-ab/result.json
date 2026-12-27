@@ -1,0 +1,150 @@
+{
+  "executor_role": {
+    "slot": "executor_role",
+    "expected_system_prefix": "# T15 EXECUTOR",
+    "prepare_status": "ready",
+    "run_status": "completed",
+    "steps": [
+      {
+        "status": "ok",
+        "task_id": "T1",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T2",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T3",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T4",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      },
+      {
+        "status": "idle",
+        "task_id": "",
+        "reason": "所有任务已完成"
+      }
+    ],
+    "final_tasks": [
+      {
+        "id": "T1",
+        "status": "done"
+      },
+      {
+        "id": "T2",
+        "status": "done"
+      },
+      {
+        "id": "T3",
+        "status": "done"
+      },
+      {
+        "id": "T4",
+        "status": "done"
+      }
+    ],
+    "system_lengths": [
+      112,
+      112,
+      112,
+      112
+    ],
+    "all_system_lengths_consistent": true,
+    "cost_components": {
+      "executor": {
+        "calls": 4,
+        "tokens_in": 1860,
+        "tokens_out": 553,
+        "elapsed_ms": 3744.3,
+        "errors": 0
+      }
+    },
+    "tokens": {
+      "calls": 4,
+      "tokens_in": 1860,
+      "tokens_out": 553,
+      "elapsed_ms": 3744.3,
+      "errors": 0
+    }
+  },
+  "v_lean": {
+    "slot": "v_lean",
+    "expected_system_prefix": "# CONTROL LAW",
+    "prepare_status": "ready",
+    "run_status": "completed",
+    "steps": [
+      {
+        "status": "ok",
+        "task_id": "T1",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T2",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T3",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T4",
+        "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+      },
+      {
+        "status": "idle",
+        "task_id": "",
+        "reason": "所有任务已完成"
+      }
+    ],
+    "final_tasks": [
+      {
+        "id": "T1",
+        "status": "done"
+      },
+      {
+        "id": "T2",
+        "status": "done"
+      },
+      {
+        "id": "T3",
+        "status": "done"
+      },
+      {
+        "id": "T4",
+        "status": "done"
+      }
+    ],
+    "system_lengths": [
+      290,
+      290,
+      290,
+      290
+    ],
+    "all_system_lengths_consistent": true,
+    "cost_components": {
+      "executor": {
+        "calls": 4,
+        "tokens_in": 2268,
+        "tokens_out": 612,
+        "elapsed_ms": 38227.3,
+        "errors": 0
+      }
+    },
+    "tokens": {
+      "calls": 4,
+      "tokens_in": 2268,
+      "tokens_out": 612,
+      "elapsed_ms": 38227.3,
+      "errors": 0
+    }
+  }
+}

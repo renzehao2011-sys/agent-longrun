@@ -4,6 +4,9 @@
 门禁当前为 **288 passed**（`./run.sh`）；真实模型使用 `deepseek-flash` /
 `v_lean`。
 
+> 2026-12-27 后续：executor 默认 system 已切换为 `executor_role`（legacy
+> `v_lean` 保留）；当前 main 为 **290 passed**，v0.9.1 tag 本身仍是 288。
+
 ## T15 / 规划 / 审查证据
 
 | 证据 | 结果 | 边界 / 入口 |

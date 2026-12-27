@@ -53,7 +53,7 @@ def test_golden_once_runs_own_core_and_records_five_steps():
     assert record["record"].startswith("verify=PASS")
     assert record["calls"] == 1
     assert record["tokens_out"] == 4
-    assert record["assemble"].endswith("slot=v_lean")
+    assert record["assemble"].endswith("slot=executor_role")
 
 
 def test_repeat_dual_metrics_are_measured_not_converted():

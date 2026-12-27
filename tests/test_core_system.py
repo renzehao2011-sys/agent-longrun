@@ -24,3 +24,16 @@ def test_default_v_lean_system_is_frozen():
 def test_unknown_slot_is_rejected():
     with pytest.raises(ValueError, match="unknown slot"):
         S.build_system("v_missing")
+
+
+def test_executor_role_system_is_frozen():
+    assert S.DEFAULT_EXECUTOR_SLOT == "executor_role"
+    data = S.build_executor_system()
+    assert len(data) == 276
+    assert hashlib.sha256(data).hexdigest() == (
+        "a2cc1f72afc2cd00537f27364c2d7300cddc3d378030c9372bce7e56262ec87c"
+    )
+    text = data.decode("utf-8")
+    assert text.startswith("# T15 EXECUTOR\n")
+    assert "CONTROL LAW" not in text
+    assert "ENVELOPE" not in text

@@ -14,6 +14,7 @@ import re
 import sys
 
 from gate_adapter import load_manifest
+from core.system import DEFAULT_EXECUTOR_SLOT
 from t15_driver import DriverError
 from t15_runtime import build_t15_runtime, load_env_file
 
@@ -54,7 +55,7 @@ def main(argv=None) -> int:
     parser.add_argument("--test", default=None, help="target test file for runner")
     parser.add_argument("--manifest", required=True, help="gate manifest YAML")
     parser.add_argument("--model", default="deepseek-flash")
-    parser.add_argument("--slot", default="v_lean")
+    parser.add_argument("--slot", default=DEFAULT_EXECUTOR_SLOT)
     parser.add_argument("--steps", type=int, default=1)
     parser.add_argument("--run", action="store_true",
                         help="use T15Driver.run with short-planner continuation")

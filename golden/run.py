@@ -21,7 +21,7 @@ if str(PROJ) not in sys.path:
     sys.path.insert(0, str(PROJ))
 
 from core.executor import make_step_executor
-from core.system import build_system
+from core.system import DEFAULT_EXECUTOR_SLOT, build_executor_system
 from golden import guard
 from plan_state import Plan, Task
 from t15_driver import StepRequest, StepOutcome
@@ -100,7 +100,10 @@ def once(
             "source": case["source"],
             "compile": f"paths={list(paths)} test=tests/test_case.py",
             "route": f"executor=core max_turns={max_turns}",
-            "assemble": f"system={len(build_system())}B slot=v_lean",
+            "assemble": (
+                f"system={len(build_executor_system())}B "
+                f"slot={DEFAULT_EXECUTOR_SLOT}"
+            ),
             "execute": outcome.note,
             "record": f"verify={verify}",
             "pass": passed,

@@ -7,6 +7,10 @@
 > 约束：不改 accepted A/B/C 夹具（`acceptance/runs/{a,b,c}` 的任务数据）；
 > 不改 `v_lean`/默认 system 字节；不宣称 T9/T7 接线、T15 R2、T19/T20 验收通过。
 
+> **后续变更（2026-12-27）**：用户批准调整 `v_lean`/默认 system；生产
+> executor 默认改为 `executor_role` 角色 system，`v_lean` 保留为 686B
+> legacy 槽。见 `EXECUTOR_SYSTEM_2026-12-27.md`；其余 T31-d 结论不变。
+
 ## 模块与所有权
 
 新增 `core/`（本仓自有，不 import `pap`/`agent_pap`）：

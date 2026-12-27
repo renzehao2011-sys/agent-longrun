@@ -1,5 +1,18 @@
 # 变更记录
 
+## [未发布] - 2026-12-27
+
+### Executor system
+
+- 经用户批准，生产 executor 默认 system 从 legacy `v_lean` 槽切换为
+  276B 的 `executor_role` 角色提示词；格式/验证继续由 user 侧
+  `PROTOCOL_HINT`、协议 parser、verifier 与 gates 承担。
+- legacy `v_lean` 686B 槽与哈希保持不变，可用显式 `slot="v_lean"` 复现/
+  A/B；`t15_runtime`/`t15_cli` 默认槽改为 `executor_role`，golden 记录同步。
+- 证据：[docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md)、
+  [acceptance/executor-system-ab/](./acceptance/executor-system-ab/README.md)。
+- 离线门禁：**290 passed**。
+
 ## [v0.9.1] - 2026-12-27
 
 主题：**长轨迹证据补强 + 人工审查/恢复路径 + 审查层修复 + 错误集候选并入。**

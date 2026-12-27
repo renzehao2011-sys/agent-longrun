@@ -20,6 +20,7 @@ from core.context_bridge import (
     DEFAULT_HISTORIAN_MIN_ENTRIES,
 )
 from core.executor import make_step_executor
+from core.system import DEFAULT_EXECUTOR_SLOT
 from cost_ledger import CostContext, CostLedger, tracked_call
 from gate_adapter import GateManifest
 from plan_state import PlanStore
@@ -91,7 +92,7 @@ def build_t15_runtime(
     short_model: str | None = None,
     executor_model: str | None = None,
     reviewer_model: str | None = None,
-    slot: str = "v_lean",
+    slot: str = DEFAULT_EXECUTOR_SLOT,
     headless: bool = False,
     conn: Any = None,
     use_reviewer: bool = True,

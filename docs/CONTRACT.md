@@ -1,6 +1,6 @@
 # 跨仓接口契约（当前：本仓自有核心）
 
-> 状态：2026-12-26（T31-d5）。`vendor/agent-pap` 快照已移除；本仓默认运行时
+> 状态：2026-12-27（executor_role system 切换）。`vendor/agent-pap` 快照已移除；本仓默认运行时
 > 不再 import `pap`/`agent_pap`。原 agent-pap 仓库保持冻结参考，不构成运行时
 > 依赖。历史 O0 的 vendored 快照契约见本文件末尾“历史”。
 
@@ -8,9 +8,11 @@
 
 `core/` 是本仓唯一的模型执行核心，不依赖 vendor：
 
-- `core.system.build_system(slot="v_lean")`：默认 `v_lean` system 字节冻结
-  （686B，sha256 `c506a1...ede403ae`，完整值见 `docs/T31D_CORE.md`）；
-  新 executor 只接受默认 `v_lean`（或调用方显式传入自定义 system）。
+- `core.system.build_executor_system()`：生产 executor 默认使用
+  `executor_role` 角色 system（276B，sha256 `a2cc1f...62ec87c`）；
+  旧 `build_system(slot="v_lean")` 仍保留 686B 冻结字节
+  （sha256 `c506a1...ede403ae`），可通过显式 `slot="v_lean"` 复现/对照；
+  详见 `docs/EXECUTOR_SYSTEM_2026-12-27.md`。
 - `core.protocol.parse_response(text)` / `build_response(...)`：三区信封
   （META/DELTA/NOTE）自有协议；META 只要求 `s`；动作 `mut`/`replace`/
   `need: observe`；代码块在 NOTE 之后。
@@ -53,7 +55,8 @@
 1. `core/`、`t15_runtime`、planner/reviewer adapter、golden runner 与
    fixtures 不得 import vendor `pap` 或旧的 `agent_pap`/`agent_pap_executor`；
    `tests/test_vendor_independence.py` 守卫，`vendor/` 不存在。
-2. `v_lean` 默认 system 字节与 accepted A/B/C 夹具任务数据不改；
+2. `v_lean` legacy 槽 686B 字节与 accepted A/B/C 夹具任务数据不改；生产
+   executor 默认 `executor_role`（用户 2026-12-27 批准）；
 3. T9/T7 执行期接线已离线完成（T31-a1..a3、T31-b1/b4）并做过接线后真实
    smoke（`acceptance/t31d_wired_smoke/`）；D13/TTL 已决定不恢复固定步数
    TTL（answer claim 用哈希/显式失效，见 `docs/TTL_D13_DECISION.md`）；

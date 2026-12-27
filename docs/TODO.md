@@ -201,6 +201,15 @@ pitfall: v0.9.1 仍是 pre-1.0、仍以自造小仓库为主；AC2/AC3/AC5 的�
 constraint: 不改 accepted A/B/C 任务数据与 v_lean/默认 system；保留 T7 上下文栈与 O4 正本；不宣称 T15/R2/T19/T20/T24 验收通过；真实 smoke 不进入离线门禁；error-dataset 只由独立+人工审批后合并。
 -->
 
+<!-- handoff
+step: executor-role-system-2026-12-27
+progress: 用户问 v_lean 是什么/有哪些替代并批准修改后，生产 executor 默认 system 从 legacy v_lean 槽切换为 276B `executor_role` 角色提示词：只保留角色边界，格式/验证由 user PROTOCOL_HINT、parser、worker/gates 承担；新增 `core.system.build_executor_system()`，`make_step_executor`/`t15_runtime`/`t15_cli` 默认 slot=executor_role，显式 slot=v_lean 仍使用 686B 冻结 legacy system；golden assemble 记录同步。4 任务真实 deepseek-flash A/B：executor_role 与 v_lean 都 4/4 done、4 calls，system 112 vs 290 字符（276 vs 686 字节）、本地估算 tokens_in 1860 vs 2268；evidence acceptance/executor-system-ab/。`./run.sh` 290 passed。v0.9.1 tag 仍指向旧发布提交（288 passed）；本轮主分支未打新 tag，README 已标注当前 main 未发布改动。
+decision: 采用“角色作用域 system + 代码/HINT 执行约束”替代通用 v_lean 槽；不做无 system、结构化输出、动态槽选择（风险/改造成本/当前单角色不需要）；v_lean 保留作为可复现 legacy 对照，不移动 v0.9.1 tag。
+why: v_lean 的 control law 与精简槽说明大部分已由 PROTOCOL_HINT、协议 parser、worker.verify、gates 和 O4 承载；executor 只需要明确的角色边界。276B 角色 prompt 更短且与 legacy 协议槽解耦；真实 A/B 验证默认路径与旧槽都能完成相同 4 任务，未见回归。
+pitfall: A/B 只有 4 个简单独立任务、每边 n=1，不能宣称质量或长期稳定性更优；v_lean 仍是 686B 冻结 legacy，历史证据/文档中 v_lean 记录不要改写；当前 main 与 v0.9.1 tag 不同（290 vs 288），发新版本前需明确。
+constraint: 不改 accepted A/B/C 任务数据；保留 legacy v_lean 686B 字节与 T7 上下文栈、O4 正本；不宣称 T15/R2/T19/T20/T24 验收通过；真实 smoke 不进入离线门禁；error-dataset 只由独立+人工审批后合并。
+-->
+
 ## 依赖顺序
 
 ```
@@ -465,7 +474,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**288 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**290 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；

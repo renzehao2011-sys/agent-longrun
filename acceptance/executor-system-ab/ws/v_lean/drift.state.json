@@ -1,0 +1,29 @@
+{
+  "baseline_goal": "4 tasks",
+  "baseline_done_when": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "tests/test_lib_1.py 通过",
+    "tests/test_lib_2.py 通过",
+    "tests/test_lib_3.py 通过",
+    "tests/test_lib_4.py 通过"
+  ],
+  "approved_done_when": [
+    "D1",
+    "D2",
+    "D3",
+    "D4",
+    "tests/test_lib_1.py 通过",
+    "tests/test_lib_2.py 通过",
+    "tests/test_lib_3.py 通过",
+    "tests/test_lib_4.py 通过"
+  ],
+  "approved_done_when_revision": 0,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": ""
+}

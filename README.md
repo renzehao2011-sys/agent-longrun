@@ -2,9 +2,12 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.1（2026-12-27，tag `v0.9.1`）** ｜ 离线门禁 **288 passed**
+**v0.9.1（2026-12-27，tag `v0.9.1`）** ｜ 当前 main 离线门禁 **290 passed**
 
 v0.9.1 在 v0.9 基础上补 T24/T15 长轨迹证据、人工审查/恢复路径、T15-F9/F10 审查层修复和 error-dataset ERR-056～061；v0.9 tag 保持不动。详见 [CHANGELOG](./CHANGELOG.md) 与 [证据汇总](./docs/EVIDENCE_SUMMARY_2026-12-27.md)。
+
+当前 main 另有未发布改动：executor 默认 system 从 legacy `v_lean` 槽切换为
+`executor_role` 角色提示词（A/B 与设计见 [docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md)）；v0.9.1 tag 本身仍是 288 passed。
 
 agent-longrun 关注的是一个比“单次问答写对代码”更难的问题：模型能否围绕一个较长目标，持续维护计划、执行修改、跑测试、接受独立审查，并在失败时继续或返工。
 
@@ -30,7 +33,7 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 
 ## v0.9 / v0.9.1 包含
 
-- **自有执行核心**：`core/` 三区协议、`v_lean` 686B system、LLM/成本封装、workspace executor、多轮 runner/verify、pre/post 快照；planner/reviewer 默认走 `core.llm`。
+- **自有执行核心**：`core/` 三区协议、`executor_role` 角色 system（legacy `v_lean` 686B 保留）、LLM/成本封装、workspace executor、多轮 runner/verify、pre/post 快照；planner/reviewer 默认走 `core.llm`。
 - **T9 执行期接线**：`requirement_refs` / `need:` 执行前置检查，缺回答先澄清；short planner gaps 走 `questioner → clarify → 重试`；缺锚点或无法回答时不执行。
 - **T7 执行期接线**：观察写入 ContextArchive、压力预约/回收、`context_policy` retention、historian 自动压缩（失败 fail-closed）；historian 调用单独记入成本账本。
 - **稳定计划约束**：planner 的 `budget.rounds` 必须覆盖待执行任务数，预算不足报错并带错误反馈重试；不静默放宽 driver 预算。
@@ -39,7 +42,7 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 
 ## 验证与证据
 
-真实模型验证使用 `deepseek-flash` / `v_lean`，同题 smoke 不等同 T15 整体长程验收。
+真实模型验证使用 `deepseek-flash` / `executor_role`（legacy `v_lean` 对照保留），同题 smoke 不等同 T15 整体长程验收。
 
 | 验证 | 结果 | 证据 |
 |---|---|---|
@@ -113,7 +116,7 @@ python3 tools/rerun_real.py --tasks a b c --env-file /path/to/pap.env
 - 真实多轮长程 T9 行为一致性、historian 默认阈值（8 条/config 2）尚未用真实长轨迹完整校准。
 - D13/TTL 已决定不恢复旧固定步数 TTL；answer claim 按证据哈希/显式失效（见 [`docs/TTL_D13_DECISION.md`](./docs/TTL_D13_DECISION.md)）。
 - T15-F1/F2/F3 仍 deferred；`docs/T15_ACCEPTANCE.md` 的 3 条真实长任务是旧 backend 历史证据，不能直接作为新核心验收结论。
-- 不改 accepted A/B/C 夹具任务数据；不改 `v_lean` 默认 system 字节（686B）。
+- 不改 accepted A/B/C 夹具任务数据；legacy `v_lean` 686B 字节保留；executor 默认 system 于 2026-12-27 经用户批准改为 `executor_role`。
 
 ## 相关仓库
 
@@ -127,6 +130,7 @@ python3 tools/rerun_real.py --tasks a b c --env-file /path/to/pap.env
 
 - [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 发行说明
 - [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-12-27.md) — T15/T24 证据汇总
+- [docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md) — executor_role / v_lean 方案与 A/B
 - [docs/TODO.md](./docs/TODO.md) — 执行清单与交接记录
 - [docs/DESIGN.md](./docs/DESIGN.md) — 工作流设计
 - [docs/T31D_CORE.md](./docs/T31D_CORE.md) — 自有核心设计
