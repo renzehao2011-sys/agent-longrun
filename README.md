@@ -55,13 +55,13 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | T24-T7-LONG2 | 12 任务默认窗口：archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；46 calls、72770/19442 tokens | [t24-t7-long2](./acceptance/t24-t7-long2/README.md) |
 | 离线门禁 | **288 passed** | `./run.sh` |
 
-另外，`golden/run.py` 的 g01×3 真实模型运行通过（p1/P3=1.00），证据在 [`acceptance/t31d_validation/golden-g01/`](./acceptance/t31d_validation/golden-g01/)。配套 [`error-dataset`](https://github.com/renzehao2011-sys/error-dataset) 现有 60 条记录：2026-12-26 复核 55 条（23 条修正/加注，提交 `fa6a189`），2026-12-27 经独立审查 + 人工审批并入 T15-F5～F8 候选 ERR-056～059（提交 `c16481d`），随后并入 T15-F9 为 ERR-060（提交 `78f4387`）。
+另外，`golden/run.py` 的 g01×3 真实模型运行通过（p1/P3=1.00），证据在 [`acceptance/t31d_validation/golden-g01/`](./acceptance/t31d_validation/golden-g01/)。配套 [`error-dataset`](https://github.com/renzehao2011-sys/error-dataset) 现有 61 条记录：2026-12-26 复核 55 条（23 条修正/加注，提交 `fa6a189`），2026-12-27 经独立审查 + 人工审批并入 T15-F5～F8 候选 ERR-056～059（提交 `c16481d`）、T15-F9 为 ERR-060（提交 `78f4387`）、T15-F10 为 ERR-061（提交 `6ccc663`）。
 
 错误集候选合并材料（T15-F5～F8，已审查并合并）见 [`acceptance/error-candidates-review-2026-12-27/`](./acceptance/error-candidates-review-2026-12-27/README.md)。
 
 T15-F9（human accept 后 reviewer 泄漏）的审阅/合并记录见 [`acceptance/error-candidates-review-2026-12-27-t15-f9/`](./acceptance/error-candidates-review-2026-12-27-t15-f9/README.md)，已并入 error-dataset ERR-060。
 
-T15-F10（every-step 审查误用 milestone 门禁）的待审包见 [`acceptance/error-candidates-review-2026-12-27-t15-f10/`](./acceptance/error-candidates-review-2026-12-27-t15-f10/README.md)，当前未合并 error-dataset。
+T15-F10（every-step 审查误用 milestone 门禁）的审阅/合并记录见 [`acceptance/error-candidates-review-2026-12-27-t15-f10/`](./acceptance/error-candidates-review-2026-12-27-t15-f10/README.md)，已并入 error-dataset ERR-061。
 
 ## 快速开始
 

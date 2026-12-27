@@ -2,14 +2,30 @@
   "schema": "error-candidate-review-v1",
   "created": "2026-12-27",
   "author": "agent",
-  "status": "ready_for_review",
-  "merge_approved": false,
+  "status": "merged",
+  "merge_approved": true,
   "pinned_error_dataset_commit": "78f4387f664d63026687182285d1f88d231f8be0",
+  "merged_error_dataset_commit": "6ccc66398adaf3516641bf69e4b2d80e88927227",
   "merge_gate": {
     "requires_independent_review": true,
     "requires_human_approval": true,
     "reviewer_cannot_equal_author": true,
     "human_cannot_equal_reviewer": true
+  },
+  "independent_review": {
+    "reviewer": "lead",
+    "verdict": "APPROVE",
+    "evidence": [
+      "fix commit 2937b53 selects step layer for every_step and milestone for milestone; regression test exists",
+      "./run.sh 288 passed; error-dataset lint 61 entries index synced",
+      "user review verified gate layer, NARROW evidence, result, counts; approved merge with 2 optional precision fixes"
+    ],
+    "date": "2026-12-27"
+  },
+  "human_approval": {
+    "approver": "user",
+    "note": "批量审查：通过；完成两个精确化建议后合并。",
+    "date": "2026-12-27"
   },
   "candidates": [
     {

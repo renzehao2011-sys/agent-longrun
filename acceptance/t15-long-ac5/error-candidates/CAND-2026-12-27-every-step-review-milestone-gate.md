@@ -8,7 +8,7 @@
 - **数据集版本**：78f4387f664d63026687182285d1f88d231f8be0
 
 ## 现象
-T15-LONG-AC5 首次运行：4 任务计划，`review_mode=every_step`、gates 开启；
+T15-LONG-AC5 首次尝试（kill→resume 后）：4 任务计划，`review_mode=every_step`、gates 开启；
 T1 执行完成后 review 阶段收到真实 O4 `NARROW`，报告指出 T1 自身
 `src/lib_1.py`/`test_lib_1` 通过，但 milestone 聚合门禁把尚未执行的 T2–T4
 测试也纳入并判 fail，导致 T1 无法 PROCEED，run 停在 review_blocked。
