@@ -38,6 +38,9 @@
 - 报告交接下游决策：32 份报告单独驱动下一轮模型，32/32 决定正确、四组无
   差异；C_epistemic 的结构字段主要利审计，真实代码交接质量仍待测。证据：
   [acceptance/report-handoff-ab/](./acceptance/report-handoff-ab/README.md)。
+- 真实代码交接：20/20 executor 成功、pytest 全过、已完成文件未误改；
+  no_report 对照也全过，简单任务上报告格式无区分度。证据：
+  [acceptance/report-handoff-exec/](./acceptance/report-handoff-exec/README.md)。
 
 ## [v0.9.1] - 2026-12-27
 

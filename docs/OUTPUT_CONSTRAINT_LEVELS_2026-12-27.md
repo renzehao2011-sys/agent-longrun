@@ -138,3 +138,20 @@
 - C_epistemic 确实带 kind/evidence_refs，但在这 4 类简单状态上没有提高决策
   正确率；C_fields 在 long_blocked 一次缺少 inference 标签，决策仍正确；
 - 仍未测真实代码交接后的最终产物/测试，作为 `OUTPUT-AB-C-REPORT4` 后置。
+
+## 真实代码交接实验（2026-12-27）
+
+证据：[acceptance/report-handoff-exec/](../acceptance/report-handoff-exec/README.md)。
+
+- 两场景（short_failed / long_not_run）×（A/B/C/C_epistemic + no_report）×
+  2 repeats = 20 次；
+- 20/20 executor 成功、最终 pytest 全过；short 只改 `src/calc.py`，long 只改
+  `src/lib_6.py`，已完成文件保持不变；
+- `no_report` 对照组也全过，说明在这两个简单任务上，workspace 自身信息足够，
+  报告格式对最终修复结果没有区分度；
+- C_fields 在 long 场景两次都用了 2 次 executor call（先 observe），其他多数
+  1 次；C_epistemic 报告 token 重，但下游执行本身 1 次。
+
+结论：报告层格式至少不会破坏真实代码交接；但没有证据支持每轮强制
+C_epistemic；若要测报告内容的独立贡献，需要更复杂/缺少源码线索的任务
+（`OUTPUT-AB-C-REPORT5`，可选）。报告层暂不接生产。

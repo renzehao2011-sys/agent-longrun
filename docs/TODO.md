@@ -264,6 +264,15 @@ pitfall: 只给下一轮模型看报告、没有代码/环境；32 次都正确�
 constraint: 动作通道仍严格 C；默认 executor_role/text 不变；不宣称 T15/T24 整体验收；真实模型实验不进入离线门禁。
 -->
 
+<!-- handoff
+step: output-ab-c-code-handoff-2026-12-27
+progress: 完成真实代码交接实验（acceptance/report-handoff-exec/）：short_failed/long_not_run 两场景×（A/B/C/C_epistemic+no_report）×2 repeats=20 次；20/20 executor 成功、最终 pytest 全过；short 只改 src/calc.py，long 只改 src/lib_6.py，已完成文件未误改；no_report 也全过。C_fields 在 long 两次都 2 calls（先 observe），C_epistemic 报告重但执行 1 call。说明简单任务上报告格式对最终修复无区分度，也说明报告至少不会损坏交接。未证明报告独立贡献；复杂/缺源码线索留 OUTPUT-AB-C-REPORT5 可选。./run.sh 302 passed。
+decision: 报告层暂不接生产，C_epistemic 不每轮强制；将接下来优先级改为“v0.9.2 发布收口或 OUTPUT-TOOL-CALLING”，报告层只保留 C_fields+per-test tests[] 作为候选。
+why: 四组+no_report 在真实代码交接中全部成功，说明 workspace 自身信息盖过报告格式差异；继续堆简单报告实验边际收益低。
+pitfall: 这里仍是简单两场景，no_report 也能靠测试/源码完成，未测真报告独立价值；不要由此声称报告层无用或已具备面向复杂长程的结论。
+constraint: 动作通道仍严格 C；默认 executor_role/text 不变；不宣称 T15/T24 整体验收；真实模型实验不进入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -532,7 +541,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **OUTPUT-AB-C-REPORT** | 报告层 A/B/C 输出约束 pilot | 部分完成（pilot；待下一轮） | 已跑短成功 + 长 partial/not_run ×A/B/C/C_epistemic ×2 repeats；发现单 test_status 无法表达多测试，改为 `tests[]` 后 C_fields/C_epistemic 4/4 完整且 wrong=0；C_epistemic 显著更啰嗦；证据 `acceptance/report-format-ab/`；设计见 `docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md`。 |
 | **OUTPUT-AB-C-REPORT2** | 报告层实验第二轮：更多状态 + 更严抽取 | ✅ 2026-12-27 | 新增 short_failed、long_blocked；32/32 抽取成功、wrong=0，31/32 完整；C_fields 平衡但 1 次未抽取 inference，C_epistemic 完整但 token 3–10x；证据 `acceptance/report-format-ab2/`。 |
 | **OUTPUT-AB-C-REPORT3** | 报告交接下游决策实验 | ✅ 2026-12-27 | 用 32 份报告单独驱动下一轮模型，判断完成/继续/动作/责任人；32/32 正确，四组无差异；C_epistemic 有 kind/evidence 标记但未提升此轮决策正确率；仍非实际代码任务质量；证据 `acceptance/report-handoff-ab/`。 |
-| **OUTPUT-AB-C-REPORT4** | 真实代码交接的端到端任务质量 | 待做 | 让下游只凭报告接续真实代码任务（fix/补测/unblock），测最终产物与测试；本轮只做了决策层代理。 |
+| **OUTPUT-AB-C-REPORT4** | 真实代码交接的端到端任务质量 | ✅ 2026-12-27 | short_failed/long_not_run 两场景×4 报告组+no_report×2 repeats=20 次；20/20 executor 成功、最终 pytest 全过、完成文件未误改；no_report 也全过 → 简单任务无区分度；证据 `acceptance/report-handoff-exec/`。 |
+| **OUTPUT-AB-C-REPORT5** | 更复杂/缺源码线索的报告交接 | 待做/可选 | 当前简单任务 A/B/C/no_report 全部通过；需更复杂多文件/信息缺失场景才能测报告独立贡献；否则不做报告层接入。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
@@ -540,7 +550,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 | 优先级 | 项 | 时间/依赖 | 说明 |
 |---|---|---|---|
-| **P1 下一步** | `OUTPUT-AB-C-REPORT4` | 可直接开始 | 报告交接决策 32/32 正确、四组无差异；下一步做真实代码交接的端到端任务质量，再决定是否接入 B + 局部 C。 |
+| **P1 下一步** | `v0.9.2` 发布或 `OUTPUT-TOOL-CALLING` | 待确认 | 报告层实验（A/B/C/C-epistemic、决策、代码交接）已完成且简单任务无区分度；下一步可选收口发布或开始 tool calling 试点。 |
 | P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 等报告层实验后 | 已做全 26 金标+自写 6 任务；剩 planner/reviewer 结构化输出（response_format）与更大真实任务。 |
 | P3 | `OUTPUT-TOOL-CALLING` | 需要改 `core.llm`/runner | provider tool calling vs 当前文本/JSON action 协议；工程量较大。 |
 | P4 | `OUTPUT-DYNAMIC-SLOT` / `OUTPUT-CODE-ENFORCE` | 后置 | 动态槽需定义任务条件；代码约束应挑一条可机检规则做 prompt-only vs code-enforced 对照。 |
@@ -551,7 +561,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**301 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**302 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -569,7 +579,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/structured-output-ab/`、`acceptance/structured-output-ab-all/`、
   `acceptance/structured-output-ab-long/`、`acceptance/system-strategy-ab/`、
   `acceptance/report-format-ab/`、`acceptance/report-format-ab2/`、
-  `acceptance/report-handoff-ab/`。
+  `acceptance/report-handoff-ab/`、`acceptance/report-handoff-exec/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为
