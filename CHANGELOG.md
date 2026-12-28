@@ -28,6 +28,9 @@
   默认；仍是合成长轨迹初步校准。证据：
   [acceptance/t24-threshold-pilot/](./acceptance/t24-threshold-pilot/README.md)。
   离线门禁：**309 passed**。
+- 新增实验决策索引：
+  [docs/EXPERIMENT_DECISIONS_2026-12-29.md](./docs/EXPERIMENT_DECISIONS_2026-12-29.md)，
+  集中记录默认行为、实验结论、证据入口与处置原则。
 
 ## [v0.9.2] - 2026-12-28
 

@@ -1,0 +1,52 @@
+# 实验决策索引（2026-12-29）
+
+本页汇总 2026-12-27～29 的实验结论、默认行为与证据入口。**实验结果原则上全部
+保留为审计证据；只有经过验证且不改变风险边界的改动才进入默认代码。**
+
+## 默认行为（当前 main）
+
+- Executor：`executor_role` 276B system + 文本三区信封；
+  `v_lean` 686B 保留可显式对照；可选 `protocol_hint` 参数；
+- 结构化输出：JSON 协议与 `response_format` 可选，默认不启用；
+- Planner / Reviewer：当前 JSON 文本契约，默认不设 `response_format`；
+- Tool calling：单 `emit_response` 通道仅作实验；默认仍文本协议，不接生产；
+- 报告层：A/B/C/C_epistemic 不接入生产；`C_fields + per-test tests[]`
+  仅作为候选；
+- 动态 system 槽：不启用；默认静态 `executor_role`；
+- 代码约束：tests 只读/writable scope、deny list、verify/require_change、
+  签名/大改限制继续保留；
+- historian：默认 `historian_min_entries=8`、`keep_entries=2`，暂不降低；
+- O4 reviewer：`auto`；报告层 schema、tool calling loop 仍未接。
+
+## 实验与决策
+
+| 实验 | 问题 | 结果摘要 | 决策 | 证据 |
+|---|---|---|---|---|
+| executor role vs v_lean | 默认 system 用什么 | role 更省且 4/4 done；`v_lean` 保留 | 默认 `executor_role`；legacy 保留 | [executor-system-ab](../acceptance/executor-system-ab/README.md) |
+| system 策略 | role / v_lean / 无 system | 6 金标×4 组×2 repeats=48/48；无 system 仅 HINT 最省但样本小 | 默认 role 不变；无 system 不做默认 | [system-strategy-ab](../acceptance/system-strategy-ab/README.md) |
+| 结构化输出（动作通道） | text / JSON prompt/object/schema | 全 26 金标与自写 6 任务；text 总 token 最低，修复 g11/g17 金标 bug 后全通过 | 默认 text；JSON 支持保留可选 | [structured-output-ab-all](../acceptance/structured-output-ab-all/README.md)、[long](../acceptance/structured-output-ab-long/README.md) |
+| planner/reviewer 结构化输出 | 是否默认 `json_object` | planner 8/8、reviewer 4/4；全部 1 call、无重试；成本接近 | 默认保持 JSON 文本；正式 schema 未测 | [planner-reviewer-ab](../acceptance/planner-reviewer-ab/README.md) |
+| tool calling | 原生工具调用是否优于文本/JSON | 单 `emit_response` 工具 48/48；tool 15/15 使用 tool_calls 但 token 最高；首轮发现提示词冲突 | 不接生产；单工具仅证据；多工具 loop 后置 | [tool-calling-ab](../acceptance/tool-calling-ab/README.md) |
+| 报告层 A/B/C | 报告约束层级如何取舍 | C_fields/C_epistemic 完整但 C_epistemic 3–10x token；`tests[]` 列表是必要修正 | 不接生产；C_fields+per-test 为候选；C_epistemic 仅关键节点 | [report-format-ab](../acceptance/report-format-ab/README.md)、[ab2](../acceptance/report-format-ab2/README.md) |
+| 报告交接 | 报告能否驱动下游决策/代码 | 决策 32/32、简单代码交接 20/20；四组/no_report 无差异 | 不接生产；复杂任务才可能体现报告价值 | [report-handoff-ab](../acceptance/report-handoff-ab/README.md)、[exec](../acceptance/report-handoff-exec/README.md) |
+| 动态槽 | 按任务难度动态选 role/无 system | 26 金标×3 组；role/none 26/26，dynamic 25/26；none 最省 | 不做动态槽；默认 role | [dynamic-slot-ab](../acceptance/dynamic-slot-ab/README.md) |
+| 代码执行约束 | 提示禁改测试 vs 代码只读 | no_guard 2/2 改测试变绿；prompt_only/code_enforced 均不改测试 | 保留 tests 只读/writable scope；不以样本宣称 code 优于 prompt | [code-enforce-ab](../acceptance/code-enforce-ab/README.md) |
+| 真实项目 T15 基线 | T15 在真实项目任务上能否完成 | agent-pap pre-R2 快照 + R2 参考测试：2/2 done、14 tests passed、2 reviewer PROCEED、3 minor；首次 gate 合并配置失败后按文件拆 gate 完成 | 作为真实项目基线；3 minor 已应用到 agent-pap `c2ecdd2` | [t15-r2-agent-pap](../acceptance/t15-r2-agent-pap/README.md) |
+| T24 阈值 pilot | 降低 historian 阈值是否更好 | 8/2 基线 46 calls/72770/19442；4/2 59/122811/25296；2/1 78/189440/39129；均 12/12 done | 暂不降低；默认 8/2；真实长轨迹校准仍待做 | [t24-threshold-pilot](../acceptance/t24-threshold-pilot/README.md) |
+
+## 实验结果处置
+
+- **已进入代码/默认**：`executor_role` 默认、可选 `protocol_hint`、JSON 协议
+  可选支持、g11/g17 golden 修复；agent-pap 3 minor 修复（`c2ecdd2`）。
+- **只保留证据、不接生产**：tool calling、报告层 A/B/C、动态槽、代码约束
+  对比、planner/reviewer `response_format`、T24 阈值 pilot。
+- **不修改默认**：文本三区协议、`executor_role`、历史 8/2、tests 只读。
+- **待做**：T20 真实语料、真实长轨迹上的 T24 校准、T19/T20 整体验收；
+  v0.9.3 等真实验证后再考虑。
+
+## 证据原则
+
+1. 所有真实模型实验都不进入离线门禁；
+2. 实验失败/单次随机失败必须保留；
+3. 不把简单金标上的结论外推到复杂长程；
+4. 代码约束只保证边界，语义正确性仍由 verify/gates/review 判定。

@@ -146,6 +146,7 @@ python3 tools/rerun_real.py --tasks a b c --env-file /path/to/pap.env
 ## 文档入口
 
 - [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 / v0.9.2 发行说明
+- [docs/EXPERIMENT_DECISIONS_2026-12-29.md](./docs/EXPERIMENT_DECISIONS_2026-12-29.md) — 实验结论、默认行为与证据索引
 - [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-12-27.md) — T15/T24 证据汇总
 - [docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md) — executor_role / v_lean 方案与 A/B
 - [docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md](./docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md) — 报告层 A/B/C/C-epistemic 设计与 pilot（暂不接生产）
