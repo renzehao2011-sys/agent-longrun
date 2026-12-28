@@ -2,7 +2,7 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.2（2026-12-28，tag `v0.9.2`，tag 时 304 passed）** ｜ 当前 main 离线门禁 **307 passed**
+**v0.9.2（2026-12-28，tag `v0.9.2`，tag 时 304 passed）** ｜ 当前 main 离线门禁 **308 passed**
 
 v0.9.2 在 v0.9.1 基础上，将 executor 默认 system 从 legacy `v_lean` 切换为 276B
 `executor_role`（legacy `v_lean` 686B 与 A/B 对照保留），补充 JSON 结构化输出、
@@ -68,12 +68,13 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | 动态槽位 pilot | L1→空 system、L2/L3→executor_role：dynamic 25/26，role/none 均 26/26；none token 最低；动态规则无收益 | [dynamic-slot-ab](./acceptance/dynamic-slot-ab/README.md) |
 | 代码约束 pilot | 冲突测试场景：code_enforced/prompt_only 均不改测试并报告 need/fail；no_guard 2/2 改测试变绿 | [code-enforce-ab](./acceptance/code-enforce-ab/README.md) |
 | planner/reviewer 结构化输出 | planner 8/8、reviewer 4/4 全部 1 call 成功；json_object 未减少重试、成本接近，默认仍文本 JSON 契约 | [planner-reviewer-ab](./acceptance/planner-reviewer-ab/README.md) |
+| 真实项目 T15 R2 基线 | agent-pap pre-R2 快照上的 R2 工具剪枝任务：2/2 任务 done、14 参考测试通过、9 calls/36650/26372；reviewer 2 次 PROCEED（3 minor） | [t15-r2-agent-pap](./acceptance/t15-r2-agent-pap/README.md) |
 | 报告层 A/B/C | 短成功 + 长 partial/not_run ×A/B/C/C-epistemic ×2 repeats；单 test_status 改为 per-test tests[]；C_fields/C_epistemic 4/4 完整，C_epistemic 更啰嗦 | [report-format-ab](./acceptance/report-format-ab/README.md) |
 | 报告层第二轮 | 新增 short_failed、long_blocked；32/32 抽取成功、wrong=0；31/32 完整；C_fields 平衡，C_epistemic 仍很啰嗦 | [report-format-ab2](./acceptance/report-format-ab2/README.md) |
 | 报告交接决策 | 32 份报告单独驱动下一轮判断：32/32 正确；四组无差异，C_epistemic 的 kind/evidence 主要利审计 | [report-handoff-ab](./acceptance/report-handoff-ab/README.md) |
 | 报告交接代码 | 20/20 真实代码任务成功、pytest 全过、已完成文件未误改；no_report 也全过，简单任务无区分度 | [report-handoff-exec](./acceptance/report-handoff-exec/README.md) |
 | T24-T7-LONG2 | 12 任务默认窗口：archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；46 calls、72770/19442 tokens | [t24-t7-long2](./acceptance/t24-t7-long2/README.md) |
-| 离线门禁 | **307 passed** | `./run.sh` |
+| 离线门禁 | **308 passed** | `./run.sh` |
 
 另外，`golden/run.py` 的 g01×3 真实模型运行通过（p1/P3=1.00），证据在 [`acceptance/t31d_validation/golden-g01/`](./acceptance/t31d_validation/golden-g01/)。配套 [`error-dataset`](https://github.com/renzehao2011-sys/error-dataset) 现有 61 条记录：2026-12-26 复核 55 条（23 条修正/加注，提交 `fa6a189`），2026-12-27 经独立审查 + 人工审批并入 T15-F5～F8 候选 ERR-056～059（提交 `c16481d`）、T15-F9 为 ERR-060（提交 `78f4387`）、T15-F10 为 ERR-061（提交 `6ccc663`）。
 

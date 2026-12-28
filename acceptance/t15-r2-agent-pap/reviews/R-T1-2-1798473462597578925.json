@@ -1,0 +1,173 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T1-2-1798473462597578925",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "R-T1-2-1798473462597578925",
+      "readonly": true
+    },
+    "node": {
+      "id": "T1",
+      "kind": "key_node",
+      "plan_revision": 2
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "r2_select_tools"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "pap/select_tools.py",
+        "content_hash": "sha256:ef24a1656773aa56357b5ad9a8e9de65ab814e616f9a983f3a1861c2ffcd6fa7",
+        "change": "新增 CORE_TOOLS 常量和 select_with_core()，保持既有 select_tools/select_or_all/render 不变",
+        "task_ids": [
+          "T1"
+        ],
+        "evidence_refs": [
+          "r2_select_tools",
+          "pap/select_tools.py",
+          "tests/test_select_tools.py"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "correctness",
+        "severity": "minor",
+        "location": "pap/select_tools.py#select_tools / pap/select_tools.py#select_tools.__doc__",
+        "wrong": "同一模块中，limit=0 的含义不一致：新增的 select_with_core 按判据把 limit=0 解释为“只保留核心工具”；而既有 select_tools 使用 `return names[:limit] if limit else names`，把 limit=0 当作假值，因此会返回全部命中工具，与其 docstring 的“limit=N → 只取前 N 个”矛盾。",
+        "why": "两处限制语义位于同一模块且都名为 limit，调用方若按 select_with_core 的语义向 select_tools 传 limit=0，会得到相反结果；将来若 select_or_all/render 被复用并与 core 版本配合，容易误判 limit 行为。",
+        "fix": "在 select_tools 中把判断改为 `return names[:limit] if limit is not None else names`，并同步在 docstring 明确“limit=0 返回空列表、limit=None 不截断”；这不改变任何现有非 0 传入的行为。",
+        "reverify": "python3 -m pytest tests/test_select_tools.py -q（并新增断言 select_tools(task, TOOLS, limit=0) == []）",
+        "evidence_refs": [
+          "pap/select_tools.py",
+          "tests/test_select_tools.py"
+        ],
+        "related_decision": ""
+      },
+      {
+        "id": "F2",
+        "category": "test-evidence",
+        "severity": "minor",
+        "location": "tests/test_select_tools.py#test_select_with_core_limit_is_total_and_core_never_cut",
+        "wrong": "验收判据明确列出“limit=0 等同只保留核心”，但测试只覆盖 limit=1/2/3/4 和默认 None，没有对 limit=0 的直接断言；limit=0 走的是 `limit <= 0` 分支，现有 limit=1 用例走的是 `remaining = max(limit - len(picked), 0)` 分支，二者不是同一条路径。",
+        "why": "若后续有人把核心保护逻辑从 `limit <= 0` 分支挪到 remaining 计算里并写反，现有测试无法告警，验收判据的这一条缺少可回归的直接证据。",
+        "fix": "在 test_select_with_core_limit_is_total_and_core_never_cut 中追加 `assert ST.select_with_core(task, TOOLS, limit=0) == [\"observe\", \"act\", \"verify\"]`，可选补一条 limit=None 显式传参与默认值结果一致的断言。",
+        "reverify": "python3 -m pytest tests/test_select_tools.py -q",
+        "evidence_refs": [
+          "tests/test_select_tools.py",
+          "pap/select_tools.py#select_with_core"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "CORE_TOOLS = (\"observe\", \"act\", \"verify\") 顺序正确，被 select_with_core 用作默认 core",
+        "reason": "与验收判据的第一项逐字一致，且测试 test_select_with_core_keeps_capability_boundary 断言 picked[:3] == [\"observe\", \"act\", \"verify\"] 予以印证",
+        "evidence_refs": [
+          "pap/select_tools.py#CORE_TOOLS",
+          "tests/test_select_tools.py"
+        ]
+      },
+      {
+        "item": "select_with_core 先按 core 顺序保留 tools 中存在的核心工具，再追加 triggers 命中的非核心工具（同分按名字确定性排序）",
+        "reason": "实现为 picked=[name for name in core if name in tools] 且 scored 中跳过 picked_set；limit=4 用例断言返回 [\"observe\",\"act\",\"verify\",\"deploy\"]",
+        "evidence_refs": [
+          "pap/select_tools.py#select_with_core",
+          "tests/test_select_tools.py"
+        ]
+      },
+      {
+        "item": "limit 是总工具数上限而非额外工具数，且核心工具永不删除、总数可超过 limit",
+        "reason": "remaining = max(limit - len(picked), 0)，limit=1/2/3 均只返回三个核心工具，limit=4 才追加 1 个额外工具，与判据一致",
+        "evidence_refs": [
+          "pap/select_tools.py#select_with_core",
+          "tests/test_select_tools.py"
+        ]
+      },
+      {
+        "item": "limit=None 不截断、无命中时仍保留核心工具",
+        "reason": "`if limit is None: return picked + extra`，test_select_with_core_no_hit_still_keeps_core 与 keeps_capability_boundary 覆盖",
+        "evidence_refs": [
+          "pap/select_tools.py#select_with_core",
+          "tests/test_select_tools.py"
+        ]
+      },
+      {
+        "item": "未改动 select_tools/select_or_all/render 的排序、回退与红线语义（选择结果不进 system）",
+        "reason": "既有 10 条测试全通过，test_never_in_system 仍守住宿主红线",
+        "evidence_refs": [
+          "r2_select_tools",
+          "tests/test_select_tools.py"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "pap/runner.py、experiments/tool_prune.py 等本模块外部调用方",
+        "reason": "证据仅提供 pap/select_tools.py 与 tests/test_select_tools.py；模块 docstring 声称本模块不在生产路径，但未提供调用方文件以核验是否有人误用 select_tools(limit=0)"
+      },
+      {
+        "scope": "docs/DELETION_AUDIT.md 中关于本模块“不在生产路径”的记载",
+        "reason": "未提供该文档内容，无法核对 docstring 与审计文档的一致性"
+      },
+      {
+        "scope": "claim/decision 记录",
+        "reason": "本次输入未提供任何 claim 或 decision 记录，无从做假设符合性判断（不作为 finding）"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "pap/select_tools.py 的 docstring 所述“全仓调用方只有 experiments/tool_prune.py 与 tests/test_select_tools.py”",
+        "reason": "未提供全仓检索或调用方文件证据，无法确认"
+      },
+      {
+        "claim": "select_tools 的 limit=0 行为在实际调用路径中产生过误解或影响",
+        "reason": "未提供调用方代码；该条按同模块语义一致性记为 minor 而非阻断"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "CORE_TOOLS 与 select_with_core 的实现逐项满足验收判据（核心顺序、追加 triggers 命中、limit 为总上限、核心永不删、None 不截断），门禁 10 passed；仅余两处 minor：旧 select_tools 的 limit=0 语义与新的核心版本不一致，以及测试缺少 limit=0 的直接断言，均可在后续顺手修正，不阻断本节点。"
+  },
+  "gate_results": [
+    {
+      "name": "r2_select_tools",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_select_tools.py",
+        "-q"
+      ],
+      "scope": [
+        "pap/select_tools.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 912,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..........                                                               [100%]\n10 passed in 0.12s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

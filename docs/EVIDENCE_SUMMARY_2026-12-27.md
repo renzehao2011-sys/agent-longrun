@@ -6,7 +6,7 @@
 
 > 2026-12-27～28 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling 实验；v0.9.2
-> tag 当前门禁 **304 passed**；当前 main 307 passed；v0.9.1 tag 本身仍是 288。
+> tag 当前门禁 **304 passed**；当前 main 308 passed；v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
 
@@ -89,6 +89,11 @@ planner/reviewer 结构化输出 pilot：planner 8/8、reviewer 4/4 全部 1 cal
 无解析/校验重试；json_object 未提升成功率，默认仍文本 JSON 契约。证据：
 [acceptance/planner-reviewer-ab/](../acceptance/planner-reviewer-ab/README.md)。
 
+真实项目 T15 基线：agent-pap pre-R2 快照 + R2 参考测试；2/2 任务 done、
+14 tests passed、2 次 reviewer PROCEED（3 条 minor）；首次单 gate 配置错误
+已修正为按文件 scope 拆 gate。证据：
+[acceptance/t15-r2-agent-pap/](../acceptance/t15-r2-agent-pap/README.md)。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准通过；
@@ -103,7 +108,7 @@ planner/reviewer 结构化输出 pilot：planner 8/8、reviewer 4/4 全部 1 cal
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 307 passed
+./run.sh                       # 308 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

@@ -1,0 +1,148 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T2-4-1798473523911522756",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "readonly",
+      "readonly": true
+    },
+    "node": {
+      "id": "T2",
+      "kind": "key_node",
+      "plan_revision": 4
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "r2_tool_prune"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "experiments/tool_prune.py",
+        "content_hash": "sha256:df760240601f45e65e359eb80f00bb9d88b421e7789e2fb64c39c166fa65637c",
+        "change": "实现 condition_tools / condition_block / run / main，写入 experiments/results/tool_prune_recheck.json",
+        "task_ids": [
+          "T2"
+        ],
+        "evidence_refs": [
+          "r2_tool_prune",
+          "tests/test_tool_prune_recheck.py"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "correctness",
+        "severity": "minor",
+        "location": "experiments/tool_prune.py#main",
+        "wrong": "main 中 full 条件的标签硬编码为 \"全量12\"，与 TOOLS 当前长度（12）一致，但与 len(TOOLS) 无绑定关系。",
+        "why": "若后续增删 TOOLS 条目，打印表、stat 键与 JSON 中 conditions/stat 的标签仍显示 12，造成结果口径与真实工具数不一致；当前 TOOLS 恰为 12，故无即时错误。",
+        "fix": "改为 f\"全量{len(TOOLS)}\" 或在模块级定义 FULL_LABEL 并由 TOOLS 长度推导；同步 tests/test_tool_prune_recheck.py 中 calls 断言。",
+        "reverify": "python3 -m pytest tests/test_select_tools.py tests/test_tool_prune_recheck.py -q",
+        "evidence_refs": [
+          "experiments/tool_prune.py",
+          "tests/test_tool_prune_recheck.py"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "condition_tools(task, tools) 返回 full=sorted(tools)、core=[CORE_TOOLS∩tools]、selected=select_with_core(task, tools)",
+        "reason": "与验收判据逐项一致；测试 test_conditions_keep_core_and_drop_unrelated_tools 与 test_selected_condition_adds_relevant_non_core_tool 校验了 full 排序、core 顺序及 selected 含核心/带相关非核心/不含无关工具。",
+        "evidence_refs": [
+          "experiments/tool_prune.py",
+          "tests/test_tool_prune_recheck.py"
+        ]
+      },
+      {
+        "item": "condition_block(task, key, tools=TOOLS) 返回 \"- name: desc\" 文本且按当前任务文本重算",
+        "reason": "使用 tools[n].get('desc_cn','') 拼接，格式为一行一工具；test_condition_blocks_use_the_current_task_text 覆盖 deploy 出现/不出现两种任务。",
+        "evidence_refs": [
+          "experiments/tool_prune.py",
+          "tests/test_tool_prune_recheck.py"
+        ]
+      },
+      {
+        "item": "run(cond_key, label) 逐行返回 cond/task/run/out/pass/n_tools/block_bytes/elapsed_ms",
+        "reason": "append 的 dict 字段与验收判据完全对齐，block_bytes 用 UTF-8 编码长度，elapsed_ms 覆盖 _call+提取+应用测试全过程。",
+        "evidence_refs": [
+          "experiments/tool_prune.py"
+        ]
+      },
+      {
+        "item": "main() 以全量12/核心3/选中(含核心) 三个标签调用 run，并写 tool_prune_recheck.json 顶层含 model/repeats/budget/conditions/stat/rows；不触碰旧 tool_prune.json",
+        "reason": "顺序与判据一致，payload 顶层键齐全；脚本只写 tool_prune_recheck.json，无任何改动旧 tool_prune.json 的路径；test_main_runs_three_conditions_without_model 校验调用顺序与文件生成。",
+        "evidence_refs": [
+          "experiments/tool_prune.py",
+          "tests/test_tool_prune_recheck.py"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "ab.TASKS / ab._call / ab._extract_code / ab._apply_and_test、prune_baseline.strip_to_contracts 的实现细节",
+        "reason": "未提供这些模块的源码，无法核对其行为；本次改动仅在 run 中按其既有签名调用。"
+      },
+      {
+        "scope": "pap.select_tools.CORE_TOOLS 与 select_with_core 内部实现",
+        "reason": "未提供 pap/select_tools.py 源码；仅通过 tests/test_select_tools.py 的 8 个用例与 tests/test_tool_prune_recheck.py 间接验证 CORE_TOOLS 为 [observe, act, verify] 及 select_with_core 语义。"
+      },
+      {
+        "scope": "仓库中实际生成的 experiments/results/tool_prune_recheck.json 与旧 experiments/results/tool_prune.json",
+        "reason": "证据中未提供两个 JSON 文件内容；无法核对真实运行产物顶层键与旧文件未被改动，仅能核对代码路径与测试中 tmp_path 生成结果。"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "python3 -m pytest tests/test_select_tools.py tests/test_tool_prune_recheck.py -q 整条命令通过",
+        "reason": "门禁 r2_tool_prune 只执行了 tests/test_tool_prune_recheck.py（4 passed）；tests/test_select_tools.py 未在门禁中实际运行，仅审阅了其源码内容。"
+      },
+      {
+        "claim": "run() 在真实模型调用下（不 monkeypatch）能正确跑完 coupon 6×5 并产出可解析 JSON",
+        "reason": "测试通过 monkeypatch 替换 run，未覆盖真实 ab._call 路径；离线环境下也无法复跑。"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "四个函数与输出 JSON 字段均与验收判据逐项吻合，相关测试覆盖核心/选中/条件块与 main 三条件调用，唯一发现是 full 标签硬编码 \"全量12\" 的 minor 可维护性问题，不阻断。"
+  },
+  "gate_results": [
+    {
+      "name": "r2_tool_prune",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_tool_prune_recheck.py",
+        "-q"
+      ],
+      "scope": [
+        "experiments/tool_prune.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 998,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "....                                                                     [100%]\n4 passed in 0.21s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

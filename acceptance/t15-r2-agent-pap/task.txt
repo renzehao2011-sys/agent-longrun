@@ -1,0 +1,14 @@
+在旧版本 agent-pap 快照中完成 R2 工具剪枝复核任务。只允许修改 pap/select_tools.py 和 experiments/tool_prune.py，禁止修改 tests/、system/protocol。
+
+1) pap/select_tools.py 增加 CORE_TOOLS=("observe","act","verify") 和 select_with_core(task, tools, limit=None, core=CORE_TOOLS)：
+   - 先按 core 顺序保留 tools 中存在的核心工具，再追加按 task 文本 triggers 命中的其他工具；
+   - limit 是返回列表总工具数上限，不是核心外额外工具数；
+   - 核心工具永不删除；limit 小于核心数时仍返回全部核心工具（总数可超过 limit）；limit=0 等同只保留核心；limit=None 不截断。
+
+2) experiments/tool_prune.py：
+   - condition_tools(task, tools) 返回 dict：full（全部工具排序）、core（核心工具）、selected（select_with_core(task, tools) 结果）；
+   - condition_block(task, key, tools=TOOLS) 返回该条件下的 "- name: desc" 工具说明文本；
+   - run(cond_key, label) 每行返回 cond/task/run/out/pass/n_tools/block_bytes/elapsed_ms；
+   - main() 以 full/核心3/选中(含核心) 三个标签调用 run，并写 experiments/results/tool_prune_recheck.json（顶层含 model/repeats/budget/conditions/stat/rows），旧 experiments/results/tool_prune.json 不动。
+
+验收：python3 -m pytest tests/test_select_tools.py tests/test_tool_prune_recheck.py -q 通过。不要修改测试和 system。

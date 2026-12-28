@@ -18,6 +18,11 @@
   无解析/校验重试；json_object 未提升成功率且成本接近，默认仍文本 JSON 契约。
   证据：[acceptance/planner-reviewer-ab/](./acceptance/planner-reviewer-ab/README.md)。
   离线门禁：**307 passed**。
+- 真实项目 T15 基线：用 agent-pap pre-R2 快照（`eb61947`）+ R2 参考测试，2/2
+  任务 done、最终 14 tests passed、9 calls/36650/26372；2 次 reviewer PROCEED
+  （3 条 minor）。首次单 gate 合并导致 T1 gate_failed，按文件拆 gate 后完成。
+  证据：[acceptance/t15-r2-agent-pap/](./acceptance/t15-r2-agent-pap/README.md)。
+  离线门禁：**308 passed**。
 
 ## [v0.9.2] - 2026-12-28
 

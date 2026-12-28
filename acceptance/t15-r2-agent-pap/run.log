@@ -1,0 +1,109 @@
+{
+  "snapshot_commit": "eb61947e9e5f8f43e463c2df494f91ddb077eac0",
+  "prepare_status": "ready",
+  "run_status": "completed",
+  "run_reason": "short planner returned no more tasks",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=4 [observe,fmt_error,mutate,verify] calls=3 verify=PASS(1.000)"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "在 pap/select_tools.py 实现 CORE_TOOLS 与 select_with_core(task, tools, limit=None, core=CORE_TOOLS)",
+      "verify": "python3 -m pytest tests/test_select_tools.py -q",
+      "requirement_refs": []
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "在 experiments/tool_prune.py 实现 condition_tools、condition_block、run、main 并生成 experiments/results/tool_prune_recheck.json",
+      "verify": "python3 -m pytest tests/test_select_tools.py tests/test_tool_prune_recheck.py -q",
+      "requirement_refs": []
+    }
+  ],
+  "plan_revision": 5,
+  "plan_budget": {
+    "rounds": 4
+  },
+  "reviews": [
+    {
+      "file": "R-T1-2-1798473462597578925.json",
+      "review_id": "R-T1-2-1798473462597578925",
+      "node": "T1",
+      "verdict": "PROCEED",
+      "findings": 2,
+      "summary": "CORE_TOOLS 与 select_with_core 的实现逐项满足验收判据（核心顺序、追加 triggers 命中、limit 为总上限、核心永不删、None 不截断），门禁 10 passed；仅余两处 minor：旧 select_tools 的 limit=0 语义与新的核心版本不一致，以及测试缺少 limit=0 的直接断言，均可在后续顺手修正，不阻断本节点。"
+    },
+    {
+      "file": "R-T2-4-1798473523911522756.json",
+      "review_id": "R-T2-4-1798473523911522756",
+      "node": "T2",
+      "verdict": "PROCEED",
+      "findings": 1,
+      "summary": "四个函数与输出 JSON 字段均与验收判据逐项吻合，相关测试覆盖核心/选中/条件块与 main 三条件调用，唯一发现是 full 标签硬编码 \"全量12\" 的 minor 可维护性问题，不阻断。"
+    }
+  ],
+  "cost_components": {
+    "questioner": {
+      "calls": 1,
+      "tokens_in": 2580,
+      "tokens_out": 607,
+      "elapsed_ms": 2780.8,
+      "errors": 0
+    },
+    "planner": {
+      "calls": 1,
+      "tokens_in": 4294,
+      "tokens_out": 2361,
+      "elapsed_ms": 7826.4,
+      "errors": 0
+    },
+    "executor": {
+      "calls": 4,
+      "tokens_in": 16719,
+      "tokens_out": 16898,
+      "elapsed_ms": 56567.1,
+      "errors": 0
+    },
+    "reviewer": {
+      "calls": 2,
+      "tokens_in": 10458,
+      "tokens_out": 6464,
+      "elapsed_ms": 32186.8,
+      "errors": 0
+    },
+    "short_planner": {
+      "calls": 1,
+      "tokens_in": 2599,
+      "tokens_out": 42,
+      "elapsed_ms": 795.5,
+      "errors": 0
+    }
+  },
+  "tokens": {
+    "calls": 9,
+    "tokens_in": 36650,
+    "tokens_out": 26372,
+    "elapsed_ms": 100156.6,
+    "errors": 0
+  },
+  "final_pytest_exit": 0,
+  "final_pytest_tail": "..............                                                           [100%]\n14 passed in 0.22s\n",
+  "files_changed": [
+    "pap/select_tools.py",
+    "experiments/tool_prune.py"
+  ],
+  "reviews_exists": true,
+  "requirements_exists": false,
+  "asks_exists": false
+}

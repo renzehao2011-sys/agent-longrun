@@ -1,0 +1,72 @@
+{
+  "snapshot_commit": "eb61947e9e5f8f43e463c2df494f91ddb077eac0",
+  "prepare_status": "ready",
+  "run_status": "gate_failed",
+  "run_reason": "step gate failed",
+  "steps": [
+    {
+      "status": "gate_failed",
+      "task_id": "T1",
+      "reason": "step gate failed"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "active",
+      "title": "在 pap/select_tools.py 中新增 CORE_TOOLS 与 select_with_core(task, tools, limit=None, core=CORE_TOOLS)",
+      "verify": "python3 -m pytest tests/test_select_tools.py -q",
+      "requirement_refs": []
+    },
+    {
+      "id": "T2",
+      "status": "pending",
+      "title": "在 experiments/tool_prune.py 中实现 condition_tools、condition_block、run、main 并写出 experiments/results/tool_prune_recheck.json",
+      "verify": "python3 -m pytest tests/test_tool_prune_recheck.py -q",
+      "requirement_refs": []
+    }
+  ],
+  "plan_revision": 2,
+  "plan_budget": {
+    "rounds": 3
+  },
+  "reviews": [],
+  "cost_components": {
+    "questioner": {
+      "calls": 1,
+      "tokens_in": 2580,
+      "tokens_out": 734,
+      "elapsed_ms": 3733.0,
+      "errors": 0
+    },
+    "planner": {
+      "calls": 1,
+      "tokens_in": 4294,
+      "tokens_out": 2227,
+      "elapsed_ms": 8684.8,
+      "errors": 0
+    },
+    "executor": {
+      "calls": 1,
+      "tokens_in": 3447,
+      "tokens_out": 3303,
+      "elapsed_ms": 10545.0,
+      "errors": 0
+    }
+  },
+  "tokens": {
+    "calls": 3,
+    "tokens_in": 10321,
+    "tokens_out": 6264,
+    "elapsed_ms": 22962.8,
+    "errors": 0
+  },
+  "final_pytest_exit": 1,
+  "final_pytest_tail": "        >>> median([1, 3, 5, 7])\n        4.0\n    \n        \"\"\"\n        data = sorted(data)\n        n = len(data)\n        if n == 0:\n>           raise StatisticsError(\"no median for empty data\")\nE           statistics.StatisticsError: no median for empty data\n\n/opt/python/lib/python3.12/statistics.py:617: StatisticsError\n----------------------------- Captured stdout call -----------------------------\n── 选择器（示例任务）──\n  命中 ['act']，1/12 个\n  全量 337 字节 → 剪枝 29 字节\n\n── 工具剪枝（coupon 6×5）──\n条件         工具数     字节     PASS    out中位    打满\n=========================== short test summary info ============================\nFAILED tests/test_tool_prune_recheck.py::test_conditions_keep_core_and_drop_unrelated_tools\nFAILED tests/test_tool_prune_recheck.py::test_selected_condition_adds_relevant_non_core_tool\nFAILED tests/test_tool_prune_recheck.py::test_condition_blocks_use_the_current_task_text\nFAILED tests/test_tool_prune_recheck.py::test_main_runs_three_conditions_without_model\n4 failed, 10 passed in 0.18s\n",
+  "files_changed": [
+    "pap/select_tools.py"
+  ],
+  "reviews_exists": false,
+  "requirements_exists": false,
+  "asks_exists": false
+}
