@@ -39,3 +39,8 @@ def test_planner_reviewer_ab_manifest_and_results():
     assert all(r["calls"] == 1 for r in rows)
     reviewers = [r for r in rows if r["kind"] == "reviewer"]
     assert reviewers and all(r["verdict"] == "PROCEED" for r in reviewers)
+    expanded = json.loads(
+        (EVIDENCE / "result-expanded.json").read_text(encoding="utf-8"))
+    assert len(expanded["rows"]) == 24
+    assert all(r.get("ok") for r in expanded["rows"])
+    assert all(r["calls"] == 1 for r in expanded["rows"])

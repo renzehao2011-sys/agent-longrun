@@ -23,10 +23,19 @@
 
 - 当前 JSON 文本契约在这两个入口上已经稳定，`json_object` 没有减少
   解析/校验失败或重试（本轮全是 1 call）；
-- `json_object` 增加输入 token、略减少输出 token，总成本接近；
-  默认继续沿用当前文本 JSON 契约，不把 `response_format` 设为 planner/
-  reviewer 默认；
+- `json_object` 增加输入 token、减少输出 token；**输出 token 单价远高于
+  输入 token 时，不能只比较 input+output 总量**。按扩大实验（4 planner
+  案例 + 2 reviewer 案例 ×2 groups×2 repeats）：
+  - planner：text 10744/11565，json_object 10920/10924；
+  - reviewer：text 6268/3553，json_object 6356/2786；
+  - 合计 text 17012/15118，json_object 17276/13710；
+  - 只要输出/输入单价大于 `0.1875`，`json_object` 就更便宜；默认输出
+    成本远高于输入，因此已把 T15 runtime 的 planner / short_planner /
+    reviewer（model/auto）默认切到 `response_format={"type":"json_object"}`。
+    tool reviewer 的 tool-call 语法需要普通文本，保持不设 response_format；
+    QFP 评测路径未改；
 - 本轮没有测 planner/reviewer 的正式 `json_schema` 约束（它们的输出契约
   较复杂，适配器尚无独立 JSON Schema 定义），也没有测更大的真实规划输入。
 
-复算：`script.py`、`result.json`、`run.log`。
+复算：`script.py`、`result.json`、`run.log`；扩大实验：
+`script-expanded.py`、`result-expanded.json`、`run-expanded.log`。

@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import json
 import os
+from types import SimpleNamespace
 
 import pytest
 
+from checkpoint_review import ReviewRequest
 from core.protocol import build_response
-from gate_adapter import GateManifest
+from gate_adapter import GateManifest, LayerResult
 from t15_runtime import build_t15_runtime, load_env_file
 from workflow import questioner as questioner_mod
 
@@ -87,6 +89,37 @@ def test_runtime_runs_prepare_step_with_stub_models(tmp_path, reviewer_kind):
     assert any(stage["phase"] == "planning" for stage in stages)
     assert any(stage["phase"] == "step" and stage["task_id"] == "T1"
                for stage in stages)
+
+
+def test_runtime_planner_reviewer_default_to_json_object(monkeypatch, tmp_path):
+    _repo(tmp_path)
+    seen = []
+
+    def fake_call(model, system, user, budget, **kwargs):
+        seen.append(kwargs.get("response_format"))
+        if "T15 的 planner" in system:
+            return {"text": json.dumps(PLAN, ensure_ascii=False)}
+        if "独立只读审查者" in system:
+            return {"text": json.dumps(REPORT, ensure_ascii=False)}
+        return {"text": '{"ambiguity":[]}'}
+
+    monkeypatch.setattr("t15_runtime.core_llm.call", fake_call)
+    runtime = build_t15_runtime(
+        tmp_path, manifest=GateManifest(gates=()), reviewer_kind="model",
+    )
+    runtime.initial_planner(
+        "改 src/a.py 的 f 返回 2", tmp_path, plan="", gaps=(), round_no=1,
+        clarification=SimpleNamespace(requirements_text=""),
+    )
+    assert seen[-1] == {"type": "json_object"}
+    request = ReviewRequest(
+        root=tmp_path, node_id="T1", node_kind="key_node",
+        plan_revision=1, layer="milestone", trigger="test",
+        gate=LayerResult(layer="milestone", requires_review=False, results=()),
+        changed_paths=("src/a.py",),
+    )
+    runtime.driver.reviewer(request)
+    assert seen[-1] == {"type": "json_object"}
 
 
 def test_load_env_file_does_not_override_existing(tmp_path, monkeypatch):

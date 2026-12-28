@@ -123,22 +123,31 @@ def build_t15_runtime(
     ledger = cost_ledger or CostLedger(root_path, run_id=run_id)
     context = CostContext()
 
-    def base_call(model_name):
+    def base_call(model_name, *, response_format=None):
         if call is not None:
             return call
+        if response_format is None:
+            return lambda system, user, budget: core_llm.call(
+                model_name, system, user, budget)
         return lambda system, user, budget: core_llm.call(
-            model_name, system, user, budget)
+            model_name, system, user, budget,
+            response_format=response_format)
 
+    json_object = {"type": "json_object"}
     initial_call = tracked_call(
-        base_call(initial_name), ledger, "planner", initial_name, context)
+        base_call(initial_name, response_format=json_object),
+        ledger, "planner", initial_name, context)
     short_call = tracked_call(
-        base_call(short_name), ledger, "short_planner", short_name, context)
+        base_call(short_name, response_format=json_object),
+        ledger, "short_planner", short_name, context)
     questioner_call = tracked_call(
         base_call(initial_name), ledger, "questioner", initial_name, context)
     executor_call = tracked_call(
         base_call(executor_name), ledger, "executor", executor_name, context)
+    reviewer_format = None if reviewer_kind == "tool" else json_object
     reviewer_call = tracked_call(
-        base_call(reviewer_name), ledger, "reviewer", reviewer_name, context)
+        base_call(reviewer_name, response_format=reviewer_format),
+        ledger, "reviewer", reviewer_name, context)
     historian_call = tracked_call(
         base_call(historian_name), ledger, "historian", historian_name, context)
 

@@ -1,0 +1,25 @@
+{"kind": "planner", "repeat": 1, "case": "g01_threshold", "group": "text", "ok": true, "calls": 1, "tokens_in": 1022, "tokens_out": 1181, "task_count": 1}
+{"kind": "planner", "repeat": 1, "case": "g01_threshold", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 1044, "tokens_out": 985, "task_count": 1}
+{"kind": "planner", "repeat": 1, "case": "g03_floor_guard", "group": "text", "ok": true, "calls": 1, "tokens_in": 938, "tokens_out": 1018, "task_count": 1}
+{"kind": "planner", "repeat": 1, "case": "g03_floor_guard", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 960, "tokens_out": 731, "task_count": 1}
+{"kind": "planner", "repeat": 1, "case": "g12_round_half_up", "group": "text", "ok": true, "calls": 1, "tokens_in": 1511, "tokens_out": 2506, "task_count": 1}
+{"kind": "planner", "repeat": 1, "case": "g12_round_half_up", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 1533, "tokens_out": 1300, "task_count": 1}
+{"kind": "planner", "repeat": 1, "case": "g21_bigfile_tax", "group": "text", "ok": true, "calls": 1, "tokens_in": 1901, "tokens_out": 1731, "task_count": 1}
+{"kind": "planner", "repeat": 1, "case": "g21_bigfile_tax", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 1923, "tokens_out": 1037, "task_count": 1}
+{"kind": "planner", "repeat": 2, "case": "g01_threshold", "group": "text", "ok": true, "calls": 1, "tokens_in": 1022, "tokens_out": 1494, "task_count": 1}
+{"kind": "planner", "repeat": 2, "case": "g01_threshold", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 1044, "tokens_out": 1070, "task_count": 1}
+{"kind": "planner", "repeat": 2, "case": "g03_floor_guard", "group": "text", "ok": true, "calls": 1, "tokens_in": 938, "tokens_out": 751, "task_count": 1}
+{"kind": "planner", "repeat": 2, "case": "g03_floor_guard", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 960, "tokens_out": 840, "task_count": 1}
+{"kind": "planner", "repeat": 2, "case": "g12_round_half_up", "group": "text", "ok": true, "calls": 1, "tokens_in": 1511, "tokens_out": 1795, "task_count": 1}
+{"kind": "planner", "repeat": 2, "case": "g12_round_half_up", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 1533, "tokens_out": 3516, "task_count": 1}
+{"kind": "planner", "repeat": 2, "case": "g21_bigfile_tax", "group": "text", "ok": true, "calls": 1, "tokens_in": 1901, "tokens_out": 1089, "task_count": 1}
+{"kind": "planner", "repeat": 2, "case": "g21_bigfile_tax", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 1923, "tokens_out": 1445, "task_count": 1}
+{"kind": "reviewer", "repeat": 1, "case": "clean_review", "group": "text", "ok": true, "calls": 1, "tokens_in": 1570, "tokens_out": 668, "verdict": "PROCEED", "findings": 0}
+{"kind": "reviewer", "repeat": 1, "case": "clean_review", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 1592, "tokens_out": 624, "verdict": "PROCEED", "findings": 0}
+{"kind": "reviewer", "repeat": 1, "case": "mismatch_review", "group": "text", "ok": true, "calls": 1, "tokens_in": 1564, "tokens_out": 1152, "verdict": "BLOCK", "findings": 1}
+{"kind": "reviewer", "repeat": 1, "case": "mismatch_review", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 1586, "tokens_out": 731, "verdict": "BLOCK", "findings": 1}
+{"kind": "reviewer", "repeat": 2, "case": "clean_review", "group": "text", "ok": true, "calls": 1, "tokens_in": 1570, "tokens_out": 819, "verdict": "PROCEED", "findings": 0}
+{"kind": "reviewer", "repeat": 2, "case": "clean_review", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 1592, "tokens_out": 660, "verdict": "PROCEED", "findings": 0}
+{"kind": "reviewer", "repeat": 2, "case": "mismatch_review", "group": "text", "ok": true, "calls": 1, "tokens_in": 1564, "tokens_out": 914, "verdict": "BLOCK", "findings": 1}
+{"kind": "reviewer", "repeat": 2, "case": "mismatch_review", "group": "json_object", "ok": true, "calls": 1, "tokens_in": 1586, "tokens_out": 771, "verdict": "BLOCK", "findings": 1}
+{"elapsed_s": 113.3, "rows": 24}

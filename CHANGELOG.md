@@ -37,6 +37,13 @@
   T1 1/2、T2 0/2；需要人工确认 expected/上下文后再决定是否冻结。
   证据：[acceptance/t20-r2-candidates/](./acceptance/t20-r2-candidates/README.md)。
   离线门禁：**310 passed**。
+- 按“输出 token 单价远高于输入”重算成本并补扩大实验（planner/reviewer
+  24 次全成功）：T15 runtime 的 planner/short_planner/reviewer（model/auto）
+  默认切到 `json_object`；tool reviewer 保持文本 tool-call；QFP 路径未改。
+  T24 8/2 在输出加权下明显优于 16/4。证据：
+  [acceptance/planner-reviewer-ab/](./acceptance/planner-reviewer-ab/README.md)、
+  [experiment decisions](./docs/EXPERIMENT_DECISIONS_2026-12-29.md)。
+  离线门禁：**311 passed**。
 
 ## [v0.9.2] - 2026-12-28
 
