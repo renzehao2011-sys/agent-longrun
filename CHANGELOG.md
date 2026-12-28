@@ -47,6 +47,8 @@
 - 成本口径固定为 `weighted_tokens = tokens_in + 50*tokens_out`：默认缓存
   命中≥95%、峰价×0.6+谷价×0.4 算得 r≈57.97，取 50 留缓冲；`CostLedger`
   汇总与 `t15_costs.py` 输出该字段。
+- 增加非实际的对照权重 `r=4`（`reference_weighted_tokens`，供未来换模型/
+  通用工作流设计参考）；当前实际权重仍是 `r=50`。
 
 ## [v0.9.2] - 2026-12-28
 

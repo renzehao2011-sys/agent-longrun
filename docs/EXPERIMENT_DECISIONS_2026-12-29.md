@@ -65,6 +65,15 @@
 `r=50` 的来源：默认缓存命中率 ≥95%，峰价×0.6 + 谷价×0.4 加权后算得
 `r≈57.97`，取 50 留缓冲。
 
+**对照权重 `r=4`**：仅作为未来换模型/通用工作流设计时的参考口径，**不是
+当前实际权重**。`cost_ledger.py` 同时输出 `reference_weighted_tokens`
+（`tokens_in + 4*tokens_out`），`weighted_tokens()` 支持显式传
+`output_weight`。按 r=4 复算，当前关键决定不变：
+
+- T24：8/2=150,538 vs 16/4=182,816 → 8/2；
+- planner/reviewer：text=77,484 vs json_object=72,116 → json_object；
+- 结构化动作通道（26 金标）：text=120,527 vs json_schema=134,979 → text。
+
 - T24：8/2=1,044,870，16/4=1,575,880，4/2=1,387,611，
   2/1=2,145,890 → 8/2 最省，默认不变；
 - planner/reviewer：text=772,912，json_object=702,776 → json_object 更省，

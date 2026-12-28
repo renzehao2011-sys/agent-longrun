@@ -2,8 +2,8 @@
 from __future__ import annotations
 
 from cost_ledger import (
-    OUTPUT_TOKEN_WEIGHT, CostContext, CostLedger, tracked_call,
-    weighted_tokens,
+    OUTPUT_TOKEN_WEIGHT, REFERENCE_OUTPUT_TOKEN_WEIGHT, CostContext,
+    CostLedger, tracked_call, weighted_tokens,
 )
 
 
@@ -23,8 +23,13 @@ def test_tracked_call_records_tokens_and_component_summary(tmp_path):
     assert summary["by_component"]["planner"]["tokens_in"] == 12
     assert summary["by_component"]["planner"]["tokens_out"] == 7
     assert OUTPUT_TOKEN_WEIGHT == 50
+    assert REFERENCE_OUTPUT_TOKEN_WEIGHT == 4
     assert weighted_tokens(12, 7) == 12 + 50 * 7
+    assert weighted_tokens(12, 7, REFERENCE_OUTPUT_TOKEN_WEIGHT) == 40
     assert summary["total"]["weighted_tokens"] == 362
+    assert summary["total"]["reference_weighted_tokens"] == 40
+    assert summary["by_component"]["planner"][
+        "reference_weighted_tokens"] == 40
     assert summary["by_component"]["planner"]["weighted_tokens"] == 362
     assert next(iter(summary["by_stage"].values()))["weighted_tokens"] == 362
     assert (tmp_path / "cost.jsonl").is_file()

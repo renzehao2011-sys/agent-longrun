@@ -15,11 +15,17 @@ RUN_FILE = "cost.run"
 # Design value: assume >=95% cache hit; weighted peak*0.6 + off-peak*0.4
 # yields output/input ratio ≈57.97; use 50 to leave buffer.
 OUTPUT_TOKEN_WEIGHT = 50
+# Generic/reference ratio for future models or portable workflow design;
+# NOT the project's actual default pricing assumption.
+REFERENCE_OUTPUT_TOKEN_WEIGHT = 4
 
 
-def weighted_tokens(tokens_in: int, tokens_out: int) -> int:
-    """Cost units using the project's current output/input ratio (r=50)."""
-    return int(tokens_in) + OUTPUT_TOKEN_WEIGHT * int(tokens_out)
+def weighted_tokens(
+    tokens_in: int, tokens_out: int,
+    output_weight: int = OUTPUT_TOKEN_WEIGHT,
+) -> int:
+    """Cost units using the given output/input ratio (default actual r=50)."""
+    return int(tokens_in) + int(output_weight) * int(tokens_out)
 
 
 @dataclass
@@ -134,10 +140,16 @@ class CostLedger:
             value["elapsed_ms"] = round(value["elapsed_ms"], 1)
             value["weighted_tokens"] = weighted_tokens(
                 value["tokens_in"], value["tokens_out"])
+            value["reference_weighted_tokens"] = weighted_tokens(
+                value["tokens_in"], value["tokens_out"],
+                REFERENCE_OUTPUT_TOKEN_WEIGHT)
         for value in stages.values():
             value["elapsed_ms"] = round(value["elapsed_ms"], 1)
             value["weighted_tokens"] = weighted_tokens(
                 value["tokens_in"], value["tokens_out"])
+            value["reference_weighted_tokens"] = weighted_tokens(
+                value["tokens_in"], value["tokens_out"],
+                REFERENCE_OUTPUT_TOKEN_WEIGHT)
         return {"total": total, "by_component": dict(components),
                 "by_stage": stages}
 

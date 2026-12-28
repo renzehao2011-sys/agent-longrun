@@ -26,6 +26,7 @@ def main(argv=None) -> int:
         f"calls={total['calls']} tokens_in={total['tokens_in']} "
         f"tokens_out={total['tokens_out']} "
         f"weighted_tokens={total['weighted_tokens']} "
+        f"reference_weighted_tokens={total['reference_weighted_tokens']} "
         f"elapsed_ms={total['elapsed_ms']} "
         f"errors={total['errors']}"
     )
@@ -35,6 +36,7 @@ def main(argv=None) -> int:
             f"tokens_in={values['tokens_in']} "
             f"tokens_out={values['tokens_out']} "
             f"weighted_tokens={values['weighted_tokens']} "
+            f"reference_weighted_tokens={values['reference_weighted_tokens']} "
             f"elapsed_ms={values['elapsed_ms']} errors={values['errors']}"
         )
     for key, values in summary["by_stage"].items():
@@ -43,6 +45,7 @@ def main(argv=None) -> int:
             f"tokens_in={values['tokens_in']} "
             f"tokens_out={values['tokens_out']} "
             f"weighted_tokens={values['weighted_tokens']} "
+            f"reference_weighted_tokens={values['reference_weighted_tokens']} "
             f"elapsed_ms={values['elapsed_ms']} errors={values['errors']}"
         )
     return _threshold_exit(args, summary)
