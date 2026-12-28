@@ -13,6 +13,11 @@
   改绿；代码只读保护未在本样本被触发，现有测试只读/writable scope 继续保留。
   证据：[acceptance/code-enforce-ab/](./acceptance/code-enforce-ab/README.md)。
   离线门禁：**306 passed**。
+- planner/reviewer 结构化输出 pilot：planner（g01/g21×text/json_object×2
+  repeats）=8/8，reviewer（clean×text/json_object×2 repeats）=4/4；全部 1 call、
+  无解析/校验重试；json_object 未提升成功率且成本接近，默认仍文本 JSON 契约。
+  证据：[acceptance/planner-reviewer-ab/](./acceptance/planner-reviewer-ab/README.md)。
+  离线门禁：**307 passed**。
 
 ## [v0.9.2] - 2026-12-28
 

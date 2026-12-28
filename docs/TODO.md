@@ -300,6 +300,15 @@ pitfall: 12 次小样本；conflict 是构造场景；code_enforced 的 source c
 constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、O4 审查正本、T7 上下文栈保留；默认 executor_role/text；真实模型实验不入离线门禁。
 -->
 
+<!-- handoff
+step: planner-reviewer-ab-2026-12-28
+progress: 完成 planner/reviewer 结构化输出 pilot（acceptance/planner-reviewer-ab/）：planner g01/g21 × text/json_object ×2 repeats=8/8，reviewer clean × text/json_object ×2 repeats=4/4；全部 1 call、无解析/校验重试；tokens planner text 5846/4850 vs json_object 5934/4135，reviewer text 3140/1340 vs json_object 3184/1197；默认继续文本 JSON 契约。正式 json_schema 未测（planner/reviewer 无独立 JSON Schema）；当前本地 307 passed，用户要求暂不 push。
+decision: 不为 planner/reviewer 默认开启 response_format；本轮无成功率/重试收益，input costs 略增；后续若要 json_schema，先定义完整 planner/reviewer JSON Schema 再做。
+why: 现有 JSON 文本契约已稳定；用户原问题中的结构化输出在 planner/reviewer 上也未显示收益，继续保持默认简单路径。
+pitfall: 只有 4 个 planner 调用组和 2 个 reviewer 调用组；reviewer 只有 clean case，没测 finding/conflict；json_schema 未做；本地 commits 未推。
+constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、O4 审查正本、T7 上下文栈保留；默认 executor_role/text；真实模型实验不入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -560,7 +569,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查基本通过并指出 3 个小点；已补 reviewer evidence 要求、attempt1-error.log、失败路径回归 `test_human_accept_restores_reviewer_on_failure_paths`；并入 error-dataset ERR-060（60 条，commit `78f4387`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f9/`。 |
 | **O5-F10** | T15-F10 every-step 审查门禁层候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查通过并提 2 个精确化点；已把现象改为“首次尝试（kill→resume 后）”、补 pap-longrun 合计 17→18；并入 error-dataset ERR-061（61 条，commit `6ccc663`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f10/`。 |
 | **STRUCTURED-OUTPUT-AB** | 文本信封 vs 结构化输出四组 pilot | ✅ 2026-12-27 | text/json_prompt/json_object/json_schema ×4 金标×2 repeats=32/32 通过；text 总 tokens 最少（21834），json_schema 输入增加、json_prompt/object 输出增加；未发现新运行时 bug；默认仍文本信封；证据 `acceptance/structured-output-ab/`。 |
-| **STRUCTURED-OUTPUT-AB2** | 结构化输出扩大实验（全金标/多任务） | 部分完成（all-26 金标 + 自写 6 任务）；planner/reviewer 未做 | 26 金标×4 组=104 次 initial 104 中存在 7 个失败（均 g11/g17 golden/harness bug）；修复后 g11/g17 重跑 8/8；自写 6 任务×4 组=24 次全 6/6；text 总 token 仍最低；证据 `acceptance/structured-output-ab-all/`、`structured-output-ab-long/`。 |
+| **STRUCTURED-OUTPUT-AB2** | 结构化输出扩大实验（全金标/多任务/planner/reviewer） | 部分完成（all-26 金标 + 自写 6 任务 + planner/reviewer text/json_object pilot；正式 json_schema/更大真实任务未做） | 26 金标×4 组=104 次 initial 存在 7 个失败（g11/g17 golden/harness bug），修复后全通过；自写 6 任务×4 组全 6/6；planner 8/8、reviewer 4/4 全 1 call，无重试；text 总 token 仍最低；证据 `structured-output-ab-all/`、`structured-output-ab-long/`、`planner-reviewer-ab/`。 |
 | **SYSTEM-STRATEGY-AB** | system 策略对照（role/v_lean/无 system） | ✅ 2026-12-27 | 6 金标×4 组×2 repeats=48 次全通过；no_system_only_hint 总 token 最低（22036/6575），role 12/12 且低于 v_lean；无 system 样本仍小，默认保留 executor_role；证据 `acceptance/system-strategy-ab/`。 |
 | **OUTPUT-TOOL-CALLING** | 结构化 tool calling vs 文本/JSON action 协议 | ✅ 2026-12-28 | 单 `emit_response` 工具强制 tool_choice；6 金标×4 组×2 repeats=48/48 通过，tool 组 15/15 实际 tool_calls；text 最省、tool token 最高；默认仍文本、不接生产；证据 `acceptance/tool-calling-ab/`。 |
 | **OUTPUT-TOOL-CALLING-2** | 多工具行动循环/工具结果回灌 | 后置/可选 | 本轮只测单工具输出通道，不是完整 agent loop；无证据支持优先做。 |
@@ -580,7 +589,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | 优先级 | 项 | 时间/依赖 | 说明 |
 |---|---|---|---|
 | **P1 下一步** | 可选实验/维护 | 待定 | v0.9.2 已发布；报告层暂不接、tool calling 不接生产；如需继续，按 P2–P4 选一项。 |
-| P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 可选 | 已做全 26 金标+自写 6 任务；剩 planner/reviewer 结构化输出（response_format）与更大真实任务。 |
+| P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 可选 | 已做全 26 金标+自写 6 任务+planner/reviewer text/json_object pilot；剩正式 json_schema 与更大真实规划输入。 |
 | P3 | `OUTPUT-TOOL-CALLING-2` | 后置/可选 | 多工具行动循环；当前数据不支持优先做。 |
 | P4 | 暂时无强制项 | 可选 | 动态槽/代码约束 pilot 已完成；若继续，可选 planner/reviewer 结构化输出或更复杂任务；不接生产。 |
 | P5 | 报告层 `OUTPUT-AB-C-REPORT5` | 可选/默认不做 | 简单任务无区分度、暂不接生产；除非要验证复杂交接。 |
@@ -590,7 +599,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**306 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**307 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -610,7 +619,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/report-format-ab/`、`acceptance/report-format-ab2/`、
   `acceptance/report-handoff-ab/`、`acceptance/report-handoff-exec/`、
   `acceptance/tool-calling-ab/`、`acceptance/dynamic-slot-ab/`、
-  `acceptance/code-enforce-ab/`。
+  `acceptance/code-enforce-ab/`、`acceptance/planner-reviewer-ab/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为
