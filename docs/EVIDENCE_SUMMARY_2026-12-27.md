@@ -95,8 +95,8 @@ planner/reviewer 结构化输出 pilot：planner 8/8、reviewer 4/4 全部 1 cal
 [acceptance/t15-r2-agent-pap/](../acceptance/t15-r2-agent-pap/README.md)。
 
 T24 阈值 pilot：12 任务轨迹上 8/2 基线 46 calls/72770/19442，4/2
-59 calls/122811/25296，2/1 78 calls/189440/39129；均 12/12 done；默认 8/2
-最省，暂不降阈值。证据：
+59 calls/122811/25296，2/1 78 calls/189440/39129，16/4
+55 calls/61680/30284；均 12/12 done；默认 8/2 维持，暂不调阈值。证据：
 [acceptance/t24-threshold-pilot/](../acceptance/t24-threshold-pilot/README.md)。
 
 T20 候选真实 case：agent-pap R2 两节点，未加入主 corpus；模型 review

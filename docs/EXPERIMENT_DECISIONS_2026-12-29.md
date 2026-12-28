@@ -32,7 +32,7 @@
 | 动态槽 | 按任务难度动态选 role/无 system | 26 金标×3 组；role/none 26/26，dynamic 25/26；none 最省 | 不做动态槽；默认 role | [dynamic-slot-ab](../acceptance/dynamic-slot-ab/README.md) |
 | 代码执行约束 | 提示禁改测试 vs 代码只读 | no_guard 2/2 改测试变绿；prompt_only/code_enforced 均不改测试 | 保留 tests 只读/writable scope；不以样本宣称 code 优于 prompt | [code-enforce-ab](../acceptance/code-enforce-ab/README.md) |
 | 真实项目 T15 基线 | T15 在真实项目任务上能否完成 | agent-pap pre-R2 快照 + R2 参考测试：2/2 done、14 tests passed、2 reviewer PROCEED、3 minor；首次 gate 合并配置失败后按文件拆 gate 完成 | 作为真实项目基线；3 minor 已应用到 agent-pap `c2ecdd2` | [t15-r2-agent-pap](../acceptance/t15-r2-agent-pap/README.md) |
-| T24 阈值 pilot | 降低 historian 阈值是否更好 | 8/2 基线 46 calls/72770/19442；4/2 59/122811/25296；2/1 78/189440/39129；均 12/12 done | 暂不降低；默认 8/2；真实长轨迹校准仍待做 | [t24-threshold-pilot](../acceptance/t24-threshold-pilot/README.md) |
+| T24 阈值 pilot | historian 阈值怎么选 | 8/2 基线 46 calls/72770/19442；4/2 59/122811/25296；2/1 78/189440/39129；16/4 55/61680/30284；均 12/12 done | 暂不调默认 8/2；真实长轨迹校准仍待做 | [t24-threshold-pilot](../acceptance/t24-threshold-pilot/README.md) |
 | T20 候选真实 case | agent-pap R2 节点是否可作为新真实 holdout | 模型 review 完整匹配 1/4、定位 4/6；T1 1/2、T2 0/2；4/4 PROCEED | 未加入主 corpus；先人工确认 expected/上下文 | [t20-r2-candidates](../acceptance/t20-r2-candidates/README.md) |
 
 ## 实验结果处置

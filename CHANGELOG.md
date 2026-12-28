@@ -25,7 +25,8 @@
   离线门禁：**308 passed**。
 - T24 historian 阈值 pilot：12 任务长轨迹上 4/2、2/1 均 12/12 done，但
   historian calls/总 calls/token 随阈值降低显著上升；默认 8/2 最省，暂不降
-  默认；仍是合成长轨迹初步校准。证据：
+  默认；补 16/4 点也 12/12（55 calls/61680/30284），未改默认；仍是合成长轨迹
+  初步校准。证据：
   [acceptance/t24-threshold-pilot/](./acceptance/t24-threshold-pilot/README.md)。
   离线门禁：**309 passed**。
 - 新增实验决策索引：

@@ -69,7 +69,7 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | 代码约束 pilot | 冲突测试场景：code_enforced/prompt_only 均不改测试并报告 need/fail；no_guard 2/2 改测试变绿 | [code-enforce-ab](./acceptance/code-enforce-ab/README.md) |
 | planner/reviewer 结构化输出 | planner 8/8、reviewer 4/4 全部 1 call 成功；json_object 未减少重试、成本接近，默认仍文本 JSON 契约 | [planner-reviewer-ab](./acceptance/planner-reviewer-ab/README.md) |
 | 真实项目 T15 R2 基线 | agent-pap pre-R2 快照上的 R2 工具剪枝任务：2/2 任务 done、14 参考测试通过、9 calls/36650/26372；reviewer 2 次 PROCEED（3 minor） | [t15-r2-agent-pap](./acceptance/t15-r2-agent-pap/README.md) |
-| T24 阈值 pilot | 12 任务长轨迹：8/2 基线 46 calls/72770/19442，4/2 59 calls/122811/25296，2/1 78 calls/189440/39129；均 12/12 done | [t24-threshold-pilot](./acceptance/t24-threshold-pilot/README.md) |
+| T24 阈值 pilot | 12 任务长轨迹：8/2 46 calls/72770/19442，4/2 59 calls/122811/25296，2/1 78 calls/189440/39129，16/4 55 calls/61680/30284；均 12/12 done | [t24-threshold-pilot](./acceptance/t24-threshold-pilot/README.md) |
 | T20 候选真实 case | agent-pap R2 两节点：模型 review 完整匹配 1/4、定位 4/6；T1 1/2、T2 0/2；暂未加入主 corpus | [t20-r2-candidates](./acceptance/t20-r2-candidates/README.md) |
 | 报告层 A/B/C | 短成功 + 长 partial/not_run ×A/B/C/C-epistemic ×2 repeats；单 test_status 改为 per-test tests[]；C_fields/C_epistemic 4/4 完整，C_epistemic 更啰嗦 | [report-format-ab](./acceptance/report-format-ab/README.md) |
 | 报告层第二轮 | 新增 short_failed、long_blocked；32/32 抽取成功、wrong=0；31/32 完整；C_fields 平衡，C_epistemic 仍很啰嗦 | [report-format-ab2](./acceptance/report-format-ab2/README.md) |
