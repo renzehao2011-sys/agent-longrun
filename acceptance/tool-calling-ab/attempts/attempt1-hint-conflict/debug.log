@@ -1,0 +1,13 @@
+--- request ---
+system: # T15 EXECUTOR\n执行 user 消息中的当前任务，并严格遵守其中的输出协议。\n只输出所要求的文件/diff/协议内容；不要聊天，不要自称测试通过。\n先验证再结论；没有验证不宣布完成。只改当前任务范围，不扩展。\n
+user len 1208 tail: ...}\n- {"type":"replace","path":"src/a.py","code":"完整文件内容"}\n一轮只能有一个需要 code 的动作；路径逐字照抄任务给出的路径；\n不要输出 tool_call 或函数调用标记；verify 由执行体跑测试，不要自称 PASS；\nok/partial 必须有 action；need/fail 可无 action；note <=120 字符。\n
+message keys ['role', 'content', 'reasoning_content']
+content '{"s":"ok","actions":[{"type":"mut","path":"src/coupon.py","func":"stack","kind":"function","code":"def stack(price: int, coupons: list[dict]) -> int:\\n    total = price\\n    for c in coupons:\\n        t = c[\\"type\\"]\\n        v = c.get(\\"value\\", 0)\\n        if t == \\"amount\\":\\n            total -= v\\n        elif t == \\"pct\\":\\n            total = total * (100 - v) // 100\\n        elif t == \\"threshold\\":\\n            if total >= c.get(\\"min\\", 0):\\n                total -= v\\n        total = max(0, total)\\n    return int(total)\\n"}],"note":"add threshold coupon support in stack, order preserved"}'
+tool_calls null
+--- request ---
+system: # T15 EXECUTOR\n执行 user 消息中的当前任务，并严格遵守其中的输出协议。\n只输出所要求的文件/diff/协议内容；不要聊天，不要自称测试通过。\n先验证再结论；没有验证不宣布完成。只改当前任务范围，不扩展。\n
+user len 1235 tail: ...}\n- {"type":"replace","path":"src/a.py","code":"完整文件内容"}\n一轮只能有一个需要 code 的动作；路径逐字照抄任务给出的路径；\n不要输出 tool_call 或函数调用标记；verify 由执行体跑测试，不要自称 PASS；\nok/partial 必须有 action；need/fail 可无 action；note <=120 字符。\n
+message keys ['role', 'content', 'reasoning_content']
+content '{"s":"ok","actions":[{"type":"mut","path":"src/coupon.py","func":"stack","kind":"function","code":"def stack(price: int, coupons: list[dict]) -> int:\\n    total = price\\n    for c in coupons:\\n        t = c[\\"type\\"]\\n        v = c.get(\\"value\\", 0)\\n        if t == \\"amount\\":\\n            total -= v\\n        elif t == \\"pct\\":\\n            total = total * (100 - v) // 100\\n        elif t == \\"threshold\\":\\n            if total >= c.get(\\"min\\", 0):\\n                total -= v\\n        total = max(0, total)\\n    return int(total)"}],"note":"为 stack 增加 threshold 券分支：total>=min 时减 value，顺序按列表"}'
+tool_calls null
+record pass False verify FAIL(E_UNPARSABLE) turns ['fmt_error', 'fmt_error'] aborted E_UNPARSABLE

@@ -273,6 +273,15 @@ pitfall: 这里仍是简单两场景，no_report 也能靠测试/源码完成，
 constraint: 动作通道仍严格 C；默认 executor_role/text 不变；不宣称 T15/T24 整体验收；真实模型实验不进入离线门禁。
 -->
 
+<!-- handoff
+step: tool-calling-archive-v092-release-2026-12-28
+progress: 归档 tool-calling 实验（acceptance/tool-calling-ab/）：单 emit_response 工具强制 tool_choice，6 金标×4 组×2 repeats=48/48 通过；tool 15/15 实际使用 tool_calls，text 最省、tool token 最高；首轮因 JSON 提示词禁止 tool_call 冲突失败，改用 protocol_hint 专用提示词后重跑。保留 core/executor.py 可选 protocol_hint 参数并补单元测试；默认仍文本协议，不接生产。决定先发布 v0.9.2 收口；报告层暂不接、C_fields+per-test tests[] 保留候选；多工具 loop 后置。./run.sh 304 passed。v0.9.2 tag 指向发布提交。
+decision: v0.9.2 包含 executor_role 默认、结构化输出/system/报告层/tool-calling 实验与 g11/g17 修复；tool calling 不接生产、报告层不接生产；发布后 P1 不强制继续实验。
+why: 所有实验已完成且简单任务 ceiling/no_report 全过，继续加简单实验边际收益低；protocol_hint 是可选能力，不改变默认文本协议；先发版收口避免 main 长期领先 tag。
+pitfall: tool calling 只测单 emit_response 通道，不是多工具结果回灌/agent loop；报告层简单任务无区分度，不能外推复杂长程；v0.9.1 tag 仍指向旧提交/288 passed；真实模型实验不入离线门禁。
+constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、O4 审查正本、T7 上下文栈保留；默认 executor_role/text；error-dataset 合并仍需独立审查+人工审批。
+-->
+
 ## 依赖顺序
 
 ```
@@ -535,7 +544,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **STRUCTURED-OUTPUT-AB** | 文本信封 vs 结构化输出四组 pilot | ✅ 2026-12-27 | text/json_prompt/json_object/json_schema ×4 金标×2 repeats=32/32 通过；text 总 tokens 最少（21834），json_schema 输入增加、json_prompt/object 输出增加；未发现新运行时 bug；默认仍文本信封；证据 `acceptance/structured-output-ab/`。 |
 | **STRUCTURED-OUTPUT-AB2** | 结构化输出扩大实验（全金标/多任务） | 部分完成（all-26 金标 + 自写 6 任务）；planner/reviewer 未做 | 26 金标×4 组=104 次 initial 104 中存在 7 个失败（均 g11/g17 golden/harness bug）；修复后 g11/g17 重跑 8/8；自写 6 任务×4 组=24 次全 6/6；text 总 token 仍最低；证据 `acceptance/structured-output-ab-all/`、`structured-output-ab-long/`。 |
 | **SYSTEM-STRATEGY-AB** | system 策略对照（role/v_lean/无 system） | ✅ 2026-12-27 | 6 金标×4 组×2 repeats=48 次全通过；no_system_only_hint 总 token 最低（22036/6575），role 12/12 且低于 v_lean；无 system 样本仍小，默认保留 executor_role；证据 `acceptance/system-strategy-ab/`。 |
-| **OUTPUT-TOOL-CALLING** | 结构化 tool calling vs 文本/JSON action 协议 | 待做 | 需要 provider 工具接口与 `core.llm`/runner 支持；当前实验不含 tool calling，不能宣称等价。 |
+| **OUTPUT-TOOL-CALLING** | 结构化 tool calling vs 文本/JSON action 协议 | ✅ 2026-12-28 | 单 `emit_response` 工具强制 tool_choice；6 金标×4 组×2 repeats=48/48 通过，tool 组 15/15 实际 tool_calls；text 最省、tool token 最高；默认仍文本、不接生产；证据 `acceptance/tool-calling-ab/`。 |
+| **OUTPUT-TOOL-CALLING-2** | 多工具行动循环/工具结果回灌 | 后置/可选 | 本轮只测单工具输出通道，不是完整 agent loop；无证据支持优先做。 |
 | **OUTPUT-DYNAMIC-SLOT** | 动态 system 槽/任务自适应 | 待做 | 需要定义短/长/高风险条件集合；当前 no-system 仅 HINT 可用，但长任务适配未测；不与静态 role/v_lean 混为一组。 |
 | **OUTPUT-CODE-ENFORCE** | 更多代码执行约束 vs prompt 约束 | 待做/设计 | 当前 protocol parser/worker/gates/verify 已代码化；应选一条可机检规则做 prompt-only vs code-enforced 对照，不能直接把内部防护当输出格式组。 |
 | **OUTPUT-AB-C-REPORT** | 报告层 A/B/C 输出约束 pilot | 部分完成（pilot；待下一轮） | 已跑短成功 + 长 partial/not_run ×A/B/C/C_epistemic ×2 repeats；发现单 test_status 无法表达多测试，改为 `tests[]` 后 C_fields/C_epistemic 4/4 完整且 wrong=0；C_epistemic 显著更啰嗦；证据 `acceptance/report-format-ab/`；设计见 `docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md`。 |
@@ -544,24 +554,25 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **OUTPUT-AB-C-REPORT4** | 真实代码交接的端到端任务质量 | ✅ 2026-12-27 | short_failed/long_not_run 两场景×4 报告组+no_report×2 repeats=20 次；20/20 executor 成功、最终 pytest 全过、完成文件未误改；no_report 也全过 → 简单任务无区分度；证据 `acceptance/report-handoff-exec/`。 |
 | **OUTPUT-AB-C-REPORT5** | 更复杂/缺源码线索的报告交接 | 待做/可选 | 当前简单任务 A/B/C/no_report 全部通过；需更复杂多文件/信息缺失场景才能测报告独立贡献；否则不做报告层接入。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
+| **REL-V0.9.2** | v0.9.2 发布 | ✅ 2026-12-28 | executor_role 默认、结构化/system/报告层/tool-calling 实验、g11/g17 修复；离线门禁 304 passed；tag `v0.9.2` 已创建。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
-### 当前未完成（精简，2026-12-27）
+### 当前未完成（精简，2026-12-28）
 
 | 优先级 | 项 | 时间/依赖 | 说明 |
 |---|---|---|---|
-| **P1 下一步** | `v0.9.2` 发布或 `OUTPUT-TOOL-CALLING` | 待确认 | 报告层实验（A/B/C/C-epistemic、决策、代码交接）已完成且简单任务无区分度；下一步可选收口发布或开始 tool calling 试点。 |
-| P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 等报告层实验后 | 已做全 26 金标+自写 6 任务；剩 planner/reviewer 结构化输出（response_format）与更大真实任务。 |
-| P3 | `OUTPUT-TOOL-CALLING` | 需要改 `core.llm`/runner | provider tool calling vs 当前文本/JSON action 协议；工程量较大。 |
+| **P1 下一步** | 可选实验/维护 | 待定 | v0.9.2 已发布；报告层暂不接、tool calling 不接生产；如需继续，按 P2–P4 选一项。 |
+| P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 可选 | 已做全 26 金标+自写 6 任务；剩 planner/reviewer 结构化输出（response_format）与更大真实任务。 |
+| P3 | `OUTPUT-TOOL-CALLING-2` | 后置/可选 | 多工具行动循环；当前数据不支持优先做。 |
 | P4 | `OUTPUT-DYNAMIC-SLOT` / `OUTPUT-CODE-ENFORCE` | 后置 | 动态槽需定义任务条件；代码约束应挑一条可机检规则做 prompt-only vs code-enforced 对照。 |
-| P5 | 发布 `v0.9.2`（暂未建 tag） | 待确认 | 当前 main 已有 executor_role、结构化输出实验、金标修复等未发布改动；v0.9.1 仍指向旧提交。 |
+| P5 | 报告层 `OUTPUT-AB-C-REPORT5` | 可选/默认不做 | 简单任务无区分度、暂不接生产；除非要验证复杂交接。 |
 
 仍后置、不在当前主线：T15 R2、T19/T20 整体验收、T15 整体长程验收、T24
 阈值校准、T15-F1/F2/F3、T31-b3、T31-c10；需要真实项目/需求确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**302 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**304 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -579,7 +590,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/structured-output-ab/`、`acceptance/structured-output-ab-all/`、
   `acceptance/structured-output-ab-long/`、`acceptance/system-strategy-ab/`、
   `acceptance/report-format-ab/`、`acceptance/report-format-ab2/`、
-  `acceptance/report-handoff-ab/`、`acceptance/report-handoff-exec/`。
+  `acceptance/report-handoff-ab/`、`acceptance/report-handoff-exec/`、
+  `acceptance/tool-calling-ab/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为

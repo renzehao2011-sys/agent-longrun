@@ -1,6 +1,9 @@
 # 变更记录
 
-## [未发布] - 2026-12-27
+## [v0.9.2] - 2026-12-28
+
+主题：**executor_role 默认 + 结构化输出/system/报告层/tool calling 实验 +
+金标修复。**
 
 ### Executor system
 
@@ -11,7 +14,7 @@
   A/B；`t15_runtime`/`t15_cli` 默认槽改为 `executor_role`，golden 记录同步。
 - 证据：[docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md)、
   [acceptance/executor-system-ab/](./acceptance/executor-system-ab/README.md)。
-- 离线门禁：**296 passed**。
+- 离线门禁：**304 passed**（v0.9.2 发布时）。
 
 ### 结构化输出实验
 
@@ -41,6 +44,18 @@
 - 真实代码交接：20/20 executor 成功、pytest 全过、已完成文件未误改；
   no_report 对照也全过，简单任务上报告格式无区分度。证据：
   [acceptance/report-handoff-exec/](./acceptance/report-handoff-exec/README.md)。
+
+### Tool calling
+
+- 新增可选 `protocol_hint` 参数；tool calling pilot 使用单个
+  `emit_response` 工具、强制 `tool_choice`，JSON 响应仍由原 parser 解析。
+- 首轮因 JSON 协议提示词包含“不要输出 tool_call”导致冲突；专用 tool 提示词
+  后重跑。text/json_object/json_schema/tool ×6 金标×2 repeats=48/48 通过，
+  tool 组 15/15 实际使用 tool_calls；`text` 仍最省，tool token 最高。
+  证据：[acceptance/tool-calling-ab/](./acceptance/tool-calling-ab/README.md)。
+- 决策：默认仍文本协议，tool calling 不接生产；多工具行动循环后置。
+
+离线门禁：**304 passed**。
 
 ## [v0.9.1] - 2026-12-27
 

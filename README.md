@@ -2,12 +2,13 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.1（2026-12-27，tag `v0.9.1`）** ｜ 当前 main 离线门禁 **302 passed**
+**v0.9.2（2026-12-28，tag `v0.9.2`）** ｜ 当前 main 离线门禁 **304 passed**
 
-v0.9.1 在 v0.9 基础上补 T24/T15 长轨迹证据、人工审查/恢复路径、T15-F9/F10 审查层修复和 error-dataset ERR-056～061；v0.9 tag 保持不动。详见 [CHANGELOG](./CHANGELOG.md) 与 [证据汇总](./docs/EVIDENCE_SUMMARY_2026-12-27.md)。
-
-当前 main 另有未发布改动：executor 默认 system 从 legacy `v_lean` 槽切换为
-`executor_role` 角色提示词（A/B 与设计见 [docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md)）；v0.9.1 tag 本身仍是 288 passed。
+v0.9.2 在 v0.9.1 基础上，将 executor 默认 system 从 legacy `v_lean` 切换为 276B
+`executor_role`（legacy `v_lean` 686B 与 A/B 对照保留），补充 JSON 结构化输出、
+system 策略、报告层 A/B/C 与 tool-calling 实验，并修复 g11/g17 两个金标/harness
+bug；v0.9 / v0.9.1 tag 保持不动。详见 [CHANGELOG](./CHANGELOG.md) 与
+[证据汇总](./docs/EVIDENCE_SUMMARY_2026-12-27.md)。
 
 agent-longrun 关注的是一个比“单次问答写对代码”更难的问题：模型能否围绕一个较长目标，持续维护计划、执行修改、跑测试、接受独立审查，并在失败时继续或返工。
 
@@ -31,7 +32,7 @@ agent-longrun 关注的是一个比“单次问答写对代码”更难的问题
 
 T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：观察归档、按压力回收、旧条目压缩、archive 跨 step 持久化。
 
-## v0.9 / v0.9.1 包含
+## v0.9 / v0.9.1 / v0.9.2 包含
 
 - **自有执行核心**：`core/` 三区协议、`executor_role` 角色 system（legacy `v_lean` 686B 保留）、LLM/成本封装、workspace executor、多轮 runner/verify、pre/post 快照；planner/reviewer 默认走 `core.llm`。
 - **T9 执行期接线**：`requirement_refs` / `need:` 执行前置检查，缺回答先澄清；short planner gaps 走 `questioner → clarify → 重试`；缺锚点或无法回答时不执行。
@@ -60,12 +61,13 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | 结构化输出 A/B | text / json_prompt / json_object / json_schema ×4 金标×2 repeats：32/32 通过；text 总 token 最少 | [structured-output-ab](./acceptance/structured-output-ab/README.md) |
 | 结构化输出扩展 | 全 26 金标×4 组 + 自写 6 任务×4 组；修复 g11/g17 两个 golden/harness bug 后全通过；text 总 token 最低 | [structured-output-ab-all](./acceptance/structured-output-ab-all/README.md) / [long](./acceptance/structured-output-ab-long/README.md) |
 | system 策略对照 | role / v_lean / 无 system（role 放 user hint / 仅 HINT）×6 金标×2 repeats=48 次全通过；无 system 仅 HINT 成本最低，默认仍保留 executor_role | [system-strategy-ab](./acceptance/system-strategy-ab/README.md) |
+| tool calling A/B | text/json_object/json_schema/tool（单 `emit_response`）×6 金标×2 repeats=48/48 通过；tool 15/15 使用 tool_calls，但 token 最高；默认仍文本协议 | [tool-calling-ab](./acceptance/tool-calling-ab/README.md) |
 | 报告层 A/B/C | 短成功 + 长 partial/not_run ×A/B/C/C-epistemic ×2 repeats；单 test_status 改为 per-test tests[]；C_fields/C_epistemic 4/4 完整，C_epistemic 更啰嗦 | [report-format-ab](./acceptance/report-format-ab/README.md) |
 | 报告层第二轮 | 新增 short_failed、long_blocked；32/32 抽取成功、wrong=0；31/32 完整；C_fields 平衡，C_epistemic 仍很啰嗦 | [report-format-ab2](./acceptance/report-format-ab2/README.md) |
 | 报告交接决策 | 32 份报告单独驱动下一轮判断：32/32 正确；四组无差异，C_epistemic 的 kind/evidence 主要利审计 | [report-handoff-ab](./acceptance/report-handoff-ab/README.md) |
 | 报告交接代码 | 20/20 真实代码任务成功、pytest 全过、已完成文件未误改；no_report 也全过，简单任务无区分度 | [report-handoff-exec](./acceptance/report-handoff-exec/README.md) |
 | T24-T7-LONG2 | 12 任务默认窗口：archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；46 calls、72770/19442 tokens | [t24-t7-long2](./acceptance/t24-t7-long2/README.md) |
-| 离线门禁 | **288 passed** | `./run.sh` |
+| 离线门禁 | **304 passed** | `./run.sh` |
 
 另外，`golden/run.py` 的 g01×3 真实模型运行通过（p1/P3=1.00），证据在 [`acceptance/t31d_validation/golden-g01/`](./acceptance/t31d_validation/golden-g01/)。配套 [`error-dataset`](https://github.com/renzehao2011-sys/error-dataset) 现有 61 条记录：2026-12-26 复核 55 条（23 条修正/加注，提交 `fa6a189`），2026-12-27 经独立审查 + 人工审批并入 T15-F5～F8 候选 ERR-056～059（提交 `c16481d`）、T15-F9 为 ERR-060（提交 `78f4387`）、T15-F10 为 ERR-061（提交 `6ccc663`）。
 
@@ -135,10 +137,10 @@ python3 tools/rerun_real.py --tasks a b c --env-file /path/to/pap.env
 
 ## 文档入口
 
-- [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 发行说明
+- [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 / v0.9.2 发行说明
 - [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-12-27.md) — T15/T24 证据汇总
 - [docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md) — executor_role / v_lean 方案与 A/B
-- [docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md](./docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md) — 报告层 A/B/C 约束设计（待做实验）
+- [docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md](./docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md) — 报告层 A/B/C/C-epistemic 设计与 pilot（暂不接生产）
 - [docs/TODO.md](./docs/TODO.md) — 执行清单与交接记录
 - [docs/DESIGN.md](./docs/DESIGN.md) — 工作流设计
 - [docs/T31D_CORE.md](./docs/T31D_CORE.md) — 自有核心设计

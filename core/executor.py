@@ -200,6 +200,7 @@ def make_step_executor(
     context_archive_path: str | pathlib.Path | None = None,
     protocol_mode: str = "text",
     response_format: dict[str, Any] | None = None,
+    protocol_hint: str | None = None,
 ) -> Callable[[StepRequest], StepOutcome]:
     """Build the own T15 executor.
 
@@ -232,7 +233,8 @@ def make_step_executor(
     deny = tuple(deny_paths) if deny_paths is not None else DEFAULT_DENYLIST
     if protocol_mode not in ("text", "json"):
         raise ValueError("protocol_mode must be text or json")
-    protocol_hint = PROTOCOL_HINT if protocol_mode == "text" else JSON_PROTOCOL_HINT
+    protocol_hint = protocol_hint or (
+        PROTOCOL_HINT if protocol_mode == "text" else JSON_PROTOCOL_HINT)
     response_parser = None if protocol_mode == "text" else parse_json_response
     call_fn = call or (
         lambda sys_text, user_text, turn_budget: core_llm.call(

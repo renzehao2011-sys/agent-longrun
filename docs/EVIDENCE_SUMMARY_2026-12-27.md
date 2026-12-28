@@ -1,13 +1,12 @@
-# T15 / T24 证据汇总（v0.9.1，2026-12-27）
+# T15 / T24 证据汇总（v0.9.2，2026-12-28）
 
 这是把 v0.9 之后新增的真实模型证据做一页索引；**不是新的验收结论**。v0.9.1
 当时离线门禁为 **288 passed**（`./run.sh`）；真实模型使用 `deepseek-flash` /
 `v_lean`。
 
-> 2026-12-27 后续：executor 默认 system 已切换为 `executor_role`（legacy
-> `v_lean` 保留）；追加结构化输出 A/B 与 system 策略对照；当前 main 为
-> **302 passed**，
-> v0.9.1 tag 本身仍是 288。
+> 2026-12-27～28 后续：executor 默认 system 已切换为 `executor_role`（legacy
+> `v_lean` 保留）；追加结构化输出/system/报告层/tool calling 实验；v0.9.2
+> tag 当前门禁 **304 passed**；v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
 
@@ -53,7 +52,7 @@ TODO。
 [structured-output-ab-long](../acceptance/structured-output-ab-long/README.md)。
 A/B/C 报告层约束的设计见
 [OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md](./OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md)，
-尚未运行。
+已完成 pilot，报告层暂不接生产。
 
 System 策略对照（role / v_lean / 无 system 两种）6 金标×2 repeats=48 次，
 四组全通过；无 system 仅 `PROTOCOL_HINT` 总 tokens 最低，但样本小，默认
@@ -72,6 +71,11 @@ C_fields 平衡，C_epistemic 3–10x token。证据：
 真实代码交接：20/20 成功、pytest 全过、已完成文件未误改；no_report 也全过。
 证据 [acceptance/report-handoff-exec/](../acceptance/report-handoff-exec/README.md)。
 
+Tool calling A/B：text/json_object/json_schema/tool（单 `emit_response`）
+×6 金标×2 repeats=48/48 通过；tool 组 15/15 使用 `tool_calls`，但输入/输出
+token 最高；默认仍文本协议，不接生产。证据：
+[acceptance/tool-calling-ab/](../acceptance/tool-calling-ab/README.md)。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准通过；
@@ -86,7 +90,7 @@ C_fields 平衡，C_epistemic 3–10x token。证据：
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 302 passed
+./run.sh                       # 304 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```
