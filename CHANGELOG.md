@@ -1,6 +1,9 @@
 # 变更记录
 
-## [未发布] - 2026-12-28
+## [v0.9.3] - 2026-12-29
+
+主题：**真实项目 T15 基线 + T24/T20 实验证据 + 成本加权设计 +
+planner/reviewer 默认 json_object。**
 
 - 动态 system 槽位 pilot：按金标 level 选择（L1→空 system，L2/L3→
   `executor_role`），26 金标×3 组（role/none/dynamic）×1 repeat=78 次；
@@ -13,14 +16,16 @@
   改绿；代码只读保护未在本样本被触发，现有测试只读/writable scope 继续保留。
   证据：[acceptance/code-enforce-ab/](./acceptance/code-enforce-ab/README.md)。
   离线门禁：**306 passed**。
-- planner/reviewer 结构化输出 pilot：planner（g01/g21×text/json_object×2
-  repeats）=8/8，reviewer（clean×text/json_object×2 repeats）=4/4；全部 1 call、
-  无解析/校验重试；json_object 未提升成功率且成本接近，默认仍文本 JSON 契约。
-  证据：[acceptance/planner-reviewer-ab/](./acceptance/planner-reviewer-ab/README.md)。
-  离线门禁：**307 passed**。
+- planner/reviewer 结构化输出：初版 planner 8/8、reviewer 4/4；扩大
+  4 planner 案例+2 reviewer 案例 ×2 组×2 repeats=24 次全成功；输出减少、输入
+  略增；按实际输出权重 r=50，json_object 更省，T15 runtime 的
+  planner/short_planner/reviewer（model/auto）默认切 `json_object`；tool
+  reviewer 保持文本、QFP 路径未改。证据：
+  [acceptance/planner-reviewer-ab/](./acceptance/planner-reviewer-ab/README.md)。
 - 真实项目 T15 基线：用 agent-pap pre-R2 快照（`eb61947`）+ R2 参考测试，2/2
   任务 done、最终 14 tests passed、9 calls/36650/26372；2 次 reviewer PROCEED
-  （3 条 minor）。首次单 gate 合并导致 T1 gate_failed，按文件拆 gate 后完成。
+  （3 条 minor 已应用到 agent-pap `c2ecdd2`）。首次单 gate 合并导致 T1
+  gate_failed，按文件拆 gate 后完成。
   证据：[acceptance/t15-r2-agent-pap/](./acceptance/t15-r2-agent-pap/README.md)。
   离线门禁：**308 passed**。
 - T24 historian 阈值 pilot：12 任务长轨迹上 4/2、2/1 均 12/12 done，但

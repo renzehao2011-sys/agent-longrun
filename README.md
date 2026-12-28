@@ -2,16 +2,15 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.2（2026-12-28，tag `v0.9.2`，tag 时 304 passed）** ｜ 当前 main 离线门禁 **311 passed**
+**v0.9.3（2026-12-29，tag `v0.9.3`）** ｜ 当前 main 离线门禁 **311 passed**
 
-v0.9.2 在 v0.9.1 基础上，将 executor 默认 system 从 legacy `v_lean` 切换为 276B
-`executor_role`（legacy `v_lean` 686B 与 A/B 对照保留），补充 JSON 结构化输出、
-system 策略、报告层 A/B/C 与 tool-calling 实验，并修复 g11/g17 两个金标/harness
-bug；v0.9 / v0.9.1 tag 保持不动。详见 [CHANGELOG](./CHANGELOG.md) 与
+v0.9.3 在 v0.9.2 基础上补充真实项目 T15 R2 基线（agent-pap pre-R2 R2 工具剪枝；
+14 tests passed，3 条 minor 已应用到 agent-pap `c2ecdd2`）、T24 historian 阈值
+pilot、T20 候选真实 case、成本加权设计（实际 r=50，对照 r=4）与实验决策索引；
+按输出 token 权重把 T15 runtime 的 planner/short_planner/reviewer（model/auto）
+默认切到 `json_object`。v0.9 / v0.9.1 / v0.9.2 tag 保持不动。详见
+[CHANGELOG](./CHANGELOG.md)、[实验决策索引](./docs/EXPERIMENT_DECISIONS_2026-12-29.md) 与
 [证据汇总](./docs/EVIDENCE_SUMMARY_2026-12-27.md)。
-
-当前 main 在 v0.9.2 之后另有未发布动态槽位实验：动态规则没有收益，默认仍
-`executor_role`；证据见 [dynamic-slot-ab](./acceptance/dynamic-slot-ab/README.md)。
 
 agent-longrun 关注的是一个比“单次问答写对代码”更难的问题：模型能否围绕一个较长目标，持续维护计划、执行修改、跑测试、接受独立审查，并在失败时继续或返工。
 
@@ -35,7 +34,7 @@ agent-longrun 关注的是一个比“单次问答写对代码”更难的问题
 
 T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：观察归档、按压力回收、旧条目压缩、archive 跨 step 持久化。
 
-## v0.9 / v0.9.1 / v0.9.2 包含
+## v0.9 / v0.9.1 / v0.9.2 / v0.9.3 包含
 
 - **自有执行核心**：`core/` 三区协议、`executor_role` 角色 system（legacy `v_lean` 686B 保留）、LLM/成本封装、workspace executor、多轮 runner/verify、pre/post 快照；planner/reviewer 默认走 `core.llm`。
 - **T9 执行期接线**：`requirement_refs` / `need:` 执行前置检查，缺回答先澄清；short planner gaps 走 `questioner → clarify → 重试`；缺锚点或无法回答时不执行。
@@ -146,7 +145,7 @@ python3 tools/rerun_real.py --tasks a b c --env-file /path/to/pap.env
 
 ## 文档入口
 
-- [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 / v0.9.2 发行说明
+- [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 / v0.9.2 / v0.9.3 发行说明
 - [docs/EXPERIMENT_DECISIONS_2026-12-29.md](./docs/EXPERIMENT_DECISIONS_2026-12-29.md) — 实验结论、默认行为与证据索引
 - [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-12-27.md) — T15/T24 证据汇总
 - [docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md) — executor_role / v_lean 方案与 A/B

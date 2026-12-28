@@ -630,6 +630,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **OUTPUT-AB-C-REPORT5** | 更复杂/缺源码线索的报告交接 | 待做/可选 | 当前简单任务 A/B/C/no_report 全部通过；需更复杂多文件/信息缺失场景才能测报告独立贡献；否则不做报告层接入。 |
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
 | **REL-V0.9.2** | v0.9.2 发布 | ✅ 2026-12-28 | executor_role 默认、结构化/system/报告层/tool-calling 实验、g11/g17 修复；离线门禁 304 passed；tag `v0.9.2` 已创建。 |
+| **REL-V0.9.3** | v0.9.3 发布 | ✅ 2026-12-29 | 真实项目 T15 R2 基线、T24/T20 证据、r=50/r=4 成本口径、planner/reviewer 默认 json_object；离线门禁 311 passed；tag `v0.9.3` 已创建。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
 ### 当前未完成（精简，2026-12-28）
