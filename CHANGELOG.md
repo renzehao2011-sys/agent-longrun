@@ -23,6 +23,11 @@
   （3 条 minor）。首次单 gate 合并导致 T1 gate_failed，按文件拆 gate 后完成。
   证据：[acceptance/t15-r2-agent-pap/](./acceptance/t15-r2-agent-pap/README.md)。
   离线门禁：**308 passed**。
+- T24 historian 阈值 pilot：12 任务长轨迹上 4/2、2/1 均 12/12 done，但
+  historian calls/总 calls/token 随阈值降低显著上升；默认 8/2 最省，暂不降
+  默认；仍是合成长轨迹初步校准。证据：
+  [acceptance/t24-threshold-pilot/](./acceptance/t24-threshold-pilot/README.md)。
+  离线门禁：**309 passed**。
 
 ## [v0.9.2] - 2026-12-28
 

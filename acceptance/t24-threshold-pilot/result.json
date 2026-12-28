@@ -1,0 +1,212 @@
+[
+  {
+    "config": {
+      "historian_min_entries": 4,
+      "historian_keep_entries": 2
+    },
+    "prepare_status": "ready",
+    "run_status": "completed",
+    "run_reason": "",
+    "steps": [
+      {
+        "status": "ok",
+        "task_id": "T1",
+        "reason": "events=7 [observe,observe,observe,observe_refused,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T10",
+        "reason": "events=8 [observe,observe,observe,observe,observe_refused,observe_refused,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T11",
+        "reason": "events=6 [observe,observe,observe,observe_refused,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T12",
+        "reason": "events=9 [observe,observe,observe,observe,observe_refused,observe_refused,observe_refused,mutate,verify] calls=5 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T2",
+        "reason": "events=6 [observe,observe,observe_refused,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T3",
+        "reason": "events=8 [observe,observe,observe,observe,observe_refused,observe_refused,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T4",
+        "reason": "events=6 [observe,observe,observe_refused,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T5",
+        "reason": "events=7 [observe,observe,observe,observe_refused,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T6",
+        "reason": "events=8 [observe,observe,observe,observe,observe_refused,observe_refused,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T7",
+        "reason": "events=8 [observe,observe,observe,observe,observe_refused,observe_refused,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T8",
+        "reason": "events=5 [observe,observe,observe,mutate,verify] calls=3 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T9",
+        "reason": "events=8 [observe,observe,observe,observe,observe_refused,observe_refused,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "idle",
+        "task_id": "",
+        "reason": "所有任务已完成"
+      }
+    ],
+    "archive_entry_count": 24,
+    "archive_compartments": 11,
+    "compacted_entries": 22,
+    "live_entries": 2,
+    "cost_components": {
+      "executor": {
+        "calls": 48,
+        "tokens_in": 118037,
+        "tokens_out": 16866,
+        "elapsed_ms": 109728.1,
+        "errors": 0
+      },
+      "historian": {
+        "calls": 11,
+        "tokens_in": 4774,
+        "tokens_out": 8430,
+        "elapsed_ms": 40337.5,
+        "errors": 0
+      }
+    },
+    "tokens": {
+      "calls": 59,
+      "tokens_in": 122811,
+      "tokens_out": 25296,
+      "elapsed_ms": 150065.6,
+      "errors": 0
+    },
+    "done_tasks": 12,
+    "total_tasks": 12
+  },
+  {
+    "config": {
+      "historian_min_entries": 2,
+      "historian_keep_entries": 1
+    },
+    "prepare_status": "ready",
+    "run_status": "completed",
+    "run_reason": "",
+    "steps": [
+      {
+        "status": "ok",
+        "task_id": "T1",
+        "reason": "events=6 [observe,observe,observe,observe_refused,mutate,verify] calls=5 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T10",
+        "reason": "events=7 [observe,observe,observe,observe_refused,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T11",
+        "reason": "events=7 [observe,observe,observe,observe_refused,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T12",
+        "reason": "events=7 [observe,observe,observe,observe_refused,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T2",
+        "reason": "events=9 [observe,observe,observe,observe_refused,observe,observe_refused,observe_refused,mutate,verify] calls=6 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T3",
+        "reason": "events=8 [observe,observe,observe,observe_refused,observe,observe_refused,mutate,verify] calls=5 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T4",
+        "reason": "events=7 [observe,observe,observe,observe,observe_refused,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T5",
+        "reason": "events=6 [observe,observe,observe_refused,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T6",
+        "reason": "events=7 [observe,observe,observe,observe,observe_refused,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T7",
+        "reason": "events=7 [observe,observe,observe,observe_refused,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T8",
+        "reason": "events=4 [observe,observe,mutate,verify] calls=2 verify=PASS(1.000)"
+      },
+      {
+        "status": "ok",
+        "task_id": "T9",
+        "reason": "events=9 [observe,observe,observe,observe,observe_refused,observe_refused,observe_refused,mutate,verify] calls=5 verify=PASS(1.000)"
+      },
+      {
+        "status": "idle",
+        "task_id": "",
+        "reason": "所有任务已完成"
+      }
+    ],
+    "archive_entry_count": 37,
+    "archive_compartments": 27,
+    "compacted_entries": 36,
+    "live_entries": 1,
+    "cost_components": {
+      "executor": {
+        "calls": 51,
+        "tokens_in": 178190,
+        "tokens_out": 24723,
+        "elapsed_ms": 146902.8,
+        "errors": 0
+      },
+      "historian": {
+        "calls": 27,
+        "tokens_in": 11250,
+        "tokens_out": 14406,
+        "elapsed_ms": 83898.0,
+        "errors": 0
+      }
+    },
+    "tokens": {
+      "calls": 78,
+      "tokens_in": 189440,
+      "tokens_out": 39129,
+      "elapsed_ms": 230800.8,
+      "errors": 0
+    },
+    "done_tasks": 12,
+    "total_tasks": 12
+  }
+]
