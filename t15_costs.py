@@ -24,7 +24,9 @@ def main(argv=None) -> int:
     total = summary["total"]
     print(
         f"calls={total['calls']} tokens_in={total['tokens_in']} "
-        f"tokens_out={total['tokens_out']} elapsed_ms={total['elapsed_ms']} "
+        f"tokens_out={total['tokens_out']} "
+        f"weighted_tokens={total['weighted_tokens']} "
+        f"elapsed_ms={total['elapsed_ms']} "
         f"errors={total['errors']}"
     )
     for component, values in summary["by_component"].items():
@@ -32,6 +34,7 @@ def main(argv=None) -> int:
             f"  {component}: calls={values['calls']} "
             f"tokens_in={values['tokens_in']} "
             f"tokens_out={values['tokens_out']} "
+            f"weighted_tokens={values['weighted_tokens']} "
             f"elapsed_ms={values['elapsed_ms']} errors={values['errors']}"
         )
     for key, values in summary["by_stage"].items():
@@ -39,6 +42,7 @@ def main(argv=None) -> int:
             f"  stage {key}: calls={values['calls']} "
             f"tokens_in={values['tokens_in']} "
             f"tokens_out={values['tokens_out']} "
+            f"weighted_tokens={values['weighted_tokens']} "
             f"elapsed_ms={values['elapsed_ms']} errors={values['errors']}"
         )
     return _threshold_exit(args, summary)

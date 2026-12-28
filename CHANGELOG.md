@@ -44,6 +44,9 @@
   [acceptance/planner-reviewer-ab/](./acceptance/planner-reviewer-ab/README.md)、
   [experiment decisions](./docs/EXPERIMENT_DECISIONS_2026-12-29.md)。
   离线门禁：**311 passed**。
+- 成本口径固定为 `weighted_tokens = tokens_in + 50*tokens_out`：默认缓存
+  命中≥95%、峰价×0.6+谷价×0.4 算得 r≈57.97，取 50 留缓冲；`CostLedger`
+  汇总与 `t15_costs.py` 输出该字段。
 
 ## [v0.9.2] - 2026-12-28
 

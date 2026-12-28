@@ -58,12 +58,21 @@
 
 ## 成本口径
 
-默认输出 token 单价远高于输入 token。比较方案时不能只看
-`tokens_in + tokens_out`，应看 `in + r*out`（`r` = 输出/输入单价，默认
-`r` 远大于 1）：
+当前设计固定输出/输入单价 `r=50`，比较看
+`weighted_tokens = tokens_in + 50*tokens_out`；`cost_ledger.summary()` 和
+`t15_costs.py` 已输出该字段。
 
-- T24：8/2 vs 16/4 的翻转点仅 `r=1.023`，因此输出昂贵时 8/2 明确更省；
-- planner/reviewer：`json_object` 对 text 的翻转点约 `r=0.1875`，因此
-  输出昂贵时 `json_object` 更省，已切换 T15 runtime 默认；
-- 动作通道 text vs json_schema：翻转点约 `r=23.5`，默认输出价格下 text
-  仍更便宜，维持 text。
+`r=50` 的来源：默认缓存命中率 ≥95%，峰价×0.6 + 谷价×0.4 加权后算得
+`r≈57.97`，取 50 留缓冲。
+
+- T24：8/2=1,044,870，16/4=1,575,880，4/2=1,387,611，
+  2/1=2,145,890 → 8/2 最省，默认不变；
+- planner/reviewer：text=772,912，json_object=702,776 → json_object 更省，
+  T15 runtime planner/short_planner/reviewer（model/auto）默认已切换；
+- 结构化动作通道（26 金标补齐 g11/g17 后）：text=1,164,727，
+  json_prompt=1,576,798，json_object=1,432,209，json_schema=1,274,859
+  → text 仍最省，默认文本信封；
+- system 策略：role=415,540，v_lean=607,218，无 system 仅 HINT=350,786；
+  无 system 更省，但样本/长程安全边界不足，默认仍 role；
+- tool calling：text=404,940，json_object=631,874，json_schema=984,873，
+  tool=711,267 → text 仍最省，不接生产。

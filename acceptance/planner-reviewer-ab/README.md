@@ -29,8 +29,9 @@
   - planner：text 10744/11565，json_object 10920/10924；
   - reviewer：text 6268/3553，json_object 6356/2786；
   - 合计 text 17012/15118，json_object 17276/13710；
-  - 只要输出/输入单价大于 `0.1875`，`json_object` 就更便宜；默认输出
-    成本远高于输入，因此已把 T15 runtime 的 planner / short_planner /
+  - 按当前设计的输出/输入权重 `r=50`：text=772,912，
+    json_object=702,776，`json_object` 更省；因此已把 T15 runtime 的
+    planner / short_planner /
     reviewer（model/auto）默认切到 `response_format={"type":"json_object"}`。
     tool reviewer 的 tool-call 语法需要普通文本，保持不设 response_format；
     QFP 评测路径未改；

@@ -12,6 +12,14 @@ from typing import Callable
 
 COST_FILE = "cost.jsonl"
 RUN_FILE = "cost.run"
+# Design value: assume >=95% cache hit; weighted peak*0.6 + off-peak*0.4
+# yields output/input ratio ≈57.97; use 50 to leave buffer.
+OUTPUT_TOKEN_WEIGHT = 50
+
+
+def weighted_tokens(tokens_in: int, tokens_out: int) -> int:
+    """Cost units using the project's current output/input ratio (r=50)."""
+    return int(tokens_in) + OUTPUT_TOKEN_WEIGHT * int(tokens_out)
 
 
 @dataclass
@@ -124,8 +132,12 @@ class CostLedger:
             stage["errors"] += 0 if item.get("ok", True) else 1
         for value in (*components.values(), total):
             value["elapsed_ms"] = round(value["elapsed_ms"], 1)
+            value["weighted_tokens"] = weighted_tokens(
+                value["tokens_in"], value["tokens_out"])
         for value in stages.values():
             value["elapsed_ms"] = round(value["elapsed_ms"], 1)
+            value["weighted_tokens"] = weighted_tokens(
+                value["tokens_in"], value["tokens_out"])
         return {"total": total, "by_component": dict(components),
                 "by_stage": stages}
 
