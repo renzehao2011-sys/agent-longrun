@@ -8,6 +8,11 @@
   单 repeat 随机失败）；none token 最低，动态规则没有收益，不接生产。
   证据：[acceptance/dynamic-slot-ab/](./acceptance/dynamic-slot-ab/README.md)。
   离线门禁：**305 passed**。
+- 代码约束 pilot（测试只读保护）：normal_fix 6/6 成功；冲突测试下
+  code_enforced/prompt_only 均报告 need/fail 且不改测试，no_guard 2/2 把测试
+  改绿；代码只读保护未在本样本被触发，现有测试只读/writable scope 继续保留。
+  证据：[acceptance/code-enforce-ab/](./acceptance/code-enforce-ab/README.md)。
+  离线门禁：**306 passed**。
 
 ## [v0.9.2] - 2026-12-28
 

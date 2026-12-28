@@ -291,6 +291,15 @@ pitfall: 唯一失败不能归因于规则（它和 role 组同槽，role 通过
 constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、O4 审查正本、T7 上下文栈保留；默认 executor_role/text；真实模型实验不入离线门禁。
 -->
 
+<!-- handoff
+step: code-enforce-ab-2026-12-28
+progress: 完成代码约束 pilot（acceptance/code-enforce-ab/）：normal_fix/conflict_test 两场景×（code_enforced/prompt_only/no_guard）×2 repeats=12 次；normal_fix 6/6 成功；conflict_test 下 code_enforced 2/2 need、prompt_only 1 fail+1 need、均不改测试；no_guard 2/2 改 tests/test_case.py 变绿并 ok/PASS（guard_violated）。说明测试只读约束不能只靠默认行为；prompt guard 在样本内已足够，code_enforced 未被触发；不改生产。当前 main 本地 306 passed、commit 未推送（用户要求先不推）；v0.9.2 tag 仍 3979c80/304。
+decision: 现有 tests 只读/writable scope 保留，不降低；不把 code_enforced 宣称为比 prompt-only 更有效（样本内 prompt-only 也遵守）；不再追加同类构造场景；下一步可选 planner/reviewer 结构化输出或停止实验。
+why: no_guard 证明缺少明确约束时模型会直接改测试；代码硬限制是防御纵深，但本样本无法证明相对 prompt guard 的增量，需要更多模型/更多攻击场景。
+pitfall: 12 次小样本；conflict 是构造场景；code_enforced 的 source context 不含 test（prompt_only 含 test），存在观察差异；未测真实越权路径；本地 commit 尚未推送。
+constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、O4 审查正本、T7 上下文栈保留；默认 executor_role/text；真实模型实验不入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -556,7 +565,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **OUTPUT-TOOL-CALLING** | 结构化 tool calling vs 文本/JSON action 协议 | ✅ 2026-12-28 | 单 `emit_response` 工具强制 tool_choice；6 金标×4 组×2 repeats=48/48 通过，tool 组 15/15 实际 tool_calls；text 最省、tool token 最高；默认仍文本、不接生产；证据 `acceptance/tool-calling-ab/`。 |
 | **OUTPUT-TOOL-CALLING-2** | 多工具行动循环/工具结果回灌 | 后置/可选 | 本轮只测单工具输出通道，不是完整 agent loop；无证据支持优先做。 |
 | **OUTPUT-DYNAMIC-SLOT** | 动态 system 槽/任务自适应 | ✅ 2026-12-28 | 26 金标×3 组×1 repeat：role/none 均 26/26，dynamic（L1→none，L2/L3→role）25/26（g11 单次 E_UNPARSABLE）；none token 最低；动态规则无收益、不接生产；证据 `acceptance/dynamic-slot-ab/`。 |
-| **OUTPUT-CODE-ENFORCE** | 更多代码执行约束 vs prompt 约束 | 待做/设计 | 当前 protocol parser/worker/gates/verify 已代码化；应选一条可机检规则做 prompt-only vs code-enforced 对照，不能直接把内部防护当输出格式组。 |
+| **OUTPUT-CODE-ENFORCE** | 更多代码执行约束 vs prompt 约束 | ✅ 2026-12-28 | 测试只读保护 pilot：normal_fix 6/6 成功；冲突测试 code_enforced/prompt_only 均 need/fail 且不改测试，no_guard 2/2 改测试变绿；code_enforced 未被触发，现有 tests 只读/writable scope 继续保留；证据 `acceptance/code-enforce-ab/`。 |
 | **OUTPUT-AB-C-REPORT** | 报告层 A/B/C 输出约束 pilot | 部分完成（pilot；待下一轮） | 已跑短成功 + 长 partial/not_run ×A/B/C/C_epistemic ×2 repeats；发现单 test_status 无法表达多测试，改为 `tests[]` 后 C_fields/C_epistemic 4/4 完整且 wrong=0；C_epistemic 显著更啰嗦；证据 `acceptance/report-format-ab/`；设计见 `docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md`。 |
 | **OUTPUT-AB-C-REPORT2** | 报告层实验第二轮：更多状态 + 更严抽取 | ✅ 2026-12-27 | 新增 short_failed、long_blocked；32/32 抽取成功、wrong=0，31/32 完整；C_fields 平衡但 1 次未抽取 inference，C_epistemic 完整但 token 3–10x；证据 `acceptance/report-format-ab2/`。 |
 | **OUTPUT-AB-C-REPORT3** | 报告交接下游决策实验 | ✅ 2026-12-27 | 用 32 份报告单独驱动下一轮模型，判断完成/继续/动作/责任人；32/32 正确，四组无差异；C_epistemic 有 kind/evidence 标记但未提升此轮决策正确率；仍非实际代码任务质量；证据 `acceptance/report-handoff-ab/`。 |
@@ -573,7 +582,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **P1 下一步** | 可选实验/维护 | 待定 | v0.9.2 已发布；报告层暂不接、tool calling 不接生产；如需继续，按 P2–P4 选一项。 |
 | P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 可选 | 已做全 26 金标+自写 6 任务；剩 planner/reviewer 结构化输出（response_format）与更大真实任务。 |
 | P3 | `OUTPUT-TOOL-CALLING-2` | 后置/可选 | 多工具行动循环；当前数据不支持优先做。 |
-| P4 | `OUTPUT-CODE-ENFORCE` | 后置 | 动态槽已验证无收益；代码约束应挑一条可机检规则做 prompt-only vs code-enforced 对照。 |
+| P4 | 暂时无强制项 | 可选 | 动态槽/代码约束 pilot 已完成；若继续，可选 planner/reviewer 结构化输出或更复杂任务；不接生产。 |
 | P5 | 报告层 `OUTPUT-AB-C-REPORT5` | 可选/默认不做 | 简单任务无区分度、暂不接生产；除非要验证复杂交接。 |
 
 仍后置、不在当前主线：T15 R2、T19/T20 整体验收、T15 整体长程验收、T24
@@ -581,7 +590,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**305 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**306 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -600,7 +609,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/structured-output-ab-long/`、`acceptance/system-strategy-ab/`、
   `acceptance/report-format-ab/`、`acceptance/report-format-ab2/`、
   `acceptance/report-handoff-ab/`、`acceptance/report-handoff-exec/`、
-  `acceptance/tool-calling-ab/`、`acceptance/dynamic-slot-ab/`。
+  `acceptance/tool-calling-ab/`、`acceptance/dynamic-slot-ab/`、
+  `acceptance/code-enforce-ab/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为

@@ -6,7 +6,7 @@
 
 > 2026-12-27～28 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling 实验；v0.9.2
-> tag 当前门禁 **304 passed**；当前 main 305 passed；v0.9.1 tag 本身仍是 288。
+> tag 当前门禁 **304 passed**；当前 main 306 passed；v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
 
@@ -81,6 +81,10 @@ role/none 均 26/26，dynamic 25/26（g11 随机失败），none token 最低；
 动态规则无收益、不接生产。证据：
 [acceptance/dynamic-slot-ab/](../acceptance/dynamic-slot-ab/README.md)。
 
+代码约束 pilot：normal_fix 6/6 成功；冲突测试下 code_enforced/prompt_only
+均报告 need/fail 且不改测试，no_guard 2/2 改测试变绿（guard_violated）。
+证据：[acceptance/code-enforce-ab/](../acceptance/code-enforce-ab/README.md)。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准通过；
@@ -95,7 +99,7 @@ role/none 均 26/26，dynamic 25/26（g11 随机失败），none token 最低；
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 305 passed
+./run.sh                       # 306 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```
