@@ -1,0 +1,167 @@
+"""tool_prune.py —— 工具清单剪枝复核：全量 vs 核心3 vs 选中(含核心)。
+
+复核目标：保留能力边界，比较三种工具注入条件下的模型表现。
+旧 experiments/results/tool_prune.json 保持不动，本脚本写入
+experiments/results/tool_prune_recheck.json。
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import statistics
+import sys
+import time
+
+import ab
+import prune_baseline as PB
+from pap import select_tools as ST
+
+ROOT = pathlib.Path(__file__).resolve().parent
+REPEATS = 5
+BUDGET = 5000
+MODEL = "deepseek-flash"
+
+TOOLS = {
+    "observe": {"desc_cn": "采集当前状态，返回结构化 observation 与 hash",
+                "triggers": ["读", "查看", "现状", "观察", "采集"]},
+    "act": {"desc_cn": "产出变更，默认产 diff，不产 apply",
+            "triggers": ["改", "修改", "实现", "新增", "修复", "给出"]},
+    "verify": {"desc_cn": "判定变更是否满足断言，返回 PASS 或 FAIL",
+               "triggers": ["测试", "验证", "断言", "跑"]},
+    "git_commit": {"desc_cn": "把工作区改动提交为一个 commit",
+                   "triggers": ["提交", "commit"]},
+    "deploy": {"desc_cn": "把构建产物发布到目标环境",
+               "triggers": ["发布", "部署", "上线"]},
+    "notify": {"desc_cn": "给指定用户发一条站内通知",
+               "triggers": ["通知", "提醒"]},
+    "search_web": {"desc_cn": "检索公开网页并返回摘要",
+                   "triggers": ["搜索", "检索", "查资料"]},
+    "http_get": {"desc_cn": "发起 HTTP GET 请求",
+                 "triggers": ["请求", "接口", "http"]},
+    "sql_query": {"desc_cn": "对只读副本执行 SQL 查询",
+                  "triggers": ["查询", "sql", "数据库"]},
+    "image_resize": {"desc_cn": "按尺寸缩放图片",
+                     "triggers": ["图片", "缩放"]},
+    "send_email": {"desc_cn": "发送邮件",
+                   "triggers": ["邮件", "email"]},
+    "cron_schedule": {"desc_cn": "登记一个定时任务",
+                      "triggers": ["定时", "cron"]},
+}
+
+FULL = "\n".join(f"- {n}: {s['desc_cn']}" for n, s in sorted(TOOLS.items()))
+BODY = PB.strip_to_contracts(PB.BASELINE)
+
+
+def condition_tools(task: str, tools: dict = TOOLS) -> dict:
+    """返回 full/core/selected 三种条件下的工具列表。"""
+    full = sorted(tools)
+    core = [name for name in ST.CORE_TOOLS if name in tools]
+    selected = ST.select_with_core(task, tools)
+    return {"full": full, "core": core, "selected": selected}
+
+
+def condition_block(task: str, key: str, tools: dict = TOOLS) -> str:
+    """返回指定条件下 "- name: desc" 形式的工具说明文本。"""
+    names = condition_tools(task, tools)[key]
+    return "\n".join(f"- {n}: {tools[n].get('desc_cn', '')}" for n in names)
+
+
+def run(cond_key: str, label: str) -> list[dict]:
+    """在指定条件下跑 coupon 任务集，逐行返回复核记录。"""
+    rows = []
+    for spec in ab.TASKS:
+        task = ("修改 src/coupon.py 的 stack(price, coupons)。" + spec["spec"] +
+                "\n现有内容：\n```python\n" + BODY + "```\n给出完整新内容。")
+        block = condition_block(task, cond_key)
+        names = condition_tools(task, TOOLS)[cond_key]
+        user = task + "\n可用工具：\n" + block + "\n"
+        for i in range(1, REPEATS + 1):
+            start = time.perf_counter()
+            r = ab._call("你输出代码，不解释。", user, BUDGET, MODEL)
+            code = ab._extract_code(r["text"])
+            ok, _ = ab._apply_and_test(spec, code) if code else (False, "")
+            elapsed_ms = int(round((time.perf_counter() - start) * 1000))
+            rows.append({
+                "cond": label,
+                "task": spec["id"],
+                "run": i,
+                "out": r["out"],
+                "pass": ok,
+                "n_tools": len(names),
+                "block_bytes": len(block.encode("utf-8")),
+                "elapsed_ms": elapsed_ms,
+            })
+            print(
+                f"{label} {spec['id']:12s} #{i} out={r['out']:4d} "
+                f"pass={'y' if ok else 'n'} tools={len(names)} "
+                f"bytes={len(block.encode('utf-8'))} ms={elapsed_ms}",
+                flush=True,
+            )
+    return rows
+
+
+def main() -> int:
+    probe = "修改 src/coupon.py 的 stack，给出完整新内容"
+    probe_conditions = condition_tools(probe, TOOLS)
+    print(f"── 选择器（示例任务）──\n  核心 {probe_conditions['core']}")
+    print(f"  选中 {probe_conditions['selected']}，"
+          f"{len(probe_conditions['selected'])}/{len(TOOLS)} 个")
+
+    conditions = [
+        ("full", "全量12"),
+        ("core", "核心3"),
+        ("selected", "选中(含核心)"),
+    ]
+
+    rows: list[dict] = []
+    for cond_key, label in conditions:
+        rows.extend(run(cond_key, label))
+
+    stat = {}
+    for cond_key, label in conditions:
+        sel = [r for r in rows if r["cond"] == label]
+        p = sum(1 for x in sel if x["pass"])
+        outs = [x["out"] for x in sel]
+        med = statistics.median(outs) if outs else 0
+        full_hits = sum(1 for x in sel if x["out"] >= BUDGET)
+        stat[label] = {
+            "cond_key": cond_key,
+            "n_tools": sel[0]["n_tools"] if sel else 0,
+            "block_bytes": sel[0]["block_bytes"] if sel else 0,
+            "pass": p,
+            "total": len(sel),
+            "med": med,
+            "full": full_hits,
+        }
+
+    print("\n── 工具剪枝复核（coupon 6×5）──")
+    print(f"{'条件':12s} {'工具数':>5} {'字节':>6} {'PASS':>8} {'out中位':>8} {'打满':>5}")
+    for cond_key, label in conditions:
+        s = stat[label]
+        print(
+            f"{label:12s} {s['n_tools']:5d} {s['block_bytes']:6d} "
+            f"{s['pass']:3d}/{s['total']} {s['med']:8.0f} "
+            f"{s['full']:3d}/{s['total']}"
+        )
+
+    out_dir = ROOT / "results"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "model": MODEL,
+        "repeats": REPEATS,
+        "budget": BUDGET,
+        "conditions": {label: cond_key for cond_key, label in conditions},
+        "stat": stat,
+        "rows": rows,
+    }
+    out_path = out_dir / "tool_prune_recheck.json"
+    out_path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    print(f"\n结果已写入 {out_path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

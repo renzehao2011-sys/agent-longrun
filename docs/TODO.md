@@ -336,6 +336,15 @@ pitfall: concurrency.json 仍是既有脏文件；no new error-dataset entries�
 constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、O4 正本、T7 栈保留；默认 executor_role/text；真实模型实验不入离线门禁。
 -->
 
+<!-- handoff
+step: t20-r2-candidates-2026-12-29
+progress: 从 T15 R2 真实项目基线生成 2 个 T20 候选真实 holdout（acceptance/t20-r2-candidates/）：T1 select_tools 期望 correctness+test-evidence、T2 tool_prune 期望 correctness；用当前 model reviewer（非 auto）×2 repeats：4/4 PROCEED，完整匹配 1/4、定位 4/6；T1 1/2、T2 0/2；expected 来自归档审查，未冻结、未加入 review_qfp.py 主 corpus。同时整理 docs/EXPERIMENT_DECISIONS_2026-12-29.md。./run.sh 310 passed。
+decision: 不把这两个候选直接加入 QFP 主 corpus；先人工确认 expected（尤其 T2 是否应含 test-evidence）和 task_context/证据范围；不按当前模型输出改 expected。
+why: T20 要求冻结真实 holdout 标签；当前 1/4 完整匹配说明标签/上下文或模型召回不稳定，不能直接把候选当主基准。
+pitfall: 候选代码来自 T15 baseline 前修复版；两条真实缺陷已随后修复于 agent-pap c2ecdd2；candidate 的 expected 不是人工确认标签；未测 auto/tool reviewer；未跑完整 QFP。
+constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、O4 正本、T7 栈保留；默认 executor_role/text；真实模型实验不入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -594,6 +603,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T24-T7-LONG2** | 12 任务默认窗口长轨迹 | ✅ 2026-12-27 | 12 任务真实 executor/historian，默认 context_window=None；archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；43 executor calls/46 total calls、72770/19442 tokens，errors=0；证据 `acceptance/t24-t7-long2/`。 |
 | **T15-R2-BASELINE** | 真实项目 T15 基线：agent-pap pre-R2 工具剪枝任务 | ✅ 2026-12-28 | 快照 `eb61947` + R2 参考测试；T1/T2 均 done、14 tests passed、9 calls/36650/26372、2 次 reviewer PROCEED（3 minor）；首次单 gate 合并失败，按文件 scope 拆 gate 后完成；3 minor 已应用并推送 agent-pap `c2ecdd2`；证据 `acceptance/t15-r2-agent-pap/`。 |
 | **T24-THRESHOLD-PILOT** | historian 阈值校准 pilot（12 任务长轨迹） | ✅ 2026-12-29 | 8/2 基线 46 calls/72770/19442；4/2 59 calls/122811/25296；2/1 78 calls/189440/39129；三者均 12/12 done；默认 8/2 最省、暂不降阈值；证据 `acceptance/t24-threshold-pilot/`。 |
+| **T20-R2-CANDIDATES** | agent-pap R2 两节点作为 T20 真实 holdout 候选 | 候选 pilot（待人工确认） | T1/T2 ×2 repeats：完整匹配 1/4、定位 4/6；T1 1/2、T2 0/2；4/4 PROCEED；expected 来自归档审查，未冻结、未加入主 corpus；证据 `acceptance/t20-r2-candidates/`。 |
 | **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | ✅ 2026-12-27 | 4 条候选已按独立审查 + 人工审批并入 error-dataset：ERR-056..059，59 条，合并 commit `c16481d`；审阅包与审批记录在 `acceptance/error-candidates-review-2026-12-27/`。 |
 | **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查基本通过并指出 3 个小点；已补 reviewer evidence 要求、attempt1-error.log、失败路径回归 `test_human_accept_restores_reviewer_on_failure_paths`；并入 error-dataset ERR-060（60 条，commit `78f4387`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f9/`。 |
 | **O5-F10** | T15-F10 every-step 审查门禁层候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查通过并提 2 个精确化点；已把现象改为“首次尝试（kill→resume 后）”、补 pap-longrun 合计 17→18；并入 error-dataset ERR-061（61 条，commit `6ccc663`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f10/`。 |
@@ -617,7 +627,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 | 优先级 | 项 | 时间/依赖 | 说明 |
 |---|---|---|---|
-| **P1 下一步** | T20 真实语料 / T24 真实长轨迹补测 | 可直接开始 | agent-pap pre-R2 真实基线已完成；T24 合成 12 任务阈值 pilot 显示默认 8/2 最省；下一步补 T20 真实语料和真实长轨迹上的 T24 校准。 |
+| **P1 下一步** | T20 候选 case 人工定标 / T24 真实长轨迹补测 | 待处理 | T20 候选 review 完整匹配 1/4，需人工确认 expected/上下文后再冻结；T24 真实长轨迹校准仍需补。 |
 | P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 可选 | 已做全 26 金标+自写 6 任务+planner/reviewer text/json_object pilot；剩正式 json_schema 与更大真实规划输入。 |
 | P3 | `OUTPUT-TOOL-CALLING-2` | 后置/可选 | 多工具行动循环；当前数据不支持优先做。 |
 | P4 | 暂时无强制项 | 可选 | 动态槽/代码约束 pilot 已完成；若继续，可选 planner/reviewer 结构化输出或更复杂任务；不接生产。 |
@@ -628,7 +638,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**309 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**310 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -649,7 +659,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/report-handoff-ab/`、`acceptance/report-handoff-exec/`、
   `acceptance/tool-calling-ab/`、`acceptance/dynamic-slot-ab/`、
   `acceptance/code-enforce-ab/`、`acceptance/planner-reviewer-ab/`、
-  `acceptance/t15-r2-agent-pap/`、`acceptance/t24-threshold-pilot/`。
+  `acceptance/t15-r2-agent-pap/`、`acceptance/t24-threshold-pilot/`、
+  `acceptance/t20-r2-candidates/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为

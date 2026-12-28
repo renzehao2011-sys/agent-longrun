@@ -31,6 +31,11 @@
 - 新增实验决策索引：
   [docs/EXPERIMENT_DECISIONS_2026-12-29.md](./docs/EXPERIMENT_DECISIONS_2026-12-29.md)，
   集中记录默认行为、实验结论、证据入口与处置原则。
+- T20 候选真实 case：用 agent-pap R2 两节点生成候选 holdout（未加入
+  `review_qfp.py` 主 corpus）；模型 review 完整匹配 1/4、定位 4/6，
+  T1 1/2、T2 0/2；需要人工确认 expected/上下文后再决定是否冻结。
+  证据：[acceptance/t20-r2-candidates/](./acceptance/t20-r2-candidates/README.md)。
+  离线门禁：**310 passed**。
 
 ## [v0.9.2] - 2026-12-28
 

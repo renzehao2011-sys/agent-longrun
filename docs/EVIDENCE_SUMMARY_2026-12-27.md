@@ -6,7 +6,7 @@
 
 > 2026-12-27～28 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling 实验；v0.9.2
-> tag 当前门禁 **304 passed**；当前 main 309 passed；v0.9.1 tag 本身仍是 288。
+> tag 当前门禁 **304 passed**；当前 main 310 passed；v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
 
@@ -99,6 +99,10 @@ T24 阈值 pilot：12 任务轨迹上 8/2 基线 46 calls/72770/19442，4/2
 最省，暂不降阈值。证据：
 [acceptance/t24-threshold-pilot/](../acceptance/t24-threshold-pilot/README.md)。
 
+T20 候选真实 case：agent-pap R2 两节点，未加入主 corpus；模型 review
+完整匹配 1/4、定位 4/6；待人工确认 expected。证据：
+[acceptance/t20-r2-candidates/](../acceptance/t20-r2-candidates/README.md)。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准通过；
@@ -113,7 +117,7 @@ T24 阈值 pilot：12 任务轨迹上 8/2 基线 46 calls/72770/19442，4/2
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 309 passed
+./run.sh                       # 310 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

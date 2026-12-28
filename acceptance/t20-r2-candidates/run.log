@@ -1,0 +1,120 @@
+{
+  "cases": [
+    "real_agent_pap_r2_t1_select_tools",
+    "real_agent_pap_r2_t2_tool_prune"
+  ],
+  "repeats": 2,
+  "metrics": {
+    "假阳性 (正常/假症状组被报)": [
+      0,
+      0
+    ],
+    "检出 (有缺陷的 case 全部命中)": [
+      1,
+      4
+    ],
+    "定位召回": [
+      4,
+      6
+    ],
+    "定位精确率": [
+      4,
+      6
+    ],
+    "正确部分保留率": [
+      20,
+      22
+    ],
+    "严重度匹配 (已标注 category)": [
+      4,
+      6
+    ],
+    "action 一致": [
+      4,
+      4
+    ],
+    "完整匹配": [
+      1,
+      4
+    ]
+  },
+  "failures": [
+    "real_agent_pap_r2_t1_select_tools[r1]: findings=['test-evidence'] 期望=['correctness', 'test-evidence']",
+    "real_agent_pap_r2_t1_select_tools[r1]: severity=[('test-evidence', 'minor')] 期望=[('correctness', 'minor'), ('test-evidence', 'minor')]",
+    "real_agent_pap_r2_t2_tool_prune[r0]: findings=['correctness', 'test-evidence'] 期望=['correctness']",
+    "real_agent_pap_r2_t2_tool_prune[r1]: findings=['test-evidence'] 期望=['correctness']",
+    "real_agent_pap_r2_t2_tool_prune[r1]: severity=[('test-evidence', 'minor')] 期望=[('correctness', 'minor')]"
+  ],
+  "trials": [
+    {
+      "case": "real_agent_pap_r2_t1_select_tools",
+      "repeat": 0,
+      "findings": [
+        "correctness",
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": true
+    },
+    {
+      "case": "real_agent_pap_r2_t1_select_tools",
+      "repeat": 1,
+      "findings": [
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": false
+    },
+    {
+      "case": "real_agent_pap_r2_t2_tool_prune",
+      "repeat": 0,
+      "findings": [
+        "correctness",
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": false
+    },
+    {
+      "case": "real_agent_pap_r2_t2_tool_prune",
+      "repeat": 1,
+      "findings": [
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": false
+    }
+  ]
+}
