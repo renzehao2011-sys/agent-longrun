@@ -54,16 +54,16 @@
 复算：`script.py`、`task.txt`、`gates.yaml`、`result.json`、`run.log`、
 `final.patch`、`reviews/`、`attempts/`。
 
-## Minor findings 候选修复
+## Minor findings 修复
 
-3 条 minor 都位于冻结的 agent-pap 参考实现/测试中（不是 agent-longrun
-独有代码），按“原 agent-pap 仓库不修改”约束未改原仓。已在 agent-pap
-`2f6f4b1` 的临时副本上验证候选 patch：
+用户明确原 agent-pap 仓库可修改后，3 条 minor 已应用到 agent-pap 原仓
+（commit `c2ecdd2`，基于 `2f6f4b1`）：
 
 - `select_tools(limit=0)` 改为 `limit is not None`，并补测试断言；
 - `tool_prune.main` 的 full 标签改为按 `len(TOOLS)` 生成；
 - 验证：`tests/test_select_tools.py tests/test_tool_prune_recheck.py` →
   **14 passed**。
 
-候选 patch：`followup-minor-fixes.patch`；验证日志：
-`followup-minor-fixes-test.log`。是否应用到 agent-pap 由用户另行确认。
+已应用 patch：`followup-minor-fixes.patch`；验证日志：
+`followup-minor-fixes-test.log`。agent-pap 工作区既有未提交
+`concurrency.json` 未纳入本次改动。

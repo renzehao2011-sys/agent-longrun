@@ -327,6 +327,15 @@ pitfall: 三次运行不是同一时间/非严格 replay；archive entries 数�
 constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、O4 正本、T7 栈保留；默认 executor_role/text；真实模型实验不入离线门禁；不改 agent-pap 原仓。
 -->
 
+<!-- handoff
+step: agent-pap-minor-fixes-applied-2026-12-29
+progress: 用户明确原 agent-pap 仓库可以修改；已把 T15 R2 基线 3 条 minor 应用到 agent-pap 原仓：select_tools(limit=0) 改为 limit is not None、补 limit=0 测试断言、tool_prune full 标签按 len(TOOLS) 生成；提交 c2ecdd2（基于 2f6f4b1），相关 14 tests passed。agent-pap 原工作区既有未提交 concurrency.json 保留不动；c2ecdd2 因 GitHub 网络错误尚未推送，origin 仍 2f6f4b1。
+decision: 之前的“原 agent-pap 不修改”约束解除；patch 已实际应用到原仓，不再只是候选；不修改既有 concurrency.json；agent-pap 推送待网络恢复。
+why: 用户最新指示允许改原仓；3 条 findings 是参考实现/测试的真实小修，已在临时副本验证，应用到原仓可让 R2 参考基线干净。
+pitfall: agent-pap 本地 ahead 1 未推送；concurrency.json 仍是既有脏文件；no new error-dataset entries。
+constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、O4 正本、T7 栈保留；默认 executor_role/text；真实模型实验不入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -583,7 +592,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T15-LONG-AC4** | 真实 planner 的 10 任务长轨迹 | ✅ 2026-12-27 | 真实 questioner/planner/short planner/executor/O4；10/10 done，run completed；10 条 pytest gates；O4 milestone 1 次（节点 T9）PROCEED、0 findings；14 calls/16800/4403 tokens，errors=0；证据 `acceptance/t15-long-ac4/`。 |
 | **T15-LONG-AC5** | 真实 O4 every-step + gates + SIGKILL 恢复 | ✅ 2026-12-27 | 4 任务子进程 kill/resume：SIGKILL 时 T1 active/pending review 存在；恢复后 T1 不重跑、T1–T4 真实 O4 every-step 全 PROCEED、4/4 done；11 calls/14546/6338 tokens，errors=0。暴露并修复 T15-F10，commit `2937b53`；证据 `acceptance/t15-long-ac5/`。 |
 | **T24-T7-LONG2** | 12 任务默认窗口长轨迹 | ✅ 2026-12-27 | 12 任务真实 executor/historian，默认 context_window=None；archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；43 executor calls/46 total calls、72770/19442 tokens，errors=0；证据 `acceptance/t24-t7-long2/`。 |
-| **T15-R2-BASELINE** | 真实项目 T15 基线：agent-pap pre-R2 工具剪枝任务 | ✅ 2026-12-28 | 快照 `eb61947` + R2 参考测试；T1/T2 均 done、14 tests passed、9 calls/36650/26372、2 次 reviewer PROCEED（3 minor）；首次单 gate 合并失败，按文件 scope 拆 gate 后完成；证据 `acceptance/t15-r2-agent-pap/`。 |
+| **T15-R2-BASELINE** | 真实项目 T15 基线：agent-pap pre-R2 工具剪枝任务 | ✅ 2026-12-28 | 快照 `eb61947` + R2 参考测试；T1/T2 均 done、14 tests passed、9 calls/36650/26372、2 次 reviewer PROCEED（3 minor）；首次单 gate 合并失败，按文件 scope 拆 gate 后完成；3 minor 已应用 agent-pap `c2ecdd2`（本地待推）；证据 `acceptance/t15-r2-agent-pap/`。 |
 | **T24-THRESHOLD-PILOT** | historian 阈值校准 pilot（12 任务长轨迹） | ✅ 2026-12-29 | 8/2 基线 46 calls/72770/19442；4/2 59 calls/122811/25296；2/1 78 calls/189440/39129；三者均 12/12 done；默认 8/2 最省、暂不降阈值；证据 `acceptance/t24-threshold-pilot/`。 |
 | **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | ✅ 2026-12-27 | 4 条候选已按独立审查 + 人工审批并入 error-dataset：ERR-056..059，59 条，合并 commit `c16481d`；审阅包与审批记录在 `acceptance/error-candidates-review-2026-12-27/`。 |
 | **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查基本通过并指出 3 个小点；已补 reviewer evidence 要求、attempt1-error.log、失败路径回归 `test_human_accept_restores_reviewer_on_failure_paths`；并入 error-dataset ERR-060（60 条，commit `78f4387`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f9/`。 |

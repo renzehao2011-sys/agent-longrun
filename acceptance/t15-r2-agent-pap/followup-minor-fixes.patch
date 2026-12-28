@@ -1,41 +1,7 @@
-diff --git a/pap/select_tools.py b/tmp/agent-pap-followup/pap/select_tools.py
-index 9af3c1b..11a445e 100644
---- a/pap/select_tools.py
-+++ b/tmp/agent-pap-followup/pap/select_tools.py
-@@ -52,7 +52,7 @@ def select_tools(task: str, tools: dict, limit: int | None = None) -> list[str]:
-     """按任务文本选工具，返回按得分降序的名字列表。
- 
-     limit=None（默认）→ 不裁剪，命中的全给（只是排了序）。
--    limit=N → 只取前 N 个。**没有实测依据，用时自己承担风险。**
-+    limit=N → 只取前 N 个（limit=0 返回空列表；limit=None 不截断）。**没有实测依据，用时自己承担风险。**
- 
-     命中 0 个 → 返回空列表，调用方应回退全量（见 select_or_all）。
-     """
-@@ -62,7 +62,7 @@ def select_tools(task: str, tools: dict, limit: int | None = None) -> list[str]:
-         return []
-     hit.sort(key=lambda x: (-x[0], x[1]))       # 同分按名字，保证确定性
-     names = [n for _, n in hit]
--    return names[:limit] if limit else names
-+    return names[:limit] if limit is not None else names
- 
- 
- def select_or_all(task: str, tools: dict, limit: int | None = None) -> list[str]:
-diff --git a/tests/test_select_tools.py b/tmp/agent-pap-followup/tests/test_select_tools.py
-index 8bbfb79..53fcf05 100644
---- a/tests/test_select_tools.py
-+++ b/tmp/agent-pap-followup/tests/test_select_tools.py
-@@ -29,6 +29,7 @@ def test_limit_and_determinism():
-     task = "读现状再修改然后测试"
-     picked = ST.select_tools(task, TOOLS, limit=2)
-     assert len(picked) == 2
-+    assert ST.select_tools(task, TOOLS, limit=0) == []
-     assert picked == ST.select_tools(task, TOOLS, limit=2)   # 同分也稳定
- 
- 
-diff --git a/experiments/tool_prune.py b/tmp/agent-pap-followup/experiments/tool_prune.py
+diff --git a/experiments/tool_prune.py b/experiments/tool_prune.py
 index 2519efb..2d90634 100644
 --- a/experiments/tool_prune.py
-+++ b/tmp/agent-pap-followup/experiments/tool_prune.py
++++ b/experiments/tool_prune.py
 @@ -102,8 +102,9 @@ def run(cond_key: str, label: str) -> list[dict]:
  def main() -> int:
      example = task_text(ab.TASKS[0])
@@ -56,3 +22,37 @@ index 2519efb..2d90634 100644
      drop_full = (a["n_tools"] - c["n_tools"]) / a["n_tools"] * 100
      drop_core = (b["n_tools"] - c["n_tools"]) / b["n_tools"] * 100
      print("\n── 判据 ──")
+diff --git a/pap/select_tools.py b/pap/select_tools.py
+index 9af3c1b..11a445e 100644
+--- a/pap/select_tools.py
++++ b/pap/select_tools.py
+@@ -52,7 +52,7 @@ def select_tools(task: str, tools: dict, limit: int | None = None) -> list[str]:
+     """按任务文本选工具，返回按得分降序的名字列表。
+ 
+     limit=None（默认）→ 不裁剪，命中的全给（只是排了序）。
+-    limit=N → 只取前 N 个。**没有实测依据，用时自己承担风险。**
++    limit=N → 只取前 N 个（limit=0 返回空列表；limit=None 不截断）。**没有实测依据，用时自己承担风险。**
+ 
+     命中 0 个 → 返回空列表，调用方应回退全量（见 select_or_all）。
+     """
+@@ -62,7 +62,7 @@ def select_tools(task: str, tools: dict, limit: int | None = None) -> list[str]:
+         return []
+     hit.sort(key=lambda x: (-x[0], x[1]))       # 同分按名字，保证确定性
+     names = [n for _, n in hit]
+-    return names[:limit] if limit else names
++    return names[:limit] if limit is not None else names
+ 
+ 
+ def select_or_all(task: str, tools: dict, limit: int | None = None) -> list[str]:
+diff --git a/tests/test_select_tools.py b/tests/test_select_tools.py
+index 8bbfb79..53fcf05 100644
+--- a/tests/test_select_tools.py
++++ b/tests/test_select_tools.py
+@@ -29,6 +29,7 @@ def test_limit_and_determinism():
+     task = "读现状再修改然后测试"
+     picked = ST.select_tools(task, TOOLS, limit=2)
+     assert len(picked) == 2
++    assert ST.select_tools(task, TOOLS, limit=0) == []
+     assert picked == ST.select_tools(task, TOOLS, limit=2)   # 同分也稳定
+ 
+ 
