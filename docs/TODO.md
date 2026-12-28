@@ -282,6 +282,15 @@ pitfall: tool calling 只测单 emit_response 通道，不是多工具结果回�
 constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、O4 审查正本、T7 上下文栈保留；默认 executor_role/text；error-dataset 合并仍需独立审查+人工审批。
 -->
 
+<!-- handoff
+step: dynamic-slot-ab-2026-12-28
+progress: 完成动态 system 槽位 pilot（acceptance/dynamic-slot-ab/）：26 金标×3 组（role/none/dynamic）×1 repeat=78 次；role 26/26、none 26/26、dynamic（L1→none，L2/L3→role）25/26（g11 E_UNPARSABLE，走 role 分支，单 repeat 随机）；tokens role 32945/48735、none 32104/46945、dynamic 35139/57419。结论：动态规则无收益，none 最省；默认继续 executor_role。v0.9.2 tag 仍指向 3979c80（304 passed），本轮是 tag 后未发布实验，当前 main 305 passed。
+decision: 不再做按 level 的动态槽选择；保留静态 executor_role 默认；no-system 仅作为候选不切换；如需继续，优先 code-enforced 或更复杂真实任务，不再追加同质金标槽位实验。
+why: L1 仅 6 个样本、动态规则只在 L1 省前缀；L2/L3 仍用 role，总成本未降且出现随机解析失败；静态 none 已 26/26 通过，但 1 repeat/自造金标不足以切默认。
+pitfall: 唯一失败不能归因于规则（它和 role 组同槽，role 通过）；但 1 repeat 无法区分随机波动；v0.9.2 tag 304 与当前 main 305 不同步；不改 accepted 夹具。
+constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、O4 审查正本、T7 上下文栈保留；默认 executor_role/text；真实模型实验不入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -546,7 +555,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **SYSTEM-STRATEGY-AB** | system 策略对照（role/v_lean/无 system） | ✅ 2026-12-27 | 6 金标×4 组×2 repeats=48 次全通过；no_system_only_hint 总 token 最低（22036/6575），role 12/12 且低于 v_lean；无 system 样本仍小，默认保留 executor_role；证据 `acceptance/system-strategy-ab/`。 |
 | **OUTPUT-TOOL-CALLING** | 结构化 tool calling vs 文本/JSON action 协议 | ✅ 2026-12-28 | 单 `emit_response` 工具强制 tool_choice；6 金标×4 组×2 repeats=48/48 通过，tool 组 15/15 实际 tool_calls；text 最省、tool token 最高；默认仍文本、不接生产；证据 `acceptance/tool-calling-ab/`。 |
 | **OUTPUT-TOOL-CALLING-2** | 多工具行动循环/工具结果回灌 | 后置/可选 | 本轮只测单工具输出通道，不是完整 agent loop；无证据支持优先做。 |
-| **OUTPUT-DYNAMIC-SLOT** | 动态 system 槽/任务自适应 | 待做 | 需要定义短/长/高风险条件集合；当前 no-system 仅 HINT 可用，但长任务适配未测；不与静态 role/v_lean 混为一组。 |
+| **OUTPUT-DYNAMIC-SLOT** | 动态 system 槽/任务自适应 | ✅ 2026-12-28 | 26 金标×3 组×1 repeat：role/none 均 26/26，dynamic（L1→none，L2/L3→role）25/26（g11 单次 E_UNPARSABLE）；none token 最低；动态规则无收益、不接生产；证据 `acceptance/dynamic-slot-ab/`。 |
 | **OUTPUT-CODE-ENFORCE** | 更多代码执行约束 vs prompt 约束 | 待做/设计 | 当前 protocol parser/worker/gates/verify 已代码化；应选一条可机检规则做 prompt-only vs code-enforced 对照，不能直接把内部防护当输出格式组。 |
 | **OUTPUT-AB-C-REPORT** | 报告层 A/B/C 输出约束 pilot | 部分完成（pilot；待下一轮） | 已跑短成功 + 长 partial/not_run ×A/B/C/C_epistemic ×2 repeats；发现单 test_status 无法表达多测试，改为 `tests[]` 后 C_fields/C_epistemic 4/4 完整且 wrong=0；C_epistemic 显著更啰嗦；证据 `acceptance/report-format-ab/`；设计见 `docs/OUTPUT_CONSTRAINT_LEVELS_2026-12-27.md`。 |
 | **OUTPUT-AB-C-REPORT2** | 报告层实验第二轮：更多状态 + 更严抽取 | ✅ 2026-12-27 | 新增 short_failed、long_blocked；32/32 抽取成功、wrong=0，31/32 完整；C_fields 平衡但 1 次未抽取 inference，C_epistemic 完整但 token 3–10x；证据 `acceptance/report-format-ab2/`。 |
@@ -564,7 +573,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **P1 下一步** | 可选实验/维护 | 待定 | v0.9.2 已发布；报告层暂不接、tool calling 不接生产；如需继续，按 P2–P4 选一项。 |
 | P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 可选 | 已做全 26 金标+自写 6 任务；剩 planner/reviewer 结构化输出（response_format）与更大真实任务。 |
 | P3 | `OUTPUT-TOOL-CALLING-2` | 后置/可选 | 多工具行动循环；当前数据不支持优先做。 |
-| P4 | `OUTPUT-DYNAMIC-SLOT` / `OUTPUT-CODE-ENFORCE` | 后置 | 动态槽需定义任务条件；代码约束应挑一条可机检规则做 prompt-only vs code-enforced 对照。 |
+| P4 | `OUTPUT-CODE-ENFORCE` | 后置 | 动态槽已验证无收益；代码约束应挑一条可机检规则做 prompt-only vs code-enforced 对照。 |
 | P5 | 报告层 `OUTPUT-AB-C-REPORT5` | 可选/默认不做 | 简单任务无区分度、暂不接生产；除非要验证复杂交接。 |
 
 仍后置、不在当前主线：T15 R2、T19/T20 整体验收、T15 整体长程验收、T24
@@ -572,7 +581,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**304 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**305 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -591,7 +600,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/structured-output-ab-long/`、`acceptance/system-strategy-ab/`、
   `acceptance/report-format-ab/`、`acceptance/report-format-ab2/`、
   `acceptance/report-handoff-ab/`、`acceptance/report-handoff-exec/`、
-  `acceptance/tool-calling-ab/`。
+  `acceptance/tool-calling-ab/`、`acceptance/dynamic-slot-ab/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为

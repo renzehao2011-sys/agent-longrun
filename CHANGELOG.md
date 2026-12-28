@@ -1,5 +1,14 @@
 # 变更记录
 
+## [未发布] - 2026-12-28
+
+- 动态 system 槽位 pilot：按金标 level 选择（L1→空 system，L2/L3→
+  `executor_role`），26 金标×3 组（role/none/dynamic）×1 repeat=78 次；
+  role 26/26、none 26/26、dynamic 25/26（g11 `E_UNPARSABLE`，走 role 分支，
+  单 repeat 随机失败）；none token 最低，动态规则没有收益，不接生产。
+  证据：[acceptance/dynamic-slot-ab/](./acceptance/dynamic-slot-ab/README.md)。
+  离线门禁：**305 passed**。
+
 ## [v0.9.2] - 2026-12-28
 
 主题：**executor_role 默认 + 结构化输出/system/报告层/tool calling 实验 +

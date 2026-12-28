@@ -6,7 +6,7 @@
 
 > 2026-12-27～28 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling 实验；v0.9.2
-> tag 当前门禁 **304 passed**；v0.9.1 tag 本身仍是 288。
+> tag 当前门禁 **304 passed**；当前 main 305 passed；v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
 
@@ -76,6 +76,11 @@ Tool calling A/B：text/json_object/json_schema/tool（单 `emit_response`）
 token 最高；默认仍文本协议，不接生产。证据：
 [acceptance/tool-calling-ab/](../acceptance/tool-calling-ab/README.md)。
 
+动态槽位 pilot：L1→空 system、L2/L3→executor_role，26 金标×3 组×1 repeat；
+role/none 均 26/26，dynamic 25/26（g11 随机失败），none token 最低；
+动态规则无收益、不接生产。证据：
+[acceptance/dynamic-slot-ab/](../acceptance/dynamic-slot-ab/README.md)。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准通过；
@@ -90,7 +95,7 @@ token 最高；默认仍文本协议，不接生产。证据：
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 304 passed
+./run.sh                       # 305 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```
