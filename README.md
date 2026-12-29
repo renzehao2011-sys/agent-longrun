@@ -2,7 +2,13 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.3（2026-12-29，tag `v0.9.3`）** ｜ 当前 main 离线门禁 **333 passed**
+**v0.9.5（2026-12-30，tag `v0.9.5`）** ｜ 当前 main 离线门禁 **333 passed**
+
+v0.9.5 修复 T15 真实长任务稳定性（截断重试、方法/常量编辑、协议解析容错、
+观察提示、`max_turns=12` 等），并补齐 agent-pap 6 任务、agent-longrun 快照
+4 任务两条真实长轨迹与 T24 真实阈值采样；v0.9 / v0.9.1 / v0.9.2 / v0.9.3
+tag 保持不动。详见 [CHANGELOG](./CHANGELOG.md) 与
+[实验决策索引](./docs/EXPERIMENT_DECISIONS_2026-12-29.md)。
 
 v0.9.3 在 v0.9.2 基础上补充真实项目 T15 R2 基线（agent-pap pre-R2 R2 工具剪枝；
 14 tests passed，3 条 minor 已应用到 agent-pap `c2ecdd2`）、T24 historian 阈值
@@ -11,10 +17,6 @@ pilot、T20 候选真实 case、成本加权设计（实际 r=50，对照 r=4）
 默认切到 `json_object`。v0.9 / v0.9.1 / v0.9.2 tag 保持不动。详见
 [CHANGELOG](./CHANGELOG.md)、[实验决策索引](./docs/EXPERIMENT_DECISIONS_2026-12-29.md) 与
 [证据汇总](./docs/EVIDENCE_SUMMARY_2026-12-27.md)。
-
-v0.9.3 之后的 main 另修复了 T15 真实长任务稳定性（截断重试、方法/常量编辑、
-协议解析容错、观察提示、`max_turns=12` 等），并补齐 agent-pap 6 任务、
-agent-longrun 快照 4 任务两条真实长轨迹与 T24 真实阈值采样；未移动已有 tag。
 
 agent-longrun 关注的是一个比“单次问答写对代码”更难的问题：模型能否围绕一个较长目标，持续维护计划、执行修改、跑测试、接受独立审查，并在失败时继续或返工。
 
@@ -38,8 +40,9 @@ agent-longrun 关注的是一个比“单次问答写对代码”更难的问题
 
 T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：观察归档、按压力回收、旧条目压缩、archive 跨 step 持久化。
 
-## v0.9 / v0.9.1 / v0.9.2 / v0.9.3 包含
+## v0.9 / v0.9.1 / v0.9.2 / v0.9.3 / v0.9.5 包含
 
+- **v0.9.5 长任务稳定性**：截断响应不执行并按预算重试、类内缩进方法/`Class.method`/模块常量替换、协议解析容错、观察提示与 `no_replace`、密钥按 token 边界匹配、`http.client.HTTPException` 传输重试、单任务 `max_turns=12`。
 - **自有执行核心**：`core/` 三区协议、`executor_role` 角色 system（legacy `v_lean` 686B 保留）、LLM/成本封装、workspace executor、多轮 runner/verify、pre/post 快照；planner/reviewer 默认走 `core.llm`。
 - **T9 执行期接线**：`requirement_refs` / `need:` 执行前置检查，缺回答先澄清；short planner gaps 走 `questioner → clarify → 重试`；缺锚点或无法回答时不执行。
 - **T7 执行期接线**：观察写入 ContextArchive、压力预约/回收、`context_policy` retention、historian 自动压缩（失败 fail-closed）；historian 调用单独记入成本账本。
@@ -152,7 +155,7 @@ python3 tools/rerun_real.py --tasks a b c --env-file /path/to/pap.env
 
 ## 文档入口
 
-- [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 / v0.9.2 / v0.9.3 发行说明
+- [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 / v0.9.2 / v0.9.3 / v0.9.5 发行说明
 - [docs/EXPERIMENT_DECISIONS_2026-12-29.md](./docs/EXPERIMENT_DECISIONS_2026-12-29.md) — 实验结论、默认行为与证据索引
 - [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-12-27.md) — T15/T24 证据汇总
 - [docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md) — executor_role / v_lean 方案与 A/B
