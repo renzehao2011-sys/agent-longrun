@@ -611,6 +611,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T15-LONG-AC5** | 真实 O4 every-step + gates + SIGKILL 恢复 | ✅ 2026-12-27 | 4 任务子进程 kill/resume：SIGKILL 时 T1 active/pending review 存在；恢复后 T1 不重跑、T1–T4 真实 O4 every-step 全 PROCEED、4/4 done；11 calls/14546/6338 tokens，errors=0。暴露并修复 T15-F10，commit `2937b53`；证据 `acceptance/t15-long-ac5/`。 |
 | **T24-T7-LONG2** | 12 任务默认窗口长轨迹 | ✅ 2026-12-27 | 12 任务真实 executor/historian，默认 context_window=None；archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；43 executor calls/46 total calls、72770/19442 tokens，errors=0；证据 `acceptance/t24-t7-long2/`。 |
 | **T15-R2-BASELINE** | 真实项目 T15 基线：agent-pap pre-R2 工具剪枝任务 | ✅ 2026-12-28 | 快照 `eb61947` + R2 参考测试；T1/T2 均 done、14 tests passed、9 calls/36650/26372、2 次 reviewer PROCEED（3 minor）；首次单 gate 合并失败，按文件 scope 拆 gate 后完成；3 minor 已应用并推送 agent-pap `c2ecdd2`；证据 `acceptance/t15-r2-agent-pap/`。 |
+| **T15-REAL-LONG** | agent-pap 4 任务真实长轨迹尝试 | ❌ 失败基线（2026-12-29） | 三次尝试：T1/T2 曾通过，T3/T2 触发 `E_MAX_TURNS`/`E_OBSERVE_LOOP`；未形成 T24 长轨迹；需先修 T15 observe-loop/长任务稳定性或缩小任务；证据 `acceptance/t15-agent-pap-long/`。 |
 | **T24-THRESHOLD-PILOT** | historian 阈值校准 pilot（12 任务长轨迹） | ✅ 2026-12-29 | 8/2 基线 46 calls/72770/19442；4/2 59 calls/122811/25296；2/1 78 calls/189440/39129；16/4 55 calls/61680/30284；均 12/12 done；默认 8/2 暂不调；证据 `acceptance/t24-threshold-pilot/`。 |
 | **T20-R2-CANDIDATES** | agent-pap R2 两节点作为 T20 真实 holdout 候选 | 候选 pilot（待人工确认） | T1/T2 ×2 repeats：完整匹配 1/4、定位 4/6；T1 1/2、T2 0/2；4/4 PROCEED；expected 来自归档审查，未冻结、未加入主 corpus；证据 `acceptance/t20-r2-candidates/`。 |
 | **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | ✅ 2026-12-27 | 4 条候选已按独立审查 + 人工审批并入 error-dataset：ERR-056..059，59 条，合并 commit `c16481d`；审阅包与审批记录在 `acceptance/error-candidates-review-2026-12-27/`。 |
@@ -648,7 +649,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**311 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**312 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -669,7 +670,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `acceptance/report-handoff-ab/`、`acceptance/report-handoff-exec/`、
   `acceptance/tool-calling-ab/`、`acceptance/dynamic-slot-ab/`、
   `acceptance/code-enforce-ab/`、`acceptance/planner-reviewer-ab/`、
-  `acceptance/t15-r2-agent-pap/`、`acceptance/t24-threshold-pilot/`、
+  `acceptance/t15-r2-agent-pap/`、`acceptance/t15-agent-pap-long/`、
+  `acceptance/t24-threshold-pilot/`、
   `acceptance/t20-r2-candidates/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，

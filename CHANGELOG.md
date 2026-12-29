@@ -1,5 +1,14 @@
 # 变更记录
 
+## [未发布] - 2026-12-29
+
+- 尝试把 agent-pap pre-R2 真实项目基线扩展到 4 任务（R2 + T27 allowlist +
+  compiler fixes）：三次尝试均未完成；T3/T2 卡在 `E_OBSERVE_LOOP`/
+  `E_MAX_TURNS`。R2 2 任务基线（14 tests passed）仍有效；该失败表明 T24 真实
+  长轨迹前需先解决 T15 observe-loop/长任务稳定性。证据：
+  [acceptance/t15-agent-pap-long/](./acceptance/t15-agent-pap-long/README.md)。
+  离线门禁：**312 passed**。
+
 ## [v0.9.3] - 2026-12-29
 
 主题：**真实项目 T15 基线 + T24/T20 实验证据 + 成本加权设计 +

@@ -1,0 +1,75 @@
+{
+  "snapshot_commit": "eb61947e9e5f8f43e463c2df494f91ddb077eac0",
+  "prepare_status": "ready",
+  "run_status": "failed",
+  "run_reason": "events=10 [observe,fmt_error,observe,observe,observe_refused,observe,bad_source_retry,observe_refused,observe_refused,bad_source_retry] calls=8 verify=FAIL(E_OBSERVE_LOOP) abort=E_OBSERVE_LOOP",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=10 [observe,observe,observe,observe,observe_refused,mutate,verify,observe_refused,mutate,verify] calls=6 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=7 [observe,observe,observe,observe_refused,observe,mutate,verify] calls=4 verify=PASS(1.000)"
+    },
+    {
+      "status": "failed",
+      "task_id": "T3",
+      "reason": "events=10 [observe,fmt_error,observe,observe,observe_refused,observe,bad_source_retry,observe_refused,observe_refused,bad_source_retry] calls=8 verify=FAIL(E_OBSERVE_LOOP) abort=E_OBSERVE_LOOP"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "pap/select_tools.py：修改前先 need: observe pap/select_tools.py 与 tests/test_select_tools.py 各一次，再实现 CORE_TOOLS 与 select_with_core(task, tools, limit=None, core=CORE_TOOLS) （核心 observe/act/verify 永不丢，limit 是总上限，limit=0 只保留核心）",
+      "verify": "pytest tests/test_select_tools.py"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "experiments/tool_prune.py：修改前先 need: observe experiments/tool_prune.py 与 tests/test_tool_prune_recheck.py 各一次，再实现 condition_tools/condition_block/run/main 三条件并写 experiments/results/tool_prune_recheck.json",
+      "verify": "pytest tests/test_tool_prune_recheck.py"
+    },
+    {
+      "id": "T3",
+      "status": "active",
+      "title": "pap/executor.py：修改前先 need: observe pap/executor.py 与 tests/test_allowlist_scope.py 各一次，再实现 mandate allowlist （Worker 接受 allowlist；denylist 仍优先）",
+      "verify": "pytest tests/test_allowlist_scope.py"
+    },
+    {
+      "id": "T4",
+      "status": "pending",
+      "title": "pap/compiler.py：修改前先 need: observe pap/compiler.py 与 tests/test_compiler_risk_false_positive.py 各一次，再修复代码标识/否定句导致的 intent 与 L2 风险误判",
+      "verify": "pytest tests/test_compiler_risk_false_positive.py"
+    }
+  ],
+  "archive_entry_count": 6,
+  "archive_compartments": 0,
+  "compacted_entries": 0,
+  "live_entries": 6,
+  "cost_components": {
+    "executor": {
+      "calls": 18,
+      "tokens_in": 200824,
+      "tokens_out": 19451,
+      "elapsed_ms": 81812.6,
+      "errors": 0,
+      "weighted_tokens": 1173374,
+      "reference_weighted_tokens": 278628
+    }
+  },
+  "tokens": {
+    "calls": 18,
+    "tokens_in": 200824,
+    "tokens_out": 19451,
+    "elapsed_ms": 81812.6,
+    "errors": 0,
+    "weighted_tokens": 1173374,
+    "reference_weighted_tokens": 278628
+  },
+  "final_pytest_exit": 1,
+  "final_pytest_tail": "ef test_negated_delete_is_not_l2():\n        task = \"修改 pap/select_tools.py，核心工具永不删除；只增加新函数\"\n        ir = compiler.compile_intent(task)\n>       assert ir[\"mandate\"][\"risk\"] == \"L1\"\nE       AssertionError: assert 'L2' == 'L1'\nE         \nE         - L1\nE         + L2\n\ntests/test_compiler_risk_false_positive.py:17: AssertionError\n______________________ test_negation_in_clause_is_not_l2 _______________________\n\n    def test_negation_in_clause_is_not_l2():\n        task = \"修改实验脚本；旧 experiments/results/tool_prune.json 未被修改或删除\"\n>       assert compiler.compile_intent(task)[\"mandate\"][\"risk\"] == \"L1\"\nE       AssertionError: assert 'L2' == 'L1'\nE         \nE         - L1\nE         + L2\n\ntests/test_compiler_risk_false_positive.py:27: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_allowlist_scope.py::test_worker_uses_mandate_allowlist - Pe...\nFAILED tests/test_compiler_risk_false_positive.py::test_quoted_verify_does_not_make_intent_verify\nFAILED tests/test_compiler_risk_false_positive.py::test_negated_delete_is_not_l2\nFAILED tests/test_compiler_risk_false_positive.py::test_negation_in_clause_is_not_l2\n4 failed, 17 passed in 0.23s\n"
+}

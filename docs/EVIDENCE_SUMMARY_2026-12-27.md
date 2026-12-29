@@ -6,7 +6,8 @@
 
 > 2026-12-27～29 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling/T15-R2/T24/T20
-> 证据与成本加权设计；v0.9.3 tag 当前门禁 **311 passed**；v0.9.2 tag 为 304；
+> 证据与成本加权设计；v0.9.3 tag 当前门禁 **311 passed**；当前 main 312；
+> v0.9.2 tag 为 304；
 > v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
@@ -96,6 +97,8 @@ reviewer/QFP 未改。证据：
 14 tests passed、2 次 reviewer PROCEED（3 条 minor）；首次单 gate 配置错误
 已修正为按文件 scope 拆 gate。证据：
 [acceptance/t15-r2-agent-pap/](../acceptance/t15-r2-agent-pap/README.md)。
+扩展 4 任务尝试三次均失败（observe loop / max turns），证据：
+[acceptance/t15-agent-pap-long/](../acceptance/t15-agent-pap-long/README.md)。
 
 T24 阈值 pilot：12 任务轨迹上 8/2 基线 46 calls/72770/19442，4/2
 59 calls/122811/25296，2/1 78 calls/189440/39129，16/4
@@ -120,7 +123,7 @@ T20 候选真实 case：agent-pap R2 两节点，未加入主 corpus；模型 re
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 311 passed
+./run.sh                       # 312 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

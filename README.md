@@ -2,7 +2,7 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.3（2026-12-29，tag `v0.9.3`）** ｜ 当前 main 离线门禁 **311 passed**
+**v0.9.3（2026-12-29，tag `v0.9.3`）** ｜ 当前 main 离线门禁 **312 passed**
 
 v0.9.3 在 v0.9.2 基础上补充真实项目 T15 R2 基线（agent-pap pre-R2 R2 工具剪枝；
 14 tests passed，3 条 minor 已应用到 agent-pap `c2ecdd2`）、T24 historian 阈值
@@ -68,6 +68,7 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | 代码约束 pilot | 冲突测试场景：code_enforced/prompt_only 均不改测试并报告 need/fail；no_guard 2/2 改测试变绿 | [code-enforce-ab](./acceptance/code-enforce-ab/README.md) |
 | planner/reviewer 结构化输出 | 扩大 24 次全成功；输出减少/输入略增；输出单价高时 json_object 更省，T15 runtime planner/reviewer 默认已切 json_object | [planner-reviewer-ab](./acceptance/planner-reviewer-ab/README.md) |
 | 真实项目 T15 R2 基线 | agent-pap pre-R2 快照上的 R2 工具剪枝任务：2/2 任务 done、14 参考测试通过、9 calls/36650/26372；reviewer 2 次 PROCEED（3 minor） | [t15-r2-agent-pap](./acceptance/t15-r2-agent-pap/README.md) |
+| 真实项目扩展长轨迹（失败） | agent-pap pre-R2 扩到 4 任务，三次尝试：T1/T2 曾通过，T3/T2 卡在 observe loop/E_MAX_TURNS；未形成 T24 长轨迹数据 | [t15-agent-pap-long](./acceptance/t15-agent-pap-long/README.md) |
 | T24 阈值 pilot | 12 任务长轨迹：8/2 46 calls/72770/19442，4/2 59 calls/122811/25296，2/1 78 calls/189440/39129，16/4 55 calls/61680/30284；均 12/12 done | [t24-threshold-pilot](./acceptance/t24-threshold-pilot/README.md) |
 | T20 候选真实 case | agent-pap R2 两节点：模型 review 完整匹配 1/4、定位 4/6；T1 1/2、T2 0/2；暂未加入主 corpus | [t20-r2-candidates](./acceptance/t20-r2-candidates/README.md) |
 | 报告层 A/B/C | 短成功 + 长 partial/not_run ×A/B/C/C-epistemic ×2 repeats；单 test_status 改为 per-test tests[]；C_fields/C_epistemic 4/4 完整，C_epistemic 更啰嗦 | [report-format-ab](./acceptance/report-format-ab/README.md) |
@@ -75,7 +76,7 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | 报告交接决策 | 32 份报告单独驱动下一轮判断：32/32 正确；四组无差异，C_epistemic 的 kind/evidence 主要利审计 | [report-handoff-ab](./acceptance/report-handoff-ab/README.md) |
 | 报告交接代码 | 20/20 真实代码任务成功、pytest 全过、已完成文件未误改；no_report 也全过，简单任务无区分度 | [report-handoff-exec](./acceptance/report-handoff-exec/README.md) |
 | T24-T7-LONG2 | 12 任务默认窗口：archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；46 calls、72770/19442 tokens | [t24-t7-long2](./acceptance/t24-t7-long2/README.md) |
-| 离线门禁 | **311 passed** | `./run.sh` |
+| 离线门禁 | **312 passed** | `./run.sh` |
 
 另外，`golden/run.py` 的 g01×3 真实模型运行通过（p1/P3=1.00），证据在 [`acceptance/t31d_validation/golden-g01/`](./acceptance/t31d_validation/golden-g01/)。配套 [`error-dataset`](https://github.com/renzehao2011-sys/error-dataset) 现有 61 条记录：2026-12-26 复核 55 条（23 条修正/加注，提交 `fa6a189`），2026-12-27 经独立审查 + 人工审批并入 T15-F5～F8 候选 ERR-056～059（提交 `c16481d`）、T15-F9 为 ERR-060（提交 `78f4387`）、T15-F10 为 ERR-061（提交 `6ccc663`）。
 
