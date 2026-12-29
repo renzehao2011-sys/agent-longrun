@@ -142,6 +142,25 @@ def test_executor_edits_function_snapshots_and_evidence(tmp_path):
     assert "当前目标文件内容" in calls[0]["user"]
 
 
+def test_executor_prompt_flags_big_files_for_no_replace(tmp_path):
+    _repo(tmp_path, a="x = 0\n" * 160)
+    call, calls = _scripted([
+        build_response(status="fail", actions=(), note="stop"),
+    ])
+    executor = make_step_executor(
+        test_path="tests/test_a.py", call=call,
+    )
+    executor(_request(
+        tmp_path, title="改 src/a.py 的 f", verify="pytest tests/test_a.py",
+    ))
+    assert "no_replace=" in calls[0]["user"]
+    no_replace = [
+        line for line in calls[0]["user"].splitlines()
+        if line.startswith("no_replace=")
+    ][0]
+    assert "src/a.py" in no_replace
+
+
 def test_executor_runs_all_task_tests_not_just_first(tmp_path):
     (tmp_path / "src").mkdir()
     (tmp_path / "tests").mkdir()
@@ -200,6 +219,88 @@ def test_executor_retries_format_error_once(tmp_path):
     assert "E_UNPARSABLE" in calls[1]["user"]
 
 
+def test_executor_truncated_output_retries_with_higher_budget(tmp_path):
+    _repo(tmp_path)
+    calls = []
+    replies = [
+        {"text": "partial", "finish_reason": "length",
+         "reasoning_tokens": 7990, "tokens_in": 10, "tokens_out": 8000},
+        {"text": _mut("def f():\n    return 2\n"), "finish_reason": "stop",
+         "reasoning_tokens": 5, "tokens_in": 10, "tokens_out": 20},
+    ]
+
+    def call(system, user, budget):
+        calls.append({"user": user, "budget": budget})
+        return dict(replies[len(calls) - 1])
+
+    executor = make_step_executor(
+        test_path="tests/test_a.py", call=call,
+    )
+    outcome = executor(_request(
+        tmp_path, title="改 src/a.py 的 f", verify="pytest tests/test_a.py",
+    ))
+    assert outcome.ok
+    assert len(calls) == 2
+    assert calls[1]["budget"] > calls[0]["budget"]
+    assert "finish_reason=length" in calls[1]["user"]
+    assert "truncated" in outcome.turn_kinds
+    assert "E_UNPARSABLE" not in calls[1]["user"]
+
+
+def test_executor_truncated_output_aborts_after_limit(tmp_path):
+    _repo(tmp_path)
+    calls = []
+
+    def call(system, user, budget):
+        calls.append(budget)
+        return {"text": "", "finish_reason": "length",
+                "reasoning_tokens": budget, "tokens_in": 10,
+                "tokens_out": budget}
+
+    executor = make_step_executor(
+        test_path="tests/test_a.py", call=call, max_turns=8,
+    )
+    outcome = executor(_request(
+        tmp_path, title="改 src/a.py 的 f", verify="pytest tests/test_a.py",
+    ))
+    assert not outcome.ok
+    assert "E_OUTPUT_TRUNCATED" in outcome.note
+    assert outcome.aborted == "E_OUTPUT_TRUNCATED"
+    assert calls == [8000, 16000, 24000]
+
+
+def test_executor_truncated_response_not_applied_even_if_parseable(tmp_path):
+    _repo(tmp_path)
+    calls = []
+    truncated = build_response(
+        status="ok", actions=["- replace: src/a.py"], note="cut",
+    )
+    replies = [
+        {"text": truncated, "finish_reason": "length",
+         "reasoning_tokens": 7990, "tokens_in": 10, "tokens_out": 8000},
+        {"text": _mut("def f():\n    return 2\n"), "finish_reason": "stop",
+         "reasoning_tokens": 5, "tokens_in": 10, "tokens_out": 20},
+    ]
+
+    def call(system, user, budget):
+        calls.append(user)
+        return dict(replies[len(calls) - 1])
+
+    executor = make_step_executor(
+        test_path="tests/test_a.py", call=call,
+    )
+    outcome = executor(_request(
+        tmp_path, title="改 src/a.py 的 f", verify="pytest tests/test_a.py",
+    ))
+    assert outcome.ok
+    assert len(calls) == 2
+    assert "no_code" not in outcome.turn_kinds
+    assert outcome.turn_kinds[0] == "truncated"
+    assert (tmp_path / "src" / "a.py").read_text(encoding="utf-8") == (
+        "def f():\n    return 2\n"
+    )
+
+
 def test_executor_observe_replies_with_file_content(tmp_path):
     _repo(tmp_path)
     call, calls = _scripted([
@@ -218,6 +319,37 @@ def test_executor_observe_replies_with_file_content(tmp_path):
     assert len(calls) == 2
     assert "obs=" in calls[1]["user"]
     assert "def f()" in calls[1]["user"]
+    assert "observed=" in calls[1]["user"]
+    assert "# 已观察内容" in calls[1]["user"]
+
+
+def test_executor_refuse_lists_all_observed_targets(tmp_path):
+    _repo(tmp_path)
+    (tmp_path / "src" / "b.py").write_text(
+        "def g():\n    return 1\n", encoding="utf-8")
+    observe = build_response(
+        status="need",
+        actions=["- need: observe src/a.py", "- need: observe src/b.py"],
+        note="look",
+    )
+    call, calls = _scripted([
+        observe, observe, observe,
+        build_response(status="fail", actions=(), note="stop"),
+    ])
+    executor = make_step_executor(
+        test_path="tests/test_a.py",
+        paths=("src/a.py", "src/b.py"), call=call,
+    )
+    executor(_request(
+        tmp_path, title="改 src/a.py 的 f", verify="pytest tests/test_a.py",
+    ))
+    assert "refuse=" in calls[3]["user"]
+    refuse_line = [
+        line for line in calls[3]["user"].splitlines()
+        if line.startswith("refuse=")
+    ][0]
+    assert "src/a.py" in refuse_line
+    assert "src/b.py" in refuse_line
 
 
 def test_executor_observe_loop_has_limit(tmp_path):

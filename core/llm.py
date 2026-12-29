@@ -6,8 +6,10 @@ shape already consumed by ``cost_ledger.tracked_call`` and the adapters.
 """
 from __future__ import annotations
 
+import http.client
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -16,6 +18,13 @@ from typing import Any
 from core.protocol import build_response
 
 SECRET_PREFIX = ("sk-", "Bearer ")
+_SECRET_PATTERNS = (
+    # Real keys start with sk- at a token boundary; ordinary words such as
+    # "task-input" and short test fixtures must not trip the guard (real
+    # repo prompts contain them constantly).
+    re.compile(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{20,}"),
+    re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._-]{24,}"),
+)
 DEFAULT_MAX_TOKENS = 8000
 DEFAULT_ATTEMPTS = 3
 DEFAULT_TIMEOUT = 120
@@ -98,9 +107,15 @@ def effective_budget(model: str, max_tokens: int | None = None) -> int:
 
 
 def assert_no_secret_in(text: str) -> None:
-    for prefix in SECRET_PREFIX:
-        if prefix in text:
-            raise LLMConfigError(f"明文密钥出现在将要发送的内容里（{prefix}…）")
+    configured = _env("AGENT_LONGRUN_API_KEY", "PAP_API_KEY") or ""
+    if configured and configured in text:
+        raise LLMConfigError("明文密钥出现在将要发送的内容里（当前配置 key）")
+    for pattern in _SECRET_PATTERNS:
+        match = pattern.search(text)
+        if match:
+            raise LLMConfigError(
+                f"明文密钥出现在将要发送的内容里（{match.group(0)[:3]}…）"
+            )
 
 
 def _request_json(
@@ -118,7 +133,10 @@ def _request_json(
         except Exception:
             pass
         raise _HTTPFailure(int(exc.code), detail) from exc
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+    except (
+        urllib.error.URLError, TimeoutError, OSError,
+        http.client.HTTPException,
+    ) as exc:
         raise LLMTransportError(
             f"transport error: {type(exc).__name__}: {exc}", kind="transport",
             retryable=True,
@@ -165,6 +183,8 @@ def call(
             "tokens_out": max(1, min(budget, len(text) // 4)),
             "hit_rate": 0.0,
             "cached": True,
+            "finish_reason": "stop",
+            "reasoning_tokens": 0,
         }
 
     base = _env("AGENT_LONGRUN_BASE_URL", "PAP_BASE_URL")
@@ -226,7 +246,8 @@ def call(
 
     try:
         choices = data["choices"]
-        text = choices[0]["message"]["content"]
+        choice = choices[0]
+        text = choice["message"]["content"]
         if not isinstance(text, str):
             raise TypeError("content must be a string")
     except (KeyError, IndexError, TypeError) as exc:
@@ -235,6 +256,10 @@ def call(
     usage = data.get("usage") or {}
     tokens_in = int(usage.get("prompt_tokens", usage.get("input_tokens", 0)) or 0)
     tokens_out = int(usage.get("completion_tokens", usage.get("output_tokens", 0)) or 0)
+    output_details = usage.get("completion_tokens_details")
+    reasoning_tokens = 0
+    if isinstance(output_details, dict):
+        reasoning_tokens = int(output_details.get("reasoning_tokens", 0) or 0)
     cache = int(usage.get("prompt_cache_hit_tokens", 0) or 0)
     if not cache and isinstance(usage.get("prompt_tokens_details"), dict):
         cache = int(usage["prompt_tokens_details"].get("cached_tokens", 0) or 0)
@@ -246,4 +271,6 @@ def call(
         "tokens_out": tokens_out,
         "hit_rate": hit_rate,
         "cached": False,
+        "finish_reason": str(choice.get("finish_reason") or ""),
+        "reasoning_tokens": reasoning_tokens,
     }

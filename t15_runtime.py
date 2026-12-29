@@ -108,6 +108,7 @@ def build_t15_runtime(
     context_budget: int = DEFAULT_CONTEXT_BUDGET,
     historian_min_entries: int = DEFAULT_HISTORIAN_MIN_ENTRIES,
     historian_keep_entries: int = DEFAULT_HISTORIAN_KEEP_ENTRIES,
+    max_turns: int = 12,
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
     clarify_mod = importlib.import_module("workflow.clarify")
@@ -162,7 +163,8 @@ def build_t15_runtime(
         context_budget=context_budget,
         historian_call=historian_call,
         historian_min_entries=historian_min_entries,
-        historian_keep_entries=historian_keep_entries)
+        historian_keep_entries=historian_keep_entries,
+        max_turns=max_turns)
     if not use_reviewer:
         reviewer = None
     elif reviewer_kind == "model":

@@ -1,0 +1,226 @@
+{
+  "snapshot_commit": "d70e62a316be8ca0edcb8817403f7882d2d5ea48",
+  "prepare_status": "ready",
+  "run_status": "completed",
+  "run_reason": "",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=5 [observe,observe,truncated,mutate,verify] calls=3 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=14 [observe,observe,truncated,mutate,verify,mutate,verify,truncated,mutate,verify,mutate,verify,mutate,verify] calls=8 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T3",
+      "reason": "events=4 [observe,observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T4",
+      "reason": "events=4 [observe,observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "idle",
+      "task_id": "",
+      "reason": "所有任务已完成"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "core/worker.py：修改前先 need: observe core/worker.py 与 tests/test_core_worker.py 各一次，再让函数替换接受模型给出的类内缩进方法源码并支持 Class.method 目标；同时支持替换已存在的模块级/类级常量（如 HINT = ...），并补上对应行为。",
+      "verify": "pytest tests/test_core_worker.py"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "core/llm.py：修改前先 need: observe core/llm.py 与 tests/test_core_llm.py 各一次，再让 provider 响应带回 finish_reason 与 reasoning_tokens（含离线 stub），并把明文密钥检查改为按 token 边界匹配，避免 task-input 等普通词误报；把分块读取中断等 http.client.HTTPException 也归为可重试 transport error。",
+      "verify": "pytest tests/test_core_llm.py"
+    },
+    {
+      "id": "T3",
+      "status": "done",
+      "title": "core/protocol.py：修改前先 need: observe core/protocol.py 与 tests/test_core_protocol.py 各一次，再更新 PROTOCOL_HINT：补充模块级常量/变量的 mut 写法，并标明超过 150 行的 .py 禁止 replace。",
+      "verify": "pytest tests/test_core_protocol.py"
+    },
+    {
+      "id": "T4",
+      "status": "done",
+      "title": "core/executor.py：修改前先 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次，再在源码内容节选被截断时注明该文件完整内容需 need: observe。",
+      "verify": "pytest tests/test_core_executor_context.py"
+    }
+  ],
+  "archive_entry_count": 8,
+  "archive_compartments": 0,
+  "compacted_entries": 0,
+  "live_entries": 8,
+  "cost_components": {
+    "executor": {
+      "calls": 15,
+      "tokens_in": 236546,
+      "tokens_out": 82292,
+      "elapsed_ms": 364354.7,
+      "errors": 0,
+      "weighted_tokens": 4351146,
+      "reference_weighted_tokens": 565714
+    }
+  },
+  "tokens": {
+    "calls": 15,
+    "tokens_in": 236546,
+    "tokens_out": 82292,
+    "elapsed_ms": 364354.7,
+    "errors": 0,
+    "weighted_tokens": 4351146,
+    "reference_weighted_tokens": 565714
+  },
+  "call_outcomes": [
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 4072,
+      "tokens_out": 199,
+      "finish_reason": "stop",
+      "reasoning_tokens": 151,
+      "text_len": 136
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 11490,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 11540,
+      "tokens_out": 13559,
+      "finish_reason": "stop",
+      "reasoning_tokens": 11524,
+      "text_len": 7524
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10526,
+      "tokens_out": 264,
+      "finish_reason": "stop",
+      "reasoning_tokens": 215,
+      "text_len": 127
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 16687,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 7454,
+      "text_len": 1849
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 16737,
+      "tokens_out": 1335,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1040,
+      "text_len": 759
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 16804,
+      "tokens_out": 9812,
+      "finish_reason": "stop",
+      "reasoning_tokens": 9472,
+      "text_len": 959
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 16804,
+      "tokens_out": 16000,
+      "finish_reason": "length",
+      "reasoning_tokens": 16000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 16854,
+      "tokens_out": 1911,
+      "finish_reason": "stop",
+      "reasoning_tokens": 532,
+      "text_len": 4827
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 16806,
+      "tokens_out": 11711,
+      "finish_reason": "stop",
+      "reasoning_tokens": 10320,
+      "text_len": 4887
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 16774,
+      "tokens_out": 8014,
+      "finish_reason": "stop",
+      "reasoning_tokens": 7648,
+      "text_len": 1389
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 15570,
+      "tokens_out": 687,
+      "finish_reason": "stop",
+      "reasoning_tokens": 637,
+      "text_len": 138
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 21144,
+      "tokens_out": 1838,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1500,
+      "text_len": 793
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 20073,
+      "tokens_out": 162,
+      "finish_reason": "stop",
+      "reasoning_tokens": 109,
+      "text_len": 157
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 24665,
+      "tokens_out": 800,
+      "finish_reason": "stop",
+      "reasoning_tokens": 541,
+      "text_len": 870
+    }
+  ],
+  "finish_reasons": {
+    "stop": 12,
+    "length": 3
+  },
+  "final_pytest_exit": 0,
+  "final_pytest_tail": ".......................................                                  [100%]\n39 passed in 0.43s\n"
+}

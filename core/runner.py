@@ -96,6 +96,7 @@ def _build_user(
     error: str,
     refuse: str,
     extra_user: str,
+    big_files: tuple[str, ...] = (),
     context: dict[str, Any] | None = None,
     protocol_hint: str = PROTOCOL_HINT,
 ) -> str:
@@ -108,8 +109,21 @@ def _build_user(
         lines.append(
             "obs=" + json.dumps(obs_state, ensure_ascii=False, sort_keys=True)
         )
+        lines.append(
+            "observed=" + json.dumps(sorted(obs_state), ensure_ascii=False)
+        )
+    if big_files:
+        lines.append(
+            "no_replace="
+            + json.dumps(list(big_files), ensure_ascii=False)
+            + "（这些文件禁止整份 replace；请用函数级或变量级 mut）"
+        )
     context = context or {}
     if context.get("entries"):
+        lines.append(
+            "# 已观察内容（context_entries 里的 text 是完整源码，已读取；"
+            "不要对已给出的目标重复 need: observe）"
+        )
         lines.append(
             "context_entries="
             + json.dumps(context["entries"], ensure_ascii=False)
@@ -131,13 +145,38 @@ def _build_user(
         lines.append("error=" + str(error))
     if refuse:
         lines.append(
-            f"refuse=已观察 {refuse} 达到上限，本轮禁止再观察该目标；"
-            "必须修改文件或明确说明做不了。"
+            f"refuse=已观察 {refuse} 达到上限，本轮禁止再观察这些目标；"
+            "完整内容已在 context_entries 中；必须修改文件或明确说明做不了。"
         )
     if extra_user.strip():
         lines.append(extra_user.strip())
     lines.append(protocol_hint.rstrip())
     return "\n".join(lines) + "\n"
+
+
+def _big_writable_files(root, writable: tuple[str, ...], limit: int) -> tuple[str, ...]:
+    out: list[str] = []
+    for pattern in writable:
+        if any(ch in pattern for ch in "*?["):
+            paths = list(root.glob(pattern))
+        else:
+            paths = [root / pattern]
+        for path in paths:
+            if not path.is_file():
+                continue
+            try:
+                lines = len(path.read_text(encoding="utf-8").splitlines())
+            except (OSError, UnicodeDecodeError):
+                continue
+            if lines <= limit:
+                continue
+            try:
+                rel = path.relative_to(root).as_posix()
+            except ValueError:
+                continue
+            if rel not in out:
+                out.append(rel)
+    return tuple(sorted(out))
 
 
 def drive(
@@ -149,15 +188,17 @@ def drive(
     system: str | bytes,
     call: Callable[..., dict],
     model: str = "deepseek-flash",
-    max_turns: int = 6,
+    max_turns: int = 12,
     budget: int | None = None,
     worker: Worker | None = None,
     allow_signature_change: bool = False,
     require_change: bool = True,
-    max_format_retries: int = 1,
+    max_format_retries: int = 2,
     max_empty_streak: int = 3,
     max_bad_retries: int = 5,
     max_observe_per_target: int = 2,
+    max_truncated_retries: int = 2,
+    max_output_budget: int = 24000,
     extra_user: str = "",
     context_bridge: ContextBridge | None = None,
     retention_signals: Any = None,
@@ -170,6 +211,8 @@ def drive(
     writable = tuple(str(p).replace("\\", "/") for p in writable_patterns)
     tests = tuple(str(p) for p in test_paths)
     worker = worker or Worker(root, writable)
+    big_files = _big_writable_files(
+        worker.root, writable, worker.big_file_lines)
     bridge = context_bridge or ContextBridge()
     if retention_signals is not None:
         bridge.apply_retention(retention_signals)
@@ -189,6 +232,8 @@ def drive(
     format_streak = 0
     changed_total = False
     budget = int(budget) if budget is not None else 8000
+    max_output_budget = max(int(max_output_budget), budget)
+    truncated_retries = 0
 
     def finish() -> Result:
         if res.aborted == "E_MAX_TURNS" and res.verify == "FAIL(E_NO_RUN)":
@@ -207,6 +252,7 @@ def drive(
             writable=writable,
             test_paths=tests,
             obs_state=obs_state,
+            big_files=big_files,
             last_verify=last_verify,
             error=last_error,
             refuse=refuse,
@@ -216,6 +262,8 @@ def drive(
         )
         out = call(system_text, user, budget)
         res.calls += 1
+        finish_reason = str((out or {}).get("finish_reason", "") or "")
+        reasoning_tokens = int((out or {}).get("reasoning_tokens", 0) or 0)
         tokens_in = int((out or {}).get("tokens_in", 0) or 0)
         tokens_out = int((out or {}).get("tokens_out", 0) or 0)
         res.tokens_in += tokens_in
@@ -225,6 +273,30 @@ def drive(
         text = str((out or {}).get("text", ""))
         last_error = ""
         refuse = ""
+
+        if finish_reason == "length":
+            truncated_retries += 1
+            res.turns.append(Turn(
+                n, "truncated",
+                detail=(
+                    f"finish_reason=length reasoning_tokens={reasoning_tokens} "
+                    f"budget={budget}"
+                ),
+            ))
+            last_error = (
+                "上轮输出被 max_tokens 截断（finish_reason=length，"
+                f"reasoning_tokens={reasoning_tokens}）；"
+                "请压缩推理，只输出一个最小三区信封，只改一个函数或给出更小 diff。"
+            )
+            if truncated_retries > max_truncated_retries:
+                res.aborted = "E_OUTPUT_TRUNCATED"
+                res.verify = "FAIL(E_OUTPUT_TRUNCATED)"
+                return finish()
+            budget = min(
+                max_output_budget,
+                max(budget * 2, budget + 8000),
+            )
+            continue
 
         try:
             response = response_parser(text)
@@ -422,6 +494,7 @@ def drive(
 
         if observes:
             refused = False
+            refused_targets: list[str] = []
             for action in observes:
                 target = action.target
                 if ContextBridge.is_pointer(target):
@@ -442,8 +515,9 @@ def drive(
                         res.aborted = "E_OBSERVE_LOOP"
                         res.verify = "FAIL(E_OBSERVE_LOOP)"
                         return finish()
-                    refuse = target
                     refused = True
+                    if target not in refused_targets:
+                        refused_targets.append(target)
                     res.turns.append(Turn(
                         n, "observe_refused",
                         detail=f"{target} 已观察 {count - 1} 次，不再观察",
@@ -462,6 +536,8 @@ def drive(
                 res.turns.append(Turn(
                     n, "observe", detail=f"{target} exists={observation.exists}",
                 ))
+            if refused_targets:
+                refuse = "、".join(refused_targets)
             bridge.maybe_compact()
             if not refused:
                 empty_streak = 0

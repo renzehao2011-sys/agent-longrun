@@ -133,7 +133,11 @@ def _source_context(
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        block = f"## {rel}\n{text[:min(per_file, total - used)]}\n"
+        limit = min(per_file, total - used)
+        header = f"## {rel}"
+        if limit < len(text):
+            header += f"（节选；完整内容用 need: observe {rel}）"
+        block = f"{header}\n{text[:limit]}\n"
         blocks.append(block)
         used += len(block)
     return "\n".join(blocks)
@@ -184,7 +188,7 @@ def make_step_executor(
     allow_paths: Sequence[str] | None = None,
     model: str = "deepseek-flash",
     slot: str = DEFAULT_EXECUTOR_SLOT,
-    max_turns: int = 6,
+    max_turns: int = 12,
     call: Callable[..., dict] | None = None,
     system: str | bytes | None = None,
     extra_user: str = "",

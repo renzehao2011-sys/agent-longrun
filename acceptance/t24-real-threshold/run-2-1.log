@@ -1,0 +1,265 @@
+{
+  "snapshot_commit": "d70e62a316be8ca0edcb8817403f7882d2d5ea48",
+  "prepare_status": "ready",
+  "run_status": "failed",
+  "run_reason": "events=16 [observe,observe,truncated,mutate,verify,observe,truncated,mutate,verify,mutate,verify,mutate,verify,mutate,verify,truncated] calls=10 verify=FAIL(E_OUTPUT_TRUNCATED) abort=E_OUTPUT_TRUNCATED",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=7 [observe,observe,truncated,observe,truncated,mutate,verify] calls=5 verify=PASS(1.000)"
+    },
+    {
+      "status": "failed",
+      "task_id": "T2",
+      "reason": "events=16 [observe,observe,truncated,mutate,verify,observe,truncated,mutate,verify,mutate,verify,mutate,verify,mutate,verify,truncated] calls=10 verify=FAIL(E_OUTPUT_TRUNCATED) abort=E_OUTPUT_TRUNCATED"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "core/worker.py：修改前先 need: observe core/worker.py 与 tests/test_core_worker.py 各一次，再让函数替换接受模型给出的类内缩进方法源码并支持 Class.method 目标；同时支持替换已存在的模块级/类级常量（如 HINT = ...），并补上对应行为。",
+      "verify": "pytest tests/test_core_worker.py"
+    },
+    {
+      "id": "T2",
+      "status": "active",
+      "title": "core/llm.py：修改前先 need: observe core/llm.py 与 tests/test_core_llm.py 各一次，再让 provider 响应带回 finish_reason 与 reasoning_tokens（含离线 stub），并把明文密钥检查改为按 token 边界匹配，避免 task-input 等普通词误报；把分块读取中断等 http.client.HTTPException 也归为可重试 transport error。",
+      "verify": "pytest tests/test_core_llm.py"
+    },
+    {
+      "id": "T3",
+      "status": "pending",
+      "title": "core/protocol.py：修改前先 need: observe core/protocol.py 与 tests/test_core_protocol.py 各一次，再更新 PROTOCOL_HINT：补充模块级常量/变量的 mut 写法，并标明超过 150 行的 .py 禁止 replace。",
+      "verify": "pytest tests/test_core_protocol.py"
+    },
+    {
+      "id": "T4",
+      "status": "pending",
+      "title": "core/executor.py：修改前先 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次，再在源码内容节选被截断时注明该文件完整内容需 need: observe。",
+      "verify": "pytest tests/test_core_executor_context.py"
+    }
+  ],
+  "archive_entry_count": 6,
+  "archive_compartments": 4,
+  "compacted_entries": 5,
+  "live_entries": 1,
+  "cost_components": {
+    "executor": {
+      "calls": 15,
+      "tokens_in": 158989,
+      "tokens_out": 126965,
+      "elapsed_ms": 472713.6,
+      "errors": 0,
+      "weighted_tokens": 6507239,
+      "reference_weighted_tokens": 666849
+    },
+    "historian": {
+      "calls": 5,
+      "tokens_in": 19122,
+      "tokens_out": 15759,
+      "elapsed_ms": 51134.4,
+      "errors": 0,
+      "weighted_tokens": 807072,
+      "reference_weighted_tokens": 82158
+    }
+  },
+  "tokens": {
+    "calls": 20,
+    "tokens_in": 178111,
+    "tokens_out": 142724,
+    "elapsed_ms": 523848.0,
+    "errors": 0,
+    "weighted_tokens": 7314311,
+    "reference_weighted_tokens": 749007
+  },
+  "call_outcomes": [
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 4072,
+      "tokens_out": 159,
+      "finish_reason": "stop",
+      "reasoning_tokens": 105,
+      "text_len": 144
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 4800,
+      "tokens_out": 4547,
+      "finish_reason": "stop",
+      "reasoning_tokens": 3051,
+      "text_len": 5397
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 7428,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 7478,
+      "tokens_out": 136,
+      "finish_reason": "stop",
+      "reasoning_tokens": 90,
+      "text_len": 130
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 1422,
+      "tokens_out": 1291,
+      "finish_reason": "stop",
+      "reasoning_tokens": 324,
+      "text_len": 4376
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 11403,
+      "tokens_out": 16000,
+      "finish_reason": "length",
+      "reasoning_tokens": 16000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 11453,
+      "tokens_out": 6107,
+      "finish_reason": "stop",
+      "reasoning_tokens": 3964,
+      "text_len": 8828
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10941,
+      "tokens_out": 243,
+      "finish_reason": "stop",
+      "reasoning_tokens": 186,
+      "text_len": 139
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 7173,
+      "tokens_out": 2170,
+      "finish_reason": "stop",
+      "reasoning_tokens": 330,
+      "text_len": 6304
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10577,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 10627,
+      "tokens_out": 11877,
+      "finish_reason": "stop",
+      "reasoning_tokens": 11577,
+      "text_len": 799
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 10694,
+      "tokens_out": 792,
+      "finish_reason": "stop",
+      "reasoning_tokens": 751,
+      "text_len": 99
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 2314,
+      "tokens_out": 5000,
+      "finish_reason": "length",
+      "reasoning_tokens": 3424,
+      "text_len": 6015
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 3413,
+      "tokens_out": 2751,
+      "finish_reason": "stop",
+      "reasoning_tokens": 663,
+      "text_len": 7765
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 12384,
+      "tokens_out": 16000,
+      "finish_reason": "length",
+      "reasoning_tokens": 16000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 12434,
+      "tokens_out": 11609,
+      "finish_reason": "stop",
+      "reasoning_tokens": 10152,
+      "text_len": 5229
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 12405,
+      "tokens_out": 4547,
+      "finish_reason": "stop",
+      "reasoning_tokens": 4181,
+      "text_len": 1391
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 12377,
+      "tokens_out": 9426,
+      "finish_reason": "stop",
+      "reasoning_tokens": 8024,
+      "text_len": 4918
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 12358,
+      "tokens_out": 10069,
+      "finish_reason": "stop",
+      "reasoning_tokens": 9704,
+      "text_len": 1358
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 12358,
+      "tokens_out": 24000,
+      "finish_reason": "length",
+      "reasoning_tokens": 24000,
+      "text_len": 0
+    }
+  ],
+  "finish_reasons": {
+    "stop": 14,
+    "length": 6
+  },
+  "final_pytest_exit": 1,
+  "final_pytest_tail": "tokens_out\": 1}\n    \n        executor = make_step_executor(\n            test_path=\"tests/test_a.py\", call=call,\n        )\n        task = Task(\"T1\", title=\"改 src/a.py 的 f\", verify=\"pytest tests/test_a.py\",\n                    done_when=\"D1\")\n        plan = Plan(plan_id=\"P1\", goal=\"g\", done_when=(\"D1\",), tasks=(task,))\n        executor(StepRequest(root=tmp_path, plan=plan, task=task, window={}))\n>       assert \"节选；完整内容用 need: observe src/a.py\" in calls[0]\nE       AssertionError: assert '节选；完整内容用 need: observe src/a.py' in '# TASK\\n改 src/a.py 的 f\\n验收判据：D1\\n验收命令：pytest tests/test_a.py\\n\\n当前目标文件内容（只读参考）：\\n## src/a.py\\ndef f():\\n    return 1\\...l 或函数调用标记；路径逐字照抄任务给出的路径，\\n不要自己拼；verify 由执行体跑测试，不要自称 PASS。s 取 ok|partial|fail|need；\\nok/partial 必须有行动；need/fail 可无行动。\\n'\n\ntests/test_core_executor_context.py:37: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_core_llm.py::test_payload_and_provider_usage_are_used - Ass...\nFAILED tests/test_core_protocol.py::test_protocol_hint_documents_variable_mut_and_big_file_limit\nFAILED tests/test_core_executor_context.py::test_executor_marks_truncated_source_context\n3 failed, 36 passed in 0.54s\n"
+}

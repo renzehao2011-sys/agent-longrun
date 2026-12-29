@@ -1,0 +1,180 @@
+{
+  "snapshot_commit": "eb61947e9e5f8f43e463c2df494f91ddb077eac0",
+  "prepare_status": "ready",
+  "run_status": "completed",
+  "run_reason": "",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=4 [observe,observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=6 [observe,observe,observe,observe,mutate,verify] calls=3 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T3",
+      "reason": "events=3 [observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T4",
+      "reason": "events=4 [observe,observe,mutate,verify] calls=3 verify=PASS(1.000)"
+    },
+    {
+      "status": "idle",
+      "task_id": "",
+      "reason": "所有任务已完成"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "pap/select_tools.py：修改前先 need: observe pap/select_tools.py 与 tests/test_select_tools.py 各一次，再实现 CORE_TOOLS 与 select_with_core(task, tools, limit=None, core=CORE_TOOLS) （核心 observe/act/verify 永不丢，limit 是总上限，limit=0 只保留核心）",
+      "verify": "pytest tests/test_select_tools.py"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "experiments/tool_prune.py：修改前先 need: observe experiments/tool_prune.py 与 tests/test_tool_prune_recheck.py 各一次，再实现 condition_tools/condition_block/run/main 三条件并写 experiments/results/tool_prune_recheck.json",
+      "verify": "pytest tests/test_tool_prune_recheck.py"
+    },
+    {
+      "id": "T3",
+      "status": "done",
+      "title": "在 pap/executor.py 的 Worker 中支持 mandate allowlist：Worker(root, {\"allowlist\": [...]}) 的 allowlist 加入可写范围，denylist 仍优先；使 tests/test_allowlist_scope.py 通过。修改前可 observe tests/test_allowlist_scope.py 一次，不要反复 observe 大源码。",
+      "verify": "pytest tests/test_allowlist_scope.py"
+    },
+    {
+      "id": "T4",
+      "status": "done",
+      "title": "在 pap/compiler.py 修复 compile_intent：代码标识/否定句不得误判为 verify/删除，使 tests/test_compiler_risk_false_positive.py 通过。修改前可 observe tests/test_compiler_risk_false_positive.py 一次，不要反复 observe 大源码。",
+      "verify": "pytest tests/test_compiler_risk_false_positive.py"
+    }
+  ],
+  "archive_entry_count": 7,
+  "archive_compartments": 0,
+  "compacted_entries": 0,
+  "live_entries": 7,
+  "cost_components": {
+    "executor": {
+      "calls": 10,
+      "tokens_in": 94810,
+      "tokens_out": 21077,
+      "elapsed_ms": 79070.6,
+      "errors": 0,
+      "weighted_tokens": 1148660,
+      "reference_weighted_tokens": 179118
+    }
+  },
+  "tokens": {
+    "calls": 10,
+    "tokens_in": 94810,
+    "tokens_out": 21077,
+    "elapsed_ms": 79070.6,
+    "errors": 0,
+    "weighted_tokens": 1148660,
+    "reference_weighted_tokens": 179118
+  },
+  "call_outcomes": [
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 5197,
+      "tokens_out": 364,
+      "finish_reason": "stop",
+      "reasoning_tokens": 315,
+      "text_len": 138
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 8237,
+      "tokens_out": 7723,
+      "finish_reason": "stop",
+      "reasoning_tokens": 6425,
+      "text_len": 3250
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 7361,
+      "tokens_out": 218,
+      "finish_reason": "stop",
+      "reasoning_tokens": 167,
+      "text_len": 151
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10363,
+      "tokens_out": 195,
+      "finish_reason": "stop",
+      "reasoning_tokens": 141,
+      "text_len": 156
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10094,
+      "tokens_out": 5502,
+      "finish_reason": "stop",
+      "reasoning_tokens": 3647,
+      "text_len": 5634
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 9709,
+      "tokens_out": 205,
+      "finish_reason": "stop",
+      "reasoning_tokens": 160,
+      "text_len": 120
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10177,
+      "tokens_out": 955,
+      "finish_reason": "stop",
+      "reasoning_tokens": 822,
+      "text_len": 394
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10072,
+      "tokens_out": 205,
+      "finish_reason": "stop",
+      "reasoning_tokens": 159,
+      "text_len": 122
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10634,
+      "tokens_out": 151,
+      "finish_reason": "stop",
+      "reasoning_tokens": 112,
+      "text_len": 106
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 12966,
+      "tokens_out": 5559,
+      "finish_reason": "stop",
+      "reasoning_tokens": 4539,
+      "text_len": 3301
+    }
+  ],
+  "finish_reasons": {
+    "stop": 10
+  },
+  "final_pytest_exit": 0,
+  "final_pytest_tail": ".....................                                                    [100%]\n21 passed in 0.17s\n"
+}

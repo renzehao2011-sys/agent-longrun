@@ -1,14 +1,13 @@
-# T15 / T24 证据汇总（v0.9.3，2026-12-29）
+# T15 / T24 证据汇总（v0.9.3 后 main，2026-12-30）
 
 这是把 v0.9 之后新增的真实模型证据做一页索引；**不是新的验收结论**。v0.9.1
 当时离线门禁为 **288 passed**（`./run.sh`）；真实模型使用 `deepseek-flash` /
 `v_lean`。
 
-> 2026-12-27～29 后续：executor 默认 system 已切换为 `executor_role`（legacy
+> 2026-12-27～30 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling/T15-R2/T24/T20
-> 证据与成本加权设计；v0.9.3 tag 当前门禁 **311 passed**；当前 main 312；
-> v0.9.2 tag 为 304；
-> v0.9.1 tag 本身仍是 288。
+> 证据与成本加权设计；v0.9.3 tag 当前门禁 **311 passed**；当前 main
+> **333 passed**；v0.9.2 tag 为 304；v0.9.1 tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
 
@@ -97,13 +96,25 @@ reviewer/QFP 未改。证据：
 14 tests passed、2 次 reviewer PROCEED（3 条 minor）；首次单 gate 配置错误
 已修正为按文件 scope 拆 gate。证据：
 [acceptance/t15-r2-agent-pap/](../acceptance/t15-r2-agent-pap/README.md)。
-扩展 4 任务尝试三次均失败（observe loop / max turns），证据：
+扩展真实轨迹：初次 4 任务尝试三次均失败（observe loop / max turns）；
+修复后 4 任务完成，再扩为 6 任务完成（6/6 done、54 tests passed、21 calls、
+235310/70618 tokens、archive 13、historian 1 次）。失败与修复过程证据：
 [acceptance/t15-agent-pap-long/](../acceptance/t15-agent-pap-long/README.md)。
+agent-longrun 快照 `d70e62a` 4 任务真实轨迹也完成（4/4 done、39 tests passed、
+archive 8、historian 1 次），证据：
+[acceptance/t15-agent-longrun-long/](../acceptance/t15-agent-longrun-long/README.md)。
 
 T24 阈值 pilot：12 任务轨迹上 8/2 基线 46 calls/72770/19442，4/2
 59 calls/122811/25296，2/1 78 calls/189440/39129，16/4
 55 calls/61680/30284；均 12/12 done；默认 8/2 维持，暂不调阈值。证据：
 [acceptance/t24-threshold-pilot/](../acceptance/t24-threshold-pilot/README.md)。
+
+T24 真实阈值采样：在 agent-longrun 快照 4 任务真实轨迹上比较
+8/2、4/2、2/1、16/4：8/2 4/4 done/weighted 4,054,705；4/2 4/4/5,201,785；
+2/1 1/4 后失败（`E_OUTPUT_TRUNCATED`）/7,314,311；16/4 4/4/4,351,146 且
+historian 未触发。默认 8/2 保持不动；每阈值仅 1 次、单任务集，仍不是完整
+T24 校准。证据：
+[acceptance/t24-real-threshold/](../acceptance/t24-real-threshold/README.md)。
 
 T20 候选真实 case：agent-pap R2 两节点，未加入主 corpus；模型 review
 完整匹配 1/4、定位 4/6；待人工确认 expected。证据：
@@ -111,7 +122,8 @@ T20 候选真实 case：agent-pap R2 两节点，未加入主 corpus；模型 re
 
 ## 仍未覆盖 / 不要误读
 
-- **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准通过；
+- **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准完成；
+  T24 现有真实 4 任务单次采样仅支持“默认 8/2 保持不动”；
   T15-F1/F2/F3、T31-b3、T31-c10 仍后置。
 - AC2 的初始计划由脚本固定；AC3 reviewer 是受控 stub、gates 关闭、重启是
   driver 实例模拟；AC5 SIGKILL 点固定（T1 执行后、真实 O4 前），不是随机
@@ -123,7 +135,7 @@ T20 候选真实 case：agent-pap R2 两节点，未加入主 corpus；模型 re
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 312 passed
+./run.sh                       # 333 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

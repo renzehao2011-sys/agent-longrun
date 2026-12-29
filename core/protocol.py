@@ -73,9 +73,10 @@ s: ok
 可用 DELTA 行：
 - need: observe <path>
 - mut: <path>#/<func>             代码块放该函数的完整源码
+- mut: <path>#/<name>             若 <name> 是文件中已存在的模块级常量/变量，代码块放完整赋值语句
 - mut: <path>#/<func>.__doc__     代码块放 docstring 文本
 - mut: <path>#/<json-pointer> set <json>
-- replace: <path>                 代码块放完整文件
+- replace: <path>                 代码块放完整文件（超过 150 行的 .py 禁止，改用函数级 mut）
 一轮只放一个需要代码块的动作；不要输出 tool_call 或函数调用标记；路径逐字照抄任务给出的路径，
 不要自己拼；verify 由执行体跑测试，不要自称 PASS。s 取 ok|partial|fail|need；
 ok/partial 必须有行动；need/fail 可无行动。
@@ -102,12 +103,18 @@ def split_zones(text: str) -> dict[str, str]:
     for line in text.splitlines():
         match = _HEADER_RE.match(line.strip())
         if match:
+            zone = match.group(1)
+            if zone == current:
+                # Models occasionally repeat the current zone header; keep
+                # the buffered content in that zone instead of starting over.
+                continue
             if current is not None:
                 zones[current] = "\n".join(buffer)
-            current, buffer = match.group(1), []
+            current, buffer = zone, []
         elif current == "NOTE" and _FENCE_RE.match(line):
             zones[current] = "\n".join(buffer)
             current, buffer = None, []
+            break
         elif current is not None:
             buffer.append(line)
     if current is not None:
@@ -196,12 +203,22 @@ def parse_response(text: str) -> Response:
     if not isinstance(text, str) or not text.strip():
         raise ProtocolError("E_UNPARSABLE", "模型输出为空")
 
-    headers = [
-        match.group(1)
-        for line in text.splitlines()
-        if (match := _HEADER_RE.match(line.strip()))
-    ]
-    if headers != ["META", "DELTA", "NOTE"]:
+    headers: list[str] = []
+    in_fence = False
+    for line in text.splitlines():
+        if _FENCE_RE.match(line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        match = _HEADER_RE.match(line.strip())
+        if match:
+            headers.append(match.group(1))
+    collapsed: list[str] = []
+    for header in headers:
+        if not collapsed or collapsed[-1] != header:
+            collapsed.append(header)
+    if collapsed != ["META", "DELTA", "NOTE"]:
         if _ACTION_CHANNEL_RE.search(text):
             raise ProtocolError("E_ACTION_CHANNEL", "模型输出 tool_call/函数调用标记；禁止工具通道")
         raise ProtocolError(

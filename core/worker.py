@@ -14,6 +14,7 @@ import json
 import pathlib
 import subprocess
 import sys
+import textwrap
 from dataclasses import dataclass, field
 
 import yaml
@@ -87,10 +88,78 @@ def _signature(fn):
 
 
 def _find_function(tree, name: str):
+    if "." in name:
+        scope = tree
+        parts = name.split(".")
+        for index, part in enumerate(parts):
+            found = None
+            next_scope = None
+            for node in getattr(scope, "body", []):
+                if (
+                    isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                    and node.name == part
+                ):
+                    found = node
+                    break
+                if isinstance(node, ast.ClassDef) and node.name == part:
+                    next_scope = node
+                    break
+            if found is not None:
+                return found
+            if next_scope is None:
+                return None
+            scope = next_scope
+        return None
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name:
             return node
     return None
+
+
+def _assignment_names(node) -> list[str]:
+    names: list[str] = []
+    if isinstance(node, ast.Assign):
+        for target in node.targets:
+            if isinstance(target, ast.Name):
+                names.append(target.id)
+    elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+        names.append(node.target.id)
+    return names
+
+
+def _find_assignment(tree, name: str):
+    """Find a module/class-level assignment (e.g. a constant) by name."""
+    if "." in name:
+        parts = name.split(".")
+        scope = tree
+        for index, part in enumerate(parts):
+            last = index == len(parts) - 1
+            for node in getattr(scope, "body", []):
+                if last and part in _assignment_names(node):
+                    return node
+                if not last and isinstance(node, ast.ClassDef) and node.name == part:
+                    scope = node
+                    break
+            else:
+                return None
+        return None
+    body = list(getattr(tree, "body", []))
+    while body:
+        scope_body, next_body = body, []
+        for node in scope_body:
+            if name in _assignment_names(node):
+                return node
+            if isinstance(node, ast.ClassDef):
+                next_body.extend(node.body)
+        body = next_body
+    return None
+
+
+def _assigned_names(tree) -> list[str]:
+    names: list[str] = []
+    for node in getattr(tree, "body", []):
+        names.extend(_assignment_names(node))
+    return names
 
 
 @dataclass
@@ -312,7 +381,11 @@ class Worker:
                 f"{rel} 当前不是合法 Python：{exc.msg}（第 {exc.lineno} 行）"
             ) from exc
         node = _find_function(tree, name)
-        body = new_src.rstrip("\n") + "\n"
+        assign_node = _find_assignment(tree, name) if node is None else None
+        leaf = name.rsplit(".", 1)[-1]
+        # 模型常按类内缩进给出方法源码；先统一去掉公共缩进再解析，
+        # 插回原位置时按原函数节点的列偏移重新缩进。
+        body = textwrap.dedent(new_src.strip("\n")).rstrip("\n") + "\n"
         try:
             new_tree = ast.parse(body)
         except SyntaxError as exc:
@@ -322,8 +395,44 @@ class Worker:
             for item in new_tree.body
             if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
         ]
+        if node is None and assign_node is not None:
+            if leaf not in _assigned_names(new_tree):
+                raise ValueError(
+                    f"代码块里没有对 {name} 的赋值，无法替换该变量。"
+                    f"请写完整赋值语句，例如 `{leaf} = ...`。"
+                )
+            lines = old.splitlines(True)
+            start = assign_node.lineno - 1
+            end = assign_node.end_lineno
+            insert = textwrap.indent(
+                body, " " * max(0, assign_node.col_offset))
+            text = "".join(lines[:start]) + insert + "".join(lines[end:])
+            try:
+                ast.parse(text)
+            except SyntaxError as exc:
+                raise ValueError(f"{name} 改完不是合法 Python：{exc.msg}") from exc
+            changed = text != old
+            if changed:
+                path.write_text(text, encoding="utf-8")
+            diff = "".join(difflib.unified_diff(
+                old.splitlines(True), text.splitlines(True),
+                fromfile=f"a/{rel}", tofile=f"b/{rel}",
+            ))
+            return {
+                "applied": True,
+                "changed": changed,
+                "action": "replaced",
+                "assignment": True,
+                "diff": diff,
+                "stat": _stat(old, text),
+                "hash": hashlib.sha256(text.encode("utf-8")).hexdigest()[:12],
+            }
         if node is None:
-            if defs and name not in defs:
+            if "." in name:
+                raise ValueError(
+                    f"找不到 {name}：目标类/方法/变量不存在。"
+                )
+            if defs and leaf not in defs:
                 raise ValueError(
                     f"代码块里写的是 def {defs[0]}，但 DELTA 指定的目标是 {name}。"
                     f"请写 def {name} 的完整源码。"
@@ -349,7 +458,7 @@ class Worker:
                 "added": name,
                 "hash": hashlib.sha256(text.encode("utf-8")).hexdigest()[:12],
             }
-        new_fn = _find_function(new_tree, name)
+        new_fn = _find_function(new_tree, leaf)
         if new_fn is None:
             raise ValueError(
                 f"你写的代码里没有 def {name} —— 任务要求修改它，不是改名或删除。"
@@ -371,7 +480,8 @@ class Worker:
                 f"{name} 原来 {removed} 行，你只写了 {added} 行。"
                 "如果只是改其中一处，请保留其余部分，不要整份重写。"
             )
-        text = "".join(lines[:start]) + body + "".join(lines[end:])
+        insert = textwrap.indent(body, " " * max(0, node.col_offset))
+        text = "".join(lines[:start]) + insert + "".join(lines[end:])
         changed = text != old
         if changed:
             path.write_text(text, encoding="utf-8")

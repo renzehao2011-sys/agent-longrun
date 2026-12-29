@@ -6,6 +6,7 @@ import pytest
 from core.protocol import (
     Mutate,
     Observe,
+    PROTOCOL_HINT,
     ProtocolError,
     Replace,
     build_response,
@@ -113,6 +114,41 @@ def test_code_without_action_line_is_rejected():
     assert exc.value.code == "E_BAD_MUT"
 
 
+def test_zone_headers_inside_fenced_code_are_ignored():
+    code = (
+        'PROTOCOL_HINT = """\n'
+        '=== META ===\n'
+        's: ok\n'
+        '=== DELTA ===\n'
+        '=== NOTE ===\n'
+        '"""\n'
+    )
+    text = build_response(
+        status="ok", actions=["- mut: src/a.py#/HINT"], note="update",
+        code=code,
+    )
+    response = parse_response(text)
+    assert response.actions[0].target == "HINT"
+    assert "=== META ===" in response.code
+
+
+def test_duplicate_adjacent_zone_header_is_tolerated():
+    text = (
+        "=== META ===\n"
+        "s: ok\n"
+        "=== DELTA ===\n"
+        "- need: observe src/a.py\n"
+        "=== NOTE ===\n"
+        "first\n"
+        "=== NOTE ===\n"
+        "second\n"
+    )
+    response = parse_response(text)
+    assert response.status == "ok"
+    assert response.actions == (Observe("src/a.py"),)
+    assert response.note == "first second"
+
+
 def test_multiple_code_actions_are_rejected():
     text = build_response(
         actions=["- mut: src/a.py#/f", "- mut: src/b.py#/g"],
@@ -152,3 +188,8 @@ def test_legacy_extra_meta_fields_are_ignored():
     response = parse_response(text)
     assert response.status == "ok"
     assert response.actions[0].path == "src/a.py"
+
+
+def test_protocol_hint_documents_variable_mut_and_big_file_limit():
+    assert "模块级常量/变量" in PROTOCOL_HINT
+    assert "150" in PROTOCOL_HINT

@@ -1,7 +1,29 @@
 # 变更记录
 
-## [未发布] - 2026-12-29
+## [未发布] - 2026-12-30
 
+- 修复 T15 真实长任务稳定性并完成两条真实项目长轨迹：
+  - `core/llm.py`：返回 `finish_reason`/`reasoning_tokens`，密钥检查按
+    token 边界与当前配置 key 匹配，`http.client.HTTPException` 归为可重试
+    传输错误；
+  - `core/runner.py`：识别 `finish_reason=length` 的截断响应（不执行半截
+    动作，提高预算重试，`E_OUTPUT_TRUNCATED` 兜底）；观察结果在 prompt 明示、
+    拒绝时列出全部目标、大文件标 `no_replace`；格式重试默认 2 次，单任务
+    `max_turns` 默认 12；
+  - `core/worker.py`：支持类内缩进方法、`Class.method`、已存在的模块/类级
+    常量赋值替换；
+  - `core/protocol.py`：忽略代码块内分区头、容忍相邻重复分区头、提示补充
+    变量级 mut 与 150 行 replace 限制。
+  - agent-pap pre-R2 6 任务真实轨迹完成：6/6 done、54 tests passed、21 calls
+    （235310/70618 tokens）、archive 13（8 compacted/5 live/1 compartment）、
+    historian 1 次；agent-longrun 快照 4 任务真实轨迹完成：4/4 done、39 tests
+    passed、archive 8（6 compacted/2 live/1 compartment）、historian 1 次；
+    T24 真实阈值采样（4 任务，8/2、4/2、2/1、16/4）中默认 8/2 完成且
+    weighted 成本最低，2/1 失败 `E_OUTPUT_TRUNCATED`，默认 8/2 保持不动。
+  - 证据：[agent-pap long](./acceptance/t15-agent-pap-long/README.md)、
+    [agent-longrun long](./acceptance/t15-agent-longrun-long/README.md)、
+    [T24 real threshold](./acceptance/t24-real-threshold/README.md)。
+    离线门禁：**333 passed**。
 - 尝试把 agent-pap pre-R2 真实项目基线扩展到 4 任务（R2 + T27 allowlist +
   compiler fixes）：三次尝试均未完成；T3/T2 卡在 `E_OBSERVE_LOOP`/
   `E_MAX_TURNS`。R2 2 任务基线（14 tests passed）仍有效；该失败表明 T24 真实

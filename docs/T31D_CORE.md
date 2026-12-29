@@ -66,9 +66,16 @@ def f():
 - 错误码保持明确分类：`E_UNPARSABLE`、`E_ACTION_CHANNEL`（输出 tool_call/函数
   调用标记）、`E_EMPTY_DELTA`、`E_BAD_MUT`、`E_OBSERVE_LOOP`、`E_MAX_TURNS`、
   `E_BAD_SOURCE`、`E_NO_DIFF`、`E_NOT_ALLOWED`、`E_BIG_REWRITE`、`E_MODEL_FAIL`、
-  `E_MODEL_NEED`、`E_BAD_JSON`、`E_NO_TARGET`。
-- 格式错给明确回填并可重试（默认最多 1 次）；不自称 verify 结果，真实结果由
+  `E_MODEL_NEED`、`E_BAD_JSON`、`E_NO_TARGET`、`E_OUTPUT_TRUNCATED`。
+- 格式错给明确回填并可重试（默认最多 2 次）；不自称 verify 结果，真实结果由
   executor 跑测试决定；`E_EMPTY_OK` 改为 `E_EMPTY_DELTA`/`E_MODEL_FAIL` 语义。
+- 输出截断：模型在 reasoning 上耗尽 `max_tokens` 时，provider 的
+  `finish_reason=length` 与 `reasoning_tokens` 会带回来；runner 将该响应视为
+  `truncated`（不执行其中的半截动作），回填截断原因并提高下一次调用预算后重试
+  （默认最多重试 2 次、预算 8000→16000→24000；仍截断则
+  `E_OUTPUT_TRUNCATED`）。默认单任务轮次 `max_turns=12`；格式重试 2 次。
+- 协议细节：解析分区头时忽略 fenced code 块内的 `=== META/DELTA/NOTE ===`
+  文本；容忍相邻重复的分区头；NOTE 后的代码块不再污染 NOTE。
 - 继承的保护原则（不是旧实现）：`v_lean` 系统字节不变；路径必须逐字匹配；
   不把模型自报 token 入账；verify 不认模型自称；NOTE 超限不算通过。
 
@@ -80,14 +87,22 @@ def f():
   这与 T27 的“显式扩展、默认不放开、denylist 优先”一致；不再用旧协议全局
   allowlist 打包所有 `src/tests/docs` 可写（避免测试被默认放开）。
 - **观察**：`need: observe` → sha/行数/锚点或（第二次/`detail`）全文；只读、
-  不越出 root，denylist 文件拒绝观察。
+  不越出 root，denylist 文件拒绝观察。观察内容在下一轮 prompt 里以
+  `context_entries` 明示（已读，不要重复 observe）；同一 target 多次观察被拒时
+  回填全部被拒目标；超过 `BIG_FILE_LINES` 的可写文件会标进 `no_replace`，提示
+  改用函数/变量级 mut。
 - **改文件/新增函数**：整文件替换、函数替换、新增函数、docstring-only、JSON
-  pointer set；AST 校验、签名检查（`allow_signature_change` 显式参数，不由关键词推断）。
+  pointer set；支持类内方法（接受模型给出的缩进源码，`Class.method` 目标）
+  与已存在的模块级/类级常量赋值替换；AST 校验、签名检查
+  （`allow_signature_change` 显式参数，不由关键词推断）。
 - **测试选择**：支持多测试文件集合；全部任务 verify/done_when/title 中提到的
   测试都运行（ERR-048/042）；显式 `test_path(s)` 与任务 verify 冲突时报错；
   结果记录实际跑过的测试集合。
 - **verify 反馈**：pytest 失败摘要（FAILED/ERROR/E 行）回填给下一轮；不只看
   “失败了几条”。verify 通过但净改动为空 → `E_NO_DIFF`，不得 ok。
+- **任务输入**：预置的当前目标文件内容超过节选上限时标注
+  （节选；完整内容用 `need: observe <path>`）；超过大文件阈值的可写文件在
+  prompt 中列入 `no_replace`。
 - **失败重试**：格式错、坏源码、空转分别计数；总模型调用数/观察次数/重试次数
   都有硬上限（runner 参数显式可配，默认值固定并测试）。
 - **成本记账**：每轮 usage 来自 LLM 返回，runner 累计；T15 的 `tracked_call`
@@ -121,10 +136,14 @@ def f():
 - 请求：`system`/`user`/`max_tokens`/`temperature`（默认 0，可 env 覆盖）；
   超时、重试次数显式；传输/429/5xx 重试，401/400 等不重试；
   错误抛自有异常并保留 provider 错误信息，不 `SystemExit` 直接杀进程。
-- usage：`tokens_in/tokens_out/hit_rate/cached` 全部来自 provider 响应；
+- usage：`tokens_in/tokens_out/hit_rate/cached/finish_reason/reasoning_tokens`
+  全部来自 provider 响应；分块读取中断等 `http.client.HTTPException` 归为可
+  重试传输错误；
   offline 默认仍可配置（与旧 `PAP_OFFLINE` 兼容），stub 不伪造“成功改代码”。
-- 密钥保护：发送前检查 system/user 不含 `sk-`/`Bearer ` 明文；不把 key 写入
-  prompt/ledger/日志；不做旧的全盘扫描（避免误报），只做发送内容检查。
+- 密钥保护：发送前检查 system/user 不含当前配置 key 或 token-shaped
+  `sk-…`/`Bearer …` 明文；按 token 边界/长度匹配，避免把 `task-input`、
+  测试夹具短串等误报；不把 key 写入 prompt/ledger/日志；不做旧的全盘扫描，
+  只做发送内容检查。
 - 成本记账由 `cost_ledger.tracked_call` 继续包装；新增测试覆盖 provider usage、
   失败记录、离线 stub、错误分类。
 

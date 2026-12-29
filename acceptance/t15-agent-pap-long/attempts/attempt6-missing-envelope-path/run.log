@@ -1,0 +1,247 @@
+{
+  "snapshot_commit": "eb61947e9e5f8f43e463c2df494f91ddb077eac0",
+  "prepare_status": "ready",
+  "run_status": "failed",
+  "run_reason": "events=6 [observe,observe,observe,observe,rejected_big_rewrite,truncated] calls=5 verify=FAIL(E_NOT_ALLOWED) abort=E_NOT_ALLOWED",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=4 [observe,observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=4 [observe,observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T3",
+      "reason": "events=3 [observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T4",
+      "reason": "events=4 [observe,observe,mutate,verify] calls=3 verify=PASS(1.000)"
+    },
+    {
+      "status": "failed",
+      "task_id": "T5",
+      "reason": "events=6 [observe,observe,observe,observe,rejected_big_rewrite,truncated] calls=5 verify=FAIL(E_NOT_ALLOWED) abort=E_NOT_ALLOWED"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "pap/select_tools.py：修改前先 need: observe pap/select_tools.py 与 tests/test_select_tools.py 各一次，再实现 CORE_TOOLS 与 select_with_core(task, tools, limit=None, core=CORE_TOOLS) （核心 observe/act/verify 永不丢，limit 是总上限，limit=0 只保留核心）",
+      "verify": "pytest tests/test_select_tools.py"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "experiments/tool_prune.py：修改前先 need: observe experiments/tool_prune.py 与 tests/test_tool_prune_recheck.py 各一次，再实现 condition_tools/condition_block/run/main 三条件并写 experiments/results/tool_prune_recheck.json",
+      "verify": "pytest tests/test_tool_prune_recheck.py"
+    },
+    {
+      "id": "T3",
+      "status": "done",
+      "title": "在 pap/executor.py 的 Worker 中支持 mandate allowlist：Worker(root, {\"allowlist\": [...]}) 的 allowlist 加入可写范围，denylist 仍优先；使 tests/test_allowlist_scope.py 通过。修改前可 observe tests/test_allowlist_scope.py 一次，不要反复 observe 大源码。",
+      "verify": "pytest tests/test_allowlist_scope.py"
+    },
+    {
+      "id": "T4",
+      "status": "done",
+      "title": "在 pap/compiler.py 修复 compile_intent：代码标识/否定句不得误判为 verify/删除，使 tests/test_compiler_risk_false_positive.py 通过。修改前可 observe tests/test_compiler_risk_false_positive.py 一次，不要反复 observe 大源码。",
+      "verify": "pytest tests/test_compiler_risk_false_positive.py"
+    },
+    {
+      "id": "T5",
+      "status": "active",
+      "title": "pap/envelope.py：修改前先 need: observe pap/envelope.py、tests/test_envelope.py 与 tests/test_envelope_report.py 各一次，再修复 envelope 校验：分区顺序必须 META/DELTA/NOTE；报告四字段必须成组完整且 parse 回读保留；代码块在 NOTE 后不算 NOTE 内容；NOTE 超 120 字拒绝。",
+      "verify": "pytest tests/test_envelope.py tests/test_envelope_report.py"
+    },
+    {
+      "id": "T6",
+      "status": "pending",
+      "title": "pap/run_task.py：修改前先 need: observe pap/run_task.py 与 tests/test_run_task.py 各一次，再修复 HINT：给 v_lean 输出补上七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts）与三区模板。",
+      "verify": "pytest tests/test_run_task.py"
+    }
+  ],
+  "archive_entry_count": 11,
+  "archive_compartments": 1,
+  "compacted_entries": 8,
+  "live_entries": 3,
+  "cost_components": {
+    "executor": {
+      "calls": 14,
+      "tokens_in": 155205,
+      "tokens_out": 42609,
+      "elapsed_ms": 162638.1,
+      "errors": 0,
+      "weighted_tokens": 2285655,
+      "reference_weighted_tokens": 325641
+    },
+    "historian": {
+      "calls": 1,
+      "tokens_in": 9732,
+      "tokens_out": 3068,
+      "elapsed_ms": 11338.4,
+      "errors": 0,
+      "weighted_tokens": 163132,
+      "reference_weighted_tokens": 22004
+    }
+  },
+  "tokens": {
+    "calls": 15,
+    "tokens_in": 164937,
+    "tokens_out": 45677,
+    "elapsed_ms": 173976.5,
+    "errors": 0,
+    "weighted_tokens": 2448787,
+    "reference_weighted_tokens": 347645
+  },
+  "call_outcomes": [
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 5197,
+      "tokens_out": 194,
+      "finish_reason": "stop",
+      "reasoning_tokens": 143,
+      "text_len": 143
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 8237,
+      "tokens_out": 5072,
+      "finish_reason": "stop",
+      "reasoning_tokens": 3878,
+      "text_len": 3010
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 7339,
+      "tokens_out": 171,
+      "finish_reason": "stop",
+      "reasoning_tokens": 120,
+      "text_len": 150
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10341,
+      "tokens_out": 5466,
+      "finish_reason": "stop",
+      "reasoning_tokens": 3322,
+      "text_len": 6274
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 9714,
+      "tokens_out": 189,
+      "finish_reason": "stop",
+      "reasoning_tokens": 142,
+      "text_len": 125
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10182,
+      "tokens_out": 1931,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1780,
+      "text_len": 523
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10069,
+      "tokens_out": 146,
+      "finish_reason": "stop",
+      "reasoning_tokens": 101,
+      "text_len": 127
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10631,
+      "tokens_out": 211,
+      "finish_reason": "stop",
+      "reasoning_tokens": 171,
+      "text_len": 107
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 12963,
+      "tokens_out": 7546,
+      "finish_reason": "stop",
+      "reasoning_tokens": 6382,
+      "text_len": 3625
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 12374,
+      "tokens_out": 198,
+      "finish_reason": "stop",
+      "reasoning_tokens": 140,
+      "text_len": 180
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 9732,
+      "tokens_out": 3068,
+      "finish_reason": "stop",
+      "reasoning_tokens": 829,
+      "text_len": 8553
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 12318,
+      "tokens_out": 363,
+      "finish_reason": "stop",
+      "reasoning_tokens": 323,
+      "text_len": 109
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 15252,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 5931,
+      "text_len": 5724
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 15286,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 15302,
+      "tokens_out": 5122,
+      "finish_reason": "stop",
+      "reasoning_tokens": 4347,
+      "text_len": 2268
+    }
+  ],
+  "finish_reasons": {
+    "stop": 13,
+    "length": 2
+  },
+  "final_pytest_exit": 1,
+  "final_pytest_tail": " test_hint_carries_literal_meta_fields():\n        \"\"\"v_lean 的 system 不含 ENVELOPE；HINT 必须自己给出七行字段模板。\n    \n        否则模型会拿 user 里的 mandate 字段当 META，parse 或许能过但 E.check 必炸。\n        \"\"\"\n        for field in (\"s:\", \"conf:\", \"next:\", \"intent:\", \"tokens_used:\",\n                      \"verify:\", \"artifacts:\"):\n>           assert field in HINT, field\nE           AssertionError: s:\nE           assert 's:' in '\\n\\n# 输出格式（必须遵守）\\n每一轮回复必须以 `=== META ===` 开头，按三区给：META / DELTA / NOTE；代码块放在 NOTE 之后。\\n# 改源码的写法\\nDELTA 写 `- mut: <路径>#...代码块只放那一个函数的完整源码。\\n# 只改 docstring 时：写 `- mut: <路径>#/函数名.__doc__`，代码块里只放 docstring 字符串。\\n# 路径\\n路径必须逐字照抄任务里给出的那个，不要自己拼。\\n'\n\ntests/test_run_task.py:96: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_envelope.py::test_trailing_code_block_is_outside_note - Ass...\nFAILED tests/test_envelope_report.py::test_report_roundtrip_keeps_four_fields\nFAILED tests/test_envelope_report.py::test_partial_report_rejected_by_emit_and_check\nFAILED tests/test_envelope_report.py::test_zone_order_enforced - AssertionErr...\nFAILED tests/test_run_task.py::test_hint_carries_literal_meta_fields - Assert...\n5 failed, 49 passed in 0.50s\n"
+}

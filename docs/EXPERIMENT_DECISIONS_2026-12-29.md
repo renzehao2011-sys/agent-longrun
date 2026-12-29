@@ -20,6 +20,10 @@
   签名/大改限制继续保留；
 - historian：默认 `historian_min_entries=8`、`keep_entries=2`，暂不降低；
 - O4 reviewer：`auto`；报告层 schema、tool calling loop 仍未接。
+- Executor 稳定性（2026-12-30）：`max_turns=12`；输出 `finish_reason=length`
+  时按截断重试（预算 8000→16000→24000，`E_OUTPUT_TRUNCATED` 兜底），半截响应
+  不执行；方法/类/模块级常量可替换；未知密钥按 token 边界匹配；真实长轨迹
+  使用默认 `8/2` historian。
 
 ## 实验与决策
 
@@ -35,7 +39,10 @@
 | 动态槽 | 按任务难度动态选 role/无 system | 26 金标×3 组；role/none 26/26，dynamic 25/26；none 最省 | 不做动态槽；默认 role | [dynamic-slot-ab](../acceptance/dynamic-slot-ab/README.md) |
 | 代码执行约束 | 提示禁改测试 vs 代码只读 | no_guard 2/2 改测试变绿；prompt_only/code_enforced 均不改测试 | 保留 tests 只读/writable scope；不以样本宣称 code 优于 prompt | [code-enforce-ab](../acceptance/code-enforce-ab/README.md) |
 | 真实项目 T15 基线 | T15 在真实项目任务上能否完成 | agent-pap pre-R2 快照 + R2 参考测试：2/2 done、14 tests passed、2 reviewer PROCEED、3 minor；首次 gate 合并配置失败后按文件拆 gate 完成 | 作为真实项目基线；3 minor 已应用到 agent-pap `c2ecdd2` | [t15-r2-agent-pap](../acceptance/t15-r2-agent-pap/README.md) |
-| T24 阈值 pilot | historian 阈值怎么选 | 8/2 基线 46 calls/72770/19442；4/2 59/122811/25296；2/1 78/189440/39129；16/4 55/61680/30284；均 12/12 done | 暂不调默认 8/2；真实长轨迹校准仍待做 | [t24-threshold-pilot](../acceptance/t24-threshold-pilot/README.md) |
+| T24 阈值 pilot | historian 阈值怎么选 | 8/2 基线 46 calls/72770/19442；4/2 59/122811/25296；2/1 78/189440/39129；16/4 55/61680/30284；均 12/12 done | 暂不调默认 8/2；后补真实 4 任务采样（见下） | [t24-threshold-pilot](../acceptance/t24-threshold-pilot/README.md) |
+| agent-pap 真实长轨迹 | 修复后真实项目能否跑更长 | 6/6 done、54 tests passed、21 calls、235310/70618；archive 13、historian 1；attempt1–3 失败保留 | 作为真实项目长轨迹基线；6 任务 54 tests | [t15-agent-pap-long](../acceptance/t15-agent-pap-long/README.md) |
+| agent-longrun 快照长轨迹 | T15 能否完成自身仓库真实修复 | d70e62a 4 任务 4/4 done、39 tests passed、archive 8、historian 1 | 作为第二真实项目基线；4 个小任务 | [t15-agent-longrun-long](../acceptance/t15-agent-longrun-long/README.md) |
+| T24 真实阈值采样 | 真实轨迹下 8/2 是否仍合适 | 4 任务：8/2 4/4/weighted 4,054,705，4/2 4/4/5,201,785，2/1 fail/7,314,311，16/4 4/4/4,351,146 | 默认 8/2 保持；单次样本，长期校准继续 | [t24-real-threshold](../acceptance/t24-real-threshold/README.md) |
 | T20 候选真实 case | agent-pap R2 节点是否可作为新真实 holdout | 模型 review 完整匹配 1/4、定位 4/6；T1 1/2、T2 0/2；4/4 PROCEED | 未加入主 corpus；先人工确认 expected/上下文 | [t20-r2-candidates](../acceptance/t20-r2-candidates/README.md) |
 
 ## 实验结果处置
@@ -46,8 +53,8 @@
 - **只保留证据、不接生产**：tool calling、报告层 A/B/C、动态槽、代码约束
   对比、T24 阈值 pilot。
 - **不修改默认**：文本三区协议、`executor_role`、历史 8/2、tests 只读。
-- **待做**：T20 真实语料、真实长轨迹上的 T24 校准、T19/T20 整体验收；
-  v0.9.3 等真实验证后再考虑。
+- **待做**：T20 真实语料、更多真实项目/压力窗口上的 T24 校准、
+  T19/T20 整体验收；v0.9.3 等真实验证后再考虑。
 
 ## 证据原则
 

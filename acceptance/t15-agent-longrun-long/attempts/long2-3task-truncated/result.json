@@ -1,0 +1,246 @@
+{
+  "snapshot_commit": "d70e62a316be8ca0edcb8817403f7882d2d5ea48",
+  "prepare_status": "ready",
+  "run_status": "failed",
+  "run_reason": "events=16 [observe,observe,observe,observe,observe,observe,observe,observe,truncated,truncated,fmt_error,observe,mutate,verify,fmt_error,truncated] calls=9 verify=FAIL(E_OUTPUT_TRUNCATED) abort=E_OUTPUT_TRUNCATED",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=5 [observe,observe,truncated,mutate,verify] calls=3 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=9 [observe,observe,truncated,mutate,verify,mutate,verify,mutate,verify] calls=5 verify=PASS(1.000)"
+    },
+    {
+      "status": "failed",
+      "task_id": "T3",
+      "reason": "events=16 [observe,observe,observe,observe,observe,observe,observe,observe,truncated,truncated,fmt_error,observe,mutate,verify,fmt_error,truncated] calls=9 verify=FAIL(E_OUTPUT_TRUNCATED) abort=E_OUTPUT_TRUNCATED"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "core/worker.py：修改前先 need: observe core/worker.py 与 tests/test_core_worker.py 各一次，再让函数替换接受模型给出的类内缩进方法源码并支持 Class.method 目标；同时支持替换已存在的模块级/类级常量（如 HINT = ...），并补上对应行为。",
+      "verify": "pytest tests/test_core_worker.py"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "core/llm.py：修改前先 need: observe core/llm.py 与 tests/test_core_llm.py 各一次，再让 provider 响应带回 finish_reason 与 reasoning_tokens（含离线 stub），并把明文密钥检查改为按 token 边界匹配，避免 task-input 等普通词误报。",
+      "verify": "pytest tests/test_core_llm.py"
+    },
+    {
+      "id": "T3",
+      "status": "active",
+      "title": "core/runner.py、core/executor.py、core/protocol.py：修改前先 need: observe core/runner.py、core/executor.py、core/protocol.py、tests/test_core_executor.py 与 tests/test_core_protocol.py 各一次，再修复长任务执行稳定性：输出 max_tokens 截断时识别 finish_reason=length、提高预算并重试；观察内容在 prompt 中明确标注，多次观察拒绝时列出全部目标，大文件标出 no_replace；源码节选标注需 observe；协议提示补充变量级 mut 和大文件 replace 限制。",
+      "verify": "pytest tests/test_core_executor.py tests/test_core_protocol.py"
+    }
+  ],
+  "archive_entry_count": 13,
+  "archive_compartments": 1,
+  "compacted_entries": 7,
+  "live_entries": 6,
+  "cost_components": {
+    "executor": {
+      "calls": 17,
+      "tokens_in": 349551,
+      "tokens_out": 153298,
+      "elapsed_ms": 553514.0,
+      "errors": 0,
+      "weighted_tokens": 8014451,
+      "reference_weighted_tokens": 962743
+    },
+    "historian": {
+      "calls": 1,
+      "tokens_in": 19652,
+      "tokens_out": 3868,
+      "elapsed_ms": 13235.7,
+      "errors": 0,
+      "weighted_tokens": 213052,
+      "reference_weighted_tokens": 35124
+    }
+  },
+  "tokens": {
+    "calls": 18,
+    "tokens_in": 369203,
+    "tokens_out": 157166,
+    "elapsed_ms": 566749.7,
+    "errors": 0,
+    "weighted_tokens": 8227503,
+    "reference_weighted_tokens": 997867
+  },
+  "call_outcomes": [
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 3927,
+      "tokens_out": 389,
+      "finish_reason": "stop",
+      "reasoning_tokens": 343,
+      "text_len": 131
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 11345,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 11395,
+      "tokens_out": 6680,
+      "finish_reason": "stop",
+      "reasoning_tokens": 5015,
+      "text_len": 6789
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10359,
+      "tokens_out": 265,
+      "finish_reason": "stop",
+      "reasoning_tokens": 211,
+      "text_len": 134
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 16339,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 7870,
+      "text_len": 387
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 16389,
+      "tokens_out": 3783,
+      "finish_reason": "stop",
+      "reasoning_tokens": 2366,
+      "text_len": 5016
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 16458,
+      "tokens_out": 6707,
+      "finish_reason": "stop",
+      "reasoning_tokens": 6410,
+      "text_len": 797
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 16430,
+      "tokens_out": 11613,
+      "finish_reason": "stop",
+      "reasoning_tokens": 10154,
+      "text_len": 5136
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 15387,
+      "tokens_out": 318,
+      "finish_reason": "stop",
+      "reasoning_tokens": 237,
+      "text_len": 244
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 19652,
+      "tokens_out": 3868,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1529,
+      "text_len": 8101
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 17479,
+      "tokens_out": 387,
+      "finish_reason": "stop",
+      "reasoning_tokens": 330,
+      "text_len": 161
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 27705,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 27755,
+      "tokens_out": 16000,
+      "finish_reason": "length",
+      "reasoning_tokens": 16000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 27755,
+      "tokens_out": 10704,
+      "finish_reason": "stop",
+      "reasoning_tokens": 10362,
+      "text_len": 799
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 27749,
+      "tokens_out": 13155,
+      "finish_reason": "stop",
+      "reasoning_tokens": 13118,
+      "text_len": 93
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 34187,
+      "tokens_out": 18565,
+      "finish_reason": "stop",
+      "reasoning_tokens": 14968,
+      "text_len": 16493
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 34424,
+      "tokens_out": 16732,
+      "finish_reason": "stop",
+      "reasoning_tokens": 16399,
+      "text_len": 776
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 34468,
+      "tokens_out": 24000,
+      "finish_reason": "length",
+      "reasoning_tokens": 24000,
+      "text_len": 0
+    }
+  ],
+  "finish_reasons": {
+    "stop": 13,
+    "length": 5
+  },
+  "final_pytest_exit": 1,
+  "final_pytest_tail": "n '# TASK\\n改 src/a.py 的 f\\n验收判据：D1\\n验收命令：pytest tests/test_a.py\\n\\n当前目标文件内容（只读参考）：\\n## src/a.py\\nx = 0\\nx = 0\\nx = 0\\nx ...l 或函数调用标记；路径逐字照抄任务给出的路径，\\n不要自己拼；verify 由执行体跑测试，不要自称 PASS。s 取 ok|partial|fail|need；\\nok/partial 必须有行动；need/fail 可无行动。\\n'\n\ntests/test_core_executor.py:170: AssertionError\n_________ test_protocol_hint_documents_variable_mut_and_big_file_limit _________\n\n    def test_protocol_hint_documents_variable_mut_and_big_file_limit():\n>       assert \"模块级常量/变量\" in PROTOCOL_HINT\nE       AssertionError: assert '模块级常量/变量' in '\\n\\n# 输出格式（必须遵守）\\n每轮只输出一个三区信封，顺序固定 META / DELTA / NOTE；代码块放在 NOTE 之后（不算 NOTE 内容）。\\n=== META ===\\ns: ok\\n=== DELTA ===...l 或函数调用标记；路径逐字照抄任务给出的路径，\\n不要自己拼；verify 由执行体跑测试，不要自称 PASS。s 取 ok|partial|fail|need；\\nok/partial 必须有行动；need/fail 可无行动。\\n'\n\ntests/test_core_protocol.py:159: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_core_executor.py::test_executor_marks_truncated_source_context\nFAILED tests/test_core_executor.py::test_executor_prompt_flags_big_files_for_no_replace\nFAILED tests/test_core_protocol.py::test_protocol_hint_documents_variable_mut_and_big_file_limit\n3 failed, 59 passed in 4.55s\n"
+}
