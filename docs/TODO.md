@@ -417,6 +417,15 @@ pitfall: 原始记录是从 /tmp 调用日志抽取生成，failing request 本�
 constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、T7 栈、O4 正本保留；error-dataset 未改（61 条，pin 6ccc663）；真实模型实验不入离线门禁；已有 tag 不移动。
 -->
 
+<!-- handoff
+step: error-candidates-merged-2026-12-31
+progress: 按用户审查意见修正候选包（基线 338、F12/F13/F14/F16 原始记录证据、ERR-064 现场加相关 ERR-027、candidates.json 具体测试名、require_merge_approval 审批门）后，通过独立审查（reviewer=lead APPROVE）+ 人工审批（approver=user）并入 error-dataset：ERR-062–068，error-dataset commit `6b84ce2`；总 61→68，pap-longrun S1 13→19、S3 0→1、合计 18→25；error-dataset lint 68 entries/index synced；审阅包 acceptance/error-candidates-review-2026-12-30/ 更新为 merged；./run.sh 338 passed。
+decision: 合并 7 条；保留 ERR-064 与 ERR-027 两条并建立相关；保留 ERR-068（S3 证据数据错误）；QFP 主 corpus 和 T20 标签仍不动。
+why: 用户复核明确“整体成立，可以合并错误集”，仅要求先修数字/证据不一致；修正后证据与原文字段对齐，计数与 lint 通过。
+pitfall: 合并只改 error-dataset；后续若再改候选/条目需按 SPEC 同步 CATEGORIES/索引并重跑 lint；T20 主 corpus 仍待人工决定。
+constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、T7 栈、O4 正本保留；默认 executor_role/text、reviewer auto；已有 tag 不移动；真实模型实验不入离线门禁。
+-->
+
 ## 依赖顺序
 
 ```
@@ -683,7 +692,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | ✅ 2026-12-27 | 4 条候选已按独立审查 + 人工审批并入 error-dataset：ERR-056..059，59 条，合并 commit `c16481d`；审阅包与审批记录在 `acceptance/error-candidates-review-2026-12-27/`。 |
 | **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查基本通过并指出 3 个小点；已补 reviewer evidence 要求、attempt1-error.log、失败路径回归 `test_human_accept_restores_reviewer_on_failure_paths`；并入 error-dataset ERR-060（60 条，commit `78f4387`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f9/`。 |
 | **O5-F10** | T15-F10 every-step 审查门禁层候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查通过并提 2 个精确化点；已把现象改为“首次尝试（kill→resume 后）”、补 pap-longrun 合计 17→18；并入 error-dataset ERR-061（61 条，commit `6ccc663`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f10/`。 |
-| **O5-STABILITY** | T15 稳定性新增错误候选审阅（T15-F11–F17 → ERR-062–068） | 待审查（未合并） | 7 条候选：runner 截断、reviewer 截断预算、worker 类方法/常量、密钥子串误报、HTTPException、协议分区头、T20 gate_stdout；pinned 6ccc663，merge_approved=false；审阅包 `acceptance/error-candidates-review-2026-12-30/`。 |
+| **O5-STABILITY** | T15 稳定性新增错误候选审阅（T15-F11–F17 → ERR-062–068） | ✅ 2026-12-31 已合并 | 7 条按用户审查修正后通过独立审查（lead APPROVE）+ 人工审批（user），并入 error-dataset ERR-062–068（合并 commit `6b84ce2`）；总 61→68、pap-longrun S1 13→19/S3 0→1/合计 18→25；lint 68 entries index synced；审阅包 `acceptance/error-candidates-review-2026-12-30/`。 |
 | **STRUCTURED-OUTPUT-AB** | 文本信封 vs 结构化输出四组 pilot | ✅ 2026-12-27 | text/json_prompt/json_object/json_schema ×4 金标×2 repeats=32/32 通过；text 总 tokens 最少（21834），json_schema 输入增加、json_prompt/object 输出增加；未发现新运行时 bug；默认仍文本信封；证据 `acceptance/structured-output-ab/`。 |
 | **STRUCTURED-OUTPUT-AB2** | 结构化输出扩大实验（全金标/多任务/planner/reviewer） | 部分完成（all-26 金标 + 自写 6 任务 + planner/reviewer text/json_object 扩大 24 次；正式 json_schema/更大真实任务未做） | 26 金标×4 组 initial 有 7 个 g11/g17 bug 修复后全通过；自写 6 任务×4 组全 6/6；planner/reviewer 扩大 24 次全成功，输出减少、输入略增；输出/输入单价比 >0.1875 时 json_object 更省，T15 runtime planner/reviewer 默认切 json_object；tool/QFP 未改；证据 `structured-output-ab-all/`、`structured-output-ab-long/`、`planner-reviewer-ab/`。 |
 | **SYSTEM-STRATEGY-AB** | system 策略对照（role/v_lean/无 system） | ✅ 2026-12-27 | 6 金标×4 组×2 repeats=48 次全通过；no_system_only_hint 总 token 最低（22036/6575），role 12/12 且低于 v_lean；无 system 样本仍小，默认保留 executor_role；证据 `acceptance/system-strategy-ab/`。 |
@@ -707,7 +716,6 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 | 优先级 | 项 | 时间/依赖 | 说明 |
 |---|---|---|---|
-| **P1 下一步** | 审阅并审批新一轮 error-dataset 候选包 | 审阅包已准备；合并需独立审查 + 人工审批 | 审阅包 `acceptance/error-candidates-review-2026-12-30/`（7 条候选，未改 error-dataset）；待用户审阅、独立审查和人工审批后再合并。 |
 | **P1（待人工）** | T20 标签/扩充决定 | 待用户确认 | R2 候选 T1 = `correctness` + `test-evidence`、T2 = 仅 `correctness`（`test-evidence` 仍待确认）；待选 6 个 clean 归档、AC5 NARROW 特殊门禁题、agent-pap T3–T6 与 agent-longrun 新真实 diff；主 corpus 暂不冻结。 |
 | **P2** | T24 长期真实校准 | 需更多真实数据 | 已有合成 12 任务 pilot、agent-longrun 4 任务单次真实阈值采样、agent-pap 6 任务默认 8/2 数据；默认 8/2 保持；建议补更多真实项目/更长任务/压力窗口/repeats。 |
 | **P3** | T15 整体验收 / 官方 R2 | 需完整 runtime | 当前真实长轨迹仍是指令固定、reviewer/gates 关闭的 executor 基线；需用完整 runtime（questioner/planner/short_planner/executor/reviewer + gates/O4）在 agent-pap/agent-longrun 快照重跑。 |
@@ -716,8 +724,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 仍后置、不在当前主线：官方 T15 R2 整体验收、T19/T20 整体验收、T15 整体长程
 验收、T24 长期阈值校准（已有真实 4 任务单次采样）、T20 主 corpus 冻结/扩充、
-error-dataset 新候选合并、T15-F1/F2/F3、T31-b3、T31-c10；需要真实项目/人工
-确认。
+T15-F1/F2/F3、T31-b3、T31-c10；需要真实项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 

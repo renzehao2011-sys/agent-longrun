@@ -37,10 +37,15 @@ def test_error_candidate_review_packet_is_pending():
     _check_manifest(PACKET)
     _check_manifest(SOURCE)
     index = json.loads((PACKET / "candidates.json").read_text(encoding="utf-8"))
-    assert index["merge_approved"] is False
-    assert index["status"] == "pending_review"
-    assert index["independent_review"] is None
-    assert index["human_approval"] is None
+    assert index["merge_approved"] is True
+    assert index["status"] == "merged"
+    review = index["independent_review"]
+    human = index["human_approval"]
+    assert review["verdict"] == "APPROVE"
+    assert review["reviewer"] != index["author"]
+    assert review["evidence"]
+    assert human["approver"] != review["reviewer"]
+    assert index["merged_error_dataset_commit"].startswith("6b84ce2")
     assert index["pinned_error_dataset_commit"].startswith("6ccc663")
     assert len(index["candidates"]) == 7
     ids = [item["proposed_error_id"] for item in index["candidates"]]
@@ -59,6 +64,8 @@ def test_error_candidate_review_packet_is_pending():
             assert (ROOT / rel).exists(), rel
 
 
-def test_error_candidate_review_packet_has_no_merged_entries():
-    # The packet is a review draft; authoritative error-dataset stays untouched.
-    assert not (PACKET / "proposed" / "ERR-062-merged.md").exists()
+def test_error_candidate_review_packet_is_marked_merged():
+    index = json.loads((PACKET / "candidates.json").read_text(encoding="utf-8"))
+    assert index["merged_date"] == "2026-12-31"
+    # 7 proposed entries remain in the packet as the merge snapshot.
+    assert len(list((PACKET / "proposed").glob("ERR-*.md"))) == 7

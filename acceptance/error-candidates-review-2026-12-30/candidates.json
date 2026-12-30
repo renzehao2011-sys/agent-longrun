@@ -2,8 +2,8 @@
   "schema": "error-candidate-review-v1",
   "created": "2026-12-30",
   "author": "agent",
-  "status": "pending_review",
-  "merge_approved": false,
+  "status": "merged",
+  "merge_approved": true,
   "pinned_error_dataset_commit": "6ccc66398adaf3516641bf69e4b2d80e88927227",
   "merge_gate": {
     "requires_independent_review": true,
@@ -17,8 +17,21 @@
       "merge_approved_required": true
     }
   },
-  "independent_review": null,
-  "human_approval": null,
+  "independent_review": {
+    "reviewer": "lead",
+    "verdict": "APPROVE",
+    "evidence": [
+      "packet MANIFEST/candidates/proposed verified; fix commits 8d57d79 and 40ed424",
+      "review corrections applied: baseline 338, raw-record evidence for F12/F13/F14/F16, ERR-064 related ERR-027",
+      "./run.sh 338 passed; error-dataset lint 68 entries, index synced"
+    ],
+    "date": "2026-12-31"
+  },
+  "human_approval": {
+    "approver": "user",
+    "note": "整体成立，可以合并错误集；先修正数字基线与证据原文不一致（已修正）。",
+    "date": "2026-12-31"
+  },
   "candidates": [
     {
       "id": "T15-F11",
@@ -165,5 +178,7 @@
         "tests/test_t20_r2_candidates_evidence.py::test_t20_r2_candidates_manifest_and_results"
       ]
     }
-  ]
+  ],
+  "merged_error_dataset_commit": "6b84ce2fa0367a6f3dcb4eff283578f362182ca0",
+  "merged_date": "2026-12-31"
 }

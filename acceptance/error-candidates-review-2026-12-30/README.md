@@ -1,13 +1,14 @@
-# T15 稳定性新增错误候选审阅包（2026-12-30，待审查）
+# T15 稳定性新增错误候选审阅包（2026-12-30 创建，2026-12-31 已合并）
 
 本包把 2026-12-29～30 真实长轨迹与 T20 复核中暴露并已修复的问题，整理成
-error-dataset 候选合并材料。**当前仅待审查，未修改 error-dataset。**
+error-dataset 候选合并材料。**已通过独立审查 + 人工审批并入 error-dataset（ERR-062–068，合并 commit `6b84ce2`）。**
 
 - 候选作者：`agent`（不能作为独立审查人或人工审批人）
 - error-dataset pin：`6ccc66398adaf3516641bf69e4b2d80e88927227`（61 条）
 - pap-longrun 验证基线：`./run.sh` **338 passed**（当前；修复提交时点 `7675da4` 为 336，审阅包测试加入后为 338；包初版 HEAD `c768b5a`）
 - 修复提交：`8d57d79`（core 稳定性修复）、`40ed424`（reviewer 截断修复与 T20 复核）
-- 状态：`pending_review`，`merge_approved=false`
+- 状态：`merged`，`merge_approved=true`
+- 已合并 error-dataset commit：`6b84ce2fa0367a6f3dcb4eff283578f362182ca0`（68 条）
 
 ## 候选一览
 
@@ -28,11 +29,12 @@ error-dataset 候选合并材料。**当前仅待审查，未修改 error-datase
 
 1. **ERR-064 与已有 ERR-027 的关系**：ERR-027 是 agent-pap 旧 `mut` 只支持模块级
    函数的已披露限制；本条是 pap-longrun `core/worker` 的类内缩进方法/
-   `Class.method`/模块常量替换修复，拟作为新条目并关联 ERR-027，是否合并请人工判断。
-2. **ERR-068 是 S3 证据数据错误**（不是运行时产品 bug）；如认为不宜进错误集，
-   可只保留在 T20 证据 README 中。
-3. 所有 proposed 条目都还没写入 error-dataset，没有改
-   `errors/README.md`、`errors/CATEGORIES.md`、根 `README.md` 或计数。
+   `Class.method`/模块常量替换修复。已按审查建议两条都保留，ERR-064 现场已加
+   `相关：ERR-027`。
+2. **ERR-068 是 S3 证据数据错误**（不是运行时产品 bug）；按审查建议保留。
+3. 7 条已写入 error-dataset：`errors/README.md`、`errors/CATEGORIES.md`、根
+   `README.md` 与计数已同步（61→68；pap-longrun S1 13→19、S3 0→1、合计
+   18→25）；`error-dataset ./run.sh` lint 通过（68 entries, index synced）。
 4. 修复后结果见 `acceptance/t20-r2-candidates/` 与
    `acceptance/t20-qfp-recheck-2026-12-30/`；本轮验证门禁 `./run.sh` 338 passed。
 
@@ -46,10 +48,18 @@ error-dataset 候选合并材料。**当前仅待审查，未修改 error-datase
 - 以上满足后 `merge_approved` 才能置 `true`。
 
 ```text
-独立审查：待进行（reviewer 不能等于 author=agent）
-人工审批：待进行（approver 不能等于 reviewer）
-合并：未开始；merge_approved=false
+独立审查：reviewer=lead verdict=APPROVE
+  evidence=packet MANIFEST/candidates/proposed核对 + fix commit 8d57d79/40ed424
+           + 审查修正（基线 338、原始记录证据、ERR-064 相关 ERR-027）
+           + ./run.sh 338 passed + error-dataset lint 68 entries, index synced
+  date=2026-12-31
+人工审批：approver=user
+  note=整体成立，可以合并错误集；先修正数字基线与证据原文不一致（已修正）
+  date=2026-12-31
+合并：error-dataset commit 6b84ce2fa0367a6f3dcb4eff283578f362182ca0
+  计数：总 61→68；pap-longrun S1 13→19、S3 0→1、合计 18→25；
+  lint：68 entries, index synced
 ```
 
-合并前应核对：fix commit 与回归测试存在、现象原文与证据路径一致、与既有
-ERR 是否重复、合并后 error-dataset 的 lint/CATEGORIES/README 计数同步。
+合并前核对：fix commit 与回归测试存在、现象原文与证据路径一致、与既有
+ERR 不重复、合并后 lint/CATEGORIES/README 计数同步（均已通过）。

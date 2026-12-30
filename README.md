@@ -8,8 +8,8 @@ v0.9.6 修复 T20 reviewer 输出截断重试（`finish_reason=length` 时提高
 并完成 auto/model 的 T20 R2 候选与 QFP 主/tool suite 复核；记录 R2 候选
 标签口径与后续待选候选，主 corpus 暂不动。
 
-v0.9.6 之后 main 整理了错误集新增候选审阅包（T15-F11–F17 → ERR-062–068，
-待独立审查 + 人工审批，未修改 error-dataset）。
+v0.9.6 之后 main 把 T15-F11–F17 并入 error-dataset ERR-062–068（61→68 条，
+合并 commit `6b84ce2`，经独立审查 + 人工审批；lint 68 entries / index synced）。
 
 v0.9.5 修复 T15 真实长任务稳定性（截断重试、方法/常量编辑、协议解析容错、
 观察提示、`max_turns=12` 等），并补齐 agent-pap 6 任务、agent-longrun 快照
