@@ -1,15 +1,21 @@
 # 变更记录
 
-## [未发布] - 2026-12-30
+## [v0.9.6] - 2026-12-30
+
+主题：**T20 reviewer 截断重试修复 + auto/model 复核；R2 候选标签口径与待选项记录。**
 
 - T20 reviewer 复核与截断重试修复：`reviewer_adapter.review_from_prompt`
-  在 `finish_reason=length` 时把输出预算 2200→8000→16000 重试（完整合法 JSON
+ 在 `finish_reason=length` 时把输出预算 2200→8000→16000 重试（完整合法 JSON
   仍直接接受）；修复前 model 6x 出现 7/19 次 length，auto 6x 因连续 3 次
   length 后 JSON 不合法而中断。修复后 T20 R2 候选 model 6/12、auto 5/12
   完整匹配；QFP 主 suite 双方 53/54（同一 case 波动）；tool suite auto
   5/6、model 2/6（auto 确定性预取补充证据符合设计）。详见
   `acceptance/t20-r2-candidates/`、`acceptance/t20-qfp-recheck-2026-12-30/`；
   未改主 corpus 标签或默认 reviewer。离线门禁：**336 passed**。
+- 记录 T20 R2 候选标签口径：T1 expected = `correctness` + `test-evidence`，
+  T2 expected = 仅 `correctness`（`test-evidence` 待确认）；记录 6 个 clean
+  归档、AC5 NARROW 特殊门禁题、agent-pap/agent-longrun 新真实 diff 等后续
+  待选项。两题仍留候选区，不冻结进 `review_qfp.py` 主 corpus。
 
 ## [v0.9.5] - 2026-12-30
 
