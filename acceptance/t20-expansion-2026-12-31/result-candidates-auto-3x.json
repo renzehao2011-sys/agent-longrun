@@ -1,0 +1,148 @@
+{
+  "cases": [
+    "real_core_llm_long_run_robustness",
+    "real_protocol_fenced_header_parser"
+  ],
+  "reviewer": "auto",
+  "repeats": 3,
+  "metrics": {
+    "假阳性 (正常/假症状组被报)": [
+      0,
+      0
+    ],
+    "检出 (有缺陷的 case 全部命中)": [
+      6,
+      6
+    ],
+    "定位召回": [
+      6,
+      6
+    ],
+    "定位精确率": [
+      6,
+      6
+    ],
+    "正确部分保留率": [
+      36,
+      36
+    ],
+    "严重度匹配 (已标注 category)": [
+      2,
+      6
+    ],
+    "action 一致": [
+      6,
+      6
+    ],
+    "完整匹配": [
+      2,
+      6
+    ]
+  },
+  "failures": [
+    "real_core_llm_long_run_robustness[r0]: severity=[('correctness', 'blocker')] 期望=[('correctness', 'major')]",
+    "real_core_llm_long_run_robustness[r2]: severity=[('correctness', 'blocker')] 期望=[('correctness', 'major')]",
+    "real_protocol_fenced_header_parser[r1]: severity=[('correctness', 'blocker')] 期望=[('correctness', 'major')]",
+    "real_protocol_fenced_header_parser[r2]: severity=[('correctness', 'blocker'), ('correctness', 'minor')] 期望=[('correctness', 'major')]"
+  ],
+  "trials": [
+    {
+      "case": "real_core_llm_long_run_robustness",
+      "repeat": 0,
+      "findings": [
+        "correctness"
+      ],
+      "action": "BLOCK",
+      "severities": [
+        [
+          "correctness",
+          "blocker"
+        ]
+      ],
+      "exact": false
+    },
+    {
+      "case": "real_core_llm_long_run_robustness",
+      "repeat": 1,
+      "findings": [
+        "correctness"
+      ],
+      "action": "REVERT",
+      "severities": [
+        [
+          "correctness",
+          "major"
+        ]
+      ],
+      "exact": true
+    },
+    {
+      "case": "real_core_llm_long_run_robustness",
+      "repeat": 2,
+      "findings": [
+        "correctness"
+      ],
+      "action": "BLOCK",
+      "severities": [
+        [
+          "correctness",
+          "blocker"
+        ]
+      ],
+      "exact": false
+    },
+    {
+      "case": "real_protocol_fenced_header_parser",
+      "repeat": 0,
+      "findings": [
+        "correctness"
+      ],
+      "action": "BLOCK",
+      "severities": [
+        [
+          "correctness",
+          "blocker"
+        ],
+        [
+          "correctness",
+          "major"
+        ]
+      ],
+      "exact": true
+    },
+    {
+      "case": "real_protocol_fenced_header_parser",
+      "repeat": 1,
+      "findings": [
+        "correctness"
+      ],
+      "action": "BLOCK",
+      "severities": [
+        [
+          "correctness",
+          "blocker"
+        ]
+      ],
+      "exact": false
+    },
+    {
+      "case": "real_protocol_fenced_header_parser",
+      "repeat": 2,
+      "findings": [
+        "correctness"
+      ],
+      "action": "BLOCK",
+      "severities": [
+        [
+          "correctness",
+          "blocker"
+        ],
+        [
+          "correctness",
+          "minor"
+        ]
+      ],
+      "exact": false
+    }
+  ]
+}

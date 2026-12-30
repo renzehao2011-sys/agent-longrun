@@ -51,6 +51,9 @@ T1/T2 的候选源码与测试是冻结副本；T2 的 `gate_stdout` 已从错�
 `correctness` + `test-evidence`，T2 仍保持人工确认口径仅 `correctness`
 （`test-evidence` 待人工再确认）；两题仍不冻结进主 corpus。
 
+> 2026-12-31 后续：T2 的 `test-evidence` 经复核不计入 expected；R2 两题已
+> 冻结加入主 corpus（20-case）。依据见 `acceptance/t20-r2-candidates/README.md`。
+
 ## 边界
 
 - 每组都是单模型、单次运行，模型随机性仍在；主 suite 的 1 次失败双方都出现，

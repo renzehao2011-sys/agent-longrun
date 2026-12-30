@@ -1,0 +1,62 @@
+"""T20 expansion: 20-case main corpus and two pre-fix finding candidates."""
+from __future__ import annotations
+
+import hashlib
+import json
+import pathlib
+
+from review_qfp import build_cases
+
+
+PACKET = (
+    pathlib.Path(__file__).resolve().parent.parent
+    / "acceptance" / "t20-expansion-2026-12-31"
+)
+
+
+def _files(root: pathlib.Path) -> set[str]:
+    return {
+        path.relative_to(root).as_posix()
+        for path in root.rglob("*")
+        if path.is_file()
+        and path.name != "MANIFEST.sha256"
+        and "__pycache__" not in path.parts
+        and ".pytest_cache" not in path.parts
+        and path.suffix != ".pyc"
+    }
+
+
+def test_expansion_candidate_packet_has_pre_fix_snapshots():
+    listed = {}
+    for line in (PACKET / "MANIFEST.sha256").read_text(
+            encoding="utf-8").splitlines():
+        digest, rel = line.split("  ", 1)
+        listed[rel] = digest
+    assert set(listed) == _files(PACKET)
+    for rel, digest in listed.items():
+        assert hashlib.sha256((PACKET / rel).read_bytes()).hexdigest() == digest
+    script = (PACKET / "script.py").read_text(encoding="utf-8")
+    assert "real_core_llm_long_run_robustness" in script
+    assert "real_protocol_fenced_header_parser" in script
+    assert "gate_stdout='7 passed'" in script
+    assert "gate_stdout='20 passed'" in script
+    # Main corpus is already 20 cases; new candidates stay outside it pending
+    # human confirmation of the proposed labels.
+    assert len(build_cases()) == 20
+    for name in (
+        "README.md",
+        "sources/core_llm.py.txt",
+        "sources/core_protocol.py.txt",
+        "tests/test_core_llm.py.txt",
+        "tests/test_core_protocol.py.txt",
+    ):
+        assert (PACKET / name).is_file()
+    for name in ("result-main-auto-3x.json", "result-main-model-3x.json"):
+        result = json.loads((PACKET / name).read_text(encoding="utf-8"))
+        assert result["trials"] == 60
+    for name in (
+        "result-candidates-auto-3x.json",
+        "result-candidates-model-3x.json",
+    ):
+        result = json.loads((PACKET / name).read_text(encoding="utf-8"))
+        assert result["repeats"] == 3 and len(result["trials"]) == 6

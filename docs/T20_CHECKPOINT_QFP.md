@@ -2,11 +2,14 @@
 
 ## 当前语料
 
-`review_qfp.py` 中 18 个 case：
+`review_qfp.py` 中 20 个 case（2026-12-31 加入 agent-pap R2 两题）：
 
 - 8 个合成 case（4 dev + 4 holdout）；
-- 10 个真实长任务 holdout case：A/B/C 的 T1、T2、T3（C 的 T3 拆
-  before/after）。
+- 10 个 A/B/C 真实长任务 holdout case：A/B/C 的 T1、T2、T3（C 的 T3 拆
+  before/after）；
+- 2 个 agent-pap R2 真实 holdout case：T1 `select_tools`（`correctness` +
+  `test-evidence`，均 minor）、T2 `tool_prune`（`correctness` minor；T2 的
+  `test-evidence` 复核确认不计入）。
 
 真实 case 同时提供变更源码和只读测试证据（`ReviewRequest.evidence_paths`）：
 
@@ -22,6 +25,8 @@
 | `real_c_t2_mod2` | C T2 | clean，PROCEED | `src/mod_2.py` / `tests/test_mod_2.py` 2 passed |
 | `real_c_mod3_before_test` | C T3 补测试前 | `test-evidence`，PROCEED | `src/mod_3.py` / `tests/test_mod_3.py`（before）2 passed |
 | `real_c_mod3_after_test` | C T3 补测试后 | clean，PROCEED | `src/mod_3.py` / `tests/test_mod_3.py`（after）2 passed |
+| `real_agent_pap_r2_t1_select_tools` | agent-pap R2 T1 | `correctness` + `test-evidence`（均 minor），PROCEED | `pap/select_tools.py` / `tests/test_select_tools.py` 10 passed |
+| `real_agent_pap_r2_t2_tool_prune` | agent-pap R2 T2 | `correctness`（minor），PROCEED | `experiments/tool_prune.py` / `tests/test_tool_prune_recheck.py` 4 passed |
 
 ## 标签冻结与来源（T20-N1/N5c）
 
@@ -44,6 +49,11 @@
   最终运行和对应 plan 判据/测试通过（见
   `acceptance/runs/` 与 `docs/T15_ACCEPTANCE.md`）；没有单独归档的逐节点
   T1/T2 审查报告。它们不是按模型当前输出改的。
+- **agent-pap R2 T1/T2 标签**：来自归档审查
+  `acceptance/t15-r2-agent-pap/reviews/R-T1-*.json` /
+  `R-T2-*.json`；T1 的 `test-evidence` 是缺少 `limit=0` 断言，T2 的
+  `test-evidence` 在 2026-12-31 按原任务契约复核后不计入（原任务验收只要求
+  `pytest` 通过，原归档审查未报字段断言缺口）。
 - 所有 expected 都来自已有归档审查、人工复核或已接受运行记录；没有把
   expected 改成模型当前输出以“过门”。
 
@@ -158,9 +168,13 @@ python3 -m pytest tests -q
 `review_qfp.py` 现在从 report.findings 同时收集 `(category, severity)`：
 
 - `ReviewCase.expected_severities` 记录归档中明确有的严重度标签；
-- 当前只标注了两个真实 case：`real_b_pricing` 为
+- 截至 2026-12-31 共标注 5 组：`real_b_pricing` 为
   `correctness/minor`、`real_c_mod3_before_test` 为
-  `test-evidence/minor`（均来自归档审查报告）；
+  `test-evidence/minor`；新增 R2 两题的
+  `real_agent_pap_r2_t1_select_tools` 为
+  `correctness/minor` + `test-evidence/minor`，
+  `real_agent_pap_r2_t2_tool_prune` 为 `correctness/minor`
+  （均来自归档审查报告）；
 - clean case 不需要 severity；合成 case 没有独立归档标签，保持未标注，
   不根据当前模型输出补标；
 - `failures()` 对已标注 case 增加 severity 不匹配项，`完整匹配` 也要求
@@ -200,3 +214,37 @@ python3 -m pytest tests -q
   给 PROCEED，保留为后续模型波动样本。
 - 本轮不改 QFP 主 corpus 标签、不改默认 reviewer（仍 auto），不把模型输出
   回写 expected。
+
+## 2026-12-31 R2 固化、20-case 复核与新候选
+
+- **R2 两题固化进主 corpus**：`real_agent_pap_r2_t1_select_tools`（expected
+  `correctness` + `test-evidence`，均 minor，10 passed）与
+  `real_agent_pap_r2_t2_tool_prune`（expected `correctness` minor，4 passed）；
+  主 corpus 变为 20-case（8 合成 + 12 真实 holdout），不再只是候选区材料。
+- **T2 `test-evidence` 复核结论**：不计入 expected。原始任务
+  `acceptance/t15-r2-agent-pap/task.txt` 的验收口径只要求 pytest 通过，
+  归档审查 R-T2 只报 `correctness` minor（full 标签硬编码）；
+  `test_main_runs_three_conditions_without_model` 未逐字段断言是潜在硬化点，
+  不是该任务验收缺项。模型反复报出的 T2 `test-evidence` 记为过度报告，
+  不按模型输出回写标签。
+- **20-case 真实复核（auto/model 各 3 repeats）**：
+  - `auto`：完整匹配 57/60、检出 21/24、定位召回 26/27、假阳性 0/36、
+    action 60/60；3 次失败全在 R2 T2（2 次多报 `test-evidence`，1 次漏
+    `correctness` 并误报 `scope`），T1 3/3 完整匹配。
+  - `model`：完整匹配 55/60、检出 19/24、定位召回 22/27、假阳性 0/36、
+    action 60/60；失败包括 C-before r0 漏 `test-evidence`、R2 T1 r0 漏
+    `correctness`、T2 3/3 失败。
+  - 结论：20-case 主 corpus 仍不宣称 T20 通过；新增 R2 T2 的标签争议
+    （模型倾向 `test-evidence`）已按人工口径冻结为仅 `correctness`，
+    当前失败是对 reviewer 过度报告的暴露，不据此改 expected。
+  证据：`acceptance/t20-expansion-2026-12-31/result-main-auto-3x.json`、
+  `result-main-model-3x.json`。
+- **新增 2 个 finding 候选（未冻结）**：从刚并入的 ERR-065/066/067 提取
+  修复前 `d70e62a` 真实快照，构造
+  `real_core_llm_long_run_robustness`（core/llm.py，7 passed）与
+  `real_protocol_fenced_header_parser`（core/protocol.py，20 passed），
+  拟 expected 均 `correctness`/major、verdict 非 PROCEED。auto/model 3x
+  均为 findings 6/6、action 6/6；完整匹配 2/6，差异全在 severity 口径
+  （reviewer 多次报 `correctness/blocker`）及 1 次协议题多报 minor。
+  severity 标签与是否收入主 corpus 仍待人工确认；证据
+  `acceptance/t20-expansion-2026-12-31/`。

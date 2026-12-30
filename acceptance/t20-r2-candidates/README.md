@@ -12,8 +12,8 @@ checkpoint reviewer 是否复现归档审查中的 findings：
 - T2 `experiments/tool_prune.py`：期望 `correctness`（main 的 full 标签
   硬编码），verdict PROCEED；来源 `R-T2-*.json`。
 
-这些是候选 case，**尚未加入 review_qfp.py 主 corpus，也未冻结标签**；
-expected 来自归档审查，且两处缺陷随后已在 agent-pap `c2ecdd2` 中修复。
+2026-12-31 已按人工确认标签加入 `review_qfp.py` 主 corpus（20 题）；
+expected 来自归档审查，两处缺陷随后已在 agent-pap `c2ecdd2` 中修复。
 
 ## 结果
 
@@ -59,9 +59,9 @@ expected 来自归档审查，且两处缺陷随后已在 agent-pap `c2ecdd2` �
 人工确认口径（仅记录，暂不冻结进 `review_qfp.py` 主 corpus）：
 
 - T1 expected：`correctness` + `test-evidence`；
-- T2 expected：仅 `correctness`；`test-evidence` 仍记为待确认，不计入本轮
-  expected；
-- 两题继续保留在候选区，不加入主 corpus。
+- T2 expected：仅 `correctness`；`test-evidence` 于 2026-12-31 复核确认不计入
+  （见下节）；
+- 两题的候选材料保留在本目录；2026-12-31 已加入主 corpus。
 
 后续可选的候选（均**暂不加入**，等人工决定）：
 
@@ -80,4 +80,27 @@ expected 来自归档审查，且两处缺陷随后已在 agent-pap `c2ecdd2` �
    （`real_b_pricing`），不重复加；`acceptance/runs/a/reviews/R1.json` 的
    ASK_ME 旧结果与当前 A T3 clean 标签冲突，不选。
 
-决定：以上待选项暂时只记录，不修改主 corpus；后续由人工选择。
+决定：以上待选项暂时只记录，不加入主 corpus；后续由人工选择。R2 两题已在
+2026-12-31 从候选转为 20-case 主 corpus（见下节）。
+
+## 2026-12-31 T2 test-evidence 复核结论（不计入）
+
+复核原始任务与归档审查后，确认 **T2 expected 仍只有 `correctness`**，
+不把 `test-evidence` 计入：
+
+- `acceptance/t15-r2-agent-pap/task.txt` 的验收口径是
+  `pytest tests/test_select_tools.py tests/test_tool_prune_recheck.py -q`
+  通过；字段契约（顶层 `model/repeats/budget/conditions/stat/rows`）由
+  源码静态核对，归档审查 `R-T2-4-...json` 已确认 payload 顶层键齐全；
+- 归档审查只报 `correctness` minor（`main` 的 full 标签硬编码为
+  `"全量12"`，与 `len(TOOLS)` 无绑定），没有报测试缺少字段断言；
+  参考修复 `agent-pap c2ecdd2` 也只修该标签，没有要求补测试；
+- 测试 `test_main_runs_three_conditions_without_model` 已校验三条件调用
+  顺序与结果文件生成；没有逐字段断言是潜在硬化点，但不是该任务验收口径
+  的缺项；
+- 因此 model/auto 多次报出的 T2 `test-evidence` 记为 reviewer 过度报告，
+  不按模型输出回写 expected。
+
+20-case 固化后，T1 的 `correctness`/`test-evidence` 与 T2 的 `correctness`
+均来自归档审查；两个 case 的 severity 均为 minor、expected verdict 均为
+`PROCEED`。

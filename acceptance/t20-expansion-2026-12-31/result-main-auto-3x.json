@@ -1,0 +1,81 @@
+{
+  "metrics": {
+    "假阳性 (正常/假症状组被报)": [
+      0,
+      36
+    ],
+    "检出 (有缺陷的 case 全部命中)": [
+      21,
+      24
+    ],
+    "定位召回": [
+      26,
+      27
+    ],
+    "定位精确率": [
+      26,
+      29
+    ],
+    "正确部分保留率": [
+      390,
+      393
+    ],
+    "严重度匹配 (已标注 category)": [
+      14,
+      15
+    ],
+    "action 一致": [
+      60,
+      60
+    ],
+    "完整匹配": [
+      57,
+      60
+    ]
+  },
+  "failures": [
+    "real_agent_pap_r2_t2_tool_prune[r0]: findings=['correctness', 'test-evidence'] 期望=['correctness']",
+    "real_agent_pap_r2_t2_tool_prune[r1]: findings=['scope'] 期望=['correctness']",
+    "real_agent_pap_r2_t2_tool_prune[r1]: severity=[('scope', 'minor')] 期望=[('correctness', 'minor')]",
+    "real_agent_pap_r2_t2_tool_prune[r2]: findings=['correctness', 'test-evidence'] 期望=['correctness']"
+  ],
+  "trials": 60,
+  "reviewer": "auto",
+  "cost": {
+    "total": {
+      "calls": 63,
+      "tokens_in": 183042,
+      "tokens_out": 100207,
+      "elapsed_ms": 390191.7,
+      "errors": 0,
+      "weighted_tokens": 5193392,
+      "reference_weighted_tokens": 583870
+    },
+    "by_component": {
+      "qfp_reviewer": {
+        "calls": 63,
+        "tokens_in": 183042,
+        "tokens_out": 100207,
+        "elapsed_ms": 390191.7,
+        "errors": 0,
+        "weighted_tokens": 5193392,
+        "reference_weighted_tokens": 583870
+      }
+    },
+    "by_stage": {
+      "qfp-exp-auto-20261231|rev0|qfp|-": {
+        "run_id": "qfp-exp-auto-20261231",
+        "plan_revision": 0,
+        "phase": "qfp",
+        "task_id": "",
+        "calls": 63,
+        "tokens_in": 183042,
+        "tokens_out": 100207,
+        "elapsed_ms": 390191.7,
+        "errors": 0,
+        "weighted_tokens": 5193392,
+        "reference_weighted_tokens": 583870
+      }
+    }
+  }
+}

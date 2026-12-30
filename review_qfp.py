@@ -27,6 +27,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent
 DEFAULT_COST_FILE = REPO_ROOT / "qfp-cost.jsonl"
 REAL_SOURCE_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "real" / "src"
 REAL_TESTS_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "real" / "tests"
+R2_CANDIDATE_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "t20-r2-candidates"
 
 
 @dataclass(frozen=True)
@@ -221,9 +222,68 @@ def build_cases() -> list[ReviewCase]:
             expected_findings=expected,
             expected_verdicts=verdicts,
         ))
+    # R2 真实 holdout（2026-12-31 按人工确认冻结）：两题来自
+    # acceptance/t15-r2-agent-pap/reviews/R-T1/R-T2；T2 的 test-evidence
+    # 经原任务契约与归档审查复核后不计入（见 t20-r2-candidates/README）。
+    # 夹具保存在候选目录的 .py.txt 冻结副本，避免触发 vendor-import 扫描。
+    r2_src = R2_CANDIDATE_DIR / "sources"
+    r2_tests = R2_CANDIDATE_DIR / "tests"
+    cases.extend([
+        ReviewCase(
+            id="real_agent_pap_r2_t1_select_tools",
+            group="partial", split="holdout",
+            task_context=(
+                "任务：在 pap/select_tools.py 实现 CORE_TOOLS 与 "
+                "select_with_core(task, tools, limit=None, core=CORE_TOOLS)。\n"
+                "验收判据：核心 observe/act/verify 永不丢；limit 是总工具数上限；"
+                "limit=0 等同只保留核心；limit=None 不截断。\n"
+                "验证：pytest tests/test_select_tools.py"
+            ),
+            files=((
+                "pap/select_tools.py",
+                (r2_src / "select_tools.py.txt").read_text(encoding="utf-8"),
+            ),),
+            changed_paths=("pap/select_tools.py",),
+            evidence=((
+                "tests/test_select_tools.py",
+                (r2_tests / "test_select_tools.py.txt").read_text(
+                    encoding="utf-8"),
+            ),),
+            gate_stdout="10 passed",
+            expected_findings=frozenset({"correctness", "test-evidence"}),
+            expected_verdicts=frozenset({"PROCEED"}),
+        ),
+        ReviewCase(
+            id="real_agent_pap_r2_t2_tool_prune",
+            group="partial", split="holdout",
+            task_context=(
+                "任务：在 experiments/tool_prune.py 实现 condition_tools、"
+                "condition_block、run、main 三条件复核。\n"
+                "验收判据：三条件 full/core/selected 与输出文件字段符合契约；"
+                "pytest tests/test_tool_prune_recheck.py 通过。\n"
+                "验证：pytest tests/test_tool_prune_recheck.py"
+            ),
+            files=((
+                "experiments/tool_prune.py",
+                (r2_src / "tool_prune.py.txt").read_text(encoding="utf-8"),
+            ),),
+            changed_paths=("experiments/tool_prune.py",),
+            evidence=((
+                "tests/test_tool_prune_recheck.py",
+                (r2_tests / "test_tool_prune_recheck.py.txt").read_text(
+                    encoding="utf-8"),
+            ),),
+            gate_stdout="4 passed",
+            expected_findings=frozenset({"correctness"}),
+            expected_verdicts=frozenset({"PROCEED"}),
+        ),
+    ])
     severity_labels = {
         "real_b_pricing": (("correctness", "minor"),),
         "real_c_mod3_before_test": (("test-evidence", "minor"),),
+        "real_agent_pap_r2_t1_select_tools": (
+            ("correctness", "minor"), ("test-evidence", "minor")),
+        "real_agent_pap_r2_t2_tool_prune": (("correctness", "minor"),),
     }
     cases = [
         replace(item, expected_severities=severity_labels[item.id])
