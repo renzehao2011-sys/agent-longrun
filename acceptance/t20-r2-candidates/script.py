@@ -1,3 +1,4 @@
+import argparse
 import json
 import pathlib
 import sys
@@ -9,6 +10,13 @@ from review_qfp import (
     ReviewCase, evaluate, failures, metrics, make_model_judge,
 )
 from reviewer_adapter import make_model_reviewer
+from tool_reviewer_adapter import make_auto_reviewer
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--reviewer', choices=('model', 'auto'), default='model')
+parser.add_argument('--repeats', type=int, default=2)
+parser.add_argument('--out', default='')
+args = parser.parse_args()
 
 ROOT = pathlib.Path('/root/workspace/pap-longrun/acceptance/t20-r2-candidates')
 src = ROOT / 'sources'
@@ -48,18 +56,23 @@ CASES = [
         files=(('experiments/tool_prune.py', prune_src),),
         changed_paths=('experiments/tool_prune.py',),
         evidence=(('tests/test_tool_prune_recheck.py', prune_test),),
-        gate_stdout='14 passed',
+        gate_stdout='4 passed',
         expected_findings=frozenset({'correctness'}),
         expected_verdicts=frozenset({'PROCEED'}),
         expected_severities=(('correctness', 'minor'),),
     ),
 ]
 
-reviewer = make_model_reviewer(model='deepseek-flash')
-trials = evaluate(make_model_judge(reviewer), CASES, repeats=2)
+if args.reviewer == 'auto':
+    reviewer = make_auto_reviewer(model='deepseek-flash')
+else:
+    reviewer = make_model_reviewer(model='deepseek-flash')
+repeats = max(1, args.repeats)
+trials = evaluate(make_model_judge(reviewer), CASES, repeats=repeats)
 result = {
     'cases': [c.id for c in CASES],
-    'repeats': 2,
+    'reviewer': args.reviewer,
+    'repeats': repeats,
     'metrics': {k: list(v) for k, v in metrics(trials).items()},
     'failures': failures(trials),
     'trials': [
@@ -71,5 +84,6 @@ result = {
     ],
 }
 print(json.dumps(result, ensure_ascii=False, indent=2))
-pathlib.Path('/tmp/t20-r2-candidates-result.json').write_text(
+out = pathlib.Path(args.out or f'/tmp/t20-r2-{args.reviewer}-{repeats}x-result.json')
+out.write_text(
     json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')

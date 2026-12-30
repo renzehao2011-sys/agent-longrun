@@ -32,8 +32,18 @@ def test_t20_r2_candidates_manifest_and_results():
     assert set(listed) == _files(EVIDENCE)
     for rel, digest in listed.items():
         assert hashlib.sha256((EVIDENCE / rel).read_bytes()).hexdigest() == digest
-    result = json.loads((EVIDENCE / "result.json").read_text(encoding="utf-8"))
+    result = json.loads(
+        (EVIDENCE / "result-pilot-2x.json").read_text(encoding="utf-8"))
     assert len(result["trials"]) == 4
     assert len(result["cases"]) == 2
     assert all(t["action"] == "PROCEED" for t in result["trials"])
     assert result["metrics"]["完整匹配"] == [1, 4]
+    for reviewer, exact in (("model", 6), ("auto", 5)):
+        recheck = json.loads(
+            (EVIDENCE / f"result-{reviewer}-6x.json").read_text(
+                encoding="utf-8"))
+        assert recheck["reviewer"] == reviewer
+        assert recheck["repeats"] == 6
+        assert len(recheck["trials"]) == 12
+        assert all(t["action"] == "PROCEED" for t in recheck["trials"])
+        assert recheck["metrics"]["完整匹配"] == [exact, 12]

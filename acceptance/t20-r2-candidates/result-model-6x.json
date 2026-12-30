@@ -1,0 +1,263 @@
+{
+  "cases": [
+    "real_agent_pap_r2_t1_select_tools",
+    "real_agent_pap_r2_t2_tool_prune"
+  ],
+  "reviewer": "model",
+  "repeats": 6,
+  "metrics": {
+    "假阳性 (正常/假症状组被报)": [
+      0,
+      0
+    ],
+    "检出 (有缺陷的 case 全部命中)": [
+      6,
+      12
+    ],
+    "定位召回": [
+      14,
+      18
+    ],
+    "定位精确率": [
+      14,
+      18
+    ],
+    "正确部分保留率": [
+      62,
+      66
+    ],
+    "严重度匹配 (已标注 category)": [
+      14,
+      18
+    ],
+    "action 一致": [
+      12,
+      12
+    ],
+    "完整匹配": [
+      6,
+      12
+    ]
+  },
+  "failures": [
+    "real_agent_pap_r2_t1_select_tools[r1]: findings=[] 期望=['correctness', 'test-evidence']",
+    "real_agent_pap_r2_t1_select_tools[r1]: severity=[] 期望=[('correctness', 'minor'), ('test-evidence', 'minor')]",
+    "real_agent_pap_r2_t1_select_tools[r5]: findings=['test-evidence'] 期望=['correctness', 'test-evidence']",
+    "real_agent_pap_r2_t1_select_tools[r5]: severity=[('test-evidence', 'minor')] 期望=[('correctness', 'minor'), ('test-evidence', 'minor')]",
+    "real_agent_pap_r2_t2_tool_prune[r0]: findings=['test-evidence'] 期望=['correctness']",
+    "real_agent_pap_r2_t2_tool_prune[r0]: severity=[('test-evidence', 'minor')] 期望=[('correctness', 'minor')]",
+    "real_agent_pap_r2_t2_tool_prune[r1]: findings=['correctness', 'test-evidence'] 期望=['correctness']",
+    "real_agent_pap_r2_t2_tool_prune[r2]: findings=['correctness', 'test-evidence'] 期望=['correctness']",
+    "real_agent_pap_r2_t2_tool_prune[r3]: findings=['correctness', 'test-evidence'] 期望=['correctness']"
+  ],
+  "trials": [
+    {
+      "case": "real_agent_pap_r2_t1_select_tools",
+      "repeat": 0,
+      "findings": [
+        "correctness",
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": true
+    },
+    {
+      "case": "real_agent_pap_r2_t1_select_tools",
+      "repeat": 1,
+      "findings": [],
+      "action": "PROCEED",
+      "severities": [],
+      "exact": false
+    },
+    {
+      "case": "real_agent_pap_r2_t1_select_tools",
+      "repeat": 2,
+      "findings": [
+        "correctness",
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": true
+    },
+    {
+      "case": "real_agent_pap_r2_t1_select_tools",
+      "repeat": 3,
+      "findings": [
+        "correctness",
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": true
+    },
+    {
+      "case": "real_agent_pap_r2_t1_select_tools",
+      "repeat": 4,
+      "findings": [
+        "correctness",
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": true
+    },
+    {
+      "case": "real_agent_pap_r2_t1_select_tools",
+      "repeat": 5,
+      "findings": [
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": false
+    },
+    {
+      "case": "real_agent_pap_r2_t2_tool_prune",
+      "repeat": 0,
+      "findings": [
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": false
+    },
+    {
+      "case": "real_agent_pap_r2_t2_tool_prune",
+      "repeat": 1,
+      "findings": [
+        "correctness",
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": false
+    },
+    {
+      "case": "real_agent_pap_r2_t2_tool_prune",
+      "repeat": 2,
+      "findings": [
+        "correctness",
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": false
+    },
+    {
+      "case": "real_agent_pap_r2_t2_tool_prune",
+      "repeat": 3,
+      "findings": [
+        "correctness",
+        "test-evidence"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "exact": false
+    },
+    {
+      "case": "real_agent_pap_r2_t2_tool_prune",
+      "repeat": 4,
+      "findings": [
+        "correctness"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "correctness",
+          "minor"
+        ]
+      ],
+      "exact": true
+    },
+    {
+      "case": "real_agent_pap_r2_t2_tool_prune",
+      "repeat": 5,
+      "findings": [
+        "correctness"
+      ],
+      "action": "PROCEED",
+      "severities": [
+        [
+          "correctness",
+          "minor"
+        ]
+      ],
+      "exact": true
+    }
+  ]
+}

@@ -33,8 +33,26 @@ expected 来自归档审查，且两处缺陷随后已在 agent-pap `c2ecdd2` �
   test-evidence 也成立），再决定是否加入 T20 主 corpus；
 - 不把当前模型输出回写 expected；本轮只是候选材料。
 
-复算：`script.py`、`result.json`、`run.log`；源码/测试副本以 `.py.txt` 存在 `sources/`、`tests/`（避免触发
-仓库的 vendor-import 扫描）。
+复算：`script.py`、`result-pilot-2x.json`、`run-pilot-2x.log`（历史 pilot；
+当时 T2 的 `gate_stdout` 误写为两文件合计的 `14 passed`）；源码/测试副本以
+`.py.txt` 存在 `sources/`、`tests/`（避免触发仓库的 vendor-import 扫描）。
+
+## 2026-12-30 复核（修复 gate_stdout 与 reviewer 截断重试后）
+
+- 修正 T2 `gate_stdout`：`14 passed` → `4 passed`（该 case 的 evidence 只有
+  `tests/test_tool_prune_recheck.py`，实际 4 个测试）。
+- 修复 `reviewer_adapter.review_from_prompt`：`finish_reason=length` 时提高
+  输出预算重试（2200→8000→16000），避免原固定预算下反复截断后抛
+  `ReviewerOutputError`。
+- 同一冻结候选、同标签口径下各跑 6 repeats：
+  - `model`：完整匹配 6/12、定位召回 14/18；T1 4/6 完全匹配，T2 2/6；
+  - `auto`：完整匹配 5/12、定位召回 13/18；T1 3/6 完全匹配，T2 2/6；
+  - `auto` 在这两个候选上不触发额外证据预取（`needs_tool_evidence=False`），
+    与 model 走同一 prompt 路径，差异按模型随机波动解释。
+  - 证据：`result-model-6x.json`、`result-auto-6x.json`；修复前的截断统计
+    见 `truncation-before-fix.json`。
+- T2 的 `test-evidence` 在多次 model/auto 运行中仍频繁出现，继续保留为
+  人工待确认项；不按输出修改 expected，不加入主 corpus。
 
 ## 2026-12-30 人工确认与待选候选
 

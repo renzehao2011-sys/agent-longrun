@@ -176,3 +176,27 @@ python3 -m pytest tests -q
 
 边界：主 18-case 全量没有在加入 severity 指标后重新跑一遍；severity 只覆盖
 2 个已标注 case，不能代表所有 category 的严重度判断。
+
+## 2026-12-30 auto/model 复核（T20-R2 候选 + 主/tool suite）
+
+证据目录：`acceptance/t20-qfp-recheck-2026-12-30/`、
+`acceptance/t20-r2-candidates/`。
+
+- **reviewer 截断重试修复**：`reviewer_adapter.review_from_prompt` 在
+  `finish_reason=length` 时把输出预算从 2200 提升到 8000→16000 再重试；
+  修复前 model 6x 出现 7/19 次 length（2 次正文为空），auto 6x 因连续 3 次
+  length 后 JSON 不合法而抛 `ReviewerOutputError`。修复后 model/auto 6x
+  均能完成；完整 JSON 即使 `finish_reason=length` 也仍接受。
+- **T20 R2 候选复核**（T2 `gate_stdout` 已修正为 4 passed）：model 6/12
+  完整匹配、auto 5/12；T1/T2 的 minor 召回仍不稳定。auto 在两候选上不触发
+  额外证据预取，与 model 同 prompt 路径。
+- **QFP 主 suite**（18 case × 3 repeats）：auto 53/54、model 53/54；双方
+  都出现 `real_c_mod3_before_test` 漏报 `test-evidence` 的同一失败 case。
+  主 suite 中 `needs_tool_evidence` 全为 False，auto 与 model 的 prompt
+  一致，不能把该波动归因于 auto 结构问题。
+- **QFP tool suite**：auto 5/6、model 2/6；auto 的确定性预取补充了
+  `src/config.py` 与大文件尾部证据，提升符合预期；auto 1 次
+  `tool_cross_file_scale` 把 `correctness` 报成 `requirement` 且 verdict
+  给 PROCEED，保留为后续模型波动样本。
+- 本轮不改 QFP 主 corpus 标签、不改默认 reviewer（仍 auto），不把模型输出
+  回写 expected。

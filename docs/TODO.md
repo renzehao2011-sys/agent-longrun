@@ -381,6 +381,15 @@ pitfall: 6 个 clean 归档都是自造小仓库单行改动，检测价值低�
 constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、T7 栈、O4 正本保留；默认 executor_role/text；真实模型实验不入离线门禁；主 corpus 暂不动；T20 整体仍未宣称通过。
 -->
 
+<!-- handoff
+step: t20-auto-recheck-2026-12-30
+progress: 用户要求多跑几组 T20 复核并关注 auto reviewer。修复 T20 R2 候选 T2 gate_stdout（14→4 passed）与 reviewer 输出截断重试（reviewer_adapter.review_from_prompt 在 finish_reason=length 时预算 2200→8000→16000，合法完整 JSON 仍接受），新增两条 reviewer 单测。复核结果：R2 候选 model 6x 完整匹配 6/12、auto 5/12（两候选 auto 不触发额外证据）；QFP 主 suite model/auto 均 53/54（同一 real_c_mod3_before_test 波动）；tool suite auto 5/6 vs model 2/6（auto 预取补充 config/大文件证据符合设计）。证据 acceptance/t20-r2-candidates/（pilot、model-6x、auto-6x、truncation-before-fix）与 acceptance/t20-qfp-recheck-2026-12-30/；./run.sh 336 passed。
+decision: 不把 auto 主 suite 波动认定为结构 bug；主 suite 18 case 的 needs_tool_evidence 全 False，auto 与 model 同 prompt 路径；tool suite auto 提升符合预取设计。保持默认 reviewer=auto，不改 QFP 主 corpus 标签；T2 test-evidence 仍待人工确认。
+why: 证据显示修复前 reviewer 固定输出预算导致多次 finish_reason=length/空正文，auto 6x 连续 3 次截断后中断；修复后双方均完成。主 suite 失败 case 双方相同，tool suite auto 更好且失败样本属于模型 miscategory。
+pitfall: 每组单模型单次运行，模型随机性仍在；auto tool suite 一次 correctness→requirement/verdict 错误保留待观察；T20 R2 标签召回率低；真实实验不入离线门禁。
+constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、T7 栈、O4 正本保留；默认 executor_role/text；QFP 主 corpus 暂不动；真实模型实验不入离线门禁；不移动已有 tag。
+-->
+
 ## 依赖顺序
 
 ```
@@ -643,6 +652,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T24-THRESHOLD-PILOT** | historian 阈值校准 pilot（12 任务长轨迹） | ✅ 2026-12-29 | 8/2 基线 46 calls/72770/19442；4/2 59 calls/122811/25296；2/1 78 calls/189440/39129；16/4 55 calls/61680/30284；均 12/12 done；默认 8/2 暂不调；证据 `acceptance/t24-threshold-pilot/`。 |
 | **T24-REAL-THRESHOLD** | historian 阈值真实轨迹采样（4 任务） | ✅ 2026-12-30 | agent-longrun 快照 4 任务：8/2 4/4 done/weighted 4,054,705；4/2 4/4/5,201,785；2/1 1/4 后 `E_OUTPUT_TRUNCATED`/7,314,311；16/4 4/4/4,351,146 且未触发压缩；默认 8/2 保持不动；单次样本、仍属长期 T24；证据 `acceptance/t24-real-threshold/`。 |
 | **T20-R2-CANDIDATES** | agent-pap R2 两节点作为 T20 真实 holdout 候选 | 候选 pilot（标签口径已人工确认，待定是否扩充/冻结） | 2026-12-30 人工确认：T1 expected = `correctness` + `test-evidence`，T2 expected 仅 `correctness`（`test-evidence` 待确认）；暂不冻结、未加入主 corpus。待选：AC5 T1–T4、AC1 T6、AC4 T9 共 6 个 clean 归档；AC5 attempt1 T1 NARROW 特殊门禁失败题；agent-pap T3–T6 与 agent-longrun 4 任务的新真实 diff（尚无 review 标签）。证据 `acceptance/t20-r2-candidates/`。 |
+| **T20-AUTO-RECHECK** | T20 R2 候选与 QFP auto/model 复核 | ✅ 2026-12-30 | R2 候选 model 6/12、auto 5/12 完整匹配；QFP 主 suite 双方 53/54（同 case 波动）；tool suite auto 5/6、model 2/6；修复 reviewer 截断预算重试；auto 在主 suite 18 case 不触发额外证据、与 model 同 prompt；证据 `acceptance/t20-r2-candidates/`、`acceptance/t20-qfp-recheck-2026-12-30/`。 |
 | **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | ✅ 2026-12-27 | 4 条候选已按独立审查 + 人工审批并入 error-dataset：ERR-056..059，59 条，合并 commit `c16481d`；审阅包与审批记录在 `acceptance/error-candidates-review-2026-12-27/`。 |
 | **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查基本通过并指出 3 个小点；已补 reviewer evidence 要求、attempt1-error.log、失败路径回归 `test_human_accept_restores_reviewer_on_failure_paths`；并入 error-dataset ERR-060（60 条，commit `78f4387`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f9/`。 |
 | **O5-F10** | T15-F10 every-step 审查门禁层候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查通过并提 2 个精确化点；已把现象改为“首次尝试（kill→resume 后）”、补 pap-longrun 合计 17→18；并入 error-dataset ERR-061（61 条，commit `6ccc663`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f10/`。 |
@@ -707,7 +717,7 @@ T31-c10；需要真实项目/需求确认。
   `acceptance/t15-r2-agent-pap/`、`acceptance/t15-agent-pap-long/`、
   `acceptance/t15-agent-longrun-long/`、`acceptance/t24-real-threshold/`、
   `acceptance/t24-threshold-pilot/`、
-  `acceptance/t20-r2-candidates/`。
+  `acceptance/t20-r2-candidates/`、`acceptance/t20-qfp-recheck-2026-12-30/`。
 - 错误集 61 条：55 条已复核、23 条修正/加注（独立仓库 `fa6a189`），
   `T15-F5/F6/F7/F8` 已并入为 ERR-056..059（`c16481d`，见 **O5-F5F8**，
   审阅包 `acceptance/error-candidates-review-2026-12-27/`）；`T15-F9` 并入为

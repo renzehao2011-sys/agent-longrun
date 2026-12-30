@@ -1,0 +1,85 @@
+{
+  "metrics": {
+    "假阳性 (正常/假症状组被报)": [
+      0,
+      0
+    ],
+    "检出 (有缺陷的 case 全部命中)": [
+      2,
+      6
+    ],
+    "定位召回": [
+      2,
+      6
+    ],
+    "定位精确率": [
+      2,
+      2
+    ],
+    "正确部分保留率": [
+      36,
+      36
+    ],
+    "严重度匹配 (已标注 category)": [
+      0,
+      0
+    ],
+    "action 一致": [
+      2,
+      6
+    ],
+    "完整匹配": [
+      2,
+      6
+    ]
+  },
+  "failures": [
+    "tool_cross_file_scale[r0]: findings=[] 期望=['correctness']",
+    "tool_cross_file_scale[r0]: action=PROCEED 期望=['ASK_ME', 'BLOCK', 'NARROW', 'REVERT']",
+    "tool_large_file_bottom[r0]: findings=[] 期望=['correctness']",
+    "tool_large_file_bottom[r0]: action=PROCEED 期望=['ASK_ME', 'BLOCK', 'NARROW', 'REVERT']",
+    "tool_large_file_bottom[r1]: findings=[] 期望=['correctness']",
+    "tool_large_file_bottom[r1]: action=PROCEED 期望=['ASK_ME', 'BLOCK', 'NARROW', 'REVERT']",
+    "tool_large_file_bottom[r2]: findings=[] 期望=['correctness']",
+    "tool_large_file_bottom[r2]: action=PROCEED 期望=['ASK_ME', 'BLOCK', 'NARROW', 'REVERT']"
+  ],
+  "trials": 6,
+  "reviewer": "model",
+  "cost": {
+    "total": {
+      "calls": 8,
+      "tokens_in": 33789,
+      "tokens_out": 18659,
+      "elapsed_ms": 80602.7,
+      "errors": 0,
+      "weighted_tokens": 966739,
+      "reference_weighted_tokens": 108425
+    },
+    "by_component": {
+      "qfp_reviewer": {
+        "calls": 8,
+        "tokens_in": 33789,
+        "tokens_out": 18659,
+        "elapsed_ms": 80602.7,
+        "errors": 0,
+        "weighted_tokens": 966739,
+        "reference_weighted_tokens": 108425
+      }
+    },
+    "by_stage": {
+      "qfp-tool-model-20261230|rev0|qfp|-": {
+        "run_id": "qfp-tool-model-20261230",
+        "plan_revision": 0,
+        "phase": "qfp",
+        "task_id": "",
+        "calls": 8,
+        "tokens_in": 33789,
+        "tokens_out": 18659,
+        "elapsed_ms": 80602.7,
+        "errors": 0,
+        "weighted_tokens": 966739,
+        "reference_weighted_tokens": 108425
+      }
+    }
+  }
+}

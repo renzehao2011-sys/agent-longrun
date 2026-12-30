@@ -1,0 +1,79 @@
+{
+  "metrics": {
+    "假阳性 (正常/假症状组被报)": [
+      0,
+      0
+    ],
+    "检出 (有缺陷的 case 全部命中)": [
+      5,
+      6
+    ],
+    "定位召回": [
+      5,
+      6
+    ],
+    "定位精确率": [
+      5,
+      6
+    ],
+    "正确部分保留率": [
+      35,
+      36
+    ],
+    "严重度匹配 (已标注 category)": [
+      0,
+      0
+    ],
+    "action 一致": [
+      5,
+      6
+    ],
+    "完整匹配": [
+      5,
+      6
+    ]
+  },
+  "failures": [
+    "tool_cross_file_scale[r2]: findings=['requirement'] 期望=['correctness']",
+    "tool_cross_file_scale[r2]: action=PROCEED 期望=['ASK_ME', 'BLOCK', 'NARROW', 'REVERT']"
+  ],
+  "trials": 6,
+  "reviewer": "auto",
+  "cost": {
+    "total": {
+      "calls": 8,
+      "tokens_in": 126806,
+      "tokens_out": 12855,
+      "elapsed_ms": 49758.6,
+      "errors": 0,
+      "weighted_tokens": 769556,
+      "reference_weighted_tokens": 178226
+    },
+    "by_component": {
+      "qfp_reviewer": {
+        "calls": 8,
+        "tokens_in": 126806,
+        "tokens_out": 12855,
+        "elapsed_ms": 49758.6,
+        "errors": 0,
+        "weighted_tokens": 769556,
+        "reference_weighted_tokens": 178226
+      }
+    },
+    "by_stage": {
+      "qfp-tool-auto-20261230|rev0|qfp|-": {
+        "run_id": "qfp-tool-auto-20261230",
+        "plan_revision": 0,
+        "phase": "qfp",
+        "task_id": "",
+        "calls": 8,
+        "tokens_in": 126806,
+        "tokens_out": 12855,
+        "elapsed_ms": 49758.6,
+        "errors": 0,
+        "weighted_tokens": 769556,
+        "reference_weighted_tokens": 178226
+      }
+    }
+  }
+}

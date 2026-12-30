@@ -1,0 +1,79 @@
+{
+  "metrics": {
+    "假阳性 (正常/假症状组被报)": [
+      0,
+      36
+    ],
+    "检出 (有缺陷的 case 全部命中)": [
+      17,
+      18
+    ],
+    "定位召回": [
+      17,
+      18
+    ],
+    "定位精确率": [
+      17,
+      17
+    ],
+    "正确部分保留率": [
+      360,
+      360
+    ],
+    "严重度匹配 (已标注 category)": [
+      5,
+      6
+    ],
+    "action 一致": [
+      54,
+      54
+    ],
+    "完整匹配": [
+      53,
+      54
+    ]
+  },
+  "failures": [
+    "real_c_mod3_before_test[r0]: findings=[] 期望=['test-evidence']",
+    "real_c_mod3_before_test[r0]: severity=[] 期望=[('test-evidence', 'minor')]"
+  ],
+  "trials": 54,
+  "reviewer": "model",
+  "cost": {
+    "total": {
+      "calls": 57,
+      "tokens_in": 156825,
+      "tokens_out": 75007,
+      "elapsed_ms": 295057.5,
+      "errors": 0,
+      "weighted_tokens": 3907175,
+      "reference_weighted_tokens": 456853
+    },
+    "by_component": {
+      "qfp_reviewer": {
+        "calls": 57,
+        "tokens_in": 156825,
+        "tokens_out": 75007,
+        "elapsed_ms": 295057.5,
+        "errors": 0,
+        "weighted_tokens": 3907175,
+        "reference_weighted_tokens": 456853
+      }
+    },
+    "by_stage": {
+      "qfp-model-20261230|rev0|qfp|-": {
+        "run_id": "qfp-model-20261230",
+        "plan_revision": 0,
+        "phase": "qfp",
+        "task_id": "",
+        "calls": 57,
+        "tokens_in": 156825,
+        "tokens_out": 75007,
+        "elapsed_ms": 295057.5,
+        "errors": 0,
+        "weighted_tokens": 3907175,
+        "reference_weighted_tokens": 456853
+      }
+    }
+  }
+}

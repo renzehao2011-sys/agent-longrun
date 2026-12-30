@@ -44,6 +44,7 @@
 | agent-longrun 快照长轨迹 | T15 能否完成自身仓库真实修复 | d70e62a 4 任务 4/4 done、39 tests passed、archive 8、historian 1 | 作为第二真实项目基线；4 个小任务 | [t15-agent-longrun-long](../acceptance/t15-agent-longrun-long/README.md) |
 | T24 真实阈值采样 | 真实轨迹下 8/2 是否仍合适 | 4 任务：8/2 4/4/weighted 4,054,705，4/2 4/4/5,201,785，2/1 fail/7,314,311，16/4 4/4/4,351,146 | 默认 8/2 保持；单次样本，长期校准继续 | [t24-real-threshold](../acceptance/t24-real-threshold/README.md) |
 | T20 候选真实 case | agent-pap R2 节点是否可作为新真实 holdout | 模型 review 完整匹配 1/4、定位 4/6；T1 1/2、T2 0/2；4/4 PROCEED | 未加入主 corpus；先人工确认 expected/上下文 | [t20-r2-candidates](../acceptance/t20-r2-candidates/README.md) |
+| T20 auto/model 复核 | auto reviewer 是否有结构问题 | R2 候选 model 6/12、auto 5/12；QFP 主 suite 双方 53/54（同 prompt 路径）；tool suite auto 5/6、model 2/6；修复 reviewer 输出截断预算重试 | 默认 auto 保持；不改主 corpus 标签；T2 test-evidence 仍待确认 | [t20-qfp-recheck](../acceptance/t20-qfp-recheck-2026-12-30/README.md) |
 
 ## 实验结果处置
 

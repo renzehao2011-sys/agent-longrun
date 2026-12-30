@@ -1,0 +1,20 @@
+{
+  "note": "2026-12-30 pre-fix evidence: reviewer calls with finish_reason=length were retried without raising the model budget; auto 6x crashed after 3 consecutive truncated/invalid responses. Model 6x result file here used the old fixed 2200->effective 5000 budget.",
+  "model_6x_before_fix": {
+    "calls": 19,
+    "finish_length_calls": 7,
+    "finish_length_empty_text": 2,
+    "finish_stop_calls": 12,
+    "trials": 12,
+    "exact": 1,
+    "metrics_denominator": 12
+  },
+  "auto_6x_before_fix": {
+    "calls": 9,
+    "finish_length_calls": 3,
+    "finish_length_empty_text": 2,
+    "finish_stop_calls": 6,
+    "completed": false,
+    "crashed": "invalid reviewer JSON after 3 consecutive finish_reason=length responses"
+  }
+}

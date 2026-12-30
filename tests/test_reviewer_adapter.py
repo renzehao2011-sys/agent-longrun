@@ -107,6 +107,36 @@ def test_model_reviewer_retries_invalid_contract(tmp_path):
     assert calls["n"] == 2
 
 
+def test_model_reviewer_increases_budget_after_truncated_output(tmp_path):
+    calls = []
+
+    def call(system, user, budget):
+        calls.append({"user": user, "budget": budget})
+        if len(calls) == 1:
+            return {"text": "", "finish_reason": "length"}
+        return {
+            "text": json.dumps(REPORT, ensure_ascii=False),
+            "finish_reason": "stop",
+        }
+
+    out = make_model_reviewer(call=call, retries=1)(_request(tmp_path))
+    assert out["verdict"] == "PROCEED"
+    assert calls[0]["budget"] == 2200
+    assert calls[1]["budget"] >= 8000
+    assert "finish_reason=length" in calls[1]["user"]
+
+
+def test_model_reviewer_accepts_complete_json_despite_length_finish(tmp_path):
+    def call(system, user, budget):
+        return {
+            "text": json.dumps(REPORT, ensure_ascii=False),
+            "finish_reason": "length",
+        }
+
+    out = make_model_reviewer(call=call, retries=0)(_request(tmp_path))
+    assert out["verdict"] == "PROCEED"
+
+
 def test_model_reviewer_uses_explicit_review_id_and_task_scope(tmp_path):
     seen = {}
 

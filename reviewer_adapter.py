@@ -233,12 +233,19 @@ def _json_object(text: str) -> Mapping:
 
 def review_from_prompt(fn: Callable[..., dict], request: ReviewRequest,
                        prompt: str, *, max_tokens: int = 2200,
-                       retries: int = 2) -> Mapping:
+                       retries: int = 2,
+                       max_budget: int = 16000) -> Mapping:
     base_prompt = prompt
     last_error: Exception | None = None
+    budget = int(max_tokens)
+    cap = max(int(max_budget), budget)
     for attempt in range(max(0, retries) + 1):
-        out = fn(REVIEWER_SYSTEM, prompt, max_tokens)
+        out = fn(REVIEWER_SYSTEM, prompt, budget)
         text = out.get("text", "") if isinstance(out, dict) else str(out)
+        finish_reason = (
+            str(out.get("finish_reason", "") or "")
+            if isinstance(out, dict) else ""
+        )
         try:
             report = _json_object(text)
             if request.review_id:
@@ -250,11 +257,23 @@ def review_from_prompt(fn: Callable[..., dict], request: ReviewRequest,
             last_error = exc
             if attempt >= max(0, retries):
                 raise
+            if finish_reason == "length":
+                budget = min(cap, max(budget * 2, 8000))
+                feedback = (
+                    "输出被 max_tokens 截断（finish_reason=length）；"
+                    "请压缩推理，直接给出完整 checkpoint-review-v1 JSON 对象，"
+                    "不要输出 JSON 之外的文字。"
+                )
+            else:
+                feedback = (
+                    str(exc)
+                    + "\n请只返回修正后的 JSON 对象；"
+                )
             prompt = (
                 base_prompt
                 + "\n\n# 上一次输出未通过校验\n"
-                + str(exc)
-                + "\n请只返回修正后的 JSON 对象；上一条输出节选：\n"
+                + feedback
+                + "\n上一条输出节选：\n"
                 + text[:4000]
             )
     raise last_error or ReviewerOutputError("reviewer returned no report")

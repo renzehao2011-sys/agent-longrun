@@ -2,13 +2,16 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.5（2026-12-30，tag `v0.9.5`）** ｜ 当前 main 离线门禁 **333 passed**
+**v0.9.5（2026-12-30，tag `v0.9.5`）** ｜ 当前 main 离线门禁 **336 passed**
 
 v0.9.5 修复 T15 真实长任务稳定性（截断重试、方法/常量编辑、协议解析容错、
 观察提示、`max_turns=12` 等），并补齐 agent-pap 6 任务、agent-longrun 快照
 4 任务两条真实长轨迹与 T24 真实阈值采样；v0.9 / v0.9.1 / v0.9.2 / v0.9.3
 tag 保持不动。详见 [CHANGELOG](./CHANGELOG.md) 与
 [实验决策索引](./docs/EXPERIMENT_DECISIONS_2026-12-29.md)。
+
+v0.9.5 之后 main 的未发布改动：T20 reviewer 在截断时按预算重试，并补充
+auto/model 的 T20 R2 候选与 QFP 主/tool suite 复核结果；未改主 corpus 标签。
 
 v0.9.3 在 v0.9.2 基础上补充真实项目 T15 R2 基线（agent-pap pre-R2 R2 工具剪枝；
 14 tests passed，3 条 minor 已应用到 agent-pap `c2ecdd2`）、T24 historian 阈值
@@ -79,7 +82,8 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | agent-longrun 快照长轨迹 | agent-longrun `d70e62a` 4 任务：4/4 done、39 tests passed；archive 8（6 compacted/2 live/1 compartment）、historian 1 次；真实阈值采样同任务集 | [t15-agent-longrun-long](./acceptance/t15-agent-longrun-long/README.md) / [T24 real threshold](./acceptance/t24-real-threshold/README.md) |
 | T24 阈值 pilot | 12 任务长轨迹：8/2 46 calls/72770/19442，4/2 59 calls/122811/25296，2/1 78 calls/189440/39129，16/4 55 calls/61680/30284；均 12/12 done | [t24-threshold-pilot](./acceptance/t24-threshold-pilot/README.md) |
 | T24 真实阈值采样 | 4 任务真实轨迹：8/2 4/4 done/weighted 4,054,705；4/2 4/4/5,201,785；2/1 fail E_OUTPUT_TRUNCATED/7,314,311；16/4 4/4/4,351,146；默认 8/2 保持不动 | [t24-real-threshold](./acceptance/t24-real-threshold/README.md) |
-| T20 候选真实 case | agent-pap R2 两节点：模型 review 完整匹配 1/4、定位 4/6；T1 1/2、T2 0/2；暂未加入主 corpus | [t20-r2-candidates](./acceptance/t20-r2-candidates/README.md) |
+| T20 候选真实 case | agent-pap R2 两节点：pilot 完整匹配 1/4；2026-12-30 复核 model 6/12、auto 5/12；暂未加入主 corpus | [t20-r2-candidates](./acceptance/t20-r2-candidates/README.md) |
+| T20 auto/model 复核 | QFP 主 suite 双方 53/54；tool suite auto 5/6、model 2/6；修复 reviewer 截断预算重试 | [t20-qfp-recheck](./acceptance/t20-qfp-recheck-2026-12-30/README.md) |
 | 报告层 A/B/C | 短成功 + 长 partial/not_run ×A/B/C/C-epistemic ×2 repeats；单 test_status 改为 per-test tests[]；C_fields/C_epistemic 4/4 完整，C_epistemic 更啰嗦 | [report-format-ab](./acceptance/report-format-ab/README.md) |
 | 报告层第二轮 | 新增 short_failed、long_blocked；32/32 抽取成功、wrong=0；31/32 完整；C_fields 平衡，C_epistemic 仍很啰嗦 | [report-format-ab2](./acceptance/report-format-ab2/README.md) |
 | 报告交接决策 | 32 份报告单独驱动下一轮判断：32/32 正确；四组无差异，C_epistemic 的 kind/evidence 主要利审计 | [report-handoff-ab](./acceptance/report-handoff-ab/README.md) |

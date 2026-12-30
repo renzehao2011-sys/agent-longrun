@@ -119,6 +119,10 @@ T24 校准。证据：
 T20 候选真实 case：agent-pap R2 两节点，未加入主 corpus；模型 review
 完整匹配 1/4、定位 4/6；待人工确认 expected。证据：
 [acceptance/t20-r2-candidates/](../acceptance/t20-r2-candidates/README.md)。
+2026-12-30 复核：R2 候选 model 6x 完整匹配 6/12、auto 5/12；QFP 主 suite
+model/auto 均 53/54（同一 case 波动）；tool suite auto 5/6、model 2/6；
+修复 reviewer 截断预算重试（2200→8000→16000）。证据：
+[acceptance/t20-qfp-recheck-2026-12-30/](../acceptance/t20-qfp-recheck-2026-12-30/README.md)。
 
 ## 仍未覆盖 / 不要误读
 
