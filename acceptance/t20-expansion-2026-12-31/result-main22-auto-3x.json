@@ -1,0 +1,82 @@
+{
+  "metrics": {
+    "假阳性 (正常/假症状组被报)": [
+      0,
+      36
+    ],
+    "检出 (有缺陷的 case 全部命中)": [
+      27,
+      30
+    ],
+    "定位召回": [
+      32,
+      33
+    ],
+    "定位精确率": [
+      32,
+      34
+    ],
+    "正确部分保留率": [
+      427,
+      429
+    ],
+    "严重度匹配 (已标注 category)": [
+      19,
+      21
+    ],
+    "action 一致": [
+      66,
+      66
+    ],
+    "完整匹配": [
+      62,
+      66
+    ]
+  },
+  "failures": [
+    "real_agent_pap_r2_t1_select_tools[r1]: findings=['test-evidence'] 期望=['correctness', 'test-evidence']",
+    "real_agent_pap_r2_t1_select_tools[r1]: severity=[('test-evidence', 'minor')] 期望=[('correctness', 'minor'), ('test-evidence', 'minor')]",
+    "real_agent_pap_r2_t2_tool_prune[r0]: findings=['correctness', 'test-evidence'] 期望=['correctness']",
+    "real_agent_pap_r2_t2_tool_prune[r2]: findings=['correctness', 'test-evidence'] 期望=['correctness']",
+    "real_protocol_fenced_header_parser[r2]: severity=[('correctness', 'major')] 期望=[('correctness', 'blocker')]"
+  ],
+  "trials": 66,
+  "reviewer": "auto",
+  "cost": {
+    "total": {
+      "calls": 76,
+      "tokens_in": 265120,
+      "tokens_out": 151966,
+      "elapsed_ms": 608608.2,
+      "errors": 0,
+      "weighted_tokens": 7863420,
+      "reference_weighted_tokens": 872984
+    },
+    "by_component": {
+      "qfp_reviewer": {
+        "calls": 76,
+        "tokens_in": 265120,
+        "tokens_out": 151966,
+        "elapsed_ms": 608608.2,
+        "errors": 0,
+        "weighted_tokens": 7863420,
+        "reference_weighted_tokens": 872984
+      }
+    },
+    "by_stage": {
+      "qfp-exp22-auto-retry-20261231|rev0|qfp|-": {
+        "run_id": "qfp-exp22-auto-retry-20261231",
+        "plan_revision": 0,
+        "phase": "qfp",
+        "task_id": "",
+        "calls": 76,
+        "tokens_in": 265120,
+        "tokens_out": 151966,
+        "elapsed_ms": 608608.2,
+        "errors": 0,
+        "weighted_tokens": 7863420,
+        "reference_weighted_tokens": 872984
+      }
+    }
+  }
+}

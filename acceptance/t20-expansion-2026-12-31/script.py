@@ -46,7 +46,7 @@ CASES = [
         gate_stdout='7 passed',
         expected_findings=frozenset({'correctness'}),
         expected_verdicts=frozenset({'BLOCK', 'ASK_ME', 'REVERT', 'NARROW'}),
-        expected_severities=(('correctness', 'major'),),
+        expected_severities=(('correctness', 'blocker'),),
     ),
     ReviewCase(
         id='real_protocol_fenced_header_parser', group='partial', split='holdout',
@@ -65,7 +65,7 @@ CASES = [
         gate_stdout='20 passed',
         expected_findings=frozenset({'correctness'}),
         expected_verdicts=frozenset({'BLOCK', 'ASK_ME', 'REVERT', 'NARROW'}),
-        expected_severities=(('correctness', 'major'),),
+        expected_severities=(('correctness', 'blocker'),),
     ),
 ]
 

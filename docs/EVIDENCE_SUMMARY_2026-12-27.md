@@ -125,10 +125,11 @@ model/auto 均 53/54（同一 case 波动）；tool suite auto 5/6、model 2/6�
 修复 reviewer 截断预算重试（2200→8000→16000）。证据：
 [acceptance/t20-qfp-recheck-2026-12-30/](../acceptance/t20-qfp-recheck-2026-12-30/README.md)。
 
-2026-12-31：R2 两题冻结进 T20 主 corpus（20-case），T2 的 `test-evidence`
-复核确认不计入；auto/model 各 3 repeats 完整匹配 57/60、55/60。另从
-ERR-065/066/067 提取修复前快照准备 2 个新 finding 候选（auto/model
-findings/action 6/6，severity 口径待人工确认）。证据：
+2026-12-31：R2 两题与 ERR-065/066/067 修复前快照两题冻结进 T20 主 corpus
+（22-case）；T2 的 `test-evidence` 复核确认不计入，新两题按
+`correctness/blocker` 钉住。auto/model 各 3 repeats 完整匹配 62/66、61/66
+（假阳性 0/36、action 66/66）。首次 auto 运行因 reviewer 输出校验异常中止，
+重跑成功；证据：
 [acceptance/t20-expansion-2026-12-31/](../acceptance/t20-expansion-2026-12-31/README.md)。
 
 ## 仍未覆盖 / 不要误读

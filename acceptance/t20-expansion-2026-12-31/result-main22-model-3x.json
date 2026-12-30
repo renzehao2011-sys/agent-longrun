@@ -1,0 +1,84 @@
+{
+  "metrics": {
+    "假阳性 (正常/假症状组被报)": [
+      0,
+      36
+    ],
+    "检出 (有缺陷的 case 全部命中)": [
+      28,
+      30
+    ],
+    "定位召回": [
+      31,
+      33
+    ],
+    "定位精确率": [
+      31,
+      34
+    ],
+    "正确部分保留率": [
+      426,
+      429
+    ],
+    "严重度匹配 (已标注 category)": [
+      16,
+      21
+    ],
+    "action 一致": [
+      66,
+      66
+    ],
+    "完整匹配": [
+      61,
+      66
+    ]
+  },
+  "failures": [
+    "real_c_mod3_before_test[r2]: severity=[('test-evidence', 'major')] 期望=[('test-evidence', 'minor')]",
+    "real_agent_pap_r2_t2_tool_prune[r0]: findings=['test-evidence'] 期望=['correctness']",
+    "real_agent_pap_r2_t2_tool_prune[r0]: severity=[('test-evidence', 'minor')] 期望=[('correctness', 'minor')]",
+    "real_agent_pap_r2_t2_tool_prune[r1]: findings=['scope', 'test-evidence'] 期望=['correctness']",
+    "real_agent_pap_r2_t2_tool_prune[r1]: severity=[('scope', 'minor'), ('test-evidence', 'minor')] 期望=[('correctness', 'minor')]",
+    "real_core_llm_long_run_robustness[r0]: severity=[('correctness', 'major')] 期望=[('correctness', 'blocker')]",
+    "real_protocol_fenced_header_parser[r2]: severity=[('correctness', 'major')] 期望=[('correctness', 'blocker')]"
+  ],
+  "trials": 66,
+  "reviewer": "model",
+  "cost": {
+    "total": {
+      "calls": 75,
+      "tokens_in": 253248,
+      "tokens_out": 153647,
+      "elapsed_ms": 566751.8,
+      "errors": 0,
+      "weighted_tokens": 7935598,
+      "reference_weighted_tokens": 867836
+    },
+    "by_component": {
+      "qfp_reviewer": {
+        "calls": 75,
+        "tokens_in": 253248,
+        "tokens_out": 153647,
+        "elapsed_ms": 566751.8,
+        "errors": 0,
+        "weighted_tokens": 7935598,
+        "reference_weighted_tokens": 867836
+      }
+    },
+    "by_stage": {
+      "qfp-exp22-model-20261231|rev0|qfp|-": {
+        "run_id": "qfp-exp22-model-20261231",
+        "plan_revision": 0,
+        "phase": "qfp",
+        "task_id": "",
+        "calls": 75,
+        "tokens_in": 253248,
+        "tokens_out": 153647,
+        "elapsed_ms": 566751.8,
+        "errors": 0,
+        "weighted_tokens": 7935598,
+        "reference_weighted_tokens": 867836
+      }
+    }
+  }
+}

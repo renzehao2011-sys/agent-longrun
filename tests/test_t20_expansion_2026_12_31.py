@@ -40,9 +40,16 @@ def test_expansion_candidate_packet_has_pre_fix_snapshots():
     assert "real_protocol_fenced_header_parser" in script
     assert "gate_stdout='7 passed'" in script
     assert "gate_stdout='20 passed'" in script
-    # Main corpus is already 20 cases; new candidates stay outside it pending
-    # human confirmation of the proposed labels.
-    assert len(build_cases()) == 20
+    # The two candidates were confirmed as correctness/blocker on 2026-12-31
+    # and are now part of the 22-case main corpus.
+    cases = {case.id: case for case in build_cases()}
+    assert len(cases) == 22
+    for case_id in (
+        "real_core_llm_long_run_robustness",
+        "real_protocol_fenced_header_parser",
+    ):
+        assert cases[case_id].expected_severities == (
+            ("correctness", "blocker"),)
     for name in (
         "README.md",
         "sources/core_llm.py.txt",
@@ -60,3 +67,10 @@ def test_expansion_candidate_packet_has_pre_fix_snapshots():
     ):
         result = json.loads((PACKET / name).read_text(encoding="utf-8"))
         assert result["repeats"] == 3 and len(result["trials"]) == 6
+    for name in (
+        "result-main22-auto-3x.json",
+        "result-main22-model-3x.json",
+    ):
+        result = json.loads((PACKET / name).read_text(encoding="utf-8"))
+        assert result["trials"] == 66
+    assert (PACKET / "run-main22-auto-failed1.log").is_file()

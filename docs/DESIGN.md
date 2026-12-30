@@ -246,10 +246,10 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   的决策，走 rework/源码回滚，在 ASK_QUEUE 段标记人工回答与 resolved；
   T9 A 类可由 `ask-answer` 以 source=user 写回 REQUIREMENTS、追加 claims，
   标记 ASK_QUEUE resolved，并对引用该 requirement 的 plan 任务做 rework/回滚。
-- checkpoint T20 QFP [`review_qfp.py`](../review_qfp.py)：20 个 case
-  （8 合成 + 12 真实 holdout，含 agent-pap R2 T1/T2）× repeats=3；
-  2026-12-31 复核 auto 57/60、model 55/60 完整匹配（模型判定仍有小概率波动），
-  能力套件 auto 6/6，见
+- checkpoint T20 QFP [`review_qfp.py`](../review_qfp.py)：22 个 case
+  （8 合成 + 14 真实 holdout，含 agent-pap R2 T1/T2 与 ERR 修复前快照两题）
+  × repeats=3；2026-12-31 复核 auto 62/66、model 61/66 完整匹配（模型判定
+  仍有小概率波动），能力套件 auto 6/6，见
   [`T20_CHECKPOINT_QFP.md`](./T20_CHECKPOINT_QFP.md) 与
   [`TOOL_REVIEWER_EVALUATION.md`](./TOOL_REVIEWER_EVALUATION.md)。
 - 全链路成本 [`cost_ledger.py`](../cost_ledger.py) / [`t15_costs.py`](../t15_costs.py)：

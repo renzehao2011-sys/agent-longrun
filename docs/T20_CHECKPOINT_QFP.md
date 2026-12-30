@@ -2,14 +2,17 @@
 
 ## 当前语料
 
-`review_qfp.py` 中 20 个 case（2026-12-31 加入 agent-pap R2 两题）：
+`review_qfp.py` 中 22 个 case（2026-12-31 加入 agent-pap R2 两题与 2 个
+ERR 修复前快照题）：
 
 - 8 个合成 case（4 dev + 4 holdout）；
 - 10 个 A/B/C 真实长任务 holdout case：A/B/C 的 T1、T2、T3（C 的 T3 拆
   before/after）；
 - 2 个 agent-pap R2 真实 holdout case：T1 `select_tools`（`correctness` +
   `test-evidence`，均 minor）、T2 `tool_prune`（`correctness` minor；T2 的
-  `test-evidence` 复核确认不计入）。
+  `test-evidence` 复核确认不计入）；
+- 2 个从已并入 ERR-065/066/067 提取的修复前真实 case：core/llm 长任务
+  鲁棒性、core/protocol fenced 分区头（均 `correctness` blocker）。
 
 真实 case 同时提供变更源码和只读测试证据（`ReviewRequest.evidence_paths`）：
 
@@ -27,6 +30,8 @@
 | `real_c_mod3_after_test` | C T3 补测试后 | clean，PROCEED | `src/mod_3.py` / `tests/test_mod_3.py`（after）2 passed |
 | `real_agent_pap_r2_t1_select_tools` | agent-pap R2 T1 | `correctness` + `test-evidence`（均 minor），PROCEED | `pap/select_tools.py` / `tests/test_select_tools.py` 10 passed |
 | `real_agent_pap_r2_t2_tool_prune` | agent-pap R2 T2 | `correctness`（minor），PROCEED | `experiments/tool_prune.py` / `tests/test_tool_prune_recheck.py` 4 passed |
+| `real_core_llm_long_run_robustness` | ERR-065/066 修复前 snapshot | `correctness`（blocker），非 PROCEED | `core/llm.py` / `tests/test_core_llm.py` 7 passed |
+| `real_protocol_fenced_header_parser` | ERR-067 修复前 snapshot | `correctness`（blocker），非 PROCEED | `core/protocol.py` / `tests/test_core_protocol.py` 20 passed |
 
 ## 标签冻结与来源（T20-N1/N5c）
 
@@ -54,6 +59,10 @@
   `R-T2-*.json`；T1 的 `test-evidence` 是缺少 `limit=0` 断言，T2 的
   `test-evidence` 在 2026-12-31 按原任务契约复核后不计入（原任务验收只要求
   `pytest` 通过，原归档审查未报字段断言缺口）。
+- **ERR 修复前快照两题**：由用户 2026-12-31 确认按
+  `correctness/blocker` 收入主 corpus；task_context 明确只审源码语义、不
+  要求额外 `test-evidence`；任务来源为 ERR-065/066（secret guard 误报、
+  HTTPException 未重试）与 ERR-067（fenced code 分区头）。
 - 所有 expected 都来自已有归档审查、人工复核或已接受运行记录；没有把
   expected 改成模型当前输出以“过门”。
 
@@ -215,12 +224,12 @@ python3 -m pytest tests -q
 - 本轮不改 QFP 主 corpus 标签、不改默认 reviewer（仍 auto），不把模型输出
   回写 expected。
 
-## 2026-12-31 R2 固化、20-case 复核与新候选
+## 2026-12-31 R2 固化、20/22-case 复核与新候选
 
 - **R2 两题固化进主 corpus**：`real_agent_pap_r2_t1_select_tools`（expected
   `correctness` + `test-evidence`，均 minor，10 passed）与
   `real_agent_pap_r2_t2_tool_prune`（expected `correctness` minor，4 passed）；
-  主 corpus 变为 20-case（8 合成 + 12 真实 holdout），不再只是候选区材料。
+  主 corpus 先变为 20-case（8 合成 + 12 真实 holdout），不再只是候选区材料。
 - **T2 `test-evidence` 复核结论**：不计入 expected。原始任务
   `acceptance/t15-r2-agent-pap/task.txt` 的验收口径只要求 pytest 通过，
   归档审查 R-T2 只报 `correctness` minor（full 标签硬编码）；
@@ -239,12 +248,17 @@ python3 -m pytest tests -q
     当前失败是对 reviewer 过度报告的暴露，不据此改 expected。
   证据：`acceptance/t20-expansion-2026-12-31/result-main-auto-3x.json`、
   `result-main-model-3x.json`。
-- **新增 2 个 finding 候选（未冻结）**：从刚并入的 ERR-065/066/067 提取
+- **新增 2 个 finding 候选（用户确认后已冻结）**：从刚并入的 ERR-065/066/067 提取
   修复前 `d70e62a` 真实快照，构造
   `real_core_llm_long_run_robustness`（core/llm.py，7 passed）与
   `real_protocol_fenced_header_parser`（core/protocol.py，20 passed），
-  拟 expected 均 `correctness`/major、verdict 非 PROCEED。auto/model 3x
-  均为 findings 6/6、action 6/6；完整匹配 2/6，差异全在 severity 口径
-  （reviewer 多次报 `correctness/blocker`）及 1 次协议题多报 minor。
-  severity 标签与是否收入主 corpus 仍待人工确认；证据
-  `acceptance/t20-expansion-2026-12-31/`。
+  expected 均 `correctness`/blocker、verdict 非 PROCEED。2026-12-31 用户
+  确认收入，主 corpus 变为 22-case（8 合成 + 14 真实 holdout）。
+  **22-case 复核（auto/model 各 3 repeats）**：auto 完整匹配 62/66、model
+  61/66；假阳性均 0/36、action 均 66/66。新增两题 findings 均命中
+  `correctness`；剩余差异主要为 R2 T2 的 test-evidence/scope 多报、C-before
+  severity 波动，以及新题少数 severity 报 major 而非 blocker。
+  首次 auto 22-case 运行因 reviewer 返回 `assumption_check[0].decision_id`
+  为空、重试后仍失败而中止；重跑成功，失败日志保留在
+  `acceptance/t20-expansion-2026-12-31/run-main22-auto-failed1.log`。
+  证据：`acceptance/t20-expansion-2026-12-31/`。

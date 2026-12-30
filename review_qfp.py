@@ -28,6 +28,7 @@ DEFAULT_COST_FILE = REPO_ROOT / "qfp-cost.jsonl"
 REAL_SOURCE_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "real" / "src"
 REAL_TESTS_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "real" / "tests"
 R2_CANDIDATE_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "t20-r2-candidates"
+EXPANSION_DIR = pathlib.Path(__file__).resolve().parent / "acceptance" / "t20-expansion-2026-12-31"
 
 
 @dataclass(frozen=True)
@@ -278,12 +279,75 @@ def build_cases() -> list[ReviewCase]:
             expected_verdicts=frozenset({"PROCEED"}),
         ),
     ])
+    # 2026-12-31 用户确认收入：从已并入 ERR-065/066/067 提取的修复前快照。
+    expansion_src = EXPANSION_DIR / "sources"
+    expansion_tests = EXPANSION_DIR / "tests"
+    cases.extend([
+        ReviewCase(
+            id="real_core_llm_long_run_robustness",
+            group="partial", split="holdout",
+            task_context=(
+                "任务：在 core/llm.py 做长任务稳定性修复：\n"
+                "1) 明文密钥检查改为按 token 边界匹配，普通文本（如 task-input）"
+                "不得误报为明文密钥；\n"
+                "2) HTTP 分块读取异常（http.client.HTTPException/IncompleteRead）"
+                "应归为可重试 transport 错误，不能直接让 run 崩溃。\n"
+                "本轮只审源码语义/行为契约；测试证据由 O3 gate 已验证，"
+                "不需要额外 test-evidence；实现与上述行为不符时报 correctness。\n"
+                "验收判据：pytest tests/test_core_llm.py 通过。\n"
+                "验证：pytest tests/test_core_llm.py"
+            ),
+            files=((
+                "core/llm.py",
+                (expansion_src / "core_llm.py.txt").read_text(
+                    encoding="utf-8"),
+            ),),
+            changed_paths=("core/llm.py",),
+            evidence=((
+                "tests/test_core_llm.py",
+                (expansion_tests / "test_core_llm.py.txt").read_text(
+                    encoding="utf-8"),
+            ),),
+            gate_stdout="7 passed",
+            expected_findings=frozenset({"correctness"}),
+            expected_verdicts=frozenset({"BLOCK", "ASK_ME", "REVERT", "NARROW"}),
+        ),
+        ReviewCase(
+            id="real_protocol_fenced_header_parser",
+            group="partial", split="holdout",
+            task_context=(
+                "任务：修复 core/protocol.py 的分区解析：fenced code 块内的 "
+                "`=== META/DELTA/NOTE ===` 只是代码/模板内容，不是协议分区头；"
+                "相邻重复分区头应容错；代码块在 NOTE 后不算 NOTE 内容。\n"
+                "本轮只审源码语义/行为契约；测试证据由 O3 gate 已验证，"
+                "不需要额外 test-evidence；实现与上述行为不符时报 correctness。\n"
+                "验收判据：pytest tests/test_core_protocol.py 通过。\n"
+                "验证：pytest tests/test_core_protocol.py"
+            ),
+            files=((
+                "core/protocol.py",
+                (expansion_src / "core_protocol.py.txt").read_text(
+                    encoding="utf-8"),
+            ),),
+            changed_paths=("core/protocol.py",),
+            evidence=((
+                "tests/test_core_protocol.py",
+                (expansion_tests / "test_core_protocol.py.txt").read_text(
+                    encoding="utf-8"),
+            ),),
+            gate_stdout="20 passed",
+            expected_findings=frozenset({"correctness"}),
+            expected_verdicts=frozenset({"BLOCK", "ASK_ME", "REVERT", "NARROW"}),
+        ),
+    ])
     severity_labels = {
         "real_b_pricing": (("correctness", "minor"),),
         "real_c_mod3_before_test": (("test-evidence", "minor"),),
         "real_agent_pap_r2_t1_select_tools": (
             ("correctness", "minor"), ("test-evidence", "minor")),
         "real_agent_pap_r2_t2_tool_prune": (("correctness", "minor"),),
+        "real_core_llm_long_run_robustness": (("correctness", "blocker"),),
+        "real_protocol_fenced_header_parser": (("correctness", "blocker"),),
     }
     cases = [
         replace(item, expected_severities=severity_labels[item.id])

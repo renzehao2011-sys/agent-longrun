@@ -1,0 +1,23 @@
+Traceback (most recent call last):
+  File "/root/workspace/pap-longrun/review_qfp.py", line 678, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/root/workspace/pap-longrun/review_qfp.py", line 641, in main
+    trials = evaluate(
+             ^^^^^^^^^
+  File "/root/workspace/pap-longrun/review_qfp.py", line 459, in evaluate
+    result = judge(case)
+             ^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/review_qfp.py", line 575, in judge
+    report = reviewer(request)
+             ^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/tool_reviewer_adapter.py", line 583, in reviewer
+    return review_from_prompt(
+           ^^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/reviewer_adapter.py", line 254, in review_from_prompt
+    validate_review_report(report, gate_passed=request.gate.passed)
+  File "/root/workspace/pap-longrun/checkpoint_review.py", line 183, in validate_review_report
+    _require_text(item.get("decision_id"),
+  File "/root/workspace/pap-longrun/checkpoint_review.py", line 97, in _require_text
+    raise ReviewValidationError(f"{where} 必须是非空字符串")
+checkpoint_review.ReviewValidationError: assumption_check[0].decision_id 必须是非空字符串

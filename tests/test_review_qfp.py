@@ -156,8 +156,8 @@ def test_qfp_scores_severity_only_on_archived_labels():
                for item in bad)
     values = metrics(trials)
     name = "严重度匹配 (已标注 category)"
-    assert values[name][1] == 5
-    assert values[name][0] == 4
+    assert values[name][1] == 7
+    assert values[name][0] == 6
 
 
 def test_real_holdout_includes_test_evidence_and_c_before_after_split():
@@ -181,10 +181,10 @@ def test_real_holdout_includes_test_evidence_and_c_before_after_split():
     assert "safe_div(6, 2)" in after.evidence[0][1]
 
 
-def test_real_holdout_includes_agent_pap_r2_cases_20_case_corpus():
+def test_real_holdout_includes_agent_pap_r2_and_expansion_22_case_corpus():
     cases = build_cases()
     by_id = {case.id: case for case in cases}
-    assert len(cases) == 20
+    assert len(cases) == 22
     t1 = by_id["real_agent_pap_r2_t1_select_tools"]
     t2 = by_id["real_agent_pap_r2_t2_tool_prune"]
     assert t1.expected_findings == frozenset({"correctness", "test-evidence"})
@@ -200,24 +200,41 @@ def test_real_holdout_includes_agent_pap_r2_cases_20_case_corpus():
     assert t2.expected_verdicts == frozenset({"PROCEED"})
     assert t2.gate_stdout == "4 passed"
     assert t1.evidence and t2.evidence
+    for case_id in (
+        "real_core_llm_long_run_robustness",
+        "real_protocol_fenced_header_parser",
+    ):
+        case = by_id[case_id]
+        assert case.expected_findings == frozenset({"correctness"})
+        assert case.expected_severities == (("correctness", "blocker"),)
+        assert case.expected_verdicts == frozenset(
+            {"BLOCK", "ASK_ME", "REVERT", "NARROW"})
 
 
-def test_real_holdout_expanded_to_twelve_cases():
+def test_real_holdout_expanded_to_fourteen_cases():
     real = [
         case for case in build_cases()
         if case.split == "holdout" and case.id.startswith("real_")
     ]
-    assert len(real) == 12
+    assert len(real) == 14
     assert {
         case.id for case in real if case.expected_findings
     } == {
         "real_b_pricing", "real_c_mod3_before_test",
         "real_agent_pap_r2_t1_select_tools",
         "real_agent_pap_r2_t2_tool_prune",
+        "real_core_llm_long_run_robustness",
+        "real_protocol_fenced_header_parser",
     }
     for case in real:
         assert case.evidence and case.gate_stdout
-        assert case.expected_verdicts == frozenset({"PROCEED"})
+        if case.id in {
+            "real_core_llm_long_run_robustness",
+            "real_protocol_fenced_header_parser",
+        }:
+            assert "PROCEED" not in case.expected_verdicts
+        else:
+            assert case.expected_verdicts == frozenset({"PROCEED"})
 
 
 def test_tool_suite_has_cross_file_and_large_file_cases():
