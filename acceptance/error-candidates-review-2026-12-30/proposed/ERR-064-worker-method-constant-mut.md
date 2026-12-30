@@ -6,9 +6,10 @@
 
 ## 现象
 
-1) attempt4 T3：模型给出 4 空格缩进的 `Worker._allowed` 方法源码，被拒：
+1) attempt4 T3：模型第一次发 `- mut: pap/executor.py#/Worker._allowed`、第二次发 `- mut: pap/executor.py#/_allowed`，两次代码块都按类内 4 空格缩进，下一轮 prompt 分别回填：
 ```
 error=Worker._allowed 的新源码不是合法 Python：unexpected indent
+error=_allowed 的新源码不是合法 Python：unexpected indent
 ```
 2) attempt9 T6：`HINT` 是模块级常量，`- mut: pap/run_task.py#/HINT` 被拒：
 ```
@@ -33,4 +34,4 @@ worker 先 `textwrap.dedent` 源码再解析，插回时按 `node.col_offset` �
 
 ## 现场
 
-`core/worker.py:384` · commit `8d57d79` · `acceptance/t15-agent-pap-long/attempts/attempt4-worker-indent-failure/`、`attempt9-module-constant-unsupported/`
+`core/worker.py:384` · commit `8d57d79` · 相关：ERR-027 · `acceptance/t15-stability-fixes-2026-12-30/evidence/worker-indent-records.json`、`worker-constant-records.json` · `acceptance/t15-agent-pap-long/attempts/attempt4-worker-indent-failure/`、`attempt9-module-constant-unsupported/`

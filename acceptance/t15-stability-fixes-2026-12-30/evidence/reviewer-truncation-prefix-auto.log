@@ -1,0 +1,40 @@
+Traceback (most recent call last):
+  File "/root/workspace/pap-longrun/reviewer_adapter.py", line 226, in _json_object
+    parsed = json.loads(text[start:end + 1])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/lib/python3.12/json/decoder.py", line 338, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/lib/python3.12/json/decoder.py", line 354, in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ^^^^^^^^^^^^^^^^^^^^^^
+json.decoder.JSONDecodeError: Expecting ',' delimiter: line 95 column 6 (char 5586)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "<stdin>", line 18, in <module>
+  File "<frozen runpy>", line 287, in run_path
+  File "<frozen runpy>", line 98, in _run_module_code
+  File "<frozen runpy>", line 88, in _run_code
+  File "acceptance/t20-r2-candidates/script.py", line 71, in <module>
+    trials = evaluate(make_model_judge(reviewer), CASES, repeats=repeats)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/review_qfp.py", line 335, in evaluate
+    result = judge(case)
+             ^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/review_qfp.py", line 451, in judge
+    report = reviewer(request)
+             ^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/tool_reviewer_adapter.py", line 583, in reviewer
+    return review_from_prompt(
+           ^^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/reviewer_adapter.py", line 243, in review_from_prompt
+    report = _json_object(text)
+             ^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/reviewer_adapter.py", line 228, in _json_object
+    raise ReviewerOutputError(f"invalid reviewer JSON: {exc.msg}") from exc
+reviewer_adapter.ReviewerOutputError: invalid reviewer JSON: Expecting ',' delimiter

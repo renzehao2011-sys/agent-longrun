@@ -1,6 +1,0 @@
-attempt4 T3 模型响应给出 4 空格缩进的类方法源码：
-- mut: pap/executor.py#/_allowed
-    def _allowed(self, rel: str) -> bool:
-        ...
-下一轮 prompt 回填：
-error=Worker._allowed 的新源码不是合法 Python：unexpected indent

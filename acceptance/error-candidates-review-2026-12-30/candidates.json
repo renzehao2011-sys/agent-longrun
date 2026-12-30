@@ -9,7 +9,13 @@
     "requires_independent_review": true,
     "requires_human_approval": true,
     "reviewer_cannot_equal_author": true,
-    "human_cannot_equal_reviewer": true
+    "human_cannot_equal_reviewer": true,
+    "require_merge_approval": {
+      "independent_review_verdict": "APPROVE",
+      "reviewer_evidence_required": true,
+      "human_approval_required": true,
+      "merge_approved_required": true
+    }
   },
   "independent_review": null,
   "human_approval": null,
@@ -29,7 +35,10 @@
         "tests/test_core_executor.py"
       ],
       "tests": [
-        "tests/test_core_executor.py"
+        "tests/test_core_executor.py::test_executor_truncated_output_retries_with_higher_budget",
+        "tests/test_core_executor.py::test_executor_truncated_output_aborts_after_limit",
+        "tests/test_core_executor.py::test_executor_truncated_response_not_applied_even_if_parseable",
+        "tests/test_core_llm.py::test_provider_reports_truncation_and_reasoning_tokens"
       ]
     },
     {
@@ -45,10 +54,12 @@
       "evidence": [
         "acceptance/t20-r2-candidates/truncation-before-fix.json",
         "acceptance/t20-r2-candidates/README.md",
-        "tests/test_reviewer_adapter.py"
+        "tests/test_reviewer_adapter.py",
+        "acceptance/t15-stability-fixes-2026-12-30/evidence/reviewer-truncation-prefix-auto.log"
       ],
       "tests": [
-        "tests/test_reviewer_adapter.py"
+        "tests/test_reviewer_adapter.py::test_model_reviewer_increases_budget_after_truncated_output",
+        "tests/test_reviewer_adapter.py::test_model_reviewer_accepts_complete_json_despite_length_finish"
       ]
     },
     {
@@ -64,10 +75,16 @@
       "evidence": [
         "acceptance/t15-agent-pap-long/attempts/attempt4-worker-indent-failure/",
         "acceptance/t15-agent-pap-long/attempts/attempt9-module-constant-unsupported/",
-        "tests/test_core_worker.py"
+        "tests/test_core_worker.py",
+        "acceptance/t15-stability-fixes-2026-12-30/evidence/worker-indent-records.json",
+        "acceptance/t15-stability-fixes-2026-12-30/evidence/worker-constant-records.json"
       ],
       "tests": [
-        "tests/test_core_worker.py"
+        "tests/test_core_worker.py::test_replace_method_accepts_indented_model_code",
+        "tests/test_core_worker.py::test_replace_method_by_simple_name_keeps_indent",
+        "tests/test_core_worker.py::test_dotted_target_rejects_missing_method",
+        "tests/test_core_worker.py::test_replace_module_level_assignment",
+        "tests/test_core_worker.py::test_replace_class_level_assignment"
       ]
     },
     {
@@ -83,10 +100,12 @@
       "evidence": [
         "acceptance/t15-agent-pap-long/attempts/attempt7-secret-guard-crash/",
         "acceptance/t15-agent-longrun-long/attempts/long1-secret-guard-crash/",
-        "tests/test_core_llm.py"
+        "tests/test_core_llm.py",
+        "acceptance/t15-stability-fixes-2026-12-30/evidence/secret-guard-trigger.json"
       ],
       "tests": [
-        "tests/test_core_llm.py"
+        "tests/test_core_llm.py::test_secret_guard_ignores_ordinary_words_and_code_mentions",
+        "tests/test_core_llm.py::test_secret_in_prompt_is_rejected_before_request"
       ]
     },
     {
@@ -104,7 +123,7 @@
         "tests/test_core_llm.py"
       ],
       "tests": [
-        "tests/test_core_llm.py"
+        "tests/test_core_llm.py::test_chunked_read_http_exception_is_retryable_transport"
       ]
     },
     {
@@ -118,11 +137,13 @@
       "status": "Fixed",
       "fix_commit": "8d57d79",
       "evidence": [
-        "acceptance/t15-stability-fixes-2026-12-30/evidence/protocol-fenced-header-error.txt",
-        "tests/test_core_protocol.py"
+        "tests/test_core_protocol.py",
+        "acceptance/t15-stability-fixes-2026-12-30/evidence/protocol-fenced-header-records.json",
+        "acceptance/t15-stability-fixes-2026-12-30/evidence/protocol-4-2-prefix-result.json"
       ],
       "tests": [
-        "tests/test_core_protocol.py"
+        "tests/test_core_protocol.py::test_zone_headers_inside_fenced_code_are_ignored",
+        "tests/test_core_protocol.py::test_duplicate_adjacent_zone_header_is_tolerated"
       ]
     },
     {
@@ -141,7 +162,7 @@
         "tests/test_t20_r2_candidates_evidence.py"
       ],
       "tests": [
-        "tests/test_t20_r2_candidates_evidence.py"
+        "tests/test_t20_r2_candidates_evidence.py::test_t20_r2_candidates_manifest_and_results"
       ]
     }
   ]

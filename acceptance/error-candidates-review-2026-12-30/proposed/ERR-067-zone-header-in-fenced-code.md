@@ -26,4 +26,4 @@ error=E_UNPARSABLE: 分区顺序应为 META/DELTA/NOTE，实为 ['META', 'DELTA'
 
 ## 现场
 
-`core/protocol.py:207` · commit `8d57d79` · `acceptance/t15-stability-fixes-2026-12-30/evidence/protocol-4-2-prefix-result.json`
+`core/protocol.py:207` · commit `8d57d79` · `acceptance/t15-stability-fixes-2026-12-30/evidence/protocol-fenced-header-records.json`、`protocol-4-2-prefix-result.json`

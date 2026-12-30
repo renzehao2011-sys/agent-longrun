@@ -1,0 +1,17 @@
+{
+  "source_log": "/tmp/t15-agent-pap-long4-calls.jsonl",
+  "records": [
+    {
+      "call": 7,
+      "component": "executor",
+      "response_text": "=== META ===\ns: ok\n=== DELTA ===\n- mut: pap/executor.py#/Worker._allowed\n=== NOTE ===\nWorker._allowed 优先读取 mandate allowlist，denylist 仍优先。\n```python\n    def _allowed(self, rel: str) -> bool:\n        allow = self.mandate.get(\"allowlist\", ALLOW)\n        if not any(fnmatch.fnmatch(rel, p) for p in allow):\n            return False\n        return not any(fnmatch.fnmatch(rel, p) for p in DENY)\n```",
+      "next_prompt_error": "error=Worker._allowed 的新源码不是合法 Python：unexpected indent"
+    },
+    {
+      "call": 8,
+      "component": "executor",
+      "response_text": "=== META ===\ns: ok\n=== DELTA ===\n- mut: pap/executor.py#/_allowed\n=== NOTE ===\nmandate 的 allowlist 优先于全局 allowlist；denylist 仍优先生效。\n```python\n    def _allowed(self, rel: str) -> bool:\n        allow = self.mandate.get(\"allowlist\", ALLOW)\n        if not any(fnmatch.fnmatch(rel, p) for p in allow):\n            return False\n        return not any(fnmatch.fnmatch(rel, p) for p in DENY)\n```",
+      "next_prompt_error": "error=_allowed 的新源码不是合法 Python：unexpected indent"
+    }
+  ]
+}

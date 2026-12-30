@@ -8,14 +8,15 @@
 - **数据集版本**：6ccc66398adaf3516641bf69e4b2d80e88927227
 
 ## 现象
+
 真实长轨迹运行中断：
 ```
 core.llm.LLMConfigError: 明文密钥出现在将要发送的内容里（sk-…）
 ```
-触发 prompt 是普通历史/源码文本中的 `task-input`（包含子串 `sk-`）。
+旧实现使用无边界子串检查 `"sk-" in text`；任何含 `sk-` 的普通文本都会误报。原始记录中 attempt7 的 historian 输出含普通短语 `task-input`（含子串 `sk-`），long1 的任务 prompt 也含 `task-input`（见 `evidence/secret-guard-trigger.json` 的原始记录行）。
 
 ## 复现
-`acceptance/t15-agent-pap-long/attempts/attempt7-secret-guard-crash/run.log` 与 `acceptance/t15-agent-longrun-long/attempts/long1-secret-guard-crash/run.log`。
+`acceptance/t15-stability-fixes-2026-12-30/evidence/secret-guard-trigger.json`（原始 historian 输出与 long1 prompt 片段）+ `acceptance/t15-agent-pap-long/attempts/attempt7-secret-guard-crash/run.log`、`acceptance/t15-agent-longrun-long/attempts/long1-secret-guard-crash/run.log` 的 traceback。
 
 ## 根因
 `assert_no_secret_in` 用 `prefix in text` 对 `"sk-"`/`"Bearer "` 做无边界子串匹配，普通单词/测试夹具（如 task-input、sk-secret）也会命中；长任务必然在历史源码/测试里遇到。
@@ -29,6 +30,6 @@ core.llm.LLMConfigError: 明文密钥出现在将要发送的内容里（sk-…�
 
 ## 证据
 - T15-F14 → 拟 ERR-065；修复 commit `8d57d79`
-- 证据路径：acceptance/t15-agent-pap-long/attempts/attempt7-secret-guard-crash/；acceptance/t15-agent-longrun-long/attempts/long1-secret-guard-crash/；tests/test_core_llm.py
+- 证据路径：acceptance/t15-stability-fixes-2026-12-30/evidence/secret-guard-trigger.json；acceptance/t15-agent-pap-long/attempts/attempt7-secret-guard-crash/；acceptance/t15-agent-longrun-long/attempts/long1-secret-guard-crash/；tests/test_core_llm.py
 
 拟新增条目见 `proposed/ERR-065-secret-guard-substring-false-positive.md`；需独立审查 + 人工审批。

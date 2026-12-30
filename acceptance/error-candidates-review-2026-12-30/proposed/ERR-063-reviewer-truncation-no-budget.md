@@ -26,4 +26,4 @@ reviewer_adapter.ReviewerOutputError: invalid reviewer JSON: Expecting ',' delim
 
 ## 现场
 
-`reviewer_adapter.py:234` · commit `40ed424` · `acceptance/t20-r2-candidates/truncation-before-fix.json`、`result-model-6x.json`、`result-auto-6x.json`
+`reviewer_adapter.py:234` · commit `40ed424` · `acceptance/t20-r2-candidates/truncation-before-fix.json`、`result-model-6x.json`、`result-auto-6x.json` · 原始 traceback：`acceptance/t15-stability-fixes-2026-12-30/evidence/reviewer-truncation-prefix-auto.log`

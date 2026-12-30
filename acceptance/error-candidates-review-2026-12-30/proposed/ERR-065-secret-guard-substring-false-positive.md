@@ -10,7 +10,7 @@
 ```
 core.llm.LLMConfigError: 明文密钥出现在将要发送的内容里（sk-…）
 ```
-触发 prompt 是普通历史/源码文本中的 `task-input`（包含子串 `sk-`）。
+旧实现使用无边界子串检查 `"sk-" in text`；任何含 `sk-` 的普通文本都会误报。原始记录中 attempt7 的 historian 输出含普通短语 `task-input`（含子串 `sk-`），long1 的任务 prompt 也含 `task-input`（见 `evidence/secret-guard-trigger.json` 的原始记录行）。
 
 ## 根因
 
@@ -27,4 +27,4 @@ core.llm.LLMConfigError: 明文密钥出现在将要发送的内容里（sk-…�
 
 ## 现场
 
-`core/llm.py:21` · commit `8d57d79` · `acceptance/t15-agent-pap-long/attempts/attempt7-secret-guard-crash/`、`acceptance/t15-agent-longrun-long/attempts/long1-secret-guard-crash/`
+`core/llm.py:21` · commit `8d57d79` · `acceptance/t15-stability-fixes-2026-12-30/evidence/secret-guard-trigger.json` · `acceptance/t15-agent-pap-long/attempts/attempt7-secret-guard-crash/`、`acceptance/t15-agent-longrun-long/attempts/long1-secret-guard-crash/`

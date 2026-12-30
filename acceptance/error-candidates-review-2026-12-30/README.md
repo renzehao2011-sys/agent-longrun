@@ -5,7 +5,7 @@ error-dataset 候选合并材料。**当前仅待审查，未修改 error-datase
 
 - 候选作者：`agent`（不能作为独立审查人或人工审批人）
 - error-dataset pin：`6ccc66398adaf3516641bf69e4b2d80e88927227`（61 条）
-- pap-longrun 验证基线：`./run.sh` **336 passed**（HEAD `7675da4`）
+- pap-longrun 验证基线：`./run.sh` **338 passed**（当前；修复提交时点 `7675da4` 为 336，审阅包测试加入后为 338；包初版 HEAD `c768b5a`）
 - 修复提交：`8d57d79`（core 稳定性修复）、`40ed424`（reviewer 截断修复与 T20 复核）
 - 状态：`pending_review`，`merge_approved=false`
 
@@ -18,7 +18,7 @@ error-dataset 候选合并材料。**当前仅待审查，未修改 error-datase
 | T15-F13 | ERR-064 | S1 | `8d57d79` | worker mut 不支持类内缩进方法、`Class.method`、模块级常量 | `acceptance/t15-agent-pap-long/attempts/attempt4-*`、`attempt9-*`、`tests/test_core_worker.py` |
 | T15-F14 | ERR-065 | S1 | `8d57d79` | 密钥检查裸子串匹配，`task-input` 等普通文本误报 | `acceptance/t15-agent-pap-long/attempts/attempt7-secret-guard-crash/`、`acceptance/t15-agent-longrun-long/attempts/long1-secret-guard-crash/` |
 | T15-F15 | ERR-066 | S1 | `8d57d79` | `http.client.HTTPException` 未归为可重试传输错误，长轨迹崩溃 | `acceptance/t15-agent-longrun-long/attempts/long3-http-exception-crash/` |
-| T15-F16 | ERR-067 | S1 | `8d57d79` | 协议解析把 fenced code 内的分区头当协议头，修改 `PROTOCOL_HINT` 被拒 | `evidence/protocol-fenced-header-error.txt`、`tests/test_core_protocol.py` |
+| T15-F16 | ERR-067 | S1 | `8d57d79` | 协议解析把 fenced code 内的分区头当协议头，修改 `PROTOCOL_HINT` 被拒 | `evidence/protocol-fenced-header-records.json`、`tests/test_core_protocol.py` |
 | T15-F17 | ERR-068 | S3 | `40ed424` | T20 R2 候选 `gate_stdout` 把两文件合计 `14 passed` 写进单文件 case | `acceptance/t20-r2-candidates/README.md`、`tests/test_t20_r2_candidates_evidence.py` |
 
 结构化索引见 [`candidates.json`](./candidates.json)，候选快照在 `candidates/`，
@@ -34,9 +34,16 @@ error-dataset 候选合并材料。**当前仅待审查，未修改 error-datase
 3. 所有 proposed 条目都还没写入 error-dataset，没有改
    `errors/README.md`、`errors/CATEGORIES.md`、根 `README.md` 或计数。
 4. 修复后结果见 `acceptance/t20-r2-candidates/` 与
-   `acceptance/t20-qfp-recheck-2026-12-30/`；本轮验证门禁 `./run.sh` 336 passed。
+   `acceptance/t20-qfp-recheck-2026-12-30/`；本轮验证门禁 `./run.sh` 338 passed。
 
 ## 审批状态
+
+按 `error_registry.require_merge_approval` 的审批门：
+
+- `independent_review.verdict` 必须是 `APPROVE`，且 reviewer 与 evidence 均非空；
+- reviewer 不能等于候选作者（`agent`）；
+- 人工审批必须有 approver，且不能等于独立审查人；
+- 以上满足后 `merge_approved` 才能置 `true`。
 
 ```text
 独立审查：待进行（reviewer 不能等于 author=agent）

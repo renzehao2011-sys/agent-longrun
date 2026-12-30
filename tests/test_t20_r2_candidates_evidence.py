@@ -38,6 +38,9 @@ def test_t20_r2_candidates_manifest_and_results():
     assert len(result["cases"]) == 2
     assert all(t["action"] == "PROCEED" for t in result["trials"])
     assert result["metrics"]["完整匹配"] == [1, 4]
+    script = (EVIDENCE / "script.py").read_text(encoding="utf-8")
+    assert "gate_stdout='4 passed'" in script
+    assert "gate_stdout='14 passed'" not in script
     for reviewer, exact in (("model", 6), ("auto", 5)):
         recheck = json.loads(
             (EVIDENCE / f"result-{reviewer}-6x.json").read_text(

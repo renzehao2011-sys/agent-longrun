@@ -14,7 +14,7 @@ error=E_UNPARSABLE: 分区顺序应为 META/DELTA/NOTE，实为 ['META', 'DELTA'
 ```
 
 ## 复现
-`acceptance/t15-stability-fixes-2026-12-30/evidence/protocol-4-2-prefix-result.json` 与 `protocol-fenced-header-error.txt`。
+`acceptance/t15-stability-fixes-2026-12-30/evidence/protocol-4-2-prefix-result.json`（事件结果）+ `protocol-fenced-header-records.json`（call 13 原始响应与 call 14 error 原文）。
 
 ## 根因
 `parse_response` 对整段文本按行收集所有 `=== ... ===` 头，没有跳过 fenced code 块；`split_zones` 在 NOTE 后遇到 fence 退出后，代码块内仍出现可见头行时会覆盖 zones。修改含模板头（协议/常量/测试）的文件会触发误判。
@@ -28,6 +28,6 @@ error=E_UNPARSABLE: 分区顺序应为 META/DELTA/NOTE，实为 ['META', 'DELTA'
 
 ## 证据
 - T15-F16 → 拟 ERR-067；修复 commit `8d57d79`
-- 证据路径：acceptance/t15-stability-fixes-2026-12-30/evidence/protocol-fenced-header-error.txt；tests/test_core_protocol.py
+- 证据路径：acceptance/t15-stability-fixes-2026-12-30/evidence/protocol-fenced-header-records.json；acceptance/t15-stability-fixes-2026-12-30/evidence/protocol-4-2-prefix-result.json；tests/test_core_protocol.py
 
 拟新增条目见 `proposed/ERR-067-zone-header-in-fenced-code.md`；需独立审查 + 人工审批。

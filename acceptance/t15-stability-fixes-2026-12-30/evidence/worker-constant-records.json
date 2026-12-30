@@ -1,0 +1,11 @@
+{
+  "source_log": "/tmp/t15-agent-pap-long9-calls.jsonl",
+  "records": [
+    {
+      "call": 25,
+      "component": "executor",
+      "response_text": "=== META ===\ns: ok\nconf: 0.99\nnext: ME\nintent: mutate\ntokens_used: 0 / 400\nverify: PENDING\nartifacts: []\n=== DELTA ===\n- mut: pap/run_task.py#/HINT\n=== NOTE ===\n补 HINT 七行 META 与三区模板。\n```python\nHINT = (\"\\n\\n# 输出格式（必须遵守）\\n每一轮回复必须以 `=== META ===` 开头，\"\n        \"按三区给：META / DELTA / NOTE；代码块放在 NOTE 之后。\\n\"\n        \"=== META ===\\n\"\n        \"s: ok\\n\"\n        \"conf: 0.90\\n\"\n        \"next: ME\\n\"\n        \"intent: mutate\\n\"\n        \"tokens_used: 0 / 400\\n\"\n        \"verify: PENDING\\n\"\n        \"artifacts: []\\n\"\n        \"=== DELTA ===\\n\"\n        \"- mut: <路径>#/<函数名>\\n\"\n        \"=== NOTE ===\\n\"\n        \"<=120 字\\n\"\n        \"# 改源码的写法\\nDELTA 写 `- mut: <路径>#/函数名`，代码块只放那一个函数的完整源码。\\n\"\n        \"# 只改 docstring 时：写 `- mut: <路径>#/函数名.__doc__`，代码块里只放 docstring 字符串。\\n\"\n        \"# 路径\\n路径必须逐字照抄任务里给出的那个，不要自己拼。\\n\"\n        \"# NOTE\\nNOTE 不超过 120 字。\\n\")\n```",
+      "next_prompt_error": "error=代码块里没有 def HINT，无法新增函数"
+    }
+  ]
+}

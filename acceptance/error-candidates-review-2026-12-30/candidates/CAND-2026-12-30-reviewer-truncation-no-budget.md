@@ -14,7 +14,7 @@ reviewer_adapter.ReviewerOutputError: invalid reviewer JSON: Expecting ',' delim
 ```
 
 ## 复现
-`acceptance/t20-r2-candidates/truncation-before-fix.json`：`finish_length_calls`、`finish_length_empty_text` 与 auto 崩溃记录。
+`acceptance/t20-r2-candidates/truncation-before-fix.json` 记录修复前 model/auto 的 length 调用与 auto 中断统计；原始 traceback 见 `acceptance/t15-stability-fixes-2026-12-30/evidence/reviewer-truncation-prefix-auto.log`（`ReviewerOutputError: invalid reviewer JSON: Expecting ',' delimiter`）。
 
 ## 根因
 `review_from_prompt` 每次重试都传固定 `max_tokens=2200`（deepseek-flash 有效最低 5000），不检查 `finish_reason`，也不提高输出预算；推理模型可能连续把预算耗尽在 reasoning 上，正文为空或半截 JSON，2 次重试后仍失败并向上抛错。
@@ -28,6 +28,6 @@ reviewer_adapter.ReviewerOutputError: invalid reviewer JSON: Expecting ',' delim
 
 ## 证据
 - T15-F12 → 拟 ERR-063；修复 commit `40ed424`
-- 证据路径：acceptance/t20-r2-candidates/truncation-before-fix.json；acceptance/t20-r2-candidates/README.md；tests/test_reviewer_adapter.py
+- 证据路径：acceptance/t20-r2-candidates/truncation-before-fix.json；acceptance/t15-stability-fixes-2026-12-30/evidence/reviewer-truncation-prefix-auto.log；acceptance/t20-r2-candidates/README.md；tests/test_reviewer_adapter.py
 
 拟新增条目见 `proposed/ERR-063-reviewer-truncation-no-budget.md`；需独立审查 + 人工审批。

@@ -401,11 +401,20 @@ constraint: 不改 accepted A/B/C 夹具；保留 legacy v_lean 686B、T7 上下
 
 <!-- handoff
 step: error-candidates-packet-2026-12-30
-progress: 整理 2026-12-29～30 稳定性修复的新增错误候选审阅包（未合并）。7 条候选 T15-F11–F17 拟 ERR-062–068：runner 截断未识别、reviewer 截断预算、worker 类方法/常量 mut、密钥子串误报、HTTPException 未重试、协议 fenced code 分区头、T20 gate_stdout 错误。包在 acceptance/error-candidates-review-2026-12-30/（candidates/proposed/evidence/candidates.json/MANIFEST）；来源候选在 acceptance/t15-stability-fixes-2026-12-30/error-candidates/；pinned error-dataset 6ccc663（61 条），merge_approved=false，独立审查/人工审批均待进行；新增 tests/test_error_candidate_review_2026_12_30.py。./run.sh 336 passed。
+progress: 整理 2026-12-29～30 稳定性修复的新增错误候选审阅包（未合并）。7 条候选 T15-F11–F17 拟 ERR-062–068：runner 截断未识别、reviewer 截断预算、worker 类方法/常量 mut、密钥子串误报、HTTPException 未重试、协议 fenced code 分区头、T20 gate_stdout 错误。包在 acceptance/error-candidates-review-2026-12-30/（candidates/proposed/evidence/candidates.json/MANIFEST）；来源候选在 acceptance/t15-stability-fixes-2026-12-30/error-candidates/；pinned error-dataset 6ccc663（61 条），merge_approved=false，独立审查/人工审批均待进行；新增 tests/test_error_candidate_review_2026_12_30.py。./run.sh 338 passed（审阅包测试加入后）。
 decision: 先只整理审阅包，不改 error-dataset；ERR-064 需注意与既有 ERR-027 的关系；ERR-068 是 S3 证据数据错误可人工决定是否收入；等用户审阅并给出独立审查与人工审批后再合并。
 why: 用户要求先整理错误集新增供其审阅；按 O5 规则合并必须独立审查 + 人工审批，候选作者 agent 不能自审/自批。
 pitfall: 候选包尚未合并、未改错误集计数；来源候选文件的证据路径与 proposed 条目应保持一致；真正合并时需同步 error-dataset README/CATEGORIES/计数并通过 lint。
 constraint: 不改 accepted A/B/C 夹具；保留 legacy v_lean 686B、T7 栈、O4 正本；默认 executor_role/text、reviewer auto；真实模型实验不入离线门禁；error-dataset 合并需独立审查+人工审批；已有 tag 不移动。
+-->
+
+<!-- handoff
+step: error-candidates-review-fixes-2026-12-31
+progress: 按用户审查意见修正审阅包：验证基线改为当前 338 passed（说明修复时点 7675da4 为 336）；F12 补 reviewer 前修复原始 traceback（reviewer-truncation-prefix-auto.log）；F13/F16 用原始调用日志生成 records JSON（worker-indent-records/worker-constant-records/protocol-fenced-header-records），删除手写摘录；F14 补 secret-guard-trigger.json 原始 historian/long1 prompt；ERR-064 现场加“相关：ERR-027”；candidates.json tests 改具体 test_... 名并加 merge_gate.require_merge_approval；README 补 require_merge_approval 的 APPROVE+reviewer evidence 要求；F17 gate_stdout 断言加入现有测试（测试总数不变）。仍需独立审查 + 人工审批，未改 error-dataset。
+decision: 逐条按审阅意见修订候选包，不合并/不改标签；ERR-064 保留相关 ERR-027 但不改旧条目；ERR-068 保留为 S3。
+why: 用户复核已确认整体成立并指出证据/数字不一致；修复后每条现象的引文均来自落盘原始记录，便于独立复核。
+pitfall: 原始记录是从 /tmp 调用日志抽取生成，failing request 本身在 assert_no_secret_in 处未被记录（已在 secret-guard-trigger.json 说明）；候选包仍需合并前再次 lint/人工审批。
+constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、T7 栈、O4 正本保留；error-dataset 未改（61 条，pin 6ccc663）；真实模型实验不入离线门禁；已有 tag 不移动。
 -->
 
 ## 依赖顺序
@@ -712,7 +721,7 @@ error-dataset 新候选合并、T15-F1/F2/F3、T31-b3、T31-c10；需要真实�
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**336 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**338 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
