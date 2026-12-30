@@ -1,0 +1,12 @@
+c87c70640471639aa332fce4297636cba407af7d55f07a204d2f3701db5f8f68  README.md
+cba5a4152e0287a0e73332cbe21eeaabca10d203cc7ba67be9f4b00b6e0aac78  error-candidates/CAND-2026-12-30-http-exception-not-retryable.md
+b717844a11d8b72498840193a79ec2386b601b8072a95c3a20fad5b2a2f51d05  error-candidates/CAND-2026-12-30-reasoning-truncation-loop.md
+921a984b7537cc666ab5658688678ce15db93bf92dfe0301ceb09e858ee1abe0  error-candidates/CAND-2026-12-30-reviewer-truncation-no-budget.md
+3ca52de7217ff36a6b42ade06f150a8be44caa6eee1e5364e767a97f015c1fd2  error-candidates/CAND-2026-12-30-secret-guard-substring-false-positive.md
+7bd3a897aa74b5bc0006328a1626592dc1586215ae3b001bf0d1ad06a43c04a3  error-candidates/CAND-2026-12-30-t20-gate-stdout-wrong-count.md
+0779fe4db8d9004298c362c4417cba6974f833659a97bbe65e4dbfee625d9b73  error-candidates/CAND-2026-12-30-worker-method-constant-mut.md
+13207979becabf86d81620f6fce5c0b97716b3e18ab5e0d479af0cf07d640509  error-candidates/CAND-2026-12-30-zone-header-in-fenced-code.md
+0a2fe82ed5bf65fb627be946d3b641eb350425283e482e5d253d0e36b82abcfb  evidence/protocol-4-2-prefix-result.json
+c9a32ccdc540e34d1cc0eb5caddd4addbee71cacfb1a8158d8b6cfbc24e130a1  evidence/protocol-fenced-header-error.txt
+cae26785c3b89ede9c30423d54d167a03cd8b3dbc12e0167237bb082985ebfd9  evidence/worker-constant-error.txt
+1cb6dd6d76476b2336375b1e9437e9c4b264c1a074c8822c42b5af2d2e3ad105  evidence/worker-indent-error.txt

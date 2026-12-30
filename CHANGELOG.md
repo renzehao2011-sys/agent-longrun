@@ -1,5 +1,13 @@
 # 变更记录
 
+## [未发布] - 2026-12-30
+
+- 整理 T15 稳定性新增错误候选审阅包（7 条 T15-F11–F17 拟 ERR-062–068）：
+  runner/reviewer 截断处理、worker 类方法/常量 mut、密钥子串误报、
+  HTTPException 传输重试、协议 fenced code 分区头、T20 gate_stdout 数据错误；
+  审阅包在 `acceptance/error-candidates-review-2026-12-30/`，**待独立审查 +
+  人工审批，未修改 error-dataset**。离线门禁：**338 passed**。
+
 ## [v0.9.6] - 2026-12-30
 
 主题：**T20 reviewer 截断重试修复 + auto/model 复核；R2 候选标签口径与待选项记录。**

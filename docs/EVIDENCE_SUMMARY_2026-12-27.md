@@ -6,8 +6,9 @@
 
 > 2026-12-27～30 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling/T15-R2/T24/T20
-> 证据与成本加权设计；v0.9.6 tag 当前门禁 **336 passed**；`v0.9.5` tag 为
-> 333、`v0.9.3` tag 为 311；`v0.9.2` tag 为 304；`v0.9.1` tag 本身仍是 288。
+> 证据与成本加权设计；v0.9.6 tag 当前门禁 **336 passed**；当前 main
+> **338 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
+> 为 304；`v0.9.1` tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
 
@@ -139,7 +140,7 @@ model/auto 均 53/54（同一 case 波动）；tool suite auto 5/6、model 2/6�
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 336 passed
+./run.sh                       # 338 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

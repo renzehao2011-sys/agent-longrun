@@ -1,0 +1,30 @@
+# ERR-066：urllib 分块读取异常未归为可重试传输错误，长轨迹直接崩溃
+
+- **日期**：2026-12-30 ｜ **级别**：S1 ｜ **状态**：Fixed
+- **模块**：core/llm.py
+- **分类**：pap-longrun / 执行与验收
+
+## 现象
+
+long3 运行在模型请求处崩溃：
+```
+http.client.IncompleteRead: IncompleteRead(0 bytes read)
+```
+异常未被 `_request_json` 转为可重试的 `LLMTransportError`，整个 run 终止。
+
+## 根因
+
+`_request_json` 的 except 只覆盖 `urllib.error.URLError`/`TimeoutError`/`OSError`；`http.client.IncompleteRead` 属于 `http.client.HTTPException`，不在捕获列表，于是透传崩溃。
+
+## 解决
+
+except 增加 `http.client.HTTPException`，转成 `LLMTransportError(retryable=True)`，沿用客户端重试；commit `8d57d79`。
+
+## 预防
+
+- [x] 分块读取中断等 HTTPException 归为可重试传输错误
+- [x] 回归 `tests/test_core_llm.py::test_chunked_read_http_exception_is_retryable_transport`
+
+## 现场
+
+`core/llm.py:138` · commit `8d57d79` · `acceptance/t15-agent-longrun-long/attempts/long3-http-exception-crash/`

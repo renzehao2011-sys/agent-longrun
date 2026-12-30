@@ -1,0 +1,148 @@
+{
+  "schema": "error-candidate-review-v1",
+  "created": "2026-12-30",
+  "author": "agent",
+  "status": "pending_review",
+  "merge_approved": false,
+  "pinned_error_dataset_commit": "6ccc66398adaf3516641bf69e4b2d80e88927227",
+  "merge_gate": {
+    "requires_independent_review": true,
+    "requires_human_approval": true,
+    "reviewer_cannot_equal_author": true,
+    "human_cannot_equal_reviewer": true
+  },
+  "independent_review": null,
+  "human_approval": null,
+  "candidates": [
+    {
+      "id": "T15-F11",
+      "proposed_error_id": "ERR-062",
+      "title": "推理输出耗尽 max_tokens 后截断，runner 误当格式错并循环",
+      "candidate_file": "candidates/CAND-2026-12-30-reasoning-truncation-loop.md",
+      "candidate_source": "acceptance/t15-stability-fixes-2026-12-30/error-candidates/CAND-2026-12-30-reasoning-truncation-loop.md",
+      "proposed_entry": "proposed/ERR-062-reasoning-truncation-loop.md",
+      "severity": "S1",
+      "status": "Fixed",
+      "fix_commit": "8d57d79",
+      "evidence": [
+        "acceptance/t15-agent-pap-long/attempts/attempt8-truncated-response-no-code/",
+        "tests/test_core_executor.py"
+      ],
+      "tests": [
+        "tests/test_core_executor.py"
+      ]
+    },
+    {
+      "id": "T15-F12",
+      "proposed_error_id": "ERR-063",
+      "title": "reviewer 输出被截断时不提高预算，T20 复核中断",
+      "candidate_file": "candidates/CAND-2026-12-30-reviewer-truncation-no-budget.md",
+      "candidate_source": "acceptance/t15-stability-fixes-2026-12-30/error-candidates/CAND-2026-12-30-reviewer-truncation-no-budget.md",
+      "proposed_entry": "proposed/ERR-063-reviewer-truncation-no-budget.md",
+      "severity": "S1",
+      "status": "Fixed",
+      "fix_commit": "40ed424",
+      "evidence": [
+        "acceptance/t20-r2-candidates/truncation-before-fix.json",
+        "acceptance/t20-r2-candidates/README.md",
+        "tests/test_reviewer_adapter.py"
+      ],
+      "tests": [
+        "tests/test_reviewer_adapter.py"
+      ]
+    },
+    {
+      "id": "T15-F13",
+      "proposed_error_id": "ERR-064",
+      "title": "worker mut 不接受类内缩进方法、Class.method 和模块级常量",
+      "candidate_file": "candidates/CAND-2026-12-30-worker-method-constant-mut.md",
+      "candidate_source": "acceptance/t15-stability-fixes-2026-12-30/error-candidates/CAND-2026-12-30-worker-method-constant-mut.md",
+      "proposed_entry": "proposed/ERR-064-worker-method-constant-mut.md",
+      "severity": "S1",
+      "status": "Fixed",
+      "fix_commit": "8d57d79",
+      "evidence": [
+        "acceptance/t15-agent-pap-long/attempts/attempt4-worker-indent-failure/",
+        "acceptance/t15-agent-pap-long/attempts/attempt9-module-constant-unsupported/",
+        "tests/test_core_worker.py"
+      ],
+      "tests": [
+        "tests/test_core_worker.py"
+      ]
+    },
+    {
+      "id": "T15-F14",
+      "proposed_error_id": "ERR-065",
+      "title": "密钥检查用裸子串，task-input 等普通文本误报为明文密钥",
+      "candidate_file": "candidates/CAND-2026-12-30-secret-guard-substring-false-positive.md",
+      "candidate_source": "acceptance/t15-stability-fixes-2026-12-30/error-candidates/CAND-2026-12-30-secret-guard-substring-false-positive.md",
+      "proposed_entry": "proposed/ERR-065-secret-guard-substring-false-positive.md",
+      "severity": "S1",
+      "status": "Fixed",
+      "fix_commit": "8d57d79",
+      "evidence": [
+        "acceptance/t15-agent-pap-long/attempts/attempt7-secret-guard-crash/",
+        "acceptance/t15-agent-longrun-long/attempts/long1-secret-guard-crash/",
+        "tests/test_core_llm.py"
+      ],
+      "tests": [
+        "tests/test_core_llm.py"
+      ]
+    },
+    {
+      "id": "T15-F15",
+      "proposed_error_id": "ERR-066",
+      "title": "urllib 分块读取异常未归为可重试传输错误，长轨迹直接崩溃",
+      "candidate_file": "candidates/CAND-2026-12-30-http-exception-not-retryable.md",
+      "candidate_source": "acceptance/t15-stability-fixes-2026-12-30/error-candidates/CAND-2026-12-30-http-exception-not-retryable.md",
+      "proposed_entry": "proposed/ERR-066-http-exception-not-retryable.md",
+      "severity": "S1",
+      "status": "Fixed",
+      "fix_commit": "8d57d79",
+      "evidence": [
+        "acceptance/t15-agent-longrun-long/attempts/long3-http-exception-crash/",
+        "tests/test_core_llm.py"
+      ],
+      "tests": [
+        "tests/test_core_llm.py"
+      ]
+    },
+    {
+      "id": "T15-F16",
+      "proposed_error_id": "ERR-067",
+      "title": "协议解析把代码块内的分区头当协议头，修改 PROTOCOL_HINT 被拒绝",
+      "candidate_file": "candidates/CAND-2026-12-30-zone-header-in-fenced-code.md",
+      "candidate_source": "acceptance/t15-stability-fixes-2026-12-30/error-candidates/CAND-2026-12-30-zone-header-in-fenced-code.md",
+      "proposed_entry": "proposed/ERR-067-zone-header-in-fenced-code.md",
+      "severity": "S1",
+      "status": "Fixed",
+      "fix_commit": "8d57d79",
+      "evidence": [
+        "acceptance/t15-stability-fixes-2026-12-30/evidence/protocol-fenced-header-error.txt",
+        "tests/test_core_protocol.py"
+      ],
+      "tests": [
+        "tests/test_core_protocol.py"
+      ]
+    },
+    {
+      "id": "T15-F17",
+      "proposed_error_id": "ERR-068",
+      "title": "T20 R2 候选 gate_stdout 把两文件合计 14 passed 写进单文件 case",
+      "candidate_file": "candidates/CAND-2026-12-30-t20-gate-stdout-wrong-count.md",
+      "candidate_source": "acceptance/t15-stability-fixes-2026-12-30/error-candidates/CAND-2026-12-30-t20-gate-stdout-wrong-count.md",
+      "proposed_entry": "proposed/ERR-068-t20-gate-stdout-wrong-count.md",
+      "severity": "S3",
+      "status": "Fixed",
+      "fix_commit": "40ed424",
+      "evidence": [
+        "acceptance/t20-r2-candidates/README.md",
+        "acceptance/t20-r2-candidates/script.py",
+        "tests/test_t20_r2_candidates_evidence.py"
+      ],
+      "tests": [
+        "tests/test_t20_r2_candidates_evidence.py"
+      ]
+    }
+  ]
+}
