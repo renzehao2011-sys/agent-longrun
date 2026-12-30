@@ -35,3 +35,31 @@ expected 来自归档审查，且两处缺陷随后已在 agent-pap `c2ecdd2` �
 
 复算：`script.py`、`result.json`、`run.log`；源码/测试副本以 `.py.txt` 存在 `sources/`、`tests/`（避免触发
 仓库的 vendor-import 扫描）。
+
+## 2026-12-30 人工确认与待选候选
+
+人工确认口径（仅记录，暂不冻结进 `review_qfp.py` 主 corpus）：
+
+- T1 expected：`correctness` + `test-evidence`；
+- T2 expected：仅 `correctness`；`test-evidence` 仍记为待确认，不计入本轮
+  expected；
+- 两题继续保留在候选区，不加入主 corpus。
+
+后续可选的候选（均**暂不加入**，等人工决定）：
+
+1. **clean 负例**：`acceptance/t15-long-ac5/ws/reviews/` 的 T1–T4、
+   `acceptance/t15-long-ac1/ws/reviews/` 的 T6、
+   `acceptance/t15-long-ac4/ws/reviews/` 的 T9，共 6 个归档审查
+   PROCEED/0 findings；可用于测误报，但都是小仓库单行改动，检测价值较低。
+2. **特殊门禁失败题**：`acceptance/t15-long-ac5/attempts/attempt1-milestone-gate/`
+   的 T1 NARROW/`test-evidence` major；源于已修复的 T15-F10 门禁层 bug，
+   不建议作为普通 T20 题。
+3. **新的真实项目 diff（尚无标签）**：agent-pap 6 任务的 T3–T6
+   （executor allowlist、compiler、envelope、run_task/HINT）与 agent-longrun
+   快照 4 任务（worker、llm、protocol、executor）；需先跑 reviewer 并由人工
+   确认 expected 后才可成为候选。
+4. 已有其他归档：B T3 的 `correctness` minor 已在主 corpus
+   （`real_b_pricing`），不重复加；`acceptance/runs/a/reviews/R1.json` 的
+   ASK_ME 旧结果与当前 A T3 clean 标签冲突，不选。
+
+决定：以上待选项暂时只记录，不修改主 corpus；后续由人工选择。

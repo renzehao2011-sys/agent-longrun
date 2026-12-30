@@ -372,6 +372,15 @@ pitfall: 每阈值只 1 次、单任务集、模型随机性；4/2 也完成，�
 constraint: 不改 accepted A/B/C 夹具；保留 legacy v_lean 686B、T7 栈、O4 正本；默认 executor_role/text；真实实验不入离线门禁；T20 候选标签待人工确认；不移动已有 tag。
 -->
 
+<!-- handoff
+step: t20-candidates-pending-2026-12-30
+progress: 用户确认 T20 R2 两候选标签口径：T1 expected={'correctness','test-evidence'}，T2 expected={'correctness'}（T2 test-evidence 仍待确认）；暂不冻结进 review_qfp.py 主 corpus。已记录后续待选项：AC5 T1–T4、AC1 T6、AC4 T9 共 6 个 clean 归档（低价值负例）；AC5 attempt1 T1 NARROW/test-evidence major（T15-F10 门禁 bug 特殊题，不建议普通用）；agent-pap 6 任务 T3–T6 与 agent-longrun 4 任务的新真实 diff（尚无 review 标签，需先跑 reviewer + 人工确认）；B T3 已在主 corpus 不重复；acceptance/runs/a/reviews/R1.json 旧 ASK_ME 与 A T3 clean 冲突不选。证据 acceptance/t20-r2-candidates/README.md；./run.sh 333 passed。
+decision: 待选项只记录、不修改主 corpus；T20 R2 标签先保留在候选区；后续由人工决定是否扩充 clean 负例或从新真实 diff 生成候选。
+why: 用户要求先记下待选项以后再决定；当前主 corpus 标签冻结需人工确认，不能按模型输出回写；新真实 diff 还缺归档审查标签。
+pitfall: 6 个 clean 归档都是自造小仓库单行改动，检测价值低；AC5 NARROW 是已修复门禁 bug 的产物，不能当普通题；新真实 diff 需要新跑 reviewer 并人工确认；R1 旧结果与现有 clean 标签冲突。
+constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、T7 栈、O4 正本保留；默认 executor_role/text；真实模型实验不入离线门禁；主 corpus 暂不动；T20 整体仍未宣称通过。
+-->
+
 ## 依赖顺序
 
 ```
@@ -633,7 +642,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T15-AGENT-LONGRUN-LONG** | agent-longrun 快照真实长轨迹 | ✅ 2026-12-30 | `d70e62a` 快照 4 个真实修复任务：4/4 done、39 tests passed、archive 8（6 compacted/2 live/1 compartment）、historian 1 次；long1/2/3 的密钥误报、截断、HTTPException 崩溃证据保留；证据 `acceptance/t15-agent-longrun-long/`。 |
 | **T24-THRESHOLD-PILOT** | historian 阈值校准 pilot（12 任务长轨迹） | ✅ 2026-12-29 | 8/2 基线 46 calls/72770/19442；4/2 59 calls/122811/25296；2/1 78 calls/189440/39129；16/4 55 calls/61680/30284；均 12/12 done；默认 8/2 暂不调；证据 `acceptance/t24-threshold-pilot/`。 |
 | **T24-REAL-THRESHOLD** | historian 阈值真实轨迹采样（4 任务） | ✅ 2026-12-30 | agent-longrun 快照 4 任务：8/2 4/4 done/weighted 4,054,705；4/2 4/4/5,201,785；2/1 1/4 后 `E_OUTPUT_TRUNCATED`/7,314,311；16/4 4/4/4,351,146 且未触发压缩；默认 8/2 保持不动；单次样本、仍属长期 T24；证据 `acceptance/t24-real-threshold/`。 |
-| **T20-R2-CANDIDATES** | agent-pap R2 两节点作为 T20 真实 holdout 候选 | 候选 pilot（待人工确认） | T1/T2 ×2 repeats：完整匹配 1/4、定位 4/6；T1 1/2、T2 0/2；4/4 PROCEED；expected 来自归档审查，未冻结、未加入主 corpus；证据 `acceptance/t20-r2-candidates/`。 |
+| **T20-R2-CANDIDATES** | agent-pap R2 两节点作为 T20 真实 holdout 候选 | 候选 pilot（标签口径已人工确认，待定是否扩充/冻结） | 2026-12-30 人工确认：T1 expected = `correctness` + `test-evidence`，T2 expected 仅 `correctness`（`test-evidence` 待确认）；暂不冻结、未加入主 corpus。待选：AC5 T1–T4、AC1 T6、AC4 T9 共 6 个 clean 归档；AC5 attempt1 T1 NARROW 特殊门禁失败题；agent-pap T3–T6 与 agent-longrun 4 任务的新真实 diff（尚无 review 标签）。证据 `acceptance/t20-r2-candidates/`。 |
 | **O5-F5F8** | 错误集候选 T15-F5/F6/F7/F8 审阅与合并 | ✅ 2026-12-27 | 4 条候选已按独立审查 + 人工审批并入 error-dataset：ERR-056..059，59 条，合并 commit `c16481d`；审阅包与审批记录在 `acceptance/error-candidates-review-2026-12-27/`。 |
 | **O5-F9** | T15-F9 human accept reviewer 泄漏候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查基本通过并指出 3 个小点；已补 reviewer evidence 要求、attempt1-error.log、失败路径回归 `test_human_accept_restores_reviewer_on_failure_paths`；并入 error-dataset ERR-060（60 条，commit `78f4387`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f9/`。 |
 | **O5-F10** | T15-F10 every-step 审查门禁层候选审阅与合并 | ✅ 2026-12-27 | 用户批量审查通过并提 2 个精确化点；已把现象改为“首次尝试（kill→resume 后）”、补 pap-longrun 合计 17→18；并入 error-dataset ERR-061（61 条，commit `6ccc663`）；审阅/合并记录 `acceptance/error-candidates-review-2026-12-27-t15-f10/`。 |
