@@ -1,4 +1,4 @@
-# T15 / T24 证据汇总（v0.9.3 后 main，2026-12-30）
+# T15 / T24 证据汇总（v0.9.6，2026-12-30）
 
 这是把 v0.9 之后新增的真实模型证据做一页索引；**不是新的验收结论**。v0.9.1
 当时离线门禁为 **288 passed**（`./run.sh`）；真实模型使用 `deepseek-flash` /
@@ -6,8 +6,8 @@
 
 > 2026-12-27～30 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling/T15-R2/T24/T20
-> 证据与成本加权设计；v0.9.3 tag 当前门禁 **311 passed**；当前 main
-> **333 passed**；v0.9.2 tag 为 304；v0.9.1 tag 本身仍是 288。
+> 证据与成本加权设计；v0.9.6 tag 当前门禁 **336 passed**；`v0.9.5` tag 为
+> 333、`v0.9.3` tag 为 311；`v0.9.2` tag 为 304；`v0.9.1` tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
 
@@ -139,7 +139,7 @@ model/auto 均 53/54（同一 case 波动）；tool suite auto 5/6、model 2/6�
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 333 passed
+./run.sh                       # 336 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

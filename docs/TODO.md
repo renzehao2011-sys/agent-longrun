@@ -390,6 +390,15 @@ pitfall: 每组单模型单次运行，模型随机性仍在；auto tool suite �
 constraint: 不改 accepted A/B/C 夹具；legacy v_lean 686B、T7 栈、O4 正本保留；默认 executor_role/text；QFP 主 corpus 暂不动；真实模型实验不入离线门禁；不移动已有 tag。
 -->
 
+<!-- handoff
+step: v0.9.6-release-todo-2026-12-30
+progress: 用户要求推送、打 v0.9.6 并整理待办。v0.9.6 发布提交 2f1e57e（已推送；tag v0.9.6 指向 2f1e57e；最新 HEAD 还包括本待办整理提交）；离线门禁 336 passed。整理后待办：P1 新一轮 error-dataset 候选审阅包（尚未合并，需独立审查+人工审批）；P1 待人工 T20 标签/扩充决定（T2 test-evidence 仍待确认，主 corpus 暂不冻结）；P2 T24 长期真实校准；P3 用完整 runtime 做 T15 整体验收/官方 R2；P5 其他可选后置项（STRUCTURED-OUTPUT-AB2 剩余/TOOL-CALLING-2/REPORT5/T15-R6/R7/T22/T10/T26）。证据入口 acceptance/t20-r2-candidates/、acceptance/t20-qfp-recheck-2026-12-30/、acceptance/t15-agent-pap-long/、acceptance/t15-agent-longrun-long/、acceptance/t24-real-threshold/。
+decision: 当前推荐顺序调整为：先做 error-dataset 新候选审阅包，同时等用户对 T20 标签/扩充作决定；T24 与 T15 整体验收作为后续需要更多真实数据/完整 runtime 的 P2/P3；不再把 T20 R2 候选直接加入主 corpus。
+why: reviewer 截断修复与 T20 auto/model 复核已经完成并发布 v0.9.6；剩余主线是错误集候选审批、T20 人工决定、T24 长期校准与完整 T15 验收，需要区分可立即执行与必须等人决策的事项。
+pitfall: error-dataset 新候选尚未建包/未合并；T20 T2 test-evidence 仍待确认；v0.9.6 tag 不含后续待办整理提交；T24 只有单次真实 4 任务采样；真实模型实验不入离线门禁。
+constraint: 不改 accepted A/B/C 夹具；保留 legacy v_lean 686B、T7 上下文栈、O4 审查正本；默认 executor_role/text、reviewer auto；QFP 主 corpus 暂不动；真实模型实验不入离线门禁；已有 tag 不移动。
+-->
+
 ## 依赖顺序
 
 ```
@@ -634,7 +643,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 ## 当前推荐路径
 
-### 下一批待办（2026-12-27 整理）
+### 下一批待办（2026-12-30 更新）
 
 | ID | 事项 | 状态 | 说明 / 验收 |
 |---|---|---|---|
@@ -671,25 +680,29 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **REL-V0.9-POST** | v0.9 后 README/tag 对齐 | ✅ 2026-12-27 | 已发布 v0.9.1（tag `v0.9.1`）；包含 T24/T15 长轨迹证据、T15-F9/F10 修复与 error-dataset ERR-056..061；`v0.9` tag 保持不动。 |
 | **REL-V0.9.2** | v0.9.2 发布 | ✅ 2026-12-28 | executor_role 默认、结构化/system/报告层/tool-calling 实验、g11/g17 修复；离线门禁 304 passed；tag `v0.9.2` 已创建。 |
 | **REL-V0.9.3** | v0.9.3 发布 | ✅ 2026-12-29 | 真实项目 T15 R2 基线、T24/T20 证据、r=50/r=4 成本口径、planner/reviewer 默认 json_object；离线门禁 311 passed；tag `v0.9.3` 已创建。 |
+| **REL-V0.9.5** | v0.9.5 发布 | ✅ 2026-12-30 | T15 真实长任务稳定性修复、agent-pap 6 任务与 agent-longrun 4 任务真实长轨迹、T24 真实阈值采样；离线门禁 333 passed；tag `v0.9.5` 指向 `e20fc17`。 |
+| **REL-V0.9.6** | v0.9.6 发布 | ✅ 2026-12-30 | reviewer 截断预算重试、T20 R2 候选与 QFP auto/model 复核、T20 候选标签口径与待选项记录；离线门禁 336 passed；tag `v0.9.6` 指向 `2f1e57e`。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
-### 当前未完成（精简，2026-12-28）
+### 当前未完成（精简，2026-12-30）
 
 | 优先级 | 项 | 时间/依赖 | 说明 |
 |---|---|---|---|
-| **P1 下一步** | T20 候选 case 人工定标 | 待处理 | T20 候选 review 完整匹配 1/4，需人工确认 expected/上下文后再冻结；T24 已补真实 4 任务单次阈值采样，长期校准仍需更多真实项目/窗口数据。 |
-| P2 | `STRUCTURED-OUTPUT-AB2` 剩余部分 | 可选 | planner/reviewer 已扩大并切默认 json_object；剩正式 json_schema 与更大真实规划输入。 |
-| P3 | `OUTPUT-TOOL-CALLING-2` | 后置/可选 | 多工具行动循环；当前数据不支持优先做。 |
-| P4 | 暂时无强制项 | 可选 | 动态槽/代码约束 pilot 已完成；若继续，可选 planner/reviewer 结构化输出或更复杂任务；不接生产。 |
-| P5 | 报告层 `OUTPUT-AB-C-REPORT5` | 可选/默认不做 | 简单任务无区分度、暂不接生产；除非要验证复杂交接。 |
+| **P1 下一步** | 新一轮 error-dataset 候选审阅包 | 待准备；合并需独立审查 + 人工审批 | 本轮稳定性修复（reviewer 截断预算、worker 缩进/常量、密钥边界误报、协议解析等）目前只在代码与 `acceptance/` 中；先整理候选审阅包，不自动写入 error-dataset。 |
+| **P1（待人工）** | T20 标签/扩充决定 | 待用户确认 | R2 候选 T1 = `correctness` + `test-evidence`、T2 = 仅 `correctness`（`test-evidence` 仍待确认）；待选 6 个 clean 归档、AC5 NARROW 特殊门禁题、agent-pap T3–T6 与 agent-longrun 新真实 diff；主 corpus 暂不冻结。 |
+| **P2** | T24 长期真实校准 | 需更多真实数据 | 已有合成 12 任务 pilot、agent-longrun 4 任务单次真实阈值采样、agent-pap 6 任务默认 8/2 数据；默认 8/2 保持；建议补更多真实项目/更长任务/压力窗口/repeats。 |
+| **P3** | T15 整体验收 / 官方 R2 | 需完整 runtime | 当前真实长轨迹仍是指令固定、reviewer/gates 关闭的 executor 基线；需用完整 runtime（questioner/planner/short_planner/executor/reviewer + gates/O4）在 agent-pap/agent-longrun 快照重跑。 |
+| P4 | `T20` 主 corpus 扩充/冻结 | 依赖 P1 人工决定 | 是否加入 R2 候选、clean 负例、新真实 diff，继续由人工决定；不按模型当前输出改 expected。 |
+| P5 | 可选/后置 | — | `STRUCTURED-OUTPUT-AB2` 剩余（正式 json_schema）、`OUTPUT-TOOL-CALLING-2`、报告层 `OUTPUT-AB-C-REPORT5`、T15-R6/R7、T22/T10/T26 等不做默认接入。 |
 
 仍后置、不在当前主线：官方 T15 R2 整体验收、T19/T20 整体验收、T15 整体长程
-验收、T24 长期阈值校准（已有真实 4 任务单次采样）、T15-F1/F2/F3、T31-b3、
-T31-c10；需要真实项目/需求确认。
+验收、T24 长期阈值校准（已有真实 4 任务单次采样）、T20 主 corpus 冻结/扩充、
+error-dataset 新候选合并、T15-F1/F2/F3、T31-b3、T31-c10；需要真实项目/人工
+确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**333 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**336 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -701,6 +714,12 @@ T31-c10；需要真实项目/需求确认。
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务
   阈值采样完成，默认 8/2 保持。
+- T20 reviewer 复核（2026-12-30）：修复 `finish_reason=length` 时输出预算
+  重试；T20 R2 候选 model/auto 6x、QFP 主/tool suite 3x 复核完成；auto 主
+  suite 与 model 同 prompt 路径，tool suite 预取提升；证据
+  `acceptance/t20-r2-candidates/`、`acceptance/t20-qfp-recheck-2026-12-30/`。
+- 已发布版本：`v0.9.5` tag `e20fc17`（333 passed）、`v0.9.6` tag `2f1e57e`
+  （336 passed）；已有 tag 未移动。
 - 真实模型证据：`acceptance/t31d_smoke/`、`acceptance/t31d_validation/`、
   `acceptance/t31d_wired_smoke/`、`acceptance/t31-f6-fix/`、
   `acceptance/t31-a4-t9-smoke/`、`acceptance/t24-t7-baseline/`、
