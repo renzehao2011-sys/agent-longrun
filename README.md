@@ -16,7 +16,8 @@ T20 主 corpus 加入 R2 T1 与 2 个 ERR 修复前快照 finding 题；R2 T2 �
 21-case（8 合成 + 13 真实 holdout）。重新独立运行 auto/model 各 3 repeats：
 完整匹配 auto 62/63、model 61/63，假阳性均 0/36、action 均 63/63；证据
 `acceptance/t20-21case-2026-12-31/`（旧 22-case 记录保留在
-`acceptance/t20-expansion-2026-12-31/`）。
+`acceptance/t20-expansion-2026-12-31/`）。 T20 已按确认的基线线（假阳性 0、action 100%、完整匹配 ≥90%）
+收口：auto 62/63、model 61/63；known variance 保留，不宣称 100%。
 
 2026-12-31 完成 T15 完整 runtime 真实项目验收（经 O4 审查返工）：
 agent-longrun `d70e62a` 4 任务 4/4 done、4/4 O4 PROCEED、41 tests passed；

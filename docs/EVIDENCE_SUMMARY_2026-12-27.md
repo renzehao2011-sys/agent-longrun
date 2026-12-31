@@ -132,6 +132,10 @@ corpus，现为 21-case（8 合成 + 13 真实 holdout）。重新独立运行 a
 63/63。证据：
 [acceptance/t20-21case-2026-12-31/](../acceptance/t20-21case-2026-12-31/README.md)。
 
+2027-01-01：用户确认 T20 按基线验收线（假阳性 0、action 100%、完整匹配
+≥90%）收口；auto 62/63、model 61/63，剩余失败作为 known variance，不宣称
+100%；不再扩题，T15/R2 正式人工验收仍单独待办。
+
 2026-12-31 完整 runtime 真实项目验收（经 O4 审查驱动返工）：agent-longrun
 `d70e62a` 4 任务 4/4 done、4/4 O4 PROCEED、41 tests passed（28 calls，
 342476/113390 tokens）；agent-pap `eb61947` 6 任务初轮 T4 `ASK_ME`、T5

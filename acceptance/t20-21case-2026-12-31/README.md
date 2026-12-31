@@ -32,3 +32,12 @@ tokens 233975/134460、weighted 6,956,975；errors=0。
   （建议：假阳性 0、action 100%、完整匹配 ≥90%，known variance 记录在案）。
 - 运行命令：`run-21.sh`；证据：`result-21-auto-3x.json`、
   `result-21-model-3x.json`、`cost-*.jsonl`、`run.log`。
+
+
+## 收口决定（2027-01-01）
+
+用户确认按基线验收线关闭 T20：**假阳性 0、action 一致 100%、完整匹配
+≥90%**。21-case 的 auto/model 均达标（62/63、61/63）；剩余失败作为
+known variance 记录，不宣称 100%。不再加入 6 个 clean 归档或新真实 diff，
+不按模型当前输出改 expected；R2 T2 候选仅作为归档证据保留。T15/R2 正式
+人工验收仍单独挂在 TODO，不因 T20 收口自动通过。

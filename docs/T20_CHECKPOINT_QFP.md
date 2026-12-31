@@ -279,5 +279,7 @@ auto 74 calls（tokens 256739/150104，weighted 7,761,939），model 69 calls
 （tokens 233975/134460，weighted 6,956,975），errors=0。
 
 结果为新跑的 21-case 数据，不是旧 22-case 数字相减；证据：
-`acceptance/t20-21case-2026-12-31/`。仍按之前提议的基线线（假阳性 0、
-action 100%、完整匹配 ≥90%）待用户确认是否正式关闭 T20，不宣称 100%。
+`acceptance/t20-21case-2026-12-31/`。2027-01-01 用户确认按基线验收线
+（假阳性 0、action 100%、完整匹配 ≥90%）收口：auto/model 均达标，剩余
+失败作为 known variance；不宣称 100%，不再扩题，不按模型当前输出改
+expected；T15/R2 正式人工验收仍单独挂 TODO。

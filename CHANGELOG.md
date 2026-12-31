@@ -7,6 +7,10 @@
   21-case（8 合成 + 13 真实 holdout）。重新独立运行 auto/model 各 3 repeats：
   auto 完整匹配 62/63、model 61/63，假阳性均 0/36、action 均 63/63。证据
   `acceptance/t20-21case-2026-12-31/`。离线门禁 350 passed。
+- **T20 收口**：用户确认基线验收线（假阳性 0、action 100%、完整匹配
+  ≥90%）；21-case auto 62/63、model 61/63 均达标，剩余失败按 known
+  variance 保留；不再扩题、不按模型输出改标签；T15/R2 正式人工验收仍单独
+  挂在 TODO。
 - 并入 error-dataset ERR-062–068（经独立审查 + 人工审批；7 条 T15-F11–F17：
   runner/reviewer 截断处理、worker 类方法/常量 mut、密钥子串误报、
   HTTPException 传输重试、协议 fenced code 分区头、T20 gate_stdout 数据错误）：
