@@ -2,7 +2,7 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.6（2026-12-30，tag `v0.9.6`）** ｜ 当前 main 离线门禁 **340 passed**
+**v0.9.6（2026-12-30，tag `v0.9.6`）** ｜ 当前 main 离线门禁 **341 passed**
 
 v0.9.6 修复 T20 reviewer 输出截断重试（`finish_reason=length` 时提高预算），
 并完成 auto/model 的 T20 R2 候选与 QFP 主/tool suite 复核；记录 R2 候选
@@ -15,6 +15,13 @@ v0.9.6 之后 main 把 T15-F11–F17 并入 error-dataset ERR-062–068（61→6
 题冻结加入；T2 的 `test-evidence` 复核不计入）；auto/model 各 3 repeats
 完整匹配 auto 62/66、model 61/66，证据
 `acceptance/t20-expansion-2026-12-31/`。
+
+2026-12-31 开始 T15 完整 runtime 真实项目验收：agent-longrun `d70e62a`
+4 任务在真实 questioner/planner/executor/auto reviewer + gates/O4 下 4/4 done、
+4/4 O4 PROCEED、41 tests passed；agent-pap `eb61947` 6 任务在 T4 被 O4
+`ASK_ME`（5 findings，2 个 correctness major）阻断，T5/T6 未执行，待人工
+审查 `HR-b21dc73d`；证据 `acceptance/t15-fullruntime-2026-12-31/`。T15
+整体验收仍未宣称通过。
 
 v0.9.5 修复 T15 真实长任务稳定性（截断重试、方法/常量编辑、协议解析容错、
 观察提示、`max_turns=12` 等），并补齐 agent-pap 6 任务、agent-longrun 快照

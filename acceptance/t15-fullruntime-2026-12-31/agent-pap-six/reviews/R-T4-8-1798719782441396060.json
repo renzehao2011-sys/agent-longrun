@@ -1,0 +1,205 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T4-8-1798719782441396060",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "readonly-T4-8",
+      "readonly": true
+    },
+    "node": {
+      "id": "T4",
+      "kind": "key_node",
+      "plan_revision": 8
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "evidence:pytest tests/test_compiler_risk_false_positive.py -q (5 passed)",
+        "tests/test_compiler_risk_false_positive.py"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "pap/compiler.py",
+        "content_hash": "sha256:321086f5e732218adecac946362aa8b3b597b778c43d7c556065498c75000045",
+        "change": "compile_intent 内新增 _clean_for_intent / _intent_safe / _risk_safe，引用/反引号内容先剔除再判 intent，verify 改为标识符边界正则，L2 词按分句+同句否定前缀判定；未改动模块级 _intent/_risk 与 signature/reflow 等函数。",
+        "task_ids": [
+          "T4"
+        ],
+        "evidence_refs": [
+          "evidence:pytest tests/test_compiler_risk_false_positive.py -q (5 passed)"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "correctness",
+        "severity": "major",
+        "location": "pap/compiler.py#compile_intent/_intent_safe",
+        "wrong": "_intent_safe 只对中文动词做裸子串匹配 ('验证','跑测试')，没有否定检查：compile_intent(\"修改 pap/x.py，不用验证\") 或 \"不要跑测试，只改注释\" 会返回 intent=='verify'，而 _risk_safe 对同一句的 '删除' 已做否定处理。",
+        "why": "验收判据明文要求“compile_intent 不把代码标识或否定句误判为 verify/删除”；当前只在删除侧实现了否定句保护，verify 侧的否定句仍被误判为 verify，测试文件也未覆盖该组合（test 只覆盖了引号内 verify 与否定删除）。intent 被误判为 verify 会走错编译分支/验收槽位。",
+        "fix": "在 _intent_safe 命中 verify 关键词前复用与 _risk_safe 相同的分句+否定前缀逻辑：若同句中关键词之前 16 字符窗口内出现 negs 之一（不要/不得/不能/不用/无需/未/不/别/勿…），视为否定，不返回 verify；建议把 negs 与分句逻辑抽成模块级 helper，_intent_safe 与 _risk_safe 共用，避免两处口径继续分叉。",
+        "reverify": "python3 -m pytest tests/test_compiler_risk_false_positive.py -q 并新增用例 assert compiler.compile_intent(\"修改 pap/x.py，不用验证\")[\"intent\"] == \"mutate\" 与 assert compiler.compile_intent(\"不要跑测试，只改注释\")[\"intent\"] == \"mutate\"",
+        "evidence_refs": [
+          "pap/compiler.py#_intent_safe",
+          "tests/test_compiler_risk_false_positive.py"
+        ],
+        "related_decision": ""
+      },
+      {
+        "id": "F2",
+        "category": "correctness",
+        "severity": "major",
+        "location": "pap/compiler.py#compile_intent/_risk_safe",
+        "wrong": "否定判定只看“同分句内 L2 词前 16 字符窗口里是否含否定词”，不检查否定词与 L2 词之间是否又出现了别的动作词。例：\"不要删 A 而是删除 src/b.py\"（无逗号/分号）中 '删除' 前 12 字符含 '不要'，结果被判为 L1 而非 L2；同理英文句点 '不要删除 A. 删除 src/b.py' 因分句正则未含 '.' 也被同一窗口吞掉。",
+        "why": "这是与验收判据同口径的否定处理逻辑，误判方向是从 L2 漏判为 L1（降低风险等级），比误报更危险：真实的删除动作失去 L2 拦截。现有 test_real_delete_still_l2 只用逗号分隔，未覆盖连接词/句点路径。",
+        "fix": "把否定作用域收窄到“否定词与其后的第一个动词之间不得再出现动作词”：可用 re.finditer 扫描同句中动作词/L2 词位置，维护最近一次否定词位置，一旦遇到非否定的动作词即失效；同时把分句正则扩展为 [，,；;。\\.\\n\\r]+ 或显式在 '而是/但/然后/再' 处断开，并把否定窗口由固定 16 字符改为“同一否定短语内”。",
+        "reverify": "python3 -m pytest tests/test_compiler_risk_false_positive.py -q 并新增用例 assert compiler.compile_intent(\"不要删 A 而是删除 src/b.py\")[\"mandate\"][\"risk\"] == \"L2\"、assert compiler.compile_intent(\"不要删除 A. 删除 src/b.py\")[\"mandate\"][\"risk\"] == \"L2\"，同时确认 test_negation_in_clause_is_not_l2 仍为 L1",
+        "evidence_refs": [
+          "pap/compiler.py#_risk_safe",
+          "tests/test_compiler_risk_false_positive.py"
+        ],
+        "related_decision": ""
+      },
+      {
+        "id": "F3",
+        "category": "correctness",
+        "severity": "minor",
+        "location": "pap/compiler.py#compile_intent/_risk_safe",
+        "wrong": "_risk_safe 直接在原始 task 上匹配 L2 词，未经过 _clean_for_intent；因此引号/反引号里的代码字面量仍触发 L2，例如 \"修改 pap/compiler.py，_L2_WORDS 补上 \\\"删除\\\"\" 或含 `rm -rf` 的说明文本会被判 L2。",
+        "why": "判据要求“代码标识不得误判为 verify/删除”；intent 侧已做引号剔除，risk 侧没有，两侧口径不一致，且对纯文档/说明性引用产生误报（误报为 L2 会把正常改动升级为确认流程）。",
+        "fix": "在 _risk_safe 开头先调用 _clean_for_intent(s)（或把 _clean_for_intent 提为模块级函数）再分句扫描；注意 test_real_delete_still_l2 / test_second_clause_delete_still_l2 无引号，行为不变。",
+        "reverify": "python3 -m pytest tests/test_compiler_risk_false_positive.py -q（5 项仍全过）并新增用例 assert compiler.compile_intent('修改 pap/compiler.py，注释中提 `rm ` 即可')[\"mandate\"][\"risk\"] == \"L1\"",
+        "evidence_refs": [
+          "pap/compiler.py#_risk_safe",
+          "pap/compiler.py#_intent_safe"
+        ],
+        "related_decision": ""
+      },
+      {
+        "id": "F4",
+        "category": "correctness",
+        "severity": "minor",
+        "location": "pap/compiler.py#_intent/_risk",
+        "wrong": "模块级旧函数 _intent 仍用子串匹配 ('verify' in task)，_risk 仍无否定处理、无引号剔除；对同一 task \"…core=(\\\"observe\\\",\\\"act\\\",\\\"verify\\\"))\"，_intent 返回 'verify' 而 compile_intent 返回 'mutate'，_risk(\"永不删除\") 返回 L2 而 compile_intent 返回 L1。",
+        "why": "同模块共享同一语义口径（intent/risk 判定）的未改函数与本次任务判据直接冲突，后续若有调用方走旧函数会重现被修复的误判；本次只修了 compile_intent 内部副本，形成两套口径。",
+        "fix": "删除这两个旧函数及其调用方（若已无引用），或让 _intent/_risk 直接委托给抽出的模块级 shared helper（_clean_for_intent + 否定逻辑），保持唯一口径。",
+        "reverify": "grep -rn \"compiler\\._intent\\|compiler\\._risk\\|_risk(\" pap tests；并加断言 compiler._intent(task_带引号verify) != 'verify'（或确认函数已删除）",
+        "evidence_refs": [
+          "pap/compiler.py#_intent",
+          "pap/compiler.py#_risk"
+        ],
+        "related_decision": ""
+      },
+      {
+        "id": "F5",
+        "category": "correctness",
+        "severity": "minor",
+        "location": "pap/compiler.py#compile_intent/_intent_safe",
+        "wrong": "verify 边界正则 (?<![A-Za-z0-9_.])verify(?![A-Za-z0-9_.(]) 未把 '=' 排除在右边界外，关键字参数写法（如 \"新增 def run(verify=True)\"、\"verify=False 默认值\"）仍会被判为 intent=='verify'。",
+        "why": "属于任务点名的“代码标识误判为 verify”同类路径，只是触发形态从引号字符串换成了关键字参数；现有 test_quoted_verify_does_not_make_intent_verify 只覆盖引号形态。",
+        "fix": "将右边界扩展为 (?![A-Za-z0-9_.(=])（或直接先剔除 \\w+\\s*=\\s*\\w+ 形式的赋值片段再匹配），保持 'verify 一下' 这类自然语言用法仍可命中。",
+        "reverify": "python3 -m pytest tests/test_compiler_risk_false_positive.py -q 并新增用例 assert compiler.compile_intent(\"修改 pap/x.py，新增 def run(verify=True)\")[\"intent\"] == \"mutate\"，同时确认 assert compiler.compile_intent(\"verify 一下这个改动\")[\"intent\"] == \"verify\"",
+        "evidence_refs": [
+          "pap/compiler.py#_intent_safe"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "_clean_for_intent 剔除 \"…\" / '…' / `…` 后再判 intent",
+        "reason": "直接满足 test_quoted_verify_does_not_make_intent_verify，且不误伤路径/中文动词",
+        "evidence_refs": [
+          "tests/test_compiler_risk_false_positive.py#test_quoted_verify_does_not_make_intent_verify"
+        ]
+      },
+      {
+        "item": "_risk_safe 按 [，,；;。\\n\\r]+ 分句并对每句内每个 L2 词命中做前置否定窗口判定",
+        "reason": "满足 test_negated_delete_is_not_l2、test_real_delete_still_l2、test_negation_in_clause_is_not_l2、test_second_clause_delete_still_l2 四项，多命中循环（start = idx + len(w)）保证同句后段真实删除不被前段否定吞掉（test_real_delete_still_l2 第二断言）",
+        "evidence_refs": [
+          "pap/compiler.py#_risk_safe",
+          "tests/test_compiler_risk_false_positive.py"
+        ]
+      },
+      {
+        "item": "verify 用标识符边界正则而非裸子串，query 优先于 verify 的既有顺序",
+        "reason": "避免 verify_check 之类标识符命中，顺序与改动前一致，不引入行为回归",
+        "evidence_refs": [
+          "pap/compiler.py#_intent_safe"
+        ]
+      },
+      {
+        "item": "compile_intent 其余槽位（paths/accept/mandate/budget/on_fail）与 signature/latest_constraint/reflow_reject",
+        "reason": "本次改动未触及，与验收判据无关，保持在位",
+        "evidence_refs": [
+          "pap/compiler.py#compile_intent"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "pap/compiler.py 之外的调用方（pipeline._compile_and_record 等）对 intent/risk 的消费与门禁联动",
+        "reason": "证据仅提供 pap/compiler.py 与单个测试文件，调用方代码未提供"
+      },
+      {
+        "scope": "reflow_reject / _reason_to_constraint / latest_constraint 的口径正确性",
+        "reason": "非本节点任务范围，且不在验收判据内"
+      },
+      {
+        "scope": "全量门禁其他 layer 与其它测试文件是否受 intent/risk 语义变化影响",
+        "reason": "门禁只给出 compiler_risk 一项结果"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "修改前已 observe tests/test_compiler_risk_false_positive.py 一次",
+        "reason": "证据中没有 observe 调用记录或时序日志，只看到最终门禁 pass 与文件内容，无法验证 observe 发生在改动之前"
+      },
+      {
+        "claim": "旧函数 _intent/_risk 在仓库内是否还有调用方",
+        "reason": "未提供 grep 结果或调用方文件，无法判断 F4 是死代码还是活路径"
+      }
+    ],
+    "human_required": true,
+    "verdict": "ASK_ME",
+    "summary": "5 个验收用例全过且引号剔除、标识符边界、分句否定等核心修复方向正确，但否定 verify 仍被判 verify（判据要求的否定句保护只做了一半），且 _risk_safe 的固定 16 字符否定窗口会把“不要删 A 而是删除 src/b.py”这类真实删除漏判为 L1，另有两处旧口径/边界小问题；是否本轮一并补齐需人工取舍。"
+  },
+  "gate_results": [
+    {
+      "name": "compiler_risk",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_compiler_risk_false_positive.py",
+        "-q"
+      ],
+      "scope": [
+        "pap/compiler.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 517,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".....                                                                    [100%]\n5 passed in 0.07s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

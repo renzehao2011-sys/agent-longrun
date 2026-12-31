@@ -1,0 +1,143 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T1-2-1798719749585806802",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "readonly",
+      "readonly": true
+    },
+    "node": {
+      "id": "T1",
+      "kind": "key_node",
+      "plan_revision": 2
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "core_worker: python3 -m pytest tests/test_core_worker.py -q → exit 0, 7 passed"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "core/worker.py",
+        "content_hash": "sha256:d1ebbd450fc018a83640b54f0bafb1130629b5272f5cc22c54dd841ed5e928b8",
+        "change": "Worker.replace_function 支持模型给出的类内缩进方法源码（textwrap.dedent + 按目标 node.col_offset 重缩进）、Class.method 点分目标，以及模块级/类级常量（Assign/AnnAssign）替换",
+        "task_ids": [
+          "T1"
+        ],
+        "evidence_refs": [
+          "core/worker.py#Worker.replace_function(319-489)",
+          "tests/test_core_worker.py"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "textwrap.dedent 后按目标 node.col_offset 重排缩进",
+        "reason": "类方法与类级赋值按目标列偏移重排缩进，模块级函数缩进 0，与验收判据“接受类内缩进方法源码”一致；测试 test_replace_method_accepts_indented_model_code / test_replace_method_by_simple_name_keeps_indent / test_replace_top_level_function_is_not_indented 断言逐项吻合",
+        "evidence_refs": [
+          "core/worker.py#replace_function(369-372,429-433,457-461)",
+          "tests/test_core_worker.py#test_replace_method_accepts_indented_model_code",
+          "tests/test_core_worker.py#test_replace_method_by_simple_name_keeps_indent",
+          "tests/test_core_worker.py#test_replace_top_level_function_is_not_indented"
+        ]
+      },
+      {
+        "item": "Class.method 点分目标解析与缺失目标报错",
+        "reason": "点分名按首段找 ClassDef、末段在 cls.body 中匹配 FunctionDef/AsyncFunctionDef 或 Assign/AnnAssign，未命中抛 ValueError 且消息含完整目标串；测试 test_dotted_target_rejects_missing_method 的 'Missing.value' in str(exc) 断言成立",
+        "evidence_refs": [
+          "core/worker.py#replace_function(319-341)",
+          "tests/test_core_worker.py#test_dotted_target_rejects_missing_method"
+        ]
+      },
+      {
+        "item": "模块级常量 HINT 替换",
+        "reason": "_find_function 未命中后扫描 tree.body 的 Assign/AnnAssign，并校验新代码块包含对目标名的赋值，替换后 ast.parse 复验；test_replace_module_level_assignment 断言新多行赋值存在、'old' 消失、其它函数保留",
+        "evidence_refs": [
+          "core/worker.py#replace_function(353-367,444-463)",
+          "tests/test_core_worker.py#test_replace_module_level_assignment"
+        ]
+      },
+      {
+        "item": "类级常量（Box.VALUE）替换",
+        "reason": "点分分支同时匹配 cls.body 内的 Assign，缩进取该类级赋值节点列偏移；test_replace_class_level_assignment 断言 '    VALUE = 2' 存在且 'VALUE = 1' 消失",
+        "evidence_refs": [
+          "core/worker.py#replace_function(319-341,457-461)",
+          "tests/test_core_worker.py#test_replace_class_level_assignment"
+        ]
+      },
+      {
+        "item": "函数目标拒绝裸赋值、签名变更与改名/删除保护",
+        "reason": "node_kind==function 时要求新源码含同名 def、校验 _signature 未变，并在替换前对整份文件做二次 ast.parse；test_function_target_rejects_bare_assignment 断言抛 ValueError 且消息含“没有”",
+        "evidence_refs": [
+          "core/worker.py#replace_function(416-443,465-470)",
+          "tests/test_core_worker.py#test_function_target_rejects_bare_assignment"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "任务描述的“修改前先 need: observe core/worker.py 与 tests/test_core_worker.py 各一次”执行轨迹",
+        "reason": "未提供工具调用记录，无法核对是否先 observe 再修改"
+      },
+      {
+        "scope": "tests/test_core_worker.py 是否由本节点写入或其他节点既定文件",
+        "reason": "该文件仅作为只读测试证据给出，未列入本节点 artifacts，无法确认来源与改动归属"
+      },
+      {
+        "scope": "core/worker.py 中 observe / act / set_docstring / json_pointer_set / verify 及非点分新函数追加分支(378-414)的既有口径",
+        "reason": "本节点判据只涉及 replace_function 的缩进、Class.method 目标与常量替换，其余方法未逐行核对，且未观察到本次改动使其恶化"
+      },
+      {
+        "scope": "带装饰器方法替换时装饰器需要模型在新源码中重写（start 取 decorator 行、body 仅含新源码）",
+        "reason": "属 replace_function 整体替换语义，非任务判据要求的行为，且无法从只读证据确认相对旧实现是否为有意设计，未构造用例验证"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "模型源码中仅含空白的行会被 `line.strip()` 判定后输出为空行，可能丢失多行字符串字面量内部空白",
+        "reason": "需构造多行字符串字面量用例才可确认，与同模块 set_docstring 的同类写法口径一致，任务判据未要求保留此类内部空白"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "replace_function 已按验收判据支持类内缩进方法源码、Class.method 点分目标与模块级/类级常量替换，7 项测试断言逐条覆盖验收行为且门禁通过，未发现阻断或需人工取舍的问题。"
+  },
+  "gate_results": [
+    {
+      "name": "core_worker",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_core_worker.py",
+        "-q"
+      ],
+      "scope": [
+        "core/worker.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 946,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".......                                                                  [100%]\n7 passed in 0.07s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

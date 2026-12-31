@@ -1,0 +1,33 @@
+gates:
+  - name: core_worker
+    command: ["python3", "-m", "pytest", "tests/test_core_worker.py", "-q"]
+    scope: ["core/worker.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 180
+  - name: core_llm
+    command: ["python3", "-m", "pytest", "tests/test_core_llm.py", "-q"]
+    scope: ["core/llm.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 180
+  - name: core_protocol
+    command: ["python3", "-m", "pytest", "tests/test_core_protocol.py", "-q"]
+    scope: ["core/protocol.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 180
+  - name: core_executor_context
+    command: ["python3", "-m", "pytest", "tests/test_core_executor_context.py", "-q"]
+    scope: ["core/executor.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 180

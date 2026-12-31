@@ -1,0 +1,438 @@
+--- a/core/worker.py
++++ b/core/worker.py
+@@ -300,6 +300,8 @@
+         *,
+         allow_signature_change: bool = False,
+     ) -> dict:
++        import textwrap
++
+         rel = self.allowed_write(target)
+         path = self.root / rel
+         if not path.exists():
+@@ -311,18 +313,74 @@
+             raise ValueError(
+                 f"{rel} 当前不是合法 Python：{exc.msg}（第 {exc.lineno} 行）"
+             ) from exc
+-        node = _find_function(tree, name)
+-        body = new_src.rstrip("\n") + "\n"
+-        try:
+-            new_tree = ast.parse(body)
++
++        dotted = "." in name
++        target_name = name.rsplit(".", 1)[-1] if dotted else name
++        node = None
++        node_kind = None
++
++        if dotted:
++            parts = name.split(".")
++            cls_name, attr = parts[0], parts[-1]
++            cls = next(
++                (
++                    item
++                    for item in ast.walk(tree)
++                    if isinstance(item, ast.ClassDef) and item.name == cls_name
++                ),
++                None,
++            )
++            if cls is None:
++                raise ValueError(f"{rel} 里没有类 {cls_name}（目标 {name}）")
++            for item in cls.body:
++                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)) and item.name == attr:
++                    node = item
++                    node_kind = "function"
++                    break
++                if isinstance(item, (ast.Assign, ast.AnnAssign)):
++                    targets = item.targets if isinstance(item, ast.Assign) else [item.target]
++                    if any(isinstance(t, ast.Name) and t.id == attr for t in targets):
++                        node = item
++                        node_kind = "assign"
++                        break
++            if node is None:
++                raise ValueError(f"{rel} 里没有 {name}")
++        else:
++            fn = _find_function(tree, name)
++            if fn is not None:
++                node = fn
++                node_kind = "function"
++            else:
++                for item in tree.body:
++                    if isinstance(item, ast.Assign):
++                        if any(
++                            isinstance(t, ast.Name) and t.id == name
++                            for t in item.targets
++                        ):
++                            node = item
++                            node_kind = "assign"
++                            break
++                    elif isinstance(item, ast.AnnAssign):
++                        if isinstance(item.target, ast.Name) and item.target.id == name:
++                            node = item
++                            node_kind = "assign"
++                            break
++
++        dedented = textwrap.dedent(new_src).strip("\n")
++        if not dedented:
++            raise ValueError(f"{name} 的新源码为空")
++        parsed_src = dedented + "\n"
++        try:
++            new_tree = ast.parse(parsed_src)
+         except SyntaxError as exc:
+             raise ValueError(f"{name} 的新源码不是合法 Python：{exc.msg}") from exc
+-        defs = [
+-            item.name
+-            for item in new_tree.body
+-            if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
+-        ]
++
+         if node is None:
++            defs = [
++                item.name
++                for item in new_tree.body
++                if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef))
++            ]
+             if defs and name not in defs:
+                 raise ValueError(
+                     f"代码块里写的是 def {defs[0]}，但 DELTA 指定的目标是 {name}。"
+@@ -330,15 +388,20 @@
+                 )
+             if not defs:
+                 raise ValueError(f"代码块里没有 def {name}，无法新增函数")
++            body = parsed_src
+             text = old.rstrip("\n") + "\n\n\n" + body
+             try:
+                 ast.parse(text)
+             except SyntaxError as exc:
+                 raise ValueError(f"新增 {name} 后不是合法 Python：{exc.msg}") from exc
+-            diff = "".join(difflib.unified_diff(
+-                old.splitlines(True), text.splitlines(True),
+-                fromfile=f"a/{rel}", tofile=f"b/{rel}",
+-            ))
++            diff = "".join(
++                difflib.unified_diff(
++                    old.splitlines(True),
++                    text.splitlines(True),
++                    fromfile=f"a/{rel}",
++                    tofile=f"b/{rel}",
++                )
++            )
+             path.write_text(text, encoding="utf-8")
+             return {
+                 "applied": True,
+@@ -349,36 +412,73 @@
+                 "added": name,
+                 "hash": hashlib.sha256(text.encode("utf-8")).hexdigest()[:12],
+             }
+-        new_fn = _find_function(new_tree, name)
+-        if new_fn is None:
+-            raise ValueError(
+-                f"你写的代码里没有 def {name} —— 任务要求修改它，不是改名或删除。"
+-                f"请保持函数名 `{name}` 不变，只改函数体内的实现。"
+-            )
+-        if not allow_signature_change and _signature(new_fn) != _signature(node):
+-            raise ValueError(
+-                f"{name} 的参数列表被改了：{_signature(node)[0]} → "
+-                f"{_signature(new_fn)[0]}。任务没有要求改签名。"
+-                f"请保持原签名 {_signature(node)[0]} 不变，只改函数体里的实现。"
+-            )
++
++        if node_kind == "function":
++            new_fn = _find_function(new_tree, target_name)
++            if new_fn is None:
++                raise ValueError(
++                    f"你写的代码里没有 def {target_name} —— 任务要求修改它，不是改名或删除。"
++                    f"请保持函数名 `{target_name}` 不变，只改函数体内的实现。"
++                )
++            if not allow_signature_change and _signature(new_fn) != _signature(node):
++                raise ValueError(
++                    f"{target_name} 的参数列表被改了：{_signature(node)[0]} → "
++                    f"{_signature(new_fn)[0]}。任务没有要求改签名。"
++                    f"请保持原签名 {_signature(node)[0]} 不变，只改函数体里的实现。"
++                )
++            indent = " " * node.col_offset
++            body = "".join(
++                (indent + line if line.strip() else "") + "\n"
++                for line in parsed_src.splitlines()
++            )
++            decorators = getattr(node, "decorator_list", [])
++            start = min([d.lineno for d in decorators] + [node.lineno]) - 1
++            end = node.end_lineno
++            removed = end - start
++            added = body.count("\n")
++            if removed >= 12 and added < removed * 0.5:
++                raise ValueError(
++                    f"{name} 原来 {removed} 行，你只写了 {added} 行。"
++                    "如果只是改其中一处，请保留其余部分，不要整份重写。"
++                )
++        else:
++            assign_names: list[str] = []
++            for item in new_tree.body:
++                if isinstance(item, ast.Assign):
++                    for target_node in item.targets:
++                        if isinstance(target_node, ast.Name):
++                            assign_names.append(target_node.id)
++                elif isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
++                    assign_names.append(item.target.id)
++            if target_name not in assign_names:
++                raise ValueError(
++                    f"代码块里没有对 {target_name} 的赋值，无法替换 {name}"
++                )
++            indent = " " * node.col_offset
++            body = "".join(
++                (indent + line if line.strip() else "") + "\n"
++                for line in parsed_src.splitlines()
++            )
++            start = node.lineno - 1
++            end = node.end_lineno
++
+         lines = old.splitlines(True)
+-        start = min([d.lineno for d in node.decorator_list] + [node.lineno]) - 1
+-        end = node.end_lineno
+-        removed = end - start
+-        added = body.count("\n")
+-        if removed >= 12 and added < removed * 0.5:
+-            raise ValueError(
+-                f"{name} 原来 {removed} 行，你只写了 {added} 行。"
+-                "如果只是改其中一处，请保留其余部分，不要整份重写。"
+-            )
+         text = "".join(lines[:start]) + body + "".join(lines[end:])
++        try:
++            ast.parse(text)
++        except SyntaxError as exc:
++            raise ValueError(f"{name} 改完不是合法 Python：{exc.msg}") from exc
+         changed = text != old
+         if changed:
+             path.write_text(text, encoding="utf-8")
+-        diff = "".join(difflib.unified_diff(
+-            old.splitlines(True), text.splitlines(True),
+-            fromfile=f"a/{rel}", tofile=f"b/{rel}",
+-        ))
++        diff = "".join(
++            difflib.unified_diff(
++                old.splitlines(True),
++                text.splitlines(True),
++                fromfile=f"a/{rel}",
++                tofile=f"b/{rel}",
++            )
++        )
+         return {
+             "applied": True,
+             "changed": changed,
+--- a/core/llm.py
++++ b/core/llm.py
+@@ -98,14 +98,33 @@
+ 
+ 
+ def assert_no_secret_in(text: str) -> None:
+-    for prefix in SECRET_PREFIX:
+-        if prefix in text:
+-            raise LLMConfigError(f"明文密钥出现在将要发送的内容里（{prefix}…）")
++    import re
++
++    patterns = (
++        r"(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{16,}(?![A-Za-z0-9_-])",
++        r"(?<![A-Za-z0-9_-])Bearer\s+[A-Za-z0-9._~+/=-]{20,}(?![A-Za-z0-9._~+/=-])",
++    )
++    for pattern in patterns:
++        if re.search(pattern, text):
++            raise LLMConfigError("明文密钥出现在将要发送的内容里")
++
++    configured = _env("AGENT_LONGRUN_API_KEY", "PAP_API_KEY")
++    if configured:
++        escaped = re.escape(configured)
++        boundary = (
++            r"(?<![A-Za-z0-9._~+/=-])"
++            + escaped
++            + r"(?![A-Za-z0-9._~+/=-])"
++        )
++        if re.search(boundary, text):
++            raise LLMConfigError("明文密钥出现在将要发送的内容里（已配置 API key）")
+ 
+ 
+ def _request_json(
+     url: str, headers: dict[str, str], payload: dict[str, Any], timeout: int
+ ) -> dict[str, Any]:
++    import http.client
++
+     body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+     request = urllib.request.Request(url, data=body, method="POST", headers=headers)
+     try:
+@@ -118,7 +137,7 @@
+         except Exception:
+             pass
+         raise _HTTPFailure(int(exc.code), detail) from exc
+-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
++    except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException) as exc:
+         raise LLMTransportError(
+             f"transport error: {type(exc).__name__}: {exc}", kind="transport",
+             retryable=True,
+@@ -165,6 +184,8 @@
+             "tokens_out": max(1, min(budget, len(text) // 4)),
+             "hit_rate": 0.0,
+             "cached": True,
++            "finish_reason": "stop",
++            "reasoning_tokens": 0,
+         }
+ 
+     base = _env("AGENT_LONGRUN_BASE_URL", "PAP_BASE_URL")
+@@ -180,7 +201,7 @@
+ 
+     temperature = float(_env("AGENT_LONGRUN_TEMPERATURE", "PAP_TEMPERATURE") or "0")
+     payload: dict[str, Any] = {
+-        "model": _env("AGENT_LONGRUN_MODEL_ID", "PAP_MODEL_ID") or model,
++        "model": model or _env("AGENT_LONGRUN_MODEL_ID", "PAP_MODEL_ID"),
+         "messages": [
+             {"role": "system", "content": system_text},
+             {"role": "user", "content": user_text},
+@@ -226,10 +247,14 @@
+ 
+     try:
+         choices = data["choices"]
+-        text = choices[0]["message"]["content"]
++        choice = choices[0]
++        text = choice["message"]["content"]
+         if not isinstance(text, str):
+             raise TypeError("content must be a string")
+-    except (KeyError, IndexError, TypeError) as exc:
++        finish_reason = choice.get("finish_reason") or ""
++        if not isinstance(finish_reason, str):
++            finish_reason = str(finish_reason)
++    except (KeyError, IndexError, TypeError, AttributeError) as exc:
+         raise LLMResponseError("provider response is missing choices[0].message.content") from exc
+ 
+     usage = data.get("usage") or {}
+@@ -240,10 +265,17 @@
+         cache = int(usage["prompt_tokens_details"].get("cached_tokens", 0) or 0)
+     miss = int(usage.get("prompt_cache_miss_tokens", 0) or 1)
+     hit_rate = round(cache / (cache + miss), 3) if (cache + miss) else 0.0
++    reasoning_raw = usage.get("reasoning_tokens", 0)
++    details = usage.get("completion_tokens_details")
++    if not reasoning_raw and isinstance(details, dict):
++        reasoning_raw = details.get("reasoning_tokens", 0)
++    reasoning_tokens = int(reasoning_raw or 0)
+     return {
+         "text": text,
+         "tokens_in": tokens_in,
+         "tokens_out": tokens_out,
+         "hit_rate": hit_rate,
+         "cached": False,
++        "finish_reason": finish_reason,
++        "reasoning_tokens": reasoning_tokens,
+     }
+--- a/core/protocol.py
++++ b/core/protocol.py
+@@ -60,26 +60,27 @@
+     raw: str
+ 
+ 
+-PROTOCOL_HINT = """
+-
+-# 输出格式（必须遵守）
+-每轮只输出一个三区信封，顺序固定 META / DELTA / NOTE；代码块放在 NOTE 之后（不算 NOTE 内容）。
+-=== META ===
+-s: ok
+-=== DELTA ===
+-- mut: <path>#/<func>
+-=== NOTE ===
+-<=120 chars, may be empty
+-可用 DELTA 行：
+-- need: observe <path>
+-- mut: <path>#/<func>             代码块放该函数的完整源码
+-- mut: <path>#/<func>.__doc__     代码块放 docstring 文本
+-- mut: <path>#/<json-pointer> set <json>
+-- replace: <path>                 代码块放完整文件
+-一轮只放一个需要代码块的动作；不要输出 tool_call 或函数调用标记；路径逐字照抄任务给出的路径，
+-不要自己拼；verify 由执行体跑测试，不要自称 PASS。s 取 ok|partial|fail|need；
+-ok/partial 必须有行动；need/fail 可无行动。
+-"""
++PROTOCOL_HINT = (
++    "\n\n"
++    "# 输出格式（必须遵守）\n"
++    "每轮只输出一个三区信封，顺序固定 META / DELTA / NOTE；代码块放在 NOTE 之后（不算 NOTE 内容）。\n"
++    "=== META ===\n"
++    "s: ok\n"
++    "=== DELTA ===\n"
++    "- mut: <path>#/<func>\n"
++    "=== NOTE ===\n"
++    "<=120 chars, may be empty\n"
++    "可用 DELTA 行：\n"
++    "- need: observe <path>\n"
++    "- mut: <path>#/<func>             代码块放该函数的完整源码\n"
++    "- mut: <path>#/<name>             若 <name> 是文件中已存在的模块级常量/变量，代码块放完整赋值语句\n"
++    "- mut: <path>#/<func>.__doc__     代码块放 docstring 文本\n"
++    "- mut: <path>#/<json-pointer> set <json>\n"
++    "- replace: <path>                 代码块放完整文件（超过 150 行的 .py 禁止使用 replace，改用函数级或变量级 mut）\n"
++    "一轮只放一个需要代码块的动作；不要输出 tool_call 或函数调用标记；路径逐字照抄任务给出的路径，\n"
++    "不要自己拼；verify 由执行体跑测试，不要自称 PASS。s 取 ok|partial|fail|need；\n"
++    "ok/partial 必须有行动；need/fail 可无行动。\n"
++)
+ 
+ 
+ def extract_code(text: str) -> str:
+@@ -196,11 +197,36 @@
+     if not isinstance(text, str) or not text.strip():
+         raise ProtocolError("E_UNPARSABLE", "模型输出为空")
+ 
+-    headers = [
+-        match.group(1)
+-        for line in text.splitlines()
+-        if (match := _HEADER_RE.match(line.strip()))
+-    ]
++    headers: list[str] = []
++    zones: dict[str, str] = {}
++    current: str | None = None
++    buffer: list[str] = []
++    in_fence = False
++    for line in text.splitlines():
++        stripped = line.strip()
++        if _FENCE_RE.match(line):
++            in_fence = not in_fence
++            if current == "NOTE":
++                zones[current] = "\n".join(buffer)
++                current, buffer = None, []
++            continue
++        if in_fence:
++            continue
++        match = _HEADER_RE.match(stripped)
++        if match:
++            name = match.group(1)
++            if current == name:
++                continue
++            if current is not None:
++                zones[current] = "\n".join(buffer)
++            current, buffer = name, []
++            if not headers or headers[-1] != name:
++                headers.append(name)
++        elif current is not None:
++            buffer.append(line)
++    if current is not None:
++        zones[current] = "\n".join(buffer)
++
+     if headers != ["META", "DELTA", "NOTE"]:
+         if _ACTION_CHANNEL_RE.search(text):
+             raise ProtocolError("E_ACTION_CHANNEL", "模型输出 tool_call/函数调用标记；禁止工具通道")
+@@ -209,7 +235,6 @@
+             f"分区顺序应为 META/DELTA/NOTE，实为 {headers or '缺失'}",
+         )
+ 
+-    zones = split_zones(text)
+     status = _parse_meta(zones.get("META", ""))
+     actions, _ = _parse_actions(zones.get("DELTA", ""), text)
+     note = " ".join(zones.get("NOTE", "").split())
+--- a/core/executor.py
++++ b/core/executor.py
+@@ -133,7 +133,14 @@
+             text = path.read_text(encoding="utf-8")
+         except (OSError, UnicodeDecodeError):
+             continue
+-        block = f"## {rel}\n{text[:min(per_file, total - used)]}\n"
++        limit = min(per_file, total - used)
++        excerpt = text[:limit]
++        truncated = len(text) > len(excerpt)
++        marker = (
++            f"（节选；完整内容用 need: observe {rel}）"
++            if truncated else ""
++        )
++        block = f"## {rel}{marker}\n{excerpt}\n"
+         blocks.append(block)
+         used += len(block)
+     return "\n".join(blocks)

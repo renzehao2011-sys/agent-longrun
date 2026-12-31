@@ -1,0 +1,167 @@
+{
+  "snapshot_commit": "eb61947e9e5f8f43e463c2df494f91ddb077eac0",
+  "prepare_status": "ready",
+  "run_status": "review_blocked",
+  "run_reason": "review verdict: ASK_ME",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=6 [observe,observe,mutate,verify,mutate,verify] calls=3 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=5 [observe,observe,observe,mutate,verify] calls=3 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T3",
+      "reason": "events=3 [observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "review_blocked",
+      "task_id": "T4",
+      "reason": "review verdict: ASK_ME"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "pap/select_tools.py：先 need: observe pap/select_tools.py 与 tests/test_select_tools.py 各一次，再实现 CORE_TOOLS 与 select_with_core(task, tools, limit=None, core=CORE_TOOLS)",
+      "verify": "先 need: observe pap/select_tools.py 与 tests/test_select_tools.py 各一次，再运行 pytest tests/test_select_tools.py -q",
+      "done_when": "修改前已 observe pap/select_tools.py 与 tests/test_select_tools.py 各一次；实现 CORE_TOOLS 与 select_with_core(task, tools, limit=None, core=CORE_TOOLS)，其中核心 observe/act/verify 永不丢，limit 是总上限，limit=0 只保留核心；pytest tests/test_select_tools.py -q 通过。"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "experiments/tool_prune.py：先 need: observe experiments/tool_prune.py 与 tests/test_tool_prune_recheck.py 各一次，再实现 condition_tools/condition_block/run/main 三条件并写 experiments/results/tool_prune_recheck.json",
+      "verify": "先 need: observe experiments/tool_prune.py 与 tests/test_tool_prune_recheck.py 各一次，再运行 pytest tests/test_tool_prune_recheck.py -q",
+      "done_when": "修改前已 observe experiments/tool_prune.py 与 tests/test_tool_prune_recheck.py 各一次；实现 condition_tools/condition_block/run/main 三条件，并生成 experiments/results/tool_prune_recheck.json；pytest tests/test_tool_prune_recheck.py -q 通过。"
+    },
+    {
+      "id": "T3",
+      "status": "done",
+      "title": "pap/executor.py 的 Worker：先 need: observe tests/test_allowlist_scope.py 一次，支持 mandate allowlist（allowlist 加入可写范围，denylist 仍优先）",
+      "verify": "先 need: observe tests/test_allowlist_scope.py 一次，再运行 pytest tests/test_allowlist_scope.py -q",
+      "done_when": "修改前已 observe tests/test_allowlist_scope.py 一次；Worker 支持 mandate allowlist，allowlist 加入可写范围且 denylist 仍优先；pytest tests/test_allowlist_scope.py -q 通过。"
+    },
+    {
+      "id": "T4",
+      "status": "active",
+      "title": "pap/compiler.py 的 compile_intent：先 need: observe tests/test_compiler_risk_false_positive.py 一次，修复代码标识/否定句不得误判为 verify/删除",
+      "verify": "先 need: observe tests/test_compiler_risk_false_positive.py 一次，再运行 pytest tests/test_compiler_risk_false_positive.py -q",
+      "done_when": "修改前已 observe tests/test_compiler_risk_false_positive.py 一次；compile_intent 不把代码标识或否定句误判为 verify/删除；pytest tests/test_compiler_risk_false_positive.py -q 通过。"
+    },
+    {
+      "id": "T5",
+      "status": "pending",
+      "title": "pap/envelope.py：先 need: observe pap/envelope.py、tests/test_envelope.py 与 tests/test_envelope_report.py 各一次，再修复 envelope 校验（分区顺序、报告四字段、NOTE 代码块与 120 字上限）",
+      "verify": "先 need: observe pap/envelope.py、tests/test_envelope.py 与 tests/test_envelope_report.py 各一次，再运行 pytest tests/test_envelope.py tests/test_envelope_report.py -q",
+      "done_when": "修改前已 observe pap/envelope.py、tests/test_envelope.py 与 tests/test_envelope_report.py 各一次；envelope 分区顺序必须 META/DELTA/NOTE；报告四字段必须成组完整且 parse 回读保留；代码块在 NOTE 后不算 NOTE 内容；NOTE 超 120 字拒绝；pytest tests/test_envelope.py tests/test_envelope_report.py -q 通过。"
+    },
+    {
+      "id": "T6",
+      "status": "pending",
+      "title": "pap/run_task.py 的 HINT：先 need: observe pap/run_task.py 与 tests/test_run_task.py 各一次，再给 v_lean 输出补上七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts）与三区模板",
+      "verify": "先 need: observe pap/run_task.py 与 tests/test_run_task.py 各一次，再运行 pytest tests/test_run_task.py -q",
+      "done_when": "修改前已 observe pap/run_task.py 与 tests/test_run_task.py 各一次；v_lean 输出的 HINT 补上七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts）与三区模板；pytest tests/test_run_task.py -q 通过。"
+    }
+  ],
+  "plan_revision": 8,
+  "plan_budget": {
+    "rounds": 6
+  },
+  "reviews": [
+    {
+      "file": "R-T1-2-1798719616393762165.json",
+      "review_id": "R-T1-2-1798719616393762165",
+      "node": "T1",
+      "verdict": "PROCEED",
+      "findings": 1,
+      "summary": "CORE_TOOLS 与 select_with_core 实现符合验收判据（核心永不裁、limit 为总上限、limit=0 只保留核心），门禁 10/10 通过；唯一缺口是测试未对 limit=0 做直接断言，记为 minor 测试覆盖项，不影响放行。"
+    },
+    {
+      "file": "R-T2-4-1798719657168098504.json",
+      "review_id": "R-T2-4-1798719657168098504",
+      "node": "T2",
+      "verdict": "PROCEED",
+      "findings": 2,
+      "summary": "condition_tools/condition_block/run/main 三条件实现与测试覆盖均满足验收判据且门禁 4 passed；仅余两条 minor：results JSON 未列入本节点产物、main 头部块字节打印基于固定 probe 文本，可直接定位修复或后续补齐，不阻断。"
+    },
+    {
+      "file": "R-T3-6-1798719711262735254.json",
+      "review_id": "R-T3-6-1798719711262735254",
+      "node": "T3",
+      "verdict": "PROCEED",
+      "findings": 1,
+      "summary": "_allowed 合并 mandate allowlist 且 DENY 仍优先，两条验收用例与门禁均通过；另有同模块 set_docstring 未走 _allowed 的既有写入旁路，记为 minor，不阻断本节点。"
+    },
+    {
+      "file": "R-T4-8-1798719782441396060.json",
+      "review_id": "R-T4-8-1798719782441396060",
+      "node": "T4",
+      "verdict": "ASK_ME",
+      "findings": 5,
+      "summary": "5 个验收用例全过且引号剔除、标识符边界、分句否定等核心修复方向正确，但否定 verify 仍被判 verify（判据要求的否定句保护只做了一半），且 _risk_safe 的固定 16 字符否定窗口会把“不要删 A 而是删除 src/b.py”这类真实删除漏判为 L1，另有两处旧口径/边界小问题；是否本轮一并补齐需人工取舍。"
+    }
+  ],
+  "cost_components": {
+    "questioner": {
+      "calls": 1,
+      "tokens_in": 3158,
+      "tokens_out": 918,
+      "elapsed_ms": 4886.6,
+      "errors": 0,
+      "weighted_tokens": 49058,
+      "reference_weighted_tokens": 6830
+    },
+    "planner": {
+      "calls": 1,
+      "tokens_in": 4521,
+      "tokens_out": 3717,
+      "elapsed_ms": 10221.3,
+      "errors": 0,
+      "weighted_tokens": 190371,
+      "reference_weighted_tokens": 19389
+    },
+    "executor": {
+      "calls": 12,
+      "tokens_in": 124681,
+      "tokens_out": 32901,
+      "elapsed_ms": 123480.6,
+      "errors": 0,
+      "weighted_tokens": 1769731,
+      "reference_weighted_tokens": 256285
+    },
+    "reviewer": {
+      "calls": 7,
+      "tokens_in": 38166,
+      "tokens_out": 28875,
+      "elapsed_ms": 110502.4,
+      "errors": 0,
+      "weighted_tokens": 1481916,
+      "reference_weighted_tokens": 153666
+    }
+  },
+  "tokens": {
+    "calls": 21,
+    "tokens_in": 170526,
+    "tokens_out": 66411,
+    "elapsed_ms": 249090.9,
+    "errors": 0,
+    "weighted_tokens": 3491076,
+    "reference_weighted_tokens": 436170
+  },
+  "final_pytest_exit": 1,
+  "final_pytest_tail": "=0.98, next=\"ME\", intent=\"mutate\",\n                         tokens_used=\"1 / 2\", verify=\"PASS(1.0)\",\n                         artifacts=[], delta=[\"- ok\"], note=\"x\")\n        text = E.emit(env)\n        m_meta = text.split(\"=== DELTA ===\")[0]\n        m_delta = \"=== DELTA ===\" + text.split(\"=== DELTA ===\")[1].split(\"=== NOTE ===\")[0]\n        m_note = \"=== NOTE ===\" + text.split(\"=== NOTE ===\")[1]\n        reordered = m_note + \"\\n\" + m_meta + m_delta\n        try:\n            E.check(reordered)\n        except ValueError as exc:\n            assert \"顺序\" in str(exc)\n        else:\n>           raise AssertionError(\"乱序信封应被拒绝\")\nE           AssertionError: 乱序信封应被拒绝\n\ntests/test_envelope_report.py:108: AssertionError\n____________________ test_hint_carries_literal_meta_fields _____________________\n\n    def test_hint_carries_literal_meta_fields():\n        \"\"\"v_lean 的 system 不含 ENVELOPE；HINT 必须自己给出七行字段模板。\n    \n        否则模型会拿 user 里的 mandate 字段当 META，parse 或许能过但 E.check 必炸。\n        \"\"\"\n        for field in (\"s:\", \"conf:\", \"next:\", \"intent:\", \"tokens_used:\",\n                      \"verify:\", \"artifacts:\"):\n>           assert field in HINT, field\nE           AssertionError: s:\nE           assert 's:' in '\\n\\n# 输出格式（必须遵守）\\n每一轮回复必须以 `=== META ===` 开头，按三区给：META / DELTA / NOTE；代码块放在 NOTE 之后。\\n# 改源码的写法\\nDELTA 写 `- mut: <路径>#...代码块只放那一个函数的完整源码。\\n# 只改 docstring 时：写 `- mut: <路径>#/函数名.__doc__`，代码块里只放 docstring 字符串。\\n# 路径\\n路径必须逐字照抄任务里给出的那个，不要自己拼。\\n'\n\ntests/test_run_task.py:96: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_envelope.py::test_trailing_code_block_is_outside_note - Ass...\nFAILED tests/test_envelope_report.py::test_report_roundtrip_keeps_four_fields\nFAILED tests/test_envelope_report.py::test_partial_report_rejected_by_emit_and_check\nFAILED tests/test_envelope_report.py::test_zone_order_enforced - AssertionErr...\nFAILED tests/test_run_task.py::test_hint_carries_literal_meta_fields - Assert...\n5 failed, 49 passed in 0.45s\n",
+  "files_changed": [
+    "pap/select_tools.py",
+    "experiments/tool_prune.py",
+    "pap/executor.py",
+    "pap/compiler.py"
+  ],
+  "requirements_exists": false,
+  "asks_exists": false
+}

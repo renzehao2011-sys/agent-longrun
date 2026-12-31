@@ -1,0 +1,49 @@
+gates:
+  - name: r2_select_tools
+    command: ["python3", "-m", "pytest", "tests/test_select_tools.py", "-q"]
+    scope: ["pap/select_tools.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 180
+  - name: r2_tool_prune
+    command: ["python3", "-m", "pytest", "tests/test_tool_prune_recheck.py", "-q"]
+    scope: ["experiments/tool_prune.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 180
+  - name: allowlist_scope
+    command: ["python3", "-m", "pytest", "tests/test_allowlist_scope.py", "-q"]
+    scope: ["pap/executor.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 180
+  - name: compiler_risk
+    command: ["python3", "-m", "pytest", "tests/test_compiler_risk_false_positive.py", "-q"]
+    scope: ["pap/compiler.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 180
+  - name: envelope_contract
+    command: ["python3", "-m", "pytest", "tests/test_envelope.py", "tests/test_envelope_report.py", "-q"]
+    scope: ["pap/envelope.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 180
+  - name: run_task_hint
+    command: ["python3", "-m", "pytest", "tests/test_run_task.py", "-q"]
+    scope: ["pap/run_task.py"]
+    cost: low
+    side_effect: false
+    criteria: "exit 0"
+    pass_exit_codes: [0]
+    timeout_s: 180

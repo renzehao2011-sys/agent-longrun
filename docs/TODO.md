@@ -444,6 +444,15 @@ pitfall: 22-case auto 首次运行崩溃导致整轮无指标，重跑结果才�
 constraint: QFP 主 corpus 现为 22-case；default reviewer=auto；不改 accepted A/B/C 夹具；不移动已有 tag；R2/新题快照保存在 acceptance/t20-r2-candidates 与 acceptance/t20-expansion-2026-12-31。
 -->
 
+<!-- handoff
+step: t15-fullruntime-2026-12-31
+progress: 首次完整 runtime 真实项目验收：agent-longrun d70e62a 4 任务用真实 questioner/planner/short_planner/executor/auto reviewer + 按文件 scope gates + O4 every-step 跑通，4/4 done、4/4 PROCEED、最终 41 tests passed、28 calls、tokens 342476/113390、weighted 6,011,976；agent-pap eb61947 6 任务 prepare ready、T1–T3 done，T4 被 O4 ASK_ME（5 findings，2 个 correctness major：否定 verify / _risk_safe 否定窗口；3 minor）阻断，T5/T6 未执行，49 passed/5 failed，21 calls、tokens 170526/66411，待人工审查 HR-b21dc73d；证据 acceptance/t15-fullruntime-2026-12-31/；./run.sh 341 passed。
+decision: 完整 runtime 首轮不自动接受 T4 ASK_ME，保持 review_blocked；T15 整体验收仍不宣称通过；agent-longrun 4/4 只作为第一条成功真实项目证据，不替代 agent-pap 6 任务。
+why: 用户按计划推进 T15 完整 runtime；agent-pap T4 的 reviewer findings 在任务判据内且为 major，不能按模型输出或为跑完而强行 accept；保留人工审查入口。
+pitfall: 当前完整 runtime agent-pap 停在 T4，T5/T6 未验证；T4 的 findings 可能部分来自 reviewer 过度/或任务语义，需要人工判断 accept/rework；最终 pytest 的 5 个失败来自未执行的 T5/T6 验收文件，不是 T1–T4 失败；真实模型实验不进入离线门禁。
+constraint: 不改 accepted A/B/C 夹具；不改 reviewer/gate 规则以制造通过；默认 reviewer=auto；完整 runtime 仍在 /tmp 快照上跑，原 agent-pap/agent-longrun 仓库未改；已有 tag 不移动。
+-->
+
 ## 依赖顺序
 
 ```
@@ -737,7 +746,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 |---|---|---|---|
 | **P1（待人工）** | T20 标签/扩充决定（剩余） | 待用户确认 | 22-case 主 corpus 已冻结：R2 两题 + ERR 修复前快照两题；T2 `test-evidence` 不计入，新增两题 `correctness/blocker`。6 个 clean 归档、AC5 NARROW 特殊门禁题、agent-pap T3–T6 与 agent-longrun 新真实 diff 仍待选择。 |
 | **P2** | T24 长期真实校准 | 需更多真实数据 | 已有合成 12 任务 pilot、agent-longrun 4 任务单次真实阈值采样、agent-pap 6 任务默认 8/2 数据；默认 8/2 保持；建议补更多真实项目/更长任务/压力窗口/repeats。 |
-| **P3** | T15 整体验收 / 官方 R2 | 需完整 runtime | 当前真实长轨迹仍是指令固定、reviewer/gates 关闭的 executor 基线；需用完整 runtime（questioner/planner/short_planner/executor/reviewer + gates/O4）在 agent-pap/agent-longrun 快照重跑。 |
+| **P3** | T15 整体验收 / 官方 R2 | 进行中（完整 runtime 首轮已跑） | 2026-12-31：agent-longrun 4 任务完整 runtime 4/4 done、4/4 O4 PROCEED、41 tests passed；agent-pap 6 任务 T1–T3 done，T4 O4 `ASK_ME`（2 major correctness findings）阻断，T5/T6 未执行，待人工审查 `HR-b21dc73d`；整体仍未通过。证据 `acceptance/t15-fullruntime-2026-12-31/`。 |
 | P4 | `T20` 主 corpus 扩充/冻结 | 依赖 P1 人工决定 | 是否加入 R2 候选、clean 负例、新真实 diff，继续由人工决定；不按模型当前输出改 expected。 |
 | P5 | 可选/后置 | — | `STRUCTURED-OUTPUT-AB2` 剩余（正式 json_schema）、`OUTPUT-TOOL-CALLING-2`、报告层 `OUTPUT-AB-C-REPORT5`、T15-R6/R7、T22/T10/T26 等不做默认接入。 |
 
@@ -747,7 +756,7 @@ T15-F1/F2/F3、T31-b3、T31-c10；需要真实项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**340 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**341 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；

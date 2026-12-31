@@ -91,3 +91,21 @@ accepted 夹具，也不构成 T15/T19/T20 整体验收通过。
 因此，**3 条真实长任务 + 人工复核这一项条件通过**；T15 整体仍未完成，
 因为 T20 校准、真实工具型子 agent、源码级回滚等仍未做。
 人工复核的“范围外既有缺陷 deferred”决定需要在下一次续跑时保留。
+
+## 2026-12-31 完整 runtime 首轮（新核心）
+
+用真实 questioner / 初始 planner / short planner / executor / auto reviewer +
+按文件 scope 的 O3 gates + O4 every-step，在两条真实项目快照上重跑：
+
+- **agent-longrun `d70e62a` 4 任务**：prepare ready，4/4 done，run completed，
+  4/4 O4 PROCEED（T2/T4 各 1 条 minor），最终验收测试 41 passed；
+  28 calls，tokens 342476/113390，weighted 6,011,976，errors=0。
+- **agent-pap pre-R2 `eb61947` 6 任务**：prepare ready，T1–T3 done，
+  **T4 被 O4 审查 `ASK_ME`（5 findings：2 correctness major + 3 minor）阻断**，
+  T5/T6 未执行；公开验收测试 49 passed/5 failed（失败来自 T5/T6 未执行）。
+  待人工审查项 `HR-b21dc73d` 保持 open：2 个 major 指向 compiler 的否定
+  verify / `_risk_safe` 否定窗口语义缺陷；人工需决定接受当前实现继续还是
+  要求修改后重跑。
+- 结论：完整 runtime 已有 agent-longrun 一条成功真实项目证据，但 agent-pap
+  6 任务被真实 O4 审查阻断，**T15 整体验收仍不宣称通过**。
+  证据：`acceptance/t15-fullruntime-2026-12-31/`。

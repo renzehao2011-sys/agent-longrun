@@ -1,0 +1,141 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T1-2-1798719616393762165",
+    "reviewer": {
+      "model": "independent-reviewer",
+      "session": "R-T1-2-1798719616393762165",
+      "readonly": true
+    },
+    "node": {
+      "id": "T1",
+      "kind": "key_node",
+      "plan_revision": 2
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "r2_select_tools: python3 -m pytest tests/test_select_tools.py -q -> 10 passed, exit_code=0"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "pap/select_tools.py",
+        "content_hash": "sha256:32dbd875944b7eaed7a2b32f6ac062e0e4ae6dfc52555383f2b162f9048cfd52",
+        "change": "新增 CORE_TOOLS 常量与 select_with_core(task, tools, limit=None, core=CORE_TOOLS)：核心 observe/act/verify 固定在前且永不裁剪；limit=None 返回核心+命中的非核心工具（按 select_tools 得分排序）；limit<=核心数时返回全部核心；limit>核心数时返回核心 + extras[:limit-核心数]，使总长度不超过 limit。旧函数 select_tools/select_or_all/render 未改动。",
+        "task_ids": [
+          "T1"
+        ],
+        "evidence_refs": [
+          "pap/select_tools.py",
+          "tests/test_select_tools.py"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "test-evidence",
+        "severity": "minor",
+        "location": "tests/test_select_tools.py#test_select_with_core_limit_is_total_and_core_never_cut",
+        "wrong": "验收判据明确列出 'limit=0 只保留核心'，但测试只断言了 limit=1/2/3/4 的核心保留情况（test_select_with_core_limit_never_cuts_core、test_select_with_core_limit_is_total_and_core_never_cut），没有对 select_with_core(..., limit=0) 的直接断言；limit=0 只是间接落在与 limit=1 相同的 limit <= len(core) 分支里。",
+        "why": "实现当前正确；但验收点中 limit=0 这一条没有被直接锁定。若以后有人把分支条件改为 limit < len(core) 或为 0 做特殊处理，现有测试无法第一时间捕获回归。这不阻断本节点。",
+        "fix": "在 test_select_with_core_limit_is_total_and_core_never_cut 中补充：assert ST.select_with_core('发布部署并测试', TOOLS, limit=0) == ['observe', 'act', 'verify']；可作为后续补测项。",
+        "reverify": "python3 -m pytest tests/test_select_tools.py -q",
+        "evidence_refs": [
+          "tests/test_select_tools.py",
+          "pap/select_tools.py"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "CORE_TOOLS = ('observe', 'act', 'verify')",
+        "reason": "与验收判据及 test_select_with_core_keeps_capability_boundary 的 picked[:3] == ['observe','act','verify'] 一致。",
+        "evidence_refs": [
+          "pap/select_tools.py",
+          "tests/test_select_tools.py"
+        ]
+      },
+      {
+        "item": "核心工具永不裁：limit <= len(core) 时返回全部核心",
+        "reason": "满足 '核心永不裁' 判据，并符合 limit=1/2/3 断言；limit=0 也走同一分支，只保留核心。",
+        "evidence_refs": [
+          "pap/select_tools.py",
+          "tests/test_select_tools.py"
+        ]
+      },
+      {
+        "item": "limit 作为总上限：limit > 核心数时 extras[:limit - len(core)]",
+        "reason": "limit=4 返回 3 个核心加 deploy 共 4 个，与 test_select_with_core_limit_is_total_and_core_never_cut 一致；limit=None 时不裁剪。",
+        "evidence_refs": [
+          "pap/select_tools.py",
+          "tests/test_select_tools.py"
+        ]
+      },
+      {
+        "item": "旧接口 select_tools/select_or_all/render 行为保持不变",
+        "reason": "本次只新增核心选择逻辑；其余 8 条测试（含红线 test_never_in_system）仍通过，未破坏既有口径。",
+        "evidence_refs": [
+          "pap/select_tools.py",
+          "tests/test_select_tools.py"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "runner.py 的生产工具注入路径",
+        "reason": "模块 docstring 说明本模块不在生产路径，本次改动未触及 runner.py，属任务范围外。"
+      },
+      {
+        "scope": "experiments/tool_prune.py",
+        "reason": "该调用方未提供文件证据，也不在本次任务范围内，因此未核对。"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "修改前已 observe pap/select_tools.py 与 tests/test_select_tools.py 各一次",
+        "reason": "所给原始证据只含文件内容与门禁结果，未包含 observe 操作记录或次数凭据，无法从现有材料确认该流程步骤确实在修改前执行过。"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "CORE_TOOLS 与 select_with_core 实现符合验收判据（核心永不裁、limit 为总上限、limit=0 只保留核心），门禁 10/10 通过；唯一缺口是测试未对 limit=0 做直接断言，记为 minor 测试覆盖项，不影响放行。"
+  },
+  "gate_results": [
+    {
+      "name": "r2_select_tools",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_select_tools.py",
+        "-q"
+      ],
+      "scope": [
+        "pap/select_tools.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 452,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..........                                                               [100%]\n10 passed in 0.08s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

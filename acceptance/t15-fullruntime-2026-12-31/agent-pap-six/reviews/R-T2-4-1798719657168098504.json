@@ -1,0 +1,158 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T2-4-1798719657168098504",
+    "reviewer": {
+      "model": "independent-reviewer",
+      "session": "readonly",
+      "readonly": true
+    },
+    "node": {
+      "id": "T2",
+      "kind": "key_node",
+      "plan_revision": 4
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "r2_tool_prune"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "experiments/tool_prune.py",
+        "content_hash": "sha256:cbaa73ffa5f5f62cc79e2488d591ee6daee9fc3e96102254bc24736cc16c4bd2",
+        "change": "最新一版 tool_prune 复核版：condition_tools 返回 full/core/selected 三条件工具名列表；condition_block 按当前任务文本渲染对应条件的工具清单块并校验 condition 名；run 对 ab.TASKS×REPEATS 调用 ab._call 并记录 out/pass/n_tools/block_bytes/elapsed_ms；main 汇总三条件统计、打印判据并写出 results/tool_prune_recheck.json。",
+        "task_ids": [
+          "T2"
+        ],
+        "evidence_refs": [
+          "experiments/tool_prune.py",
+          "tests/test_tool_prune_recheck.py",
+          "r2_tool_prune"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "requirement",
+        "severity": "minor",
+        "location": "experiments/results/tool_prune_recheck.json（未列入节点产物清单）",
+        "wrong": "验收判据要求“并生成 experiments/results/tool_prune_recheck.json”，但本节点 artifacts 只列出 experiments/tool_prune.py，没有给出该 JSON 的存在性或内容证据；tests/test_tool_prune_recheck.py 的 test_main_runs_three_conditions_without_model 通过 monkeypatch run 与 ROOT=tmp_path 只在临时目录验证“会写文件”，无法证明仓库路径下已真实产出。",
+        "why": "目前只能确认 main() 在合适输入下会写出固定结构（model/probe/conditions/stat/rows）的 JSON 到 ROOT/results/tool_prune_recheck.json，不能确认该产物已在仓库中生成；若下游读取该文件，可能缺失。",
+        "fix": "在可调用 ab._call（MODEL=deepseek-flash）的环境运行 python3 experiments/tool_prune.py 生成 experiments/results/tool_prune_recheck.json，并将该文件补入本节点 artifacts；若该文件按流程由后续执行步骤单独产出，请在节点产物或说明中显式标注其归属，避免验收项悬空。",
+        "reverify": "ls -l experiments/results/tool_prune_recheck.json && python3 -c \"import json;d=json.load(open('experiments/results/tool_prune_recheck.json'));assert {'model','probe','conditions','stat','rows'} <= set(d)\"",
+        "evidence_refs": [
+          "experiments/tool_prune.py",
+          "tests/test_tool_prune_recheck.py"
+        ],
+        "related_decision": ""
+      },
+      {
+        "id": "F2",
+        "category": "correctness",
+        "severity": "minor",
+        "location": "experiments/tool_prune.py#main",
+        "wrong": "main() 打印每个条件的“块 N 字节”时调用 condition_block(probe, key)，使用的是固定 probe 文本（“修改 src/coupon.py 的 stack，给出完整新内容”）；而 run() 中每个任务使用含 spec[\"spec\"] 的完整 task 文本渲染 block。selected 条件的工具集合随任务文本变化，因此头部打印的块字节与实际各任务注入块大小可能不一致。",
+        "why": "仅影响控制台展示/诊断口径；JSON 中 stat 取 sel[0].get(\"block_bytes\", ...) 为首行任务的实际值，故写入结果的数据仍来自真实 task 文本。该不一致会让人误解固定 probe 下的剪枝体积。",
+        "fix": "将头部展示改为按典型任务（或各 task）渲染，例如对 ab.TASKS[0] 构造 task 后调用 condition_block(task, key)，或在打印中标注“基于 probe 文本”，并在需要时可同时打印 n_tools 与 block 字节的区间。",
+        "reverify": "python3 -m pytest tests/test_tool_prune_recheck.py -q 并人工核对 main 打印的块字节与 rows 中首个任务的 block_bytes 是否一致",
+        "evidence_refs": [
+          "experiments/tool_prune.py"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "condition_tools 返回 full=sorted(tools)、core=list(ST.CORE_TOOLS)、selected=ST.select_with_core(task, tools)；core 与 selected 均保留 observe/act/verify，selected 按任务补充相关非核心工具并排除无关工具。",
+        "reason": "与验收判据“实现 condition_tools 三条件”及测试断言（full==sorted(TOOLS)、core==[\"observe\",\"act\",\"verify\"]、selected 含 deploy 不含 notify）一致。",
+        "evidence_refs": [
+          "experiments/tool_prune.py",
+          "tests/test_tool_prune_recheck.py",
+          "r2_tool_prune"
+        ]
+      },
+      {
+        "item": "condition_block 使用传入/默认 TOOLS 按条件渲染每行 - 名称: 描述，未知 condition 抛 ValueError。",
+        "reason": "run() 中基于每个任务的当前文本调用 condition_block，因此 selected 条件随任务文本变化，符合测试 test_condition_blocks_use_the_current_task_text。",
+        "evidence_refs": [
+          "experiments/tool_prune.py",
+          "tests/test_tool_prune_recheck.py"
+        ]
+      },
+      {
+        "item": "main 按 full/core/selected → 全量12/核心3/选中(含核心) 顺序运行三条件，写出含 model/probe/conditions/stat/rows 的 JSON 并返回 0。",
+        "reason": "测试断言 calls == [\"全量12\",\"核心3\",\"选中(含核心)\"]、main()==0 且临时目录下生成 results/tool_prune_recheck.json；门禁 r2_tool_prune 4 passed。",
+        "evidence_refs": [
+          "experiments/tool_prune.py",
+          "tests/test_tool_prune_recheck.py",
+          "r2_tool_prune"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "ab.TASKS / ab._call / ab._extract_code / ab._apply_and_test 与 pap.select_tools（ST.CORE_TOOLS、select_with_core）及 prune_baseline 的实现",
+        "reason": "原始证据未提供这些依赖文件内容，无法核对它们的语义与失败路径"
+      },
+      {
+        "scope": "验收判据首条“修改前已 observe experiments/tool_prune.py 与 tests/test_tool_prune_recheck.py 各一次”",
+        "reason": "只读证据不含操作历史/observe 记录，无法核对执行顺序"
+      },
+      {
+        "scope": "experiments/results/tool_prune_recheck.json 的实测数据内容",
+        "reason": "该文件未在 evidence_paths 或 artifacts 中提供"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "仓库内 experiments/results/tool_prune_recheck.json 已真实生成",
+        "reason": "节点产物清单与证据均未包含该文件，测试仅用 monkeypatch 在 tmp_path 验证写文件"
+      },
+      {
+        "claim": "真实调用 MODEL=deepseek-flash 的端到端运行可成功产出全部 rows 与判据输出",
+        "reason": "门禁测试 monkeypatch 了 run，未覆盖真实 ab._call"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "condition_tools/condition_block/run/main 三条件实现与测试覆盖均满足验收判据且门禁 4 passed；仅余两条 minor：results JSON 未列入本节点产物、main 头部块字节打印基于固定 probe 文本，可直接定位修复或后续补齐，不阻断。"
+  },
+  "gate_results": [
+    {
+      "name": "r2_tool_prune",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_tool_prune_recheck.py",
+        "-q"
+      ],
+      "scope": [
+        "experiments/tool_prune.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 579,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "....                                                                     [100%]\n4 passed in 0.19s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

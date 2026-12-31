@@ -1,0 +1,116 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T3-6-1798720137180634310",
+    "reviewer": {
+      "model": "agent-pap-readonly-reviewer",
+      "session": "R-T3-6",
+      "readonly": true
+    },
+    "node": {
+      "id": "T3",
+      "kind": "key_node",
+      "plan_revision": 6
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:core_protocol (python3 -m pytest tests/test_core_protocol.py -q, exit 0, 23 passed in 0.06s)"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "core/protocol.py",
+        "content_hash": "sha256:9c0af306bc665b52ca837b7ee8cd2957038deb44662a76ea85cbc20b0de3d4e9",
+        "change": "更新 PROTOCOL_HINT 文本：新增 `- mut: <path>#/<name>` 行，说明当 <name> 是文件中已存在的模块级常量/变量时，代码块放完整赋值语句；在 `- replace: <path>` 行补充“超过 150 行的 .py 禁止使用 replace，改用函数级或变量级 mut”。解析与构造逻辑未改动。",
+        "task_ids": [
+          "T3"
+        ],
+        "evidence_refs": [
+          "core/protocol.py#PROTOCOL_HINT",
+          "tests/test_core_protocol.py#test_protocol_hint_documents_variable_mut_and_big_file_limit"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "PROTOCOL_HINT 原有三区信封、DELTA 动作语法、s 取值与行动约束描述",
+        "reason": "本次仅在原有行中新增/扩写变量级 mut 与 replace 行长度限制，其余提示语未改写，语义保持。",
+        "evidence_refs": [
+          "core/protocol.py#PROTOCOL_HINT"
+        ]
+      },
+      {
+        "item": "parse_response / _parse_actions / _parse_meta / build_response 的解析与构造行为",
+        "reason": "任务只要求更新提示文本；解析器已按 `mut: <path>#/<name>` 形态接受并在 name 以 __doc__ 结尾时区分为 docstring，其余按 kind=\"function\" 接受，与提示中“变量级 mut”共用同一行形态，未引入行为变化，23 条既有测试全部通过。",
+        "evidence_refs": [
+          "core/protocol.py#_parse_actions",
+          "tests/test_core_protocol.py"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "协议解析器/执行体是否对“超过 150 行的 .py 使用 replace”做强制拒绝",
+        "reason": "任务只要求“标明”该限制，属提示文本更新；本次证据未包含执行体/应用层校验逻辑，无法确认是否存在硬性实现。"
+      },
+      {
+        "scope": "下游消费者如何区分 kind=\"function\" 的模块级变量目标与函数体替换",
+        "reason": "本次改动未触及解析与执行语义，相关模块未在证据中提供。"
+      },
+      {
+        "scope": "_parse_actions 中既有错误文案“mut 缺少函数名”与新增变量级 mut 提示的措辞口径",
+        "reason": "该文案仅在 <name> 为空时报错，与本次提示文本改动无冲突触发路径，属既有口径，未列入 findings。"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "“超过 150 行的 .py 禁止使用 replace”在实际执行路径上被强制（而非仅提示文本）",
+        "reason": "测试仅断言 PROTOCOL_HINT 含“150”，parse_response 对 replace 的文件行数无校验；无法从现有证据确认是否存在其他强制点。"
+      },
+      {
+        "claim": "PROTOCOL_HINT 中新增变量级 mut 行的排版对齐不影响模型解析或人类阅读",
+        "reason": "文本提示无程序断言，仅能静态看到新增行与其他 DELTA 行格式一致。"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "PROTOCOL_HINT 已按验收判据补充模块级常量/变量 mut 写法与超过 150 行 .py 禁止 replace 的说明，对应测试断言（“模块级常量/变量”“150”）满足且门禁 23 passed，无范围内缺陷。"
+  },
+  "gate_results": [
+    {
+      "name": "core_protocol",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_core_protocol.py",
+        "-q"
+      ],
+      "scope": [
+        "core/protocol.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 900,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".......................                                                  [100%]\n23 passed in 0.06s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

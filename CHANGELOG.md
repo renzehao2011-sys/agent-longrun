@@ -7,12 +7,19 @@
   HTTPException 传输重试、协议 fenced code 分区头、T20 gate_stdout 数据错误）：
   error-dataset 61→68 条，pap-longrun S1 13→19、S3 0→1、合计 18→25，
   lint 68 entries / index synced；合并 commit `6b84ce2`。审阅与审批记录在
-  `acceptance/error-candidates-review-2026-12-30/`。离线门禁：**340 passed**。
+  `acceptance/error-candidates-review-2026-12-30/`。离线门禁：**341 passed**。
 - T20 主 corpus 扩到 **22-case**（agent-pap R2 T1/T2 + ERR-065/066/067
   修复前快照两题加入；T2 的 `test-evidence` 复核确认不计入，新增两题按
   `correctness/blocker` 冻结）；auto/model 各 3 repeats：auto 完整匹配
   62/66、model 61/66，假阳性均 0/36、action 均 66/66。证据：
   `acceptance/t20-expansion-2026-12-31/`。
+- 启动 T15 完整 runtime 真实项目验收（questioner/planner/short_planner/
+  executor/auto reviewer + 按文件 scope gates + O4 every-step）：
+  - agent-longrun `d70e62a` 4 任务：4/4 done、4/4 O4 PROCEED、41 tests
+    passed、28 calls/342476/113390 tokens；
+  - agent-pap `eb61947` 6 任务：T1–T3 done，T4 O4 `ASK_ME`（5 findings，
+    2 个 correctness major）阻断，T5/T6 未执行；待人工审查 `HR-b21dc73d`；
+  - 证据 `acceptance/t15-fullruntime-2026-12-31/`。T15 整体仍未宣称通过。
 
 ## [v0.9.6] - 2026-12-30
 

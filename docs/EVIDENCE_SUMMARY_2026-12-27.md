@@ -7,7 +7,7 @@
 > 2026-12-27～30 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling/T15-R2/T24/T20
 > 证据与成本加权设计；v0.9.6 tag 当前门禁 **336 passed**；当前 main
-> **340 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
+> **341 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
 > 为 304；`v0.9.1` tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
@@ -132,6 +132,13 @@ model/auto 均 53/54（同一 case 波动）；tool suite auto 5/6、model 2/6�
 重跑成功；证据：
 [acceptance/t20-expansion-2026-12-31/](../acceptance/t20-expansion-2026-12-31/README.md)。
 
+2026-12-31 完整 runtime 真实项目验收：agent-longrun `d70e62a` 4 任务 4/4
+done、4/4 O4 PROCEED、41 tests passed（28 calls，342476/113390 tokens）；
+agent-pap `eb61947` 6 任务 T1–T3 done，T4 O4 `ASK_ME`（5 findings，2 个
+correctness major），T5/T6 未执行，待人工审查 `HR-b21dc73d`；证据
+[acceptance/t15-fullruntime-2026-12-31/](../acceptance/t15-fullruntime-2026-12-31/README.md)。
+T15 整体验收仍未通过。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准完成；
@@ -147,7 +154,7 @@ model/auto 均 53/54（同一 case 波动）；tool suite auto 5/6、model 2/6�
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 340 passed
+./run.sh                       # 341 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

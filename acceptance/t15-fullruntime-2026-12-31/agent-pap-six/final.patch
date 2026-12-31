@@ -1,0 +1,291 @@
+--- a/pap/select_tools.py
++++ b/pap/select_tools.py
+@@ -35,6 +35,8 @@
+ 
+ from typing import Iterable
+ 
++CORE_TOOLS = ("observe", "act", "verify")
++
+ 
+ def score(task: str, spec: dict) -> int:
+     """命中几个触发词。只数命中个数，不做加权 —— 加权需要调参，这里没有调参的预算。"""
+@@ -47,6 +49,7 @@
+ 
+     limit=None（默认）→ 不裁剪，命中的全给（只是排了序）。
+     limit=N → 只取前 N 个。**没有实测依据，用时自己承担风险。**
++    limit=0 → 空列表。
+ 
+     命中 0 个 → 返回空列表，调用方应回退全量（见 select_or_all）。
+     """
+@@ -56,7 +59,26 @@
+         return []
+     hit.sort(key=lambda x: (-x[0], x[1]))       # 同分按名字，保证确定性
+     names = [n for _, n in hit]
+-    return names[:limit] if limit else names
++    if limit is None:
++        return names
++    return names[:limit]
++
++
++def select_with_core(task: str, tools: dict, limit: int | None = None,
++                     core=CORE_TOOLS) -> list[str]:
++    """选择工具，并保证核心工具永不被裁掉。
++
++    核心工具固定排在最前；limit 是返回列表的总上限，但当上限小于核心数时，
++    仍然返回全部核心（核心能力边界不可裁）。limit=0 也只保留核心。
++    """
++    core_names = list(core)
++    non_core = {name: spec for name, spec in tools.items() if name not in core_names}
++    extras = select_tools(task, non_core, None)
++    if limit is None:
++        return core_names + extras
++    if limit <= len(core_names):
++        return core_names
++    return core_names + extras[: limit - len(core_names)]
+ 
+ 
+ def select_or_all(task: str, tools: dict, limit: int | None = None) -> list[str]:
+--- a/experiments/tool_prune.py
++++ b/experiments/tool_prune.py
+@@ -1,12 +1,10 @@
+-"""tool_prune.py —— 工具清单剪枝：全量 vs 按任务选。
++"""tool_prune.py —— 工具清单剪枝：全量 vs 按任务选（复核版）。
+ 
+ 本机 protocol 只有 observe/act/verify 三个，且三个都真需要，砍了必掉质量 —— 测不出收益。
+ 所以模拟真实仓库的规模：3 个真工具 + 9 个与本任务无关的工具。
+ 
+-注意这两组都**看得见同样的任务与同样的参考实现**，唯一差别是工具清单长短。
+-这样测的才是「工具噪声」本身，不是「给不给工具」。
+-
+-判据（PLAN Sprint 2a）：剪枝后 PASS 不低于全量；注入工具数降 ≥50%。
++复核重点：核心 observe/act/verify 永不丢；比较全量、核心、选中(含核心) 三条件。
++判据：剪枝后 PASS 不低于全量；注入工具数降 ≥50%。
+ """
+ from __future__ import annotations
+ 
+@@ -14,6 +12,7 @@
+ import pathlib
+ import statistics
+ import sys
++import time
+ 
+ import ab
+ import prune_baseline as PB
+@@ -55,54 +54,132 @@
+ BODY = PB.strip_to_contracts(PB.BASELINE)
+ 
+ 
+-def run(cond: str, block: str) -> list[dict]:
++def condition_tools(task: str, tools: dict) -> dict:
++    """返回三条件各自的工具名列表：full / core / selected。"""
++    core = list(ST.CORE_TOOLS)
++    selected = ST.select_with_core(task, tools)
++    return {
++        "full": sorted(tools),
++        "core": core,
++        "selected": selected,
++    }
++
++
++def condition_block(task: str, condition: str, tools: dict | None = None) -> str:
++    """按当前任务文本渲染指定条件的工具清单块。"""
++    tools = TOOLS if tools is None else tools
++    conditions = condition_tools(task, tools)
++    if condition not in conditions:
++        raise ValueError(f"unknown condition: {condition}")
++    names = conditions[condition]
++    return "\n".join(f"- {n}: {tools[n]['desc_cn']}" for n in names)
++
++
++def run(cond_key: str, label: str) -> list[dict]:
+     rows = []
+     for spec in ab.TASKS:
+         task = ("修改 src/coupon.py 的 stack(price, coupons)。" + spec["spec"] +
+                 "\n现有内容：\n```python\n" + BODY + "```\n给出完整新内容。")
++        block = condition_block(task, cond_key)
++        n_tools = len(block.splitlines()) if block else 0
++        block_bytes = len(block.encode("utf-8"))
+         user = task + "\n可用工具：\n" + block + "\n"
+         for i in range(1, REPEATS + 1):
++            t0 = time.perf_counter()
+             r = ab._call("你输出代码，不解释。", user, BUDGET, MODEL)
++            elapsed_ms = int((time.perf_counter() - t0) * 1000)
+             code = ab._extract_code(r["text"])
+             ok, _ = ab._apply_and_test(spec, code) if code else (False, "")
+-            rows.append({"cond": cond, "task": spec["id"], "run": i,
+-                         "out": r["out"], "pass": ok})
+-            print(f"{cond} {spec['id']:12s} #{i} out={r['out']:4d} pass={'y' if ok else 'n'}",
++            rows.append({
++                "cond": label,
++                "task": spec["id"],
++                "run": i,
++                "out": r["out"],
++                "pass": ok,
++                "n_tools": n_tools,
++                "block_bytes": block_bytes,
++                "elapsed_ms": elapsed_ms,
++            })
++            print(f"{label} {spec['id']:12s} #{i} out={r['out']:4d} pass={'y' if ok else 'n'}",
+                   flush=True)
+     return rows
+ 
+ 
+ def main() -> int:
+     probe = "修改 src/coupon.py 的 stack，给出完整新内容"
+-    picked = ST.select_or_all(probe, TOOLS)
+-    block = "\n".join(f"- {n}: {TOOLS[n]['desc_cn']}" for n in picked)
+-    print(f"── 选择器（示例任务）──\n  命中 {picked}，{len(picked)}/{len(TOOLS)} 个")
+-    print(f"  全量 {len(FULL)} 字节 → 剪枝 {len(block)} 字节")
++    conditions = [
++        ("full", "全量12"),
++        ("core", "核心3"),
++        ("selected", "选中(含核心)"),
++    ]
+ 
+-    rows = run("全量12", FULL) + run("选中的", block)
++    conditions_meta = condition_tools(probe, TOOLS)
++    for key, label in conditions:
++        names = conditions_meta[key]
++        block = condition_block(probe, key)
++        print(f"── {label} ──")
++        print(f"  命中 {len(names)}/{len(TOOLS)} 个，块 {len(block.encode('utf-8'))} 字节")
+ 
+-    print("\n── 工具剪枝（coupon 6×5）──")
+-    print(f"{'条件':8s} {'工具数':>5} {'字节':>6} {'PASS':>8} {'out中位':>8} {'打满':>5}")
++    rows: list[dict] = []
++    for key, label in conditions:
++        rows.extend(run(key, label))
++
++    print("\n── 工具剪枝复核（coupon 6×5）──")
++    print(f"{'条件':12s} {'工具数':>5} {'字节':>6} {'PASS':>8} {'out中位':>8} {'打满':>5} {'耗时ms':>8}")
+     stat = {}
+-    for cond, block_text, n in (("全量12", FULL, 12), ("选中的", block, len(picked))):
+-        sel = [r for r in rows if r["cond"] == cond]
+-        p = sum(x["pass"] for x in sel)
++    for key, label in conditions:
++        sel = [r for r in rows if r.get("cond") == label]
++        if not sel:
++            continue
++        p = sum(1 for x in sel if x["pass"])
+         om = statistics.median(x["out"] for x in sel)
+-        full = sum(1 for x in sel if x["out"] >= BUDGET)
+-        stat[cond] = {"n_tools": n, "bytes": len(block_text), "pass": p,
+-                      "total": len(sel), "med": om, "full": full}
+-        print(f"{cond:8s} {n:5d} {len(block_text):6d} {p:3d}/{len(sel)} {om:8.0f} {full:3d}/{len(sel)}")
++        saturated = sum(1 for x in sel if x["out"] >= BUDGET)
++        n_tools = sel[0].get("n_tools", len(conditions_meta[key]))
++        block_bytes = sel[0].get("block_bytes", len(condition_block(probe, key).encode("utf-8")))
++        elapsed = statistics.median(x.get("elapsed_ms", 0) for x in sel)
++        stat[label] = {
++            "condition": key,
++            "n_tools": n_tools,
++            "bytes": block_bytes,
++            "pass": p,
++            "total": len(sel),
++            "med": om,
++            "full": saturated,
++            "med_elapsed_ms": elapsed,
++        }
++        print(f"{label:12s} {n_tools:5d} {block_bytes:6d} "
++              f"{p:3d}/{len(sel)} {om:8.0f} {saturated:3d}/{len(sel)} {elapsed:8.0f}")
+ 
+-    a, b = stat["全量12"], stat["选中的"]
+-    drop = (a["n_tools"] - b["n_tools"]) / a["n_tools"] * 100
+-    print("\n── 判据 ──")
+-    print(f"  注入工具数降 {drop:.0f}%（{a['n_tools']} → {b['n_tools']}）")
+-    print(f"  PASS {a['pass']}/{a['total']} → {b['pass']}/{b['total']}")
+-    ok = b["pass"] >= a["pass"] and drop >= 50
+-    print(f"  ⇒ {'成立：剪枝不掉质量' if ok else '不成立：选少了会掉质量，别剪'}")
+-    (ROOT / "results" / "tool_prune.json").write_text(
+-        json.dumps({"model": MODEL, "picked": picked, "stat": stat, "rows": rows},
+-                   ensure_ascii=False, indent=2), encoding="utf-8")
++    full_stat = stat.get("全量12")
++    selected_stat = stat.get("选中(含核心)")
++    if full_stat and selected_stat:
++        drop = ((full_stat["n_tools"] - selected_stat["n_tools"])
++                / full_stat["n_tools"] * 100 if full_stat["n_tools"] else 0)
++        print("\n── 判据 ──")
++        print(f"  注入工具数降 {drop:.0f}%（{full_stat['n_tools']} → {selected_stat['n_tools']}）")
++        print(f"  PASS {full_stat['pass']}/{full_stat['total']} → "
++              f"{selected_stat['pass']}/{selected_stat['total']}")
++        ok = selected_stat["pass"] >= full_stat["pass"] and drop >= 50
++        print(f"  ⇒ {'成立：剪枝不掉质量' if ok else '不成立：选少了会掉质量，别剪'}")
++
++    out_dir = ROOT / "results"
++    out_dir.mkdir(parents=True, exist_ok=True)
++    (out_dir / "tool_prune_recheck.json").write_text(
++        json.dumps({
++            "model": MODEL,
++            "probe": probe,
++            "conditions": {
++                key: {
++                    "label": label,
++                    "tools": conditions_meta[key],
++                }
++                for key, label in conditions
++            },
++            "stat": stat,
++            "rows": rows,
++        }, ensure_ascii=False, indent=2),
++        encoding="utf-8",
++    )
+     return 0
+ 
+ 
+--- a/pap/executor.py
++++ b/pap/executor.py
+@@ -90,7 +90,8 @@
+ 
+     # —— allowlist 是唯一门禁，不在表里直接拒绝 ——
+     def _allowed(self, rel: str) -> bool:
+-        if not any(fnmatch.fnmatch(rel, p) for p in ALLOW):
++        allow = list(ALLOW) + list(self.mandate.get("allowlist", []))
++        if not any(fnmatch.fnmatch(rel, p) for p in allow):
+             return False
+         return not any(fnmatch.fnmatch(rel, p) for p in DENY)
+ 
+--- a/pap/compiler.py
++++ b/pap/compiler.py
+@@ -31,9 +31,40 @@
+ 
+ def compile_intent(task: str, *, readonly: bool = False, budget: dict | None = None) -> dict:
+     """有损压缩 + 槽位填充。只填固定槽位，不解释、不扩写。"""
++    def _clean_for_intent(s: str) -> str:
++        return re.sub(r'"[^"\n]*"|\'[^\'\n]*\'|`[^`\n]*`', " ", s)
++
++    def _intent_safe(s: str) -> str:
++        t = _clean_for_intent(s)
++        if any(w in t for w in ("查", "确认", "看看", "统计", "判断")):
++            return "query"
++        if any(w in t for w in ("验证", "跑测试")):
++            return "verify"
++        if re.search(r"(?<![A-Za-z0-9_.])verify(?![A-Za-z0-9_.(])", t):
++            return "verify"
++        if any(w in t for w in ("交接", "交给")):
++            return "handoff"
++        return "mutate"
++
++    def _risk_safe(s: str, ro: bool) -> str:
++        negs = ("不要", "不得", "不能", "禁止", "永不", "永远不",
++                "不可", "不应该", "无需", "不用", "没有", "未", "别", "勿", "不")
++        for clause in re.split(r"[，,；;。\n\r]+", s):
++            for w in _L2_WORDS:
++                start = 0
++                while True:
++                    idx = clause.find(w, start)
++                    if idx < 0:
++                        break
++                    prefix = clause[:idx][-16:]
++                    if not any(n in prefix for n in negs):
++                        return "L2"
++                    start = idx + len(w)
++        return "L0" if ro else "L1"
++
+     paths = sorted({p for p in _PATH_RE.findall(task) if not p.startswith("http")})
+-    risk = _risk(task, readonly)
+-    intent = _intent(task)
++    risk = _risk_safe(task, readonly)
++    intent = _intent_safe(task)
+     b = dict(PROTO["budget_defaults"])
+     if budget:
+         b.update(budget)

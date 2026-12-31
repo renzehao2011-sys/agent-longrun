@@ -1,0 +1,138 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T4-8-1798720186064755229",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "R-T4-8",
+      "readonly": true
+    },
+    "node": {
+      "id": "T4",
+      "kind": "key_node",
+      "plan_revision": 8
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "core_executor_context: pytest tests/test_core_executor_context.py -q (1 passed)"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "core/executor.py",
+        "content_hash": "sha256:1567cea24ecdb647fa0b0d58979fecf248294c1191ae33e42218080983300f42",
+        "change": "在 _source_context 中，当源码节选因 per_file/total 预算被截断时，在文件标题行追加“（节选；完整内容用 need: observe <rel>）”标记",
+        "task_ids": [
+          "T4"
+        ],
+        "evidence_refs": [
+          "core/executor.py#_source_context",
+          "tests/test_core_executor_context.py#test_executor_marks_truncated_source_context"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "correctness",
+        "severity": "minor",
+        "location": "core/executor.py#_source_context",
+        "wrong": "循环中 `if not path.is_file() or used >= total: continue` 会把超过 total 总预算的后续源码文件整份跳过，且不输出任何 need: observe 提示；例如 scope 为 4 个各 4000+ 字符的源码文件时，第 4 个文件完全不出现在上下文里，也没有“需 need: observe”的说明。",
+        "why": "任务中的节选截断要求是为了让模型知道内容不完整、可以去 observe 完整文件；整份文件被总预算丢弃属于同一语义下的截断，却没有任何提示，模型可能不知道还有目标文件未被展示而直接修改。",
+        "fix": "将 `used >= total` 分支改为追加一行占位块，如 `blocks.append(f\"## {rel}（未包含；完整内容用 need: observe {rel}）\\n\")`（或等价的显式标记）后再 continue；`not path.is_file()` 仍保持静默跳过。",
+        "reverify": "pytest tests/test_core_executor_context.py -q，并新增 scope 含 4 个超预算文件时断言第 4 个文件以 need: observe 提示出现的用例。",
+        "evidence_refs": [
+          "core/executor.py#_source_context"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "_source_context 用 len(text) > len(excerpt) 判断截断，未截断时不加标记，未越界时行为不变",
+        "reason": "判断准确，避免误导模型去 observe 已完整的文件",
+        "evidence_refs": [
+          "core/executor.py#_source_context"
+        ]
+      },
+      {
+        "item": "标记文案包含 `need: observe <rel>`，且与文件标题一同进入 task_text 的“当前目标文件内容（只读参考）”段落",
+        "reason": "与验收要求及测试断言一致，模型可直接按提示调用 observe",
+        "evidence_refs": [
+          "core/executor.py#_source_context",
+          "tests/test_core_executor_context.py#test_executor_marks_truncated_source_context"
+        ]
+      },
+      {
+        "item": "tests/test_core_executor_context.py 构造超长 src/a.py，通过可注入 call 捕获首轮 user prompt，断言标记出现",
+        "reason": "直接覆盖验收判据的关键行为，且实际通过",
+        "evidence_refs": [
+          "tests/test_core_executor_context.py#test_executor_marks_truncated_source_context"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "plan/claim/decision 记录",
+        "reason": "输入未提供相关记录，无法核对本次改动是否对应某条决策/假设"
+      },
+      {
+        "scope": "core/executor.py 中与 _source_context 无关的其他路径（drive/ContextBridge/executor 其余函数）",
+        "reason": "本次改动仅涉及 _source_context 的截断标记，其余函数未提交改动证据，也未收到相关验收判据"
+      },
+      {
+        "scope": "_source_context 的 total 预算跳过行为是否为本次改动引入",
+        "reason": "未提供改动前 diff，无法区分既有行为还是本次变更"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "_source_context 的 total 预算跳过逻辑在本次改动前已存在",
+        "reason": "证据只有改动后文件内容与补充片段，没有 baseline diff"
+      },
+      {
+        "claim": "其他测试/调用方不依赖 _source_context 的旧输出格式",
+        "reason": "未提供除 tests/test_core_executor_context.py 之外的调用方或测试文件"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "_source_context 已在节选被截断时于标题行注明“节选；完整内容用 need: observe <rel>”，验收测试覆盖并已通过；仅记录一处 minor：总预算耗尽后整份文件被静默跳过，建议补同等提示。"
+  },
+  "gate_results": [
+    {
+      "name": "core_executor_context",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_core_executor_context.py",
+        "-q"
+      ],
+      "scope": [
+        "core/executor.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 1050,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": ".                                                                        [100%]\n1 passed in 0.21s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

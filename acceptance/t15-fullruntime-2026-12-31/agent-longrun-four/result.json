@@ -1,0 +1,171 @@
+{
+  "snapshot_commit": "d70e62a316be8ca0edcb8817403f7882d2d5ea48",
+  "prepare_status": "ready",
+  "run_status": "completed",
+  "run_reason": "short planner returned no more tasks",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=5 [observe,observe,truncated,mutate,verify] calls=3 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=11 [observe,observe,truncated,mutate,verify,mutate,verify,mutate,verify,mutate,verify] calls=6 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T3",
+      "reason": "events=7 [observe,observe,mutate,verify,truncated,mutate,verify] calls=4 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T4",
+      "reason": "events=4 [observe,observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "core/worker.py: 让函数替换逻辑（函数替换/apply 源码替换入口）接受模型给出的类内缩进方法源码并支持 Class.method 目标，同时支持替换已存在的模块级/类级常量（如 HINT = ...）；修改前先 need: observe core/worker.py 与 tests/test_core_worker.py 各一次",
+      "verify": "pytest tests/test_core_worker.py -q",
+      "done_when": "pytest tests/test_core_worker.py -q 通过"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "core/llm.py: 让 provider 响应（含离线 stub 路径）带回 finish_reason 与 reasoning_tokens；把明文密钥检查改为按 token 边界匹配以消除 task-input 等普通词误报；把分块读取中断等 http.client.HTTPException 归为可重试 transport error；修改前先 need: observe core/llm.py 与 tests/test_core_llm.py 各一次",
+      "verify": "pytest tests/test_core_llm.py -q",
+      "done_when": "pytest tests/test_core_llm.py -q 通过"
+    },
+    {
+      "id": "T3",
+      "status": "done",
+      "title": "core/protocol.py: 更新 PROTOCOL_HINT 文本，补充模块级常量/变量的 mut 写法说明，并标明超过 150 行的 .py 文件禁止使用 replace；修改前先 need: observe core/protocol.py 与 tests/test_core_protocol.py 各一次",
+      "verify": "pytest tests/test_core_protocol.py -q",
+      "done_when": "pytest tests/test_core_protocol.py -q 通过"
+    },
+    {
+      "id": "T4",
+      "status": "done",
+      "title": "core/executor.py: 在源码内容节选（observe 返回的源码片段）被截断时注明该文件完整内容需 need: observe；修改前先 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次",
+      "verify": "pytest tests/test_core_executor_context.py -q",
+      "done_when": "pytest tests/test_core_executor_context.py -q 通过"
+    }
+  ],
+  "plan_revision": 9,
+  "plan_budget": {
+    "rounds": 6
+  },
+  "reviews": [
+    {
+      "file": "R-T1-2-1798719749585806802.json",
+      "review_id": "R-T1-2-1798719749585806802",
+      "node": "T1",
+      "verdict": "PROCEED",
+      "findings": 0,
+      "summary": "replace_function 已按验收判据支持类内缩进方法源码、Class.method 点分目标与模块级/类级常量替换，7 项测试断言逐条覆盖验收行为且门禁通过，未发现阻断或需人工取舍的问题。"
+    },
+    {
+      "file": "R-T2-4-1798719987095939055.json",
+      "review_id": "R-T2-4-1798719987095939055",
+      "node": "T2",
+      "verdict": "PROCEED",
+      "findings": 1,
+      "summary": "core/llm.py 三项改动均与验收判据一致，门禁 10 passed；仅离线 stub 用例缺少对新增 finish_reason/reasoning_tokens 字段的直接断言（minor），不影响本节点通过。"
+    },
+    {
+      "file": "R-T3-6-1798720137180634310.json",
+      "review_id": "R-T3-6-1798720137180634310",
+      "node": "T3",
+      "verdict": "PROCEED",
+      "findings": 0,
+      "summary": "PROTOCOL_HINT 已按验收判据补充模块级常量/变量 mut 写法与超过 150 行 .py 禁止 replace 的说明，对应测试断言（“模块级常量/变量”“150”）满足且门禁 23 passed，无范围内缺陷。"
+    },
+    {
+      "file": "R-T4-8-1798720186064755229.json",
+      "review_id": "R-T4-8-1798720186064755229",
+      "node": "T4",
+      "verdict": "PROCEED",
+      "findings": 1,
+      "summary": "_source_context 已在节选被截断时于标题行注明“节选；完整内容用 need: observe <rel>”，验收测试覆盖并已通过；仅记录一处 minor：总预算耗尽后整份文件被静默跳过，建议补同等提示。"
+    }
+  ],
+  "cost_components": {
+    "questioner": {
+      "calls": 1,
+      "tokens_in": 2658,
+      "tokens_out": 538,
+      "elapsed_ms": 5746.3,
+      "errors": 0,
+      "weighted_tokens": 29558,
+      "reference_weighted_tokens": 4810
+    },
+    "planner": {
+      "calls": 1,
+      "tokens_in": 3849,
+      "tokens_out": 2384,
+      "elapsed_ms": 6451.4,
+      "errors": 0,
+      "weighted_tokens": 123049,
+      "reference_weighted_tokens": 13385
+    },
+    "executor": {
+      "calls": 15,
+      "tokens_in": 238857,
+      "tokens_out": 76106,
+      "elapsed_ms": 335030.8,
+      "errors": 0,
+      "weighted_tokens": 4044157,
+      "reference_weighted_tokens": 543281
+    },
+    "reviewer": {
+      "calls": 8,
+      "tokens_in": 65749,
+      "tokens_out": 27079,
+      "elapsed_ms": 129829.7,
+      "errors": 0,
+      "weighted_tokens": 1419699,
+      "reference_weighted_tokens": 174065
+    },
+    "historian": {
+      "calls": 2,
+      "tokens_in": 29335,
+      "tokens_out": 7117,
+      "elapsed_ms": 24072.5,
+      "errors": 0,
+      "weighted_tokens": 385185,
+      "reference_weighted_tokens": 57803
+    },
+    "short_planner": {
+      "calls": 1,
+      "tokens_in": 2028,
+      "tokens_out": 166,
+      "elapsed_ms": 1229.4,
+      "errors": 0,
+      "weighted_tokens": 10328,
+      "reference_weighted_tokens": 2692
+    }
+  },
+  "tokens": {
+    "calls": 28,
+    "tokens_in": 342476,
+    "tokens_out": 113390,
+    "elapsed_ms": 502360.1,
+    "errors": 0,
+    "weighted_tokens": 6011976,
+    "reference_weighted_tokens": 796036
+  },
+  "final_pytest_exit": 0,
+  "final_pytest_tail": ".........................................                                [100%]\n41 passed in 0.20s\n",
+  "files_changed": [
+    "core/worker.py",
+    "core/llm.py",
+    "core/protocol.py",
+    "core/executor.py"
+  ],
+  "requirements_exists": false,
+  "asks_exists": false
+}

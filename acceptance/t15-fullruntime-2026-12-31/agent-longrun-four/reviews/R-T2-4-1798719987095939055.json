@@ -1,0 +1,136 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T2-4-1798719987095939055",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "readonly",
+      "readonly": true
+    },
+    "node": {
+      "id": "T2",
+      "kind": "key_node",
+      "plan_revision": 4
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "core_llm: python3 -m pytest tests/test_core_llm.py -q -> 10 passed"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "core/llm.py",
+        "content_hash": "sha256:7841a10644f388b2d2fe36c965055e59dc78f63bb8203d812680b00f2348fa84",
+        "change": "call()/offline stub 返回追加 finish_reason 与 reasoning_tokens；assert_no_secret_in 改为 token 边界正则；_request_json 将 http.client.HTTPException 归为可重试 transport error",
+        "task_ids": [
+          "T2"
+        ],
+        "evidence_refs": [
+          "core/llm.py#call",
+          "core/llm.py#assert_no_secret_in",
+          "core/llm.py#_request_json"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "test-evidence",
+        "severity": "minor",
+        "location": "tests/test_core_llm.py#test_offline_stub_is_valid_own_protocol",
+        "wrong": "验收要求“含离线 stub 路径”带回 finish_reason 与 reasoning_tokens，但离线用例只断言 cached/tokens_in/tokens_out/parse_response，未断言 result[\"finish_reason\"] 与 result[\"reasoning_tokens\"]",
+        "why": "实现确实返回了这两个键（\"stop\"/0），但现有测试无法在回归时保护离线路径的字段契约；在线路径有 test_provider_reports_truncation_and_reasoning_tokens 直接断言",
+        "fix": "在 test_offline_stub_is_valid_own_protocol 末尾补 assert result[\"finish_reason\"] == \"stop\" 与 assert result[\"reasoning_tokens\"] == 0",
+        "reverify": "python3 -m pytest tests/test_core_llm.py -q",
+        "evidence_refs": [
+          "tests/test_core_llm.py#test_offline_stub_is_valid_own_protocol",
+          "core/llm.py#call"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "assert_no_secret_in 的 token 边界正则",
+        "reason": "sk- 前缀与 Bearer 前缀均使用前后 (?<![A-Za-z0-9_-])/(?![A-Za-z0-9_-]) 边界并加长度门槛，task-input/risk-free/SECRET_PREFIX 字面量不再误报，而 sk-+24 字符与 Bearer+20 字符仍被拦截；已配置 key 走单独边界匹配",
+        "evidence_refs": [
+          "core/llm.py#assert_no_secret_in",
+          "tests/test_core_llm.py#test_secret_guard_ignores_ordinary_words_and_code_mentions",
+          "tests/test_core_llm.py#test_secret_in_prompt_is_rejected_before_request"
+        ]
+      },
+      {
+        "item": "_request_json 把 http.client.HTTPException 纳入可重试 transport error",
+        "reason": "HTTPError 分支在前、URLError/TimeoutError/OSError/HTTPException 在后，IncompleteRead 等在 with 块内 response.read() 阶段抛出也被捕获并标记 retryable=True，与 test_chunked_read_http_exception_is_retryable_transport 断言一致",
+        "evidence_refs": [
+          "core/llm.py#_request_json",
+          "tests/test_core_llm.py#test_chunked_read_http_exception_is_retryable_transport"
+        ]
+      },
+      {
+        "item": "在线与离线路径均返回 finish_reason / reasoning_tokens",
+        "reason": "在线路径 choice.get(\"finish_reason\") or \"\" 与 usage/completion_tokens_details 双来源 reasoning_tokens 与 test_provider_reports_truncation_and_reasoning_tokens、test_payload_and_provider_usage_are_used 的整字典断言一致；离线 stub 路径返回 \"stop\"/0",
+        "evidence_refs": [
+          "core/llm.py#call",
+          "tests/test_core_llm.py#test_provider_reports_truncation_and_reasoning_tokens",
+          "tests/test_core_llm.py#test_payload_and_provider_usage_are_used"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "任务中“修改前先 need: observe core/llm.py 与 tests/test_core_llm.py 各一次”的过程记录",
+        "reason": "原始证据未提供事件/observe 日志，无法核对流程要求是否执行"
+      },
+      {
+        "scope": "cost_ledger.tracked_call 及下游适配器对新增 finish_reason/reasoning_tokens 键的消费",
+        "reason": "未提供相关文件证据，本次仅审查 core/llm.py 与 tests/test_core_llm.py"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "新返回键在下游调用方（cost_ledger、适配器）不会破坏既有 shape 消费",
+        "reason": "未提供下游代码证据"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "core/llm.py 三项改动均与验收判据一致，门禁 10 passed；仅离线 stub 用例缺少对新增 finish_reason/reasoning_tokens 字段的直接断言（minor），不影响本节点通过。"
+  },
+  "gate_results": [
+    {
+      "name": "core_llm",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_core_llm.py",
+        "-q"
+      ],
+      "scope": [
+        "core/llm.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 2626,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..........                                                               [100%]\n10 passed in 0.10s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}
