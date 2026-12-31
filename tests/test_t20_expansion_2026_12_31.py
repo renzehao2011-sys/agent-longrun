@@ -41,9 +41,9 @@ def test_expansion_candidate_packet_has_pre_fix_snapshots():
     assert "gate_stdout='7 passed'" in script
     assert "gate_stdout='20 passed'" in script
     # The two candidates were confirmed as correctness/blocker on 2026-12-31
-    # and are now part of the 22-case main corpus.
+    # and are now part of the 21-case main corpus (R2 T2 removed as ambiguous).
     cases = {case.id: case for case in build_cases()}
-    assert len(cases) == 22
+    assert len(cases) == 21
     for case_id in (
         "real_core_llm_long_run_robustness",
         "real_protocol_fenced_header_parser",

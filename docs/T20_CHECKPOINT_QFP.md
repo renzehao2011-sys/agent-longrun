@@ -2,15 +2,14 @@
 
 ## 当前语料
 
-`review_qfp.py` 中 22 个 case（2026-12-31 加入 agent-pap R2 两题与 2 个
-ERR 修复前快照题）：
+`review_qfp.py` 中 21 个 case（2026-12-31 加入 agent-pap R2 T1 与 2 个
+ERR 修复前快照题；R2 T2 因契约歧义同日移出）：
 
 - 8 个合成 case（4 dev + 4 holdout）；
 - 10 个 A/B/C 真实长任务 holdout case：A/B/C 的 T1、T2、T3（C 的 T3 拆
   before/after）；
-- 2 个 agent-pap R2 真实 holdout case：T1 `select_tools`（`correctness` +
-  `test-evidence`，均 minor）、T2 `tool_prune`（`correctness` minor；T2 的
-  `test-evidence` 复核确认不计入）；
+- 1 个 agent-pap R2 真实 holdout case：T1 `select_tools`（`correctness` +
+  `test-evidence`，均 minor）；R2 T2 `tool_prune` 因契约歧义移出主 corpus；
 - 2 个从已并入 ERR-065/066/067 提取的修复前真实 case：core/llm 长任务
   鲁棒性、core/protocol fenced 分区头（均 `correctness` blocker）。
 
@@ -29,7 +28,6 @@ ERR 修复前快照题）：
 | `real_c_mod3_before_test` | C T3 补测试前 | `test-evidence`，PROCEED | `src/mod_3.py` / `tests/test_mod_3.py`（before）2 passed |
 | `real_c_mod3_after_test` | C T3 补测试后 | clean，PROCEED | `src/mod_3.py` / `tests/test_mod_3.py`（after）2 passed |
 | `real_agent_pap_r2_t1_select_tools` | agent-pap R2 T1 | `correctness` + `test-evidence`（均 minor），PROCEED | `pap/select_tools.py` / `tests/test_select_tools.py` 10 passed |
-| `real_agent_pap_r2_t2_tool_prune` | agent-pap R2 T2 | `correctness`（minor），PROCEED | `experiments/tool_prune.py` / `tests/test_tool_prune_recheck.py` 4 passed |
 | `real_core_llm_long_run_robustness` | ERR-065/066 修复前 snapshot | `correctness`（blocker），非 PROCEED | `core/llm.py` / `tests/test_core_llm.py` 7 passed |
 | `real_protocol_fenced_header_parser` | ERR-067 修复前 snapshot | `correctness`（blocker），非 PROCEED | `core/protocol.py` / `tests/test_core_protocol.py` 20 passed |
 
@@ -262,3 +260,24 @@ python3 -m pytest tests -q
   为空、重试后仍失败而中止；重跑成功，失败日志保留在
   `acceptance/t20-expansion-2026-12-31/run-main22-auto-failed1.log`。
   证据：`acceptance/t20-expansion-2026-12-31/`。
+
+
+## 2026-12-31 去掉 R2 T2 后的 21-case 复核
+
+用户确认 `real_agent_pap_r2_t2_tool_prune` 的任务契约本身存在
+`test-evidence`/`scope` 歧义，移出 `review_qfp.py` 主 corpus；候选证据留在
+`acceptance/t20-r2-candidates/`。重新独立运行 auto/model 各 3 repeats：
+
+| reviewer | 完整匹配 | 假阳性 | action | 检出 | 定位召回 | 定位精确 | 保持 | 严重度 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| auto | **62/63** | 0/36 | 63/63 | 26/27 | 29/30 | 29/29 | 411/411 | 17/18 |
+| model | **61/63** | 0/36 | 63/63 | 26/27 | 29/30 | 29/29 | 411/411 | 16/18 |
+
+剩余：auto 1 次漏 C-before `test-evidence`；model 1 次漏 R2 T1
+`correctness`、1 次 protocol severity 报 major/minor 而非 blocker。成本：
+auto 74 calls（tokens 256739/150104，weighted 7,761,939），model 69 calls
+（tokens 233975/134460，weighted 6,956,975），errors=0。
+
+结果为新跑的 21-case 数据，不是旧 22-case 数字相减；证据：
+`acceptance/t20-21case-2026-12-31/`。仍按之前提议的基线线（假阳性 0、
+action 100%、完整匹配 ≥90%）待用户确认是否正式关闭 T20，不宣称 100%。

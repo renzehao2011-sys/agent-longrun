@@ -7,7 +7,7 @@
 > 2026-12-27～30 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling/T15-R2/T24/T20
 > 证据与成本加权设计；v0.9.6 tag 当前门禁 **336 passed**；当前 main
-> **349 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
+> **350 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
 > 为 304；`v0.9.1` tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
@@ -125,12 +125,12 @@ model/auto 均 53/54（同一 case 波动）；tool suite auto 5/6、model 2/6�
 修复 reviewer 截断预算重试（2200→8000→16000）。证据：
 [acceptance/t20-qfp-recheck-2026-12-30/](../acceptance/t20-qfp-recheck-2026-12-30/README.md)。
 
-2026-12-31：R2 两题与 ERR-065/066/067 修复前快照两题冻结进 T20 主 corpus
-（22-case）；T2 的 `test-evidence` 复核确认不计入，新两题按
-`correctness/blocker` 钉住。auto/model 各 3 repeats 完整匹配 62/66、61/66
-（假阳性 0/36、action 66/66）。首次 auto 运行因 reviewer 输出校验异常中止，
-重跑成功；证据：
-[acceptance/t20-expansion-2026-12-31/](../acceptance/t20-expansion-2026-12-31/README.md)。
+2026-12-31：T20 主 corpus 曾扩到 22-case（R2 T1/T2 + ERR 修复前快照两题）；
+随后用户确认 R2 T2 任务契约本身有 `test-evidence`/`scope` 歧义，移出主
+corpus，现为 21-case（8 合成 + 13 真实 holdout）。重新独立运行 auto/model
+各 3 repeats：完整匹配 auto 62/63、model 61/63，假阳性均 0/36、action 均
+63/63。证据：
+[acceptance/t20-21case-2026-12-31/](../acceptance/t20-21case-2026-12-31/README.md)。
 
 2026-12-31 完整 runtime 真实项目验收（经 O4 审查驱动返工）：agent-longrun
 `d70e62a` 4 任务 4/4 done、4/4 O4 PROCEED、41 tests passed（28 calls，

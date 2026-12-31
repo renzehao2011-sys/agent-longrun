@@ -156,8 +156,8 @@ def test_qfp_scores_severity_only_on_archived_labels():
                for item in bad)
     values = metrics(trials)
     name = "严重度匹配 (已标注 category)"
-    assert values[name][1] == 7
-    assert values[name][0] == 6
+    assert values[name][1] == 6
+    assert values[name][0] == 5
 
 
 def test_real_holdout_includes_test_evidence_and_c_before_after_split():
@@ -181,25 +181,20 @@ def test_real_holdout_includes_test_evidence_and_c_before_after_split():
     assert "safe_div(6, 2)" in after.evidence[0][1]
 
 
-def test_real_holdout_includes_agent_pap_r2_and_expansion_22_case_corpus():
+def test_real_holdout_includes_agent_pap_r2_and_expansion_21_case_corpus():
     cases = build_cases()
     by_id = {case.id: case for case in cases}
-    assert len(cases) == 22
+    assert len(cases) == 21
+    # R2 T2 is excluded as ambiguous (2026-12-31); its candidate evidence
+    # remains under acceptance/t20-r2-candidates/.
+    assert "real_agent_pap_r2_t2_tool_prune" not in by_id
     t1 = by_id["real_agent_pap_r2_t1_select_tools"]
-    t2 = by_id["real_agent_pap_r2_t2_tool_prune"]
     assert t1.expected_findings == frozenset({"correctness", "test-evidence"})
     assert t1.expected_severities == (
         ("correctness", "minor"), ("test-evidence", "minor"))
     assert t1.expected_verdicts == frozenset({"PROCEED"})
     assert t1.gate_stdout == "10 passed"
-    # T2 test-evidence was explicitly reviewed and is not part of expected:
-    # the original acceptance command only requires pytest to pass, and the
-    # archived R-T2 review did not report a missing output-field assertion.
-    assert t2.expected_findings == frozenset({"correctness"})
-    assert t2.expected_severities == (("correctness", "minor"),)
-    assert t2.expected_verdicts == frozenset({"PROCEED"})
-    assert t2.gate_stdout == "4 passed"
-    assert t1.evidence and t2.evidence
+    assert t1.evidence
     for case_id in (
         "real_core_llm_long_run_robustness",
         "real_protocol_fenced_header_parser",
@@ -211,18 +206,17 @@ def test_real_holdout_includes_agent_pap_r2_and_expansion_22_case_corpus():
             {"BLOCK", "ASK_ME", "REVERT", "NARROW"})
 
 
-def test_real_holdout_expanded_to_fourteen_cases():
+def test_real_holdout_expanded_to_thirteen_cases():
     real = [
         case for case in build_cases()
         if case.split == "holdout" and case.id.startswith("real_")
     ]
-    assert len(real) == 14
+    assert len(real) == 13
     assert {
         case.id for case in real if case.expected_findings
     } == {
         "real_b_pricing", "real_c_mod3_before_test",
         "real_agent_pap_r2_t1_select_tools",
-        "real_agent_pap_r2_t2_tool_prune",
         "real_core_llm_long_run_robustness",
         "real_protocol_fenced_header_parser",
     }

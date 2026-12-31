@@ -2,12 +2,17 @@
 
 ## [未发布] - 2026-12-31
 
+- 用户确认 agent-pap R2 T2（`real_agent_pap_r2_t2_tool_prune`）的任务契约
+  本身存在 `test-evidence`/`scope` 歧义，移出 T20 主 corpus；主 corpus 现为
+  21-case（8 合成 + 13 真实 holdout）。重新独立运行 auto/model 各 3 repeats：
+  auto 完整匹配 62/63、model 61/63，假阳性均 0/36、action 均 63/63。证据
+  `acceptance/t20-21case-2026-12-31/`。离线门禁 350 passed。
 - 并入 error-dataset ERR-062–068（经独立审查 + 人工审批；7 条 T15-F11–F17：
   runner/reviewer 截断处理、worker 类方法/常量 mut、密钥子串误报、
   HTTPException 传输重试、协议 fenced code 分区头、T20 gate_stdout 数据错误）：
   error-dataset 61→68 条，pap-longrun S1 13→19、S3 0→1、合计 18→25，
   lint 68 entries / index synced；合并 commit `6b84ce2`。审阅与审批记录在
-  `acceptance/error-candidates-review-2026-12-30/`。离线门禁：**349 passed**。
+  `acceptance/error-candidates-review-2026-12-30/`。离线门禁：**350 passed**。
 - T20 主 corpus 扩到 **22-case**（agent-pap R2 T1/T2 + ERR-065/066/067
   修复前快照两题加入；T2 的 `test-evidence` 复核确认不计入，新增两题按
   `correctness/blocker` 冻结）；auto/model 各 3 repeats：auto 完整匹配

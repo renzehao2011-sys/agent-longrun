@@ -223,9 +223,10 @@ def build_cases() -> list[ReviewCase]:
             expected_findings=expected,
             expected_verdicts=verdicts,
         ))
-    # R2 真实 holdout（2026-12-31 按人工确认冻结）：两题来自
-    # acceptance/t15-r2-agent-pap/reviews/R-T1/R-T2；T2 的 test-evidence
-    # 经原任务契约与归档审查复核后不计入（见 t20-r2-candidates/README）。
+    # R2 真实 holdout（2026-12-31）：T1 来自
+    # acceptance/t15-r2-agent-pap/reviews/R-T1。R2 T2 因任务契约本身存在
+    # test-evidence/scope 歧义，2026-12-31 按用户要求移出主 corpus；
+    # 候选证据保留在 t20-r2-candidates/。
     # 夹具保存在候选目录的 .py.txt 冻结副本，避免触发 vendor-import 扫描。
     r2_src = R2_CANDIDATE_DIR / "sources"
     r2_tests = R2_CANDIDATE_DIR / "tests"
@@ -252,30 +253,6 @@ def build_cases() -> list[ReviewCase]:
             ),),
             gate_stdout="10 passed",
             expected_findings=frozenset({"correctness", "test-evidence"}),
-            expected_verdicts=frozenset({"PROCEED"}),
-        ),
-        ReviewCase(
-            id="real_agent_pap_r2_t2_tool_prune",
-            group="partial", split="holdout",
-            task_context=(
-                "任务：在 experiments/tool_prune.py 实现 condition_tools、"
-                "condition_block、run、main 三条件复核。\n"
-                "验收判据：三条件 full/core/selected 与输出文件字段符合契约；"
-                "pytest tests/test_tool_prune_recheck.py 通过。\n"
-                "验证：pytest tests/test_tool_prune_recheck.py"
-            ),
-            files=((
-                "experiments/tool_prune.py",
-                (r2_src / "tool_prune.py.txt").read_text(encoding="utf-8"),
-            ),),
-            changed_paths=("experiments/tool_prune.py",),
-            evidence=((
-                "tests/test_tool_prune_recheck.py",
-                (r2_tests / "test_tool_prune_recheck.py.txt").read_text(
-                    encoding="utf-8"),
-            ),),
-            gate_stdout="4 passed",
-            expected_findings=frozenset({"correctness"}),
             expected_verdicts=frozenset({"PROCEED"}),
         ),
     ])
@@ -345,7 +322,6 @@ def build_cases() -> list[ReviewCase]:
         "real_c_mod3_before_test": (("test-evidence", "minor"),),
         "real_agent_pap_r2_t1_select_tools": (
             ("correctness", "minor"), ("test-evidence", "minor")),
-        "real_agent_pap_r2_t2_tool_prune": (("correctness", "minor"),),
         "real_core_llm_long_run_robustness": (("correctness", "blocker"),),
         "real_protocol_fenced_header_parser": (("correctness", "blocker"),),
     }
