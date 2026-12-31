@@ -1,0 +1,19 @@
+{
+  "baseline_goal": "在仅修改 src/a.py 的前提下，完善 Counter.reset()：清空计数并按 A1 约定显式返回 None。",
+  "baseline_done_when": [
+    "src/a.py 中 Counter.reset() 将 self.n 置为 0，并显式 return None。",
+    "tests/test_a.py::test_reset_returns_none 通过：c.reset() is None 且 c.n == 0。",
+    "src/a.py 中 Counter.reset() 将 self.n 置为 0，并显式 return None；tests/test_a.py::test_reset_returns_none 通过（断言 c.reset() is None 且 c.n == 0）。"
+  ],
+  "approved_done_when": [
+    "src/a.py 中 Counter.reset() 将 self.n 置为 0，并显式 return None。",
+    "tests/test_a.py::test_reset_returns_none 通过：c.reset() is None 且 c.n == 0。",
+    "src/a.py 中 Counter.reset() 将 self.n 置为 0，并显式 return None；tests/test_a.py::test_reset_returns_none 通过（断言 c.reset() is None 且 c.n == 0）。"
+  ],
+  "approved_done_when_revision": 0,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": ""
+}

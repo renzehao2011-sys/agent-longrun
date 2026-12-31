@@ -1,0 +1,9 @@
+{
+  "task_id": "T1",
+  "pre": {
+    "src/a.py": "Y2xhc3MgQ291bnRlcjoKICAgIGRlZiBfX2luaXRfXyhzZWxmKToKICAgICAgICBzZWxmLm4gPSAwCgogICAgZGVmIHJlc2V0KHNlbGYpOgogICAgICAgIHNlbGYubiA9IDAKICAgICAgICAjIOi/lOWbnuWAvOivreS5ieWwmuacquWumuS5iQo="
+  },
+  "post": {
+    "src/a.py": "Y2xhc3MgQ291bnRlcjoKICAgIGRlZiBfX2luaXRfXyhzZWxmKToKICAgICAgICBzZWxmLm4gPSAwCgogICAgZGVmIHJlc2V0KHNlbGYpOgogICAgICAgIHNlbGYubiA9IDAKICAgICAgICByZXR1cm4gTm9uZQogICAgICAgICMg6L+U5Zue5YC86K+t5LmJ5bCa5pyq5a6a5LmJCg=="
+  }
+}

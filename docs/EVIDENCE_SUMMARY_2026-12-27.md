@@ -7,7 +7,7 @@
 > 2026-12-27～30 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling/T15-R2/T24/T20
 > 证据与成本加权设计；v0.9.6 tag 当前门禁 **336 passed**；当前 main
-> **348 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
+> **349 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
 > 为 304；`v0.9.1` tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
@@ -159,6 +159,11 @@ T15 恢复边界修复：唯一 active 任务但 `now` 为空时，T15Driver/T19
 source history 只保留实际改动路径，避免后续无关改动造成的 rollback 假冲突。
 回归测试 4 条。
 
+2026-12-31 T9 真实多轮：单轮 questioner→clarify→planner→executor 完成；
+执行期 short planner gap 触发第二轮真实 questioner，A1/A2 均保留、T1/T2 分别
+引用，真实 executor 完成 reset 与 snapshot。证据：
+[acceptance/t9-multiturn-2026-12-31/](../acceptance/t9-multiturn-2026-12-31/README.md)。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准完成；
@@ -174,7 +179,7 @@ source history 只保留实际改动路径，避免后续无关改动造成的 r
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 348 passed
+./run.sh                       # 349 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

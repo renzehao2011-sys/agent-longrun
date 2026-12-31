@@ -482,7 +482,7 @@ constraint: 不改 accepted A/B/C；不改默认阈值；T15/R2 正式人工验�
 
 <!-- handoff
 step: t19-warn-revise-human-2026-12-31
-progress: T19 三档驱动验收通过：真实 T15Driver/PlanStore/GoalDriftMonitor + 确定性 executor 下 WARN 事件后继续、连续 3 步 unmapped 时 REVISE 在 executor 前阻断并 submit_revise 恢复、REVISE 后两次审批 done_when 变更 HUMAN 停机并 reproject 恢复；真实 full runtime agent-longrun/agent-pap 轨迹 0 drift 误报；证据 acceptance/t19-goal-drift-2026-12-31/；./run.sh 348 passed。
+progress: T19 三档驱动验收通过：真实 T15Driver/PlanStore/GoalDriftMonitor + 确定性 executor 下 WARN 事件后继续、连续 3 步 unmapped 时 REVISE 在 executor 前阻断并 submit_revise 恢复、REVISE 后两次审批 done_when 变更 HUMAN 停机并 reproject 恢复；真实 full runtime agent-longrun/agent-pap 轨迹 0 drift 误报；证据 acceptance/t19-goal-drift-2026-12-31/；./run.sh 349 passed。
 decision: T19 的三档逻辑用确定性 driver 场景验收（T19 本身不调用模型），不把真实模型随机性引入状态机测试；真实 full runtime 只作为正常路径 0 误报基线；T15/R2 正式人工验收继续挂 TODO 待办。
 why: 用户按 v1.0 计划要求补 T19 真实 full runtime 缺口；之前真实长任务只验证了无误报，未验证 WARN/REVISE/HUMAN 的阻断与恢复。
 pitfall: 三档场景的 executor 是确定性 stub；真实项目里自然触发漂移的频次仍需长期观察；T15/R2 正式人工验收与 T20/T24/T9 未宣称完成。
@@ -491,11 +491,20 @@ constraint: 不改 accepted A/B/C；不宣称 T15/R2 或 v1.0 正式通过；默
 
 <!-- handoff
 step: t15-recovery-edge-fixes-2026-12-31
-progress: 修复两个 T15 恢复边界：唯一 active 任务但 plan.now 为空时 T15Driver/T19 自动接续（不再 idle 或只记 WARN）；source history 只保留实际 changed_paths，executor 与 driver 双过滤，早期任务 rollback 不再因后续无关文件修改而假冲突；新增 4 条回归测试；./run.sh 348 passed。
+progress: 修复两个 T15 恢复边界：唯一 active 任务但 plan.now 为空时 T15Driver/T19 自动接续（不再 idle 或只记 WARN）；source history 只保留实际 changed_paths，executor 与 driver 双过滤，早期任务 rollback 不再因后续无关文件修改而假冲突；新增 4 条回归测试；./run.sh 349 passed。
 decision: active 任务在 now 为空时优先接续（仅当恰有一个 active）；不收紧 validate_plan 以兼容已有 now="" 且含 active 的计划测试；source history 以 changed_paths 为准。
 why: T19 验收和 agent-pap 返工中实际遇到 active/now 不一致导致 idle + drift.warn，以及 T3 回滚被无关文件后续改动误判冲突；二者会阻碍崩溃恢复和返工。
 pitfall: 多个 active 任务仍不自动选择，回退 readiness；source history 若第三方 executor 不回填 changed_paths 将不记录历史；真实模型 full runtime 未重跑，仅离线门禁验证。
 constraint: 不改 accepted A/B/C；不宣称 T15/R2 正式通过；默认 reviewer=auto；已有 tag 不移动。
+-->
+
+<!-- handoff
+step: t9-multiturn-2026-12-31
+progress: T9 真实多轮验收通过：单轮 questioner→clarify→planner→executor 完成；执行期 short planner gap 触发第二轮真实 questioner，clarify 新增 A2 并保留 A1，T1/T2 分别 requirement_refs A1/A2，真实 executor 完成 reset 与 snapshot 测试；questioner 2 次、6 calls、weighted 175,692；证据 acceptance/t9-multiturn-2026-12-31/；./run.sh 349 passed。
+decision: 多轮场景的 initial/short planner 用受控脚本稳定制造 gap；questioner/clarify/executor 是真实模型；T9 清楚需求/再次澄清链路不靠模型随机报 gap。
+why: 之前真实 full runtime 两次都没有生成 REQUIREMENTS/ASK_QUEUE，T9 多轮路径未被真实执行；本轮强制走通两轮澄清并把 A1/A2 传到真实 executor。
+pitfall: 自造小仓库；多轮 planner 为受控脚本；不等同真实项目长程验收；T15/R2 正式人工验收、T20/T24 仍待办。
+constraint: 不改 accepted A/B/C；不宣称 T15/R2 或 v1.0 正式通过；默认 reviewer=auto；已有 tag 不移动。
 -->
 
 ## 依赖顺序
@@ -762,7 +771,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T24-REAL-REPEATS** | historian 四阈值各 3 次重复（同一 4 任务） | ✅ 2026-12-31 | 8/2 3/3 completed（均值 calls 14.67/weighted 3,889,098）；4/2 3/3（18.67/4,300,722）；16/4 2/3（一次 `E_OUTPUT_TRUNCATED`，11.33/3,799,401，每完成成本 5,699,102）；2/1 2/3（24.00/6,852,560）；默认 8/2 保持；仍非完整 T24；证据 `acceptance/t24-real-repeats-2026-12-31/`。 |
 | **T24-AGENT-PAP-THRESHOLD** | historian 阈值在 agent-pap 6 任务上的真实对照 | ✅ 2026-12-31 | 快照 eb61947、7 个冻结参考测试、固定计划/executor+historian：8/2 completed 6/6，22 calls/weighted 3,906,796/archive 13(8/5)/historian 1；4/2 completed 6/6，27 calls/6,262,086/archive 13(10/3)/historian 4；默认 8/2 保持；每阈值仅 1 次；证据 `acceptance/t24-agent-pap-threshold-2026-12-31/`。 |
 | **T19-GOAL-DRIFT-ACCEPT** | T19 WARN/REVISE/HUMAN 三档驱动验收 | ✅ 2026-12-31 | 真实 T15Driver/PlanStore/GoalDriftMonitor + 确定性 executor：WARN 后继续、3 步 unmapped REVISE 阻断（executor 前）并 submit_revise 恢复、REVISE 后两次审批变更 HUMAN 停机/reproject 均通过；真实 full runtime 两条轨迹 0 drift 误报；证据 `acceptance/t19-goal-drift-2026-12-31/`。 |
-| **T15-RECOVERY-EDGES** | 修复 active/now 与 source history 假冲突 | ✅ 2026-12-31 | 唯一 active 任务且 `plan.now` 为空时，T15Driver/T19 自动接续；`source.history` 只保存 `changed_paths`（executor + driver 双过滤），避免早期任务回滚被后续无关文件修改误判冲突；新增 4 条回归测试；门禁 348 passed。 |
+| **T9-MULTITURN-ACCEPT** | 真实多轮 questioner→clarify→planner→executor 验收 | ✅ 2026-12-31 | 单轮真实 planner/executor 完成 reset 测试；执行期 short planner gap 触发第二轮真实 questioner，clarify 写 A2 且保留 A1，T1/T2 分别引用 A1/A2，真实 executor 完成 snapshot 测试；2 次 questioner 共 6 calls/175,692 weighted；证据 `acceptance/t9-multiturn-2026-12-31/`。 |
+| **T15-RECOVERY-EDGES** | 修复 active/now 与 source history 假冲突 | ✅ 2026-12-31 | 唯一 active 任务且 `plan.now` 为空时，T15Driver/T19 自动接续；`source.history` 只保存 `changed_paths`（executor + driver 双过滤），避免早期任务回滚被后续无关文件修改误判冲突；新增 4 条回归测试；门禁 349 passed。 |
 | **T20-R2-CANDIDATES** | agent-pap R2 两节点作为 T20 真实 holdout 候选 | ✅ 2026-12-31 已冻结进主 corpus（20-case） | T1 expected = `correctness` + `test-evidence`（均 minor），T2 expected 仅 `correctness`（minor）；T2 的 `test-evidence` 复核后确认不计入（原任务验收只要求 pytest 通过，归档审查未报字段断言缺口，模型反复报出记为过度报告）；两题 verdict 均 PROCEED。证据 `acceptance/t20-r2-candidates/`。 |
 | **T20-EXPANSION** | T20 22-case 复核（R2 + 2 个 ERR 修复前快照） | ✅ 2026-12-31 已冻结并复核 | 新两题按用户确认 `correctness/blocker` 加入；22-case auto/model 各 3 repeats：auto 62/66、model 61/66 完整匹配，假阳性均 0/36、action 均 66/66；新增 findings 命中 correctness，余下为 R2 T2/test-evidence 与 severity 波动；首次 auto 因 reviewer 输出校验异常中止、重跑成功。证据 `acceptance/t20-expansion-2026-12-31/`。 |
 | **T20-AUTO-RECHECK** | T20 R2 候选与 QFP auto/model 复核 | ✅ 2026-12-30 | R2 候选 model 6/12、auto 5/12 完整匹配；QFP 主 suite 双方 53/54（同 case 波动）；tool suite auto 5/6、model 2/6；修复 reviewer 截断预算重试；auto 在主 suite 18 case 不触发额外证据、与 model 同 prompt；证据 `acceptance/t20-r2-candidates/`、`acceptance/t20-qfp-recheck-2026-12-30/`。 |
@@ -805,7 +815,7 @@ T15-F1/F2/F3、T31-b3、T31-c10；需要真实项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**348 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**349 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；

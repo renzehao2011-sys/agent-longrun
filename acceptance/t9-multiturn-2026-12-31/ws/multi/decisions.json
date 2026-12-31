@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "decisions": [],
+  "steps": 2,
+  "artifacts": [
+    "src/a.py"
+  ],
+  "tokens": 2547,
+  "started_at": 1798731087.9188235,
+  "progress_steps": 0,
+  "progress_artifacts": 0
+}

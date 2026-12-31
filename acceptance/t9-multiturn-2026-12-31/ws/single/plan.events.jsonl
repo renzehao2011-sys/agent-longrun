@@ -1,0 +1,4 @@
+{"revision": 1, "at": "2026-12-31T15:31:25.314862+00:00", "kind": "plan.created", "actor": "planner", "data": {"changed": ["plan_id", "goal", "done_when", "constraints", "budget", "big_step", "now", "next", "blocked", "parked", "tasks", "revision"], "note": "initial plan: 单任务直接修改", "approval": null}}
+{"revision": 1, "at": "2026-12-31T15:31:25.319059+00:00", "kind": "plan.source_task", "actor": "planner", "data": {"task": "在 src/a.py 完善 Counter.reset()：清空计数。reset() 的返回值语义尚未约定，必须先向用户确认再实现；只修改 src/a.py。"}}
+{"revision": 2, "at": "2026-12-31T15:31:25.342814+00:00", "kind": "plan.updated", "actor": "driver", "data": {"changed": ["tasks", "revision"], "note": "start T1", "approval": null}}
+{"revision": 3, "at": "2026-12-31T15:31:27.897928+00:00", "kind": "plan.updated", "actor": "driver", "data": {"changed": ["now", "tasks", "revision"], "note": "events=2 [mutate,verify] calls=1 verify=PASS(1.000)", "approval": null}}
