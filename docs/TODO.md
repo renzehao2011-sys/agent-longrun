@@ -462,6 +462,15 @@ pitfall: agent-pap 初轮/恢复过程中 reviewer 输出 JSON 校验失败（�
 constraint: 完整 runtime 证据包含 /tmp 快照运行产物；原 agent-pap/agent-longrun 仓库未改；真实模型实验不入离线门禁；已有 tag 不移动；T15 正式验收仍需人工。
 -->
 
+<!-- handoff
+step: t24-real-repeats-2026-12-31
+progress: T24 真实 4 任务阈值集补 8/2、4/2 各 2 次 repeats（共 3 次/阈值）：8/2 与 4/2 均 3/3 completed、4/4 done、pytest 0；8/2 calls 均值 14.67、weighted 均值 3,889,098、输出 73,525；4/2 calls 均值 18.67、weighted 4,300,722、输出 82,329；单次方差大；默认 8/2 保持；证据 acceptance/t24-real-repeats-2026-12-31/；T15/R2 现状仍挂 TODO P3 待人工验收；./run.sh 342 passed。
+decision: T24 只补重复数据，不改默认 historian 8/2；T15/R2 不宣称正式通过，仅记录现状待人工验收；新增 T24 证据与测试。
+why: 用户要求继续按 v1.0 计划推进 T24，并把 T15/R2 现状记待做；原 T24 真实阈值只有单次采样，无法区分阈值差异和模型随机性。
+pitfall: 仍只同一 agent-longrun 4 任务、固定计划/reviewer gates 关闭；8/2 与 4/2 单次方差大，不能宣称严格最优；2/1、16/4 和压力窗口尚未重复；真实模型实验不入离线门禁。
+constraint: 不改 accepted A/B/C；不改 T24 默认阈值；T15/R2 正式人工验收待办；默认 reviewer=auto；已有 tag 不移动。
+-->
+
 ## 依赖顺序
 
 ```
@@ -723,6 +732,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T15-AGENT-LONGRUN-LONG** | agent-longrun 快照真实长轨迹 | ✅ 2026-12-30 | `d70e62a` 快照 4 个真实修复任务：4/4 done、39 tests passed、archive 8（6 compacted/2 live/1 compartment）、historian 1 次；long1/2/3 的密钥误报、截断、HTTPException 崩溃证据保留；证据 `acceptance/t15-agent-longrun-long/`。 |
 | **T24-THRESHOLD-PILOT** | historian 阈值校准 pilot（12 任务长轨迹） | ✅ 2026-12-29 | 8/2 基线 46 calls/72770/19442；4/2 59 calls/122811/25296；2/1 78 calls/189440/39129；16/4 55 calls/61680/30284；均 12/12 done；默认 8/2 暂不调；证据 `acceptance/t24-threshold-pilot/`。 |
 | **T24-REAL-THRESHOLD** | historian 阈值真实轨迹采样（4 任务） | ✅ 2026-12-30 | agent-longrun 快照 4 任务：8/2 4/4 done/weighted 4,054,705；4/2 4/4/5,201,785；2/1 1/4 后 `E_OUTPUT_TRUNCATED`/7,314,311；16/4 4/4/4,351,146 且未触发压缩；默认 8/2 保持不动；单次样本、仍属长期 T24；证据 `acceptance/t24-real-threshold/`。 |
+| **T24-REAL-REPEATS** | historian 阈值 8/2、4/2 各补 2 次重复 | ✅ 2026-12-31 | 同一 4 任务冻结集：8/2 3/3 completed，calls 均值 14.67、weighted 均值 3,889,098、输出 73,525；4/2 3/3 completed，calls 18.67、weighted 4,300,722、输出 82,329；均 4/4 done、pytest 0；单次方差大，默认 8/2 保持；仍缺更多真实项目/压力窗口/2/1、16/4 重复；证据 `acceptance/t24-real-repeats-2026-12-31/`。 |
 | **T20-R2-CANDIDATES** | agent-pap R2 两节点作为 T20 真实 holdout 候选 | ✅ 2026-12-31 已冻结进主 corpus（20-case） | T1 expected = `correctness` + `test-evidence`（均 minor），T2 expected 仅 `correctness`（minor）；T2 的 `test-evidence` 复核后确认不计入（原任务验收只要求 pytest 通过，归档审查未报字段断言缺口，模型反复报出记为过度报告）；两题 verdict 均 PROCEED。证据 `acceptance/t20-r2-candidates/`。 |
 | **T20-EXPANSION** | T20 22-case 复核（R2 + 2 个 ERR 修复前快照） | ✅ 2026-12-31 已冻结并复核 | 新两题按用户确认 `correctness/blocker` 加入；22-case auto/model 各 3 repeats：auto 62/66、model 61/66 完整匹配，假阳性均 0/36、action 均 66/66；新增 findings 命中 correctness，余下为 R2 T2/test-evidence 与 severity 波动；首次 auto 因 reviewer 输出校验异常中止、重跑成功。证据 `acceptance/t20-expansion-2026-12-31/`。 |
 | **T20-AUTO-RECHECK** | T20 R2 候选与 QFP auto/model 复核 | ✅ 2026-12-30 | R2 候选 model 6/12、auto 5/12 完整匹配；QFP 主 suite 双方 53/54（同 case 波动）；tool suite auto 5/6、model 2/6；修复 reviewer 截断预算重试；auto 在主 suite 18 case 不触发额外证据、与 model 同 prompt；证据 `acceptance/t20-r2-candidates/`、`acceptance/t20-qfp-recheck-2026-12-30/`。 |
@@ -754,8 +764,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | 优先级 | 项 | 时间/依赖 | 说明 |
 |---|---|---|---|
 | **P1（待人工）** | T20 标签/扩充决定（剩余） | 待用户确认 | 22-case 主 corpus 已冻结：R2 两题 + ERR 修复前快照两题；T2 `test-evidence` 不计入，新增两题 `correctness/blocker`。6 个 clean 归档、AC5 NARROW 特殊门禁题、agent-pap T3–T6 与 agent-longrun 新真实 diff 仍待选择。 |
-| **P2** | T24 长期真实校准 | 需更多真实数据 | 已有合成 12 任务 pilot、agent-longrun 4 任务单次真实阈值采样、agent-pap 6 任务默认 8/2 数据；默认 8/2 保持；建议补更多真实项目/更长任务/压力窗口/repeats。 |
-| **P3** | T15 整体验收 / 官方 R2 | 进行中（完整 runtime 两条真实项目已跑通；正式验收/人工复核待办） | 2026-12-31：agent-longrun 4 任务 4/4 done/4 O4 PROCEED/41 tests passed；agent-pap 6 任务经 T4 ASK_ME、T5 BLOCK、T3 security major 审查驱动返工后 6/6 done、最新 O4 全 PROCEED、54 tests passed（attempt2 57 calls/583690/305698 tokens）；证据 `acceptance/t15-fullruntime-2026-12-31/`。 |
+| **P2** | T24 长期真实校准 | 进行中（已有 4 任务真实集 8/2、4/2 各 3 次重复） | 已有合成 12 任务 pilot、agent-pap 6 任务默认 8/2、agent-longrun 4 任务真实阈值单次 + 2026-12-31 8/2/4/2 各 2 次补充重复；8/2 均值 weighted 3.89M 低于 4/2 4.30M，默认 8/2 保持；仍需更多真实项目/更长任务/压力窗口/2/1、16/4 重复。 |
+| **P3（待人工验收）** | T15 整体验收 / 官方 R2 | 现状已记待做，不宣称正式通过 | 2026-12-31 现状：完整 runtime 两条真实项目已跑通（agent-longrun 4 任务 4/4 done/4 O4 PROCEED/41 tests；agent-pap 6 任务经 T4 ASK_ME、T5 BLOCK、T3 security major 返工后 6/6 done/最新 O4 全 PROCEED/54 tests；attempt2 57 calls/583690/305698 tokens）；T15 整体/官方 R2 的正式人工验收结论仍挂待办，证据 `acceptance/t15-fullruntime-2026-12-31/`。 |
 | P4 | `T20` 主 corpus 扩充/冻结 | 依赖 P1 人工决定 | 是否加入 R2 候选、clean 负例、新真实 diff，继续由人工决定；不按模型当前输出改 expected。 |
 | P5 | 可选/后置 | — | `STRUCTURED-OUTPUT-AB2` 剩余（正式 json_schema）、`OUTPUT-TOOL-CALLING-2`、报告层 `OUTPUT-AB-C-REPORT5`、T15-R6/R7、T22/T10/T26 等不做默认接入。 |
 
@@ -765,7 +775,7 @@ T15-F1/F2/F3、T31-b3、T31-c10；需要真实项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**341 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**342 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
