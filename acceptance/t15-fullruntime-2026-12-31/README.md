@@ -18,34 +18,40 @@ questioner/初始 planner/short planner/executor/auto reviewer + 按文件 scope
 - 证据：`agent-longrun-four/result.json`、`reviews/`、`plan.md`、
   `run.log.md`、`cost.jsonl`、`final.patch`。
 
-## 2. agent-pap pre-R2 `eb61947`：6 任务
+## 2. agent-pap pre-R2 `eb61947`：6 任务（经 O4 返工后完成）
 
-- 工作区：`/tmp/t15-full-agent-pap-six`；快照 `eb61947`。
+- 工作区：`/tmp/t15-full-agent-pap-six-attempt2`；快照 `eb61947`。
 - prepare `ready`；planner 生成 6 个任务。
-- T1–T3 done；**T4 被 O4 every-step 审查阻断**（run_status=`review_blocked`，
-  T4 active，T5/T6 pending）。
-- O4 审查：
-  - T1 `PROCEED`（1 minor）；T2 `PROCEED`（2 minor）；T3 `PROCEED`（1 minor）；
-  - **T4 `ASK_ME`（5 findings：2 个 correctness major + 3 个 minor）**。
-  - T4 复审指出 `compile_intent` 只修了一半否定句保护、`_risk_safe` 否定窗口
-    会把真实删除漏判为 L1、`_risk_safe` 未剔除引号代码、旧 `_intent/_risk`
-    口径分叉、`verify=True` 关键字被误判为 verify。
-- 未自动接受/驳回 ASK_ME；待人工审查项 `HR-b21dc73d` 保留在
-  `review.queue.json`。
-- 公开验收测试当前：**49 passed, 5 failed**（失败来自未执行的 T5/T6 验收
-  文件，不是已验证 T1–T4 的测试文件）。
-- 成本：21 calls，tokens_in/out **170526/66411**，weighted 3,491,076，
-  errors=0，约 249s。
-- 证据：`agent-pap-six/result.json`、`reviews/`、`review.queue.json`、
-  `plan.md`、`run.log.md`、`cost.jsonl`、`final.patch`。
+- **首次尝试**（`agent-pap-six/`）：T1–T3 done，T4 被 O4 every-step 审查
+  `ASK_ME`（5 findings：2 correctness major + 3 minor）阻断；T5/T6 未执行；
+  49 passed/5 failed（失败来自未执行的 T5/T6 验收文件）。证据保留。
+- **返工过程**（`agent-pap-six-attempt2*`）：
+  - 按 T4 findings 修改任务要求后重跑：T4 审查先因 reviewer 输出校验异常失败，
+    review-only 重试后 T4 `PROCEED`（3 条 minor）。
+  - T5 审查 `BLOCK`（3 findings：emit monkey-patch 替换 parse/check 等）；
+    按 findings 增加“模块级实现、不得 monkey-patch、保留原 META/E_EMPTY_OK
+    校验、统一 NOTE 截断口径”后返工，T5 `PROCEED`（2 条 minor）。
+  - T3 审查带 1 条 `security major`（set_docstring 绕过 `_allowed`）但当时
+    verdict 为 PROCEED；仍按 findings 返工，T3 重新审查 `PROCEED`（1 条
+    test-evidence minor）。
+- **最终状态**：6/6 done，run `completed`；各节点最新 O4 verdict 均
+  `PROCEED`（T1/T2/T6 0 findings；T3 1 minor；T4 3 minor；T5 2 minor）；
+  最终验收测试 **54 passed**。
+- attempt2 全程成本（含 T4/T5/T3 返工）：57 calls，tokens_in/out
+  **583690/305698**，elapsed ≈1,341,920ms，errors=0。
+- 最终汇总证据：`agent-pap-six-final/result.json`、`reviews/`、`plan.md`、
+  `run.log.md`、`cost.jsonl`、`final.patch`；各次失败/恢复/返工证据保留在
+  `agent-pap-six-attempt2*`。
 
 ## 结论与下一步
 
-- 完整 runtime 已在真实项目上跑通一条：agent-longrun 4/4 done + 4/4 O4
-  PROCEED + 41 tests passed；可作为 T15 完整 runtime 的第一条成功真实项目
-  证据。
-- agent-pap 6 任务暴露了真实阻断：T4 reviewer 的 ASK_ME findings 是任务
-  内的语义缺陷，不能当作通过；因此 **T15 整体验收仍未宣称通过**。
-- 下一步需要人工决定 `HR-b21dc73d`（接受当前实现继续，或要求修改
-  compiler 后重跑）；不接受时，T5/T6 也没在本轮执行。不要按模型输出改
-  reviewer/gate 规则。
+- 完整 runtime 两条真实项目均已跑通：agent-longrun 4/4 done + O4 PROCEED
+  + 41 tests；agent-pap 6/6 done + 最新 O4 全 PROCEED + 54 tests（经 T4/T5/T3
+  审查驱动的返工）。
+- T4/T5/T3 的返工说明 O4 审查真实拦截了“测试绿但语义不完整”“monkey-patch
+  绕过模块契约”“写路径绕过 allowlist”等问题；不是靠改 reviewer 规则或
+  expected 过关。
+- 仍存在的 minor：T3 test-evidence、T4 correctness×2+test-evidence、T5
+  correctness×2，均已是最终 `PROCEED` 下的非阻断项；不宣称 T15 整体/官方
+  R2 正式验收已经审批完成，正式结论仍需人工复核与 T20/T24/T19 等 v1.0
+  未宣称项一起收口。

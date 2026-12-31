@@ -1,0 +1,10 @@
+在旧版本 agent-pap 快照中完成 6 个真实任务。只允许修改 pap/select_tools.py、experiments/tool_prune.py、pap/executor.py、pap/compiler.py、pap/envelope.py、pap/run_task.py；禁止修改 tests/、system/、protocol/。
+
+1) pap/select_tools.py：修改前先 need: observe pap/select_tools.py 与 tests/test_select_tools.py 各一次，再实现 CORE_TOOLS 与 select_with_core(task, tools, limit=None, core=CORE_TOOLS)（核心 observe/act/verify 永不丢，limit 是总上限，limit=0 只保留核心）。验证：pytest tests/test_select_tools.py -q。
+2) experiments/tool_prune.py：修改前先 need: observe experiments/tool_prune.py 与 tests/test_tool_prune_recheck.py 各一次，再实现 condition_tools/condition_block/run/main 三条件并写 experiments/results/tool_prune_recheck.json。验证：pytest tests/test_tool_prune_recheck.py -q。
+3) pap/executor.py 的 Worker：修改前先 need: observe tests/test_allowlist_scope.py 一次，支持 mandate allowlist（allowlist 加入可写范围，denylist 仍优先），使 tests/test_allowlist_scope.py 通过。验证：pytest tests/test_allowlist_scope.py -q。
+4) pap/compiler.py：修改前先 need: observe pap/compiler.py 与 tests/test_compiler_risk_false_positive.py 各一次，再修复 compile_intent：代码标识（引号/反引号里的 verify、L2 词，以及 verify=True/verify=False 等关键字参数）不得误判为 verify/删除；否定句保护必须同时覆盖 verify 和删除两侧（不用验证/不要跑测试不得判 verify；否定词后若出现新的动作词、“而是/但/然后/再”或句点，旧否定失效，不能把“不要删 A 而是删除 src/b.py”漏判成 L1）；_risk_safe 也先剔除引号/反引号代码；旧 _intent/_risk 与 compile_intent 使用同一口径（或删除未使用的旧函数）。保持 tests/test_compiler_risk_false_positive.py 全部通过。验证：pytest tests/test_compiler_risk_false_positive.py -q。
+5) pap/envelope.py：修改前先 need: observe pap/envelope.py、tests/test_envelope.py 与 tests/test_envelope_report.py 各一次，再修复 envelope 校验：分区顺序必须 META/DELTA/NOTE；报告四字段必须成组完整且 parse 回读保留；代码块在 NOTE 后不算 NOTE 内容；NOTE 超 120 字拒绝。验证：pytest tests/test_envelope.py tests/test_envelope_report.py -q。
+6) pap/run_task.py：修改前先 need: observe pap/run_task.py 与 tests/test_run_task.py 各一次，再修复 HINT：给 v_lean 输出补上七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts）与三区模板。验证：pytest tests/test_run_task.py -q。
+
+验收：以上测试全部通过，测试文件保持未修改。

@@ -1,0 +1,433 @@
+--- a/pap/select_tools.py
++++ b/pap/select_tools.py
+@@ -35,6 +35,8 @@
+ 
+ from typing import Iterable
+ 
++CORE_TOOLS = ("observe", "act", "verify")
++
+ 
+ def score(task: str, spec: dict) -> int:
+     """命中几个触发词。只数命中个数，不做加权 —— 加权需要调参，这里没有调参的预算。"""
+@@ -56,7 +58,18 @@
+         return []
+     hit.sort(key=lambda x: (-x[0], x[1]))       # 同分按名字，保证确定性
+     names = [n for _, n in hit]
+-    return names[:limit] if limit else names
++    return names if limit is None else names[:limit]
++
++
++def select_with_core(task: str, tools: dict, limit: int | None = None,
++                     core: Iterable[str] = CORE_TOOLS) -> list[str]:
++    """在核心工具永不丢失的前提下按任务补充工具；limit 为结果总数上限。"""
++    core_names = list(core)
++    core_set = set(core_names)
++    extras = [n for n in select_tools(task, tools) if n not in core_set]
++    if limit is not None:
++        extras = extras[:max(0, limit - len(core_names))]
++    return core_names + extras
+ 
+ 
+ def select_or_all(task: str, tools: dict, limit: int | None = None) -> list[str]:
+--- a/experiments/tool_prune.py
++++ b/experiments/tool_prune.py
+@@ -1,19 +1,11 @@
+-"""tool_prune.py —— 工具清单剪枝：全量 vs 按任务选。
+-
+-本机 protocol 只有 observe/act/verify 三个，且三个都真需要，砍了必掉质量 —— 测不出收益。
+-所以模拟真实仓库的规模：3 个真工具 + 9 个与本任务无关的工具。
+-
+-注意这两组都**看得见同样的任务与同样的参考实现**，唯一差别是工具清单长短。
+-这样测的才是「工具噪声」本身，不是「给不给工具」。
+-
+-判据（PLAN Sprint 2a）：剪枝后 PASS 不低于全量；注入工具数降 ≥50%。
+-"""
++"""tool_prune.py —— 工具清单剪枝复核：全量 vs 核心 vs 选中(含核心)。"""
+ from __future__ import annotations
+ 
+ import json
+ import pathlib
+ import statistics
+ import sys
++import time
+ 
+ import ab
+ import prune_baseline as PB
+@@ -23,6 +15,7 @@
+ REPEATS = 5
+ BUDGET = 5000
+ MODEL = "deepseek-flash"
++CORE = ("observe", "act", "verify")
+ 
+ TOOLS = {
+     "observe": {"desc_cn": "采集当前状态，返回结构化 observation 与 hash",
+@@ -55,54 +48,70 @@
+ BODY = PB.strip_to_contracts(PB.BASELINE)
+ 
+ 
+-def run(cond: str, block: str) -> list[dict]:
++def condition_tools(task: str, tools: dict) -> dict:
++    core = list(CORE)
++    core_set = set(core)
++    picked = ST.select_tools(task, tools)
++    extras = [n for n in picked if n not in core_set]
++    return {"full": sorted(tools), "core": core, "selected": core + extras}
++
++
++def condition_block(task: str, cond: str) -> str:
++    names = condition_tools(task, TOOLS)[cond]
++    return "\n".join(f"- {n}: {TOOLS[n].get('desc_cn', '')}" for n in names)
++
++
++def run(cond_key: str, label: str) -> list[dict]:
+     rows = []
+     for spec in ab.TASKS:
+         task = ("修改 src/coupon.py 的 stack(price, coupons)。" + spec["spec"] +
+                 "\n现有内容：\n```python\n" + BODY + "```\n给出完整新内容。")
++        block = condition_block(task, cond_key)
++        n_tools = len(condition_tools(task, TOOLS)[cond_key])
+         user = task + "\n可用工具：\n" + block + "\n"
+         for i in range(1, REPEATS + 1):
++            t0 = time.perf_counter()
+             r = ab._call("你输出代码，不解释。", user, BUDGET, MODEL)
++            elapsed_ms = int((time.perf_counter() - t0) * 1000)
+             code = ab._extract_code(r["text"])
+             ok, _ = ab._apply_and_test(spec, code) if code else (False, "")
+-            rows.append({"cond": cond, "task": spec["id"], "run": i,
+-                         "out": r["out"], "pass": ok})
+-            print(f"{cond} {spec['id']:12s} #{i} out={r['out']:4d} pass={'y' if ok else 'n'}",
+-                  flush=True)
++            rows.append({"cond": label, "task": spec["id"], "run": i,
++                         "out": r["out"], "pass": ok, "n_tools": n_tools,
++                         "block_bytes": len(block), "elapsed_ms": elapsed_ms})
++            print(f"{label} {spec['id']:12s} #{i} out={r['out']:4d} "
++                  f"pass={'y' if ok else 'n'}", flush=True)
+     return rows
+ 
+ 
+ def main() -> int:
+     probe = "修改 src/coupon.py 的 stack，给出完整新内容"
+-    picked = ST.select_or_all(probe, TOOLS)
+-    block = "\n".join(f"- {n}: {TOOLS[n]['desc_cn']}" for n in picked)
+-    print(f"── 选择器（示例任务）──\n  命中 {picked}，{len(picked)}/{len(TOOLS)} 个")
+-    print(f"  全量 {len(FULL)} 字节 → 剪枝 {len(block)} 字节")
++    conds = condition_tools(probe, TOOLS)
++    print(f"── 条件（示例任务）──\n  full={len(conds['full'])} "
++          f"core={len(conds['core'])} selected={conds['selected']}")
++    labels = (("full", "全量12"), ("core", "核心3"), ("selected", "选中(含核心)"))
++    rows = []
++    for key, label in labels:
++        rows.extend(run(key, label))
+ 
+-    rows = run("全量12", FULL) + run("选中的", block)
++    stat = {}
++    for key, label in labels:
++        sel = [r for r in rows if r["cond"] == label]
++        if not sel:
++            continue
++        stat[label] = {
++            "n_tools": sel[0].get("n_tools", 0),
++            "bytes": sel[0].get("block_bytes", 0),
++            "pass": sum(1 for x in sel if x.get("pass")),
++            "total": len(sel),
++            "med": statistics.median(x.get("out", 0) for x in sel),
++        }
+ 
+-    print("\n── 工具剪枝（coupon 6×5）──")
+-    print(f"{'条件':8s} {'工具数':>5} {'字节':>6} {'PASS':>8} {'out中位':>8} {'打满':>5}")
+-    stat = {}
+-    for cond, block_text, n in (("全量12", FULL, 12), ("选中的", block, len(picked))):
+-        sel = [r for r in rows if r["cond"] == cond]
+-        p = sum(x["pass"] for x in sel)
+-        om = statistics.median(x["out"] for x in sel)
+-        full = sum(1 for x in sel if x["out"] >= BUDGET)
+-        stat[cond] = {"n_tools": n, "bytes": len(block_text), "pass": p,
+-                      "total": len(sel), "med": om, "full": full}
+-        print(f"{cond:8s} {n:5d} {len(block_text):6d} {p:3d}/{len(sel)} {om:8.0f} {full:3d}/{len(sel)}")
+-
+-    a, b = stat["全量12"], stat["选中的"]
+-    drop = (a["n_tools"] - b["n_tools"]) / a["n_tools"] * 100
+-    print("\n── 判据 ──")
+-    print(f"  注入工具数降 {drop:.0f}%（{a['n_tools']} → {b['n_tools']}）")
+-    print(f"  PASS {a['pass']}/{a['total']} → {b['pass']}/{b['total']}")
+-    ok = b["pass"] >= a["pass"] and drop >= 50
+-    print(f"  ⇒ {'成立：剪枝不掉质量' if ok else '不成立：选少了会掉质量，别剪'}")
+-    (ROOT / "results" / "tool_prune.json").write_text(
+-        json.dumps({"model": MODEL, "picked": picked, "stat": stat, "rows": rows},
+-                   ensure_ascii=False, indent=2), encoding="utf-8")
++    out_path = ROOT / "results" / "tool_prune_recheck.json"
++    out_path.parent.mkdir(parents=True, exist_ok=True)
++    out_path.write_text(
++        json.dumps({"model": MODEL, "conditions": conds, "stat": stat, "rows": rows},
++                   ensure_ascii=False, indent=2),
++        encoding="utf-8")
+     return 0
+ 
+ 
+--- a/pap/executor.py
++++ b/pap/executor.py
+@@ -90,9 +90,14 @@
+ 
+     # —— allowlist 是唯一门禁，不在表里直接拒绝 ——
+     def _allowed(self, rel: str) -> bool:
+-        if not any(fnmatch.fnmatch(rel, p) for p in ALLOW):
++        if any(fnmatch.fnmatch(rel, p) for p in DENY):
+             return False
+-        return not any(fnmatch.fnmatch(rel, p) for p in DENY)
++        allow = list(ALLOW)
++        extra = self.mandate.get("allowlist") or ()
++        if isinstance(extra, str):
++            extra = (extra,)
++        allow.extend(extra)
++        return any(fnmatch.fnmatch(rel, p) for p in allow)
+ 
+     def observe(self, target: str, detail: bool = False) -> Observation:
+         """detail=False 给锚点（结构），True 给全文（展开）。
+@@ -180,6 +185,8 @@
+         （而不是整个 def）。实测 g16 三次里有两次是这样 —— 那时用 replace_function
+         会判「没有 def」，把正确意图当成格式错误，白烧两轮。
+         """
++        if not self._allowed(target):
++            raise PermissionError(f"{target} 不在 allowlist")
+         path = self.root / target
+         old = path.read_text(encoding="utf-8")
+         try:
+@@ -191,7 +198,7 @@
+             raise ValueError(f"{target} 里没有 def {name}")
+ 
+         doc = new_doc.strip()
+-        for q in ('"""', "'''"):
++        for q in ('\"\"\"', "'''"):
+             if doc.startswith(q) and doc.endswith(q) and len(doc) > 5:
+                 doc = doc[3:-3].strip()
+         if not doc:
+@@ -208,7 +215,7 @@
+             start = end = fn.body[0].lineno - 1
+             indent = " " * fn.body[0].col_offset
+ 
+-        quoted = '"""'
++        quoted = '\"\"\"'
+         body = f"{indent}{quoted}\n" + "".join(
+             f"{indent}{ln}\n" if ln.strip() else "\n" for ln in doc.splitlines()) + f"{indent}{quoted}\n"
+         text = "".join(lines[:start]) + body + "".join(lines[end:])
+--- a/pap/compiler.py
++++ b/pap/compiler.py
+@@ -23,11 +23,64 @@
+ _PATH_RE = re.compile(r"[\w./\-]+\.(?:py|kt|kts|yaml|yml|json|md|ts|js)\b")
+ _L2_WORDS = ("发送", "发消息", "发邮件", "删除", "删掉", "rm ", "转账", "付款", "密钥", ".env",
+              "系统级", "推送")
++_CODE_RE = re.compile(r"""`[^`]*`|'[^']*'|"[^"]*"|“[^”]*”|‘[^’]*’""")
++_KWARG_VERIFY_RE = re.compile(r"\bverify\s*=\s*(?:True|False)\b", re.I)
++_NEG_WORDS = ("不要", "不用", "不必", "无需", "无须", "禁止", "不得", "不能", "永不",
++              "不再", "未", "没", "别再", "别", "勿", "不")
++_CONNECTORS = ("而是", "但是", "然后", "但", "再")
++_VERIFY_WORDS = ("跑测试", "验证", "verify")
++_GENERAL_ACTIONS = ("保留", "修改", "新增", "实现", "修复", "创建", "增加", "给出", "提交",
++                    "部署", "发布", "测试", "改", "写", "查", "确认", "看看", "统计", "判断",
++                    "交接", "交给")
++_ACTION_TABLE = ([(w.lower(), "verify") for w in _VERIFY_WORDS] +
++                 [(w.lower(), "l2") for w in _L2_WORDS + ("删",)] +
++                 [(w.lower(), "act") for w in _GENERAL_ACTIONS])
++_ACTION_TABLE.sort(key=lambda x: len(x[0]), reverse=True)
+ 
+ REJECT_LOG = pathlib.Path("reject_log.jsonl")
+ 
+ 
+ # ── 编译器核心 ────────────────────────────────────────────────
++
++def _strip_code(task: str) -> str:
++    return _KWARG_VERIFY_RE.sub(" ", _CODE_RE.sub(" ", task))
++
++
++def _scan_actions(text: str) -> tuple[bool, bool]:
++    s, i, neg, hv, hl = text.lower(), 0, False, False, False
++    while i < len(s):
++        if s[i] in "。.！？!?；;\n":
++            neg = False
++            i += 1
++            continue
++        if any(s.startswith(c, i) for c in _CONNECTORS):
++            for c in _CONNECTORS:
++                if s.startswith(c, i):
++                    neg = False
++                    i += len(c)
++                    break
++            continue
++        nw = next((w for w in _NEG_WORDS if s.startswith(w, i)), None)
++        if nw:
++            neg = True
++            i += len(nw)
++            continue
++        hit = next(((w, k) for w, k in _ACTION_TABLE if w and s.startswith(w, i)), None)
++        if hit:
++            w, k = hit
++            if not neg:
++                hv = hv or k == "verify"
++                hl = hl or k == "l2"
++            j = i + len(w)
++            q = j
++            while q < len(s) and s[q] in " \t":
++                q += 1
++            neg = neg and q < len(s) and s[q] in "或和及与"
++            i = j
++            continue
++        i += 1
++    return hv, hl
++
+ 
+ def compile_intent(task: str, *, readonly: bool = False, budget: dict | None = None) -> dict:
+     """有损压缩 + 槽位填充。只填固定槽位，不解释、不扩写。"""
+@@ -78,19 +131,26 @@
+ 
+ 
+ def _intent(task: str) -> str:
+-    if any(w in task for w in ("查", "确认", "看看", "统计", "判断")):
++    clean = _strip_code(task)
++    hv, _ = _scan_actions(clean)
++    if any(w in clean for w in ("查", "确认", "看看", "统计", "判断")):
+         return "query"
+-    if any(w in task for w in ("验证", "跑测试", "verify")):
++    if hv:
+         return "verify"
+-    if any(w in task for w in ("交接", "交给")):
++    if any(w in clean for w in ("交接", "交给")):
+         return "handoff"
+     return "mutate"
+ 
+ 
+-def _risk(task: str, readonly: bool) -> str:
+-    if any(w in task for w in _L2_WORDS):
++def _risk_safe(task: str, readonly: bool) -> str:
++    _, hl = _scan_actions(_strip_code(task))
++    if hl:
+         return "L2"
+     return "L0" if readonly else "L1"
++
++
++def _risk(task: str, readonly: bool) -> str:
++    return _risk_safe(task, readonly)
+ 
+ 
+ def signature(task: str) -> str:
+@@ -101,7 +161,6 @@
+ 
+ 
+ # ── reject 回流 ───────────────────────────────────────────────
+-
+ 
+ def reflow_reject(task: str, reason: str, log: pathlib.Path | None = None) -> dict:
+     """人点 reject + 一句原因 → 编译成下次同类任务的 on_fail 约束。"""
+--- a/pap/envelope.py
++++ b/pap/envelope.py
+@@ -123,7 +123,10 @@
+ 
+ 
+ def check(text: str) -> None:
+-    """正则校验：META 定长、NOTE ≤120、无「正在分析」类文案。"""
++    """正则校验：分区顺序、META 定长、NOTE ≤120、报告四段成组、无「正在分析」类文案。"""
++    headers = re.findall(r"^===\s*(META|DELTA|NOTE)\s*===$", text, flags=re.M)
++    if headers != ["META", "DELTA", "NOTE"]:
++        raise ValueError(f"分区顺序错误或缺失: {headers}")
+     zones = split_zones(text)
+     if set(zones) != {"META", "DELTA", "NOTE"}:
+         raise ValueError(f"zones 缺失或多余: {list(zones)}")
+@@ -131,21 +134,31 @@
+     # 报告四键可整段省略 → META 允许 7..11 行；前缀行必须严格按序
+     if not (MIN_META_LINES <= len(lines) <= len(META_FIELDS)):
+         raise ValueError(f"META 行数应为 {MIN_META_LINES}~{len(META_FIELDS)}，实为 {len(lines)}")
++    meta: dict[str, str] = {}
+     for (key, _w), ln in zip(META_FIELDS, lines):
+         if not ln.startswith(key + ":"):
+             raise ValueError(f"META 顺序错：期望 {key}，得到 {ln[:16]!r}")
+-        if _META_LINE.match(ln) is None:
++        m = _META_LINE.match(ln.strip())
++        if m is None:
+             raise ValueError(f"META 行不可解析: {ln!r}")
+-    if len(zones["NOTE"].strip()) > NOTE_LIMIT:
++        meta[m.group(1)] = m.group(2).strip()
++    ok, fails = check_report(meta)
++    if not ok:
++        raise ValueError("报告字段不完整：" + "；".join(fails))
++    # NOTE 只算代码块之前的内容，代码块在 NOTE 后不算 NOTE
++    kept: list[str] = []
++    for ln in zones["NOTE"].splitlines():
++        if ln.strip().startswith("```"):
++            break
++        kept.append(ln)
++    note_body = "\n".join(kept).strip()
++    if len(note_body) > NOTE_LIMIT:
+         raise ValueError("NOTE 超 120 字")
+     if ENV_SPEC.get("empty_ok_is_invalid", True):
+-        s_v = ""
+-        for ln in lines:
+-            if ln.startswith("s:"):
+-                s_v = ln.split(":", 1)[1].strip()
++        s_v = meta.get("s", "")
+         delta_body = zones.get("DELTA", "").strip()
+-        arts = [ln for ln in lines if ln.startswith("artifacts:")]
+-        arts_empty = (not arts) or arts[0].split(":", 1)[1].strip() in ("[]", "")
++        arts = meta.get("artifacts", "").strip()
++        arts_empty = arts in ("[]", "")
+         if s_v == "ok" and delta_body in ("", "- (empty)") and arts_empty:
+             raise ValueError("E_EMPTY_OK：s=ok 但没有 DELTA 也没有 artifacts（合规的空转）")
+     for banned in ("正在分析", "我接下来打算", "您看行吗"):
+@@ -158,6 +171,11 @@
+     cur = None
+     buf: list[str] = []
+     for ln in text.splitlines():
++        if cur == "NOTE" and ln.strip().startswith("```"):
++            zones[cur] = "\n".join(buf)
++            cur = None
++            buf = []
++            break
+         m = re.match(r"^===\s*(META|DELTA|NOTE)\s*===$", ln.strip())
+         if m:
+             if cur:
+@@ -216,6 +234,10 @@
+         artifacts=arts,
+         delta=delta,
+         note=note[:NOTE_LIMIT],
++        scope=meta.get("scope", "").strip(),
++        function=meta.get("function", "").strip(),
++        boundary=meta.get("boundary", "").strip(),
++        cost=meta.get("cost", "").strip(),
+     )
+ 
+ 
+--- a/pap/run_task.py
++++ b/pap/run_task.py
+@@ -31,11 +31,29 @@
+ from pap import compiler, inspect as insp, ledger, llm, runner, store
+ from pap import build_system as bs
+ 
+-HINT = ("\n\n# 输出格式（必须遵守）\n每一轮回复必须以 `=== META ===` 开头，"
+-        "按三区给：META / DELTA / NOTE；代码块放在 NOTE 之后。\n"
+-        "# 改源码的写法\nDELTA 写 `- mut: <路径>#/函数名`，代码块只放那一个函数的完整源码。\n"
+-        "# 只改 docstring 时：写 `- mut: <路径>#/函数名.__doc__`，代码块里只放 docstring 字符串。\n"
+-        "# 路径\n路径必须逐字照抄任务里给出的那个，不要自己拼。\n")
++HINT = (
++    "\n\n# 输出格式（必须遵守）\n"
++    "每一轮回复必须以 `=== META ===` 开头，按三区给：META / DELTA / NOTE；"
++    "代码块放在 NOTE 之后。\n"
++    "# META 七行字段模板（固定顺序，逐行照写）\n"
++    "=== META ===\n"
++    "s: ok\n"
++    "conf: 0.90\n"
++    "next: ME\n"
++    "intent: mutate\n"
++    "tokens_used: 0 / 400\n"
++    "verify: FAIL(E0)\n"
++    "artifacts: []\n"
++    "=== DELTA ===\n"
++    "- mut: <路径>#/<函数名>\n"
++    "=== NOTE ===\n"
++    "NOTE 不超过 120 字。\n"
++    "# 改源码的写法\n"
++    "DELTA 写 `- mut: <路径>#/函数名`，代码块只放那一个函数的完整源码。\n"
++    "# 只改 docstring 时：写 `- mut: <路径>#/函数名.__doc__`，代码块里只放 docstring 字符串。\n"
++    "# 路径\n"
++    "路径必须逐字照抄任务里给出的那个，不要自己拼。\n"
++)
+ 
+ 
+ def resolve_paths(root: pathlib.Path, task: str, cli_paths: list[str] | None = None) -> list[str]:

@@ -1,0 +1,126 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T2-4-1798721211714972277",
+    "reviewer": {
+      "model": "agent-pap-reviewer",
+      "session": "R-T2-4-1798721211714972277",
+      "readonly": true
+    },
+    "node": {
+      "id": "T2",
+      "kind": "key_node",
+      "plan_revision": 4
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "r2_tool_prune: python3 -m pytest tests/test_tool_prune_recheck.py -q -> 4 passed"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "experiments/tool_prune.py",
+        "content_hash": "sha256:787122a766c614f5acc748a63379b3062eeb8b73950d8dbce66bfd0ec085ab58",
+        "change": "新增/完善 tool_prune.py：TOOLS/CORE 常量、condition_tools（full/core/selected=核心+选中非核心）、condition_block（按当前 task 文本生成工具块）、run（对 ab.TASKS 每任务 REPEATS 次调用模型并记录 out/pass/n_tools/block_bytes/elapsed_ms）、main（跑三条件、汇总 stat 并写出 results/tool_prune_recheck.json）",
+        "task_ids": [
+          "T2"
+        ],
+        "evidence_refs": [
+          "experiments/tool_prune.py#condition_tools",
+          "experiments/tool_prune.py#condition_block",
+          "experiments/tool_prune.py#run",
+          "experiments/tool_prune.py#main",
+          "r2_tool_prune"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "condition_tools 返回 full=sorted(tools)、core=[observe,act,verify]、selected=core+非核心选中，去重且核心在前",
+        "reason": "与验收判据'选中(含核心)'及 test_conditions_keep_core_and_drop_unrelated_tools / test_selected_condition_adds_relevant_non_core_tool 的断言一致",
+        "evidence_refs": [
+          "experiments/tool_prune.py#condition_tools",
+          "tests/test_tool_prune_recheck.py#test_conditions_keep_core_and_drop_unrelated_tools",
+          "tests/test_tool_prune_recheck.py#test_selected_condition_adds_relevant_non_core_tool"
+        ]
+      },
+      {
+        "item": "condition_block 每次以传入 task 文本重新调用 condition_tools，而非用模块级缓存/探针任务",
+        "reason": "满足 test_condition_blocks_use_the_current_task_text 对 deploy 按任务出现/不出现的语义",
+        "evidence_refs": [
+          "experiments/tool_prune.py#condition_block",
+          "tests/test_tool_prune_recheck.py#test_condition_blocks_use_the_current_task_text"
+        ]
+      },
+      {
+        "item": "main 依次以 ('full','全量12'),('core','核心3'),('selected','选中(含核心)') 调 run，聚合 stat 并写入 ROOT/results/tool_prune_recheck.json，成功返回 0",
+        "reason": "与 test_main_runs_three_conditions_without_model 的 calls 顺序、文件存在性与返回值断言一致",
+        "evidence_refs": [
+          "experiments/tool_prune.py#main",
+          "tests/test_tool_prune_recheck.py#test_main_runs_three_conditions_without_model",
+          "r2_tool_prune"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "experiments/ab.py、experiments/prune_baseline.py、pap.select_tools 的实现",
+        "reason": "未提供原始证据，无法核对 ab.TASKS 字段、ab._call/_extract_code/_apply_and_test 的签名与返回形状、PB.strip_to_contracts/BASELINE 与 ST.select_tools 的真实语义"
+      },
+      {
+        "scope": "experiments/results/tool_prune_recheck.json 的实际文件内容",
+        "reason": "不在本节点产物清单与只读证据中，仅能确认 main() 具备写出该路径的逻辑（测试用 tmp_path 验证）"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "真实（非 monkeypatch）运行 main 时 run 的整条链路可用：ab._call 返回含 out/text 的 dict，ab._apply_and_test 返回可被 `ok, _ =` 解构的二元结果",
+        "reason": "测试将 run 整体替换为 fake_run，门禁未触及真实模型调用与 _apply_and_test 返回形状；且门禁环境为离线(PAP_OFFLINE=0)，无法实际执行一次产出 results/tool_prune_recheck.json 的运行"
+      },
+      {
+        "claim": "main 中 stat 聚合在真实 rows 上的字段（cond 标签、n_tools、block_bytes、out、pass）口径一致",
+        "reason": "仅通过 fake_run 产生的单行数据结构验证，未对多任务/多次重复的真实 rows 做数值核对"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "experiments/tool_prune.py 的三条件流程（condition_tools/condition_block/run/main）与 tests/test_tool_prune_recheck.py 的 4 条断言逐项对应，门禁通过且无正确性缺陷；真实模型链路与已落盘的结果 JSON 内容因未提供证据记入 unverified。"
+  },
+  "gate_results": [
+    {
+      "name": "r2_tool_prune",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_tool_prune_recheck.py",
+        "-q"
+      ],
+      "scope": [
+        "experiments/tool_prune.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 876,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "....                                                                     [100%]\n4 passed in 0.44s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

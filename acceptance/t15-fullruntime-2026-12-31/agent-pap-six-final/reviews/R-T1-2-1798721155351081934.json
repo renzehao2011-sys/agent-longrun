@@ -1,0 +1,121 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T1-2-1798721155351081934",
+    "reviewer": {
+      "model": "agent-pap-readonly-reviewer",
+      "session": "R-T1-2-1798721155351081934",
+      "readonly": true
+    },
+    "node": {
+      "id": "T1",
+      "kind": "key_node",
+      "plan_revision": 2
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "r2_select_tools",
+        "tests/test_select_tools.py"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "pap/select_tools.py",
+        "content_hash": "sha256:29fa07a6a5f739ac40a5c1794c0f8475bff91a903eaec7e2f378e426f954b8ba",
+        "change": "新增/更新 CORE_TOOLS 与 select_with_core(task, tools, limit=None, core=CORE_TOOLS)，核心工具始终保留，limit 限制补充工具后的总数（核心不足时只保留核心）",
+        "task_ids": [
+          "T1"
+        ],
+        "evidence_refs": [
+          "r2_select_tools",
+          "tests/test_select_tools.py"
+        ]
+      }
+    ],
+    "findings": [],
+    "preserve": [
+      {
+        "item": "CORE_TOOLS 定义为 (\"observe\", \"act\", \"verify\")，顺序与验收判据及测试期望一致",
+        "reason": "核心观察/执行/验证工具集合明确且稳定",
+        "evidence_refs": [
+          "pap/select_tools.py",
+          "tests/test_select_tools.py"
+        ]
+      },
+      {
+        "item": "select_with_core 签名与 task_context 一致，并复用 select_tools 的触发词命中与确定性排序结果",
+        "reason": "满足按任务补充工具且保持既有选择逻辑",
+        "evidence_refs": [
+          "pap/select_tools.py",
+          "tests/test_select_tools.py"
+        ]
+      },
+      {
+        "item": "核心工具永不被裁剪：当 limit 小于核心数量（包括 limit=0、1、2、3）时只返回核心；limit=4 时返回核心加一个补充工具；无命中时仍返回核心",
+        "reason": "直接对照 test_select_with_core_limit_never_cuts_core、test_select_with_core_limit_is_total_and_core_never_cut、test_select_with_core_no_hit_still_keeps_core 的断言，均与实现一致",
+        "evidence_refs": [
+          "pap/select_tools.py",
+          "tests/test_select_tools.py"
+        ]
+      },
+      {
+        "item": "只读门禁 r2_select_tools 通过，10 passed",
+        "reason": "验收命令 pytest tests/test_select_tools.py -q 已通过",
+        "evidence_refs": [
+          "r2_select_tools"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "experiments/tool_prune.py、runner.py 及全仓其他调用方",
+        "reason": "当前节点只要求审查 pap/select_tools.py 与测试文件，未提供其他文件原文"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "模块 docstring 所称全仓调用方只有 experiments/tool_prune.py 与 tests/test_select_tools.py",
+        "reason": "未提供仓库全局检索结果或其他调用方文件，无法核验"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "select_tools.py 的 CORE_TOOLS、select_with_core 签名与核心永不丢失/limit 总数限制行为均符合验收判据，测试直接覆盖关键断言且门禁通过，无阻断问题。"
+  },
+  "gate_results": [
+    {
+      "name": "r2_select_tools",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_select_tools.py",
+        "-q"
+      ],
+      "scope": [
+        "pap/select_tools.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 492,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..........                                                               [100%]\n10 passed in 0.08s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

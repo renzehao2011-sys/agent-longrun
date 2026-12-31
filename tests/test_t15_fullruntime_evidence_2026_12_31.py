@@ -45,15 +45,16 @@ def test_t15_fullruntime_evidence():
     assert "41 passed" in longrun["final_pytest_tail"]
 
     pap = json.loads(
+        (PACKET / "agent-pap-six-final" / "result.json").read_text(
+            encoding="utf-8"))
+    assert pap["run_status"] == "completed"
+    assert all(t["status"] == "done" for t in pap["final_tasks"])
+    assert {r["verdict"] for r in pap["latest_reviews"].values()} == {"PROCEED"}
+    assert pap["final_pytest_exit"] == 0
+    assert "54 passed" in pap["final_pytest_tail"]
+    # Keep the first attempt's T4 ASK_ME evidence as the rework trail.
+    first = json.loads(
         (PACKET / "agent-pap-six" / "result.json").read_text(
             encoding="utf-8"))
-    assert pap["run_status"] == "review_blocked"
-    assert pap["steps"][-1]["task_id"] == "T4"
-    assert pap["steps"][-1]["status"] == "review_blocked"
-    t4 = next(item for item in pap["reviews"] if item["node"] == "T4")
-    assert t4["verdict"] == "ASK_ME"
-    queue = json.loads(
-        (PACKET / "agent-pap-six" / "review.queue.json").read_text(
-            encoding="utf-8"))
-    assert any(item["id"] == "HR-b21dc73d" and item["status"] == "open"
-               for item in queue["items"])
+    assert first["run_status"] == "review_blocked"
+    assert first["steps"][-1]["task_id"] == "T4"

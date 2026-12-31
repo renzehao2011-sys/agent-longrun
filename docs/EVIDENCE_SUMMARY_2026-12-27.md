@@ -132,12 +132,13 @@ model/auto 均 53/54（同一 case 波动）；tool suite auto 5/6、model 2/6�
 重跑成功；证据：
 [acceptance/t20-expansion-2026-12-31/](../acceptance/t20-expansion-2026-12-31/README.md)。
 
-2026-12-31 完整 runtime 真实项目验收：agent-longrun `d70e62a` 4 任务 4/4
-done、4/4 O4 PROCEED、41 tests passed（28 calls，342476/113390 tokens）；
-agent-pap `eb61947` 6 任务 T1–T3 done，T4 O4 `ASK_ME`（5 findings，2 个
-correctness major），T5/T6 未执行，待人工审查 `HR-b21dc73d`；证据
+2026-12-31 完整 runtime 真实项目验收（经 O4 审查驱动返工）：agent-longrun
+`d70e62a` 4 任务 4/4 done、4/4 O4 PROCEED、41 tests passed（28 calls，
+342476/113390 tokens）；agent-pap `eb61947` 6 任务初轮 T4 `ASK_ME`、T5
+`BLOCK`、T3 `security major`，返工后 6/6 done、最新 O4 全 PROCEED、54 tests
+passed（attempt2 57 calls，583690/305698 tokens）；证据
 [acceptance/t15-fullruntime-2026-12-31/](../acceptance/t15-fullruntime-2026-12-31/README.md)。
-T15 整体验收仍未通过。
+T15 整体/官方 R2 正式人工验收结论仍需确认。
 
 ## 仍未覆盖 / 不要误读
 

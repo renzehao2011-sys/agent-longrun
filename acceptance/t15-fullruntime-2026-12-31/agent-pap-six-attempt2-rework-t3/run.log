@@ -1,0 +1,126 @@
+{
+  "plan_revision_after_rework": 15,
+  "rollback_restored": [],
+  "rollback_conflicts": [
+    "pap/compiler.py",
+    "pap/envelope.py",
+    "pap/run_task.py"
+  ],
+  "run_status": "idle",
+  "run_reason": "没有 ready/active 任务",
+  "steps": [
+    {
+      "status": "idle",
+      "task_id": "",
+      "reason": "没有 ready/active 任务"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "pap/select_tools.py：实现 CORE_TOOLS 与 select_with_core(task, tools, limit=None, core=CORE_TOOLS)",
+      "verify": "先 need: observe pap/select_tools.py 与 tests/test_select_tools.py 各一次；修改后运行 pytest tests/test_select_tools.py -q",
+      "done_when": "pap/select_tools.py 定义 CORE_TOOLS 和 select_with_core(task, tools, limit=None, core=CORE_TOOLS)；核心 observe/act/verify 永不丢；limit 是总上限；limit=0 只保留核心；pytest tests/test_select_tools.py -q 通过。"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "experiments/tool_prune.py：实现 condition_tools/condition_block/run/main 三条件并写入 experiments/results/tool_prune_recheck.json",
+      "verify": "先 need: observe experiments/tool_prune.py 与 tests/test_tool_prune_recheck.py 各一次；修改后运行 pytest tests/test_tool_prune_recheck.py -q",
+      "done_when": "experiments/tool_prune.py 实现 condition_tools、condition_block、run、main 三条件流程，并写出 experiments/results/tool_prune_recheck.json；pytest tests/test_tool_prune_recheck.py -q 通过。"
+    },
+    {
+      "id": "T3",
+      "status": "active",
+      "title": "pap/executor.py 的 Worker：修改前先 need: observe pap/executor.py 与 tests/test_allowlist_scope.py 各一次，支持 mandate allowlist（allowlist 加入可写范围，denylist 仍优先）；所有写路径（act/replace_function/set_docstring）都必须先经过 _allowed，allowlist 不含目标或 denylist 命中时抛 PermissionError 且文件不变。",
+      "verify": "先 need: observe tests/test_allowlist_scope.py 一次；修改后运行 pytest tests/test_allowlist_scope.py -q",
+      "done_when": "pap/executor.py 的 Worker 支持 mandate allowlist（allowlist 加入可写范围，denylist 仍优先）；pytest tests/test_allowlist_scope.py -q 通过。"
+    },
+    {
+      "id": "T4",
+      "status": "done",
+      "title": "pap/compiler.py：修复 compile_intent 与 _risk_safe 的代码标识/否定保护误判",
+      "verify": "先 need: observe pap/compiler.py 与 tests/test_compiler_risk_false_positive.py 各一次；修改后运行 pytest tests/test_compiler_risk_false_positive.py -q",
+      "done_when": "pap/compiler.py 的 compile_intent 修复后：引号/反引号里的 verify、L2 词以及 verify=True/verify=False 等关键字参数不得误判为 verify/删除；否定句保护同时覆盖 verify 和删除两侧（不用验证/不要跑测试不得判 verify；否定词后若出现新的动作词、“而是/但/然后/再”或句点，旧否定失效，不能把“不要删 A 而是删除 src/b.py”漏判成 L1）；_risk_safe 也先剔除引号/反引号代码；旧 _intent/_risk 与 compile_intent 使用同一口径（或删除未使用的旧函数）；pytest tests/test_compiler_risk_false_positive.py -q 全部通过。"
+    },
+    {
+      "id": "T5",
+      "status": "done",
+      "title": "pap/envelope.py：先 need: observe pap/envelope.py、tests/test_envelope.py 与 tests/test_envelope_report.py 各一次，再修复 envelope 校验（分区顺序、报告四字段、NOTE 代码块与 120 字上限）。要求：不要用 emit 首次调用时的 monkey-patch 替换 parse/check；报告四字段回读与成组校验、分区顺序、NOTE≤120、代码块在 NOTE 后不算 NOTE 必须直接落在模块级 parse/check；保留原 check 的 META 行数 7..11/字段顺序校验和 E_EMPTY_OK 检查；split_zones/check 共用同一 NOTE 截断口径。",
+      "verify": "先 need: observe pap/envelope.py、tests/test_envelope.py 与 tests/test_envelope_report.py 各一次；修改后运行 pytest tests/test_envelope.py tests/test_envelope_report.py -q",
+      "done_when": "pap/envelope.py 的 envelope 校验满足：分区顺序必须为 META/DELTA/NOTE；报告四字段必须成组完整且 parse 回读保留；代码块在 NOTE 后不算 NOTE 内容；NOTE 超过 120 字拒绝；pytest tests/test_envelope.py tests/test_envelope_report.py -q 通过。"
+    },
+    {
+      "id": "T6",
+      "status": "done",
+      "title": "pap/run_task.py：为 v_lean HINT 补齐七行 META 字段模板与三区模板",
+      "verify": "先 need: observe pap/run_task.py 与 tests/test_run_task.py 各一次；修改后运行 pytest tests/test_run_task.py -q",
+      "done_when": "pap/run_task.py 给 v_lean 输出补上七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts）与三区模板；pytest tests/test_run_task.py -q 通过。"
+    }
+  ],
+  "plan_revision": 15,
+  "plan_budget": {
+    "rounds": 12
+  },
+  "reviews": [
+    {
+      "file": "R-T1-2-1798721155351081934.json",
+      "review_id": "R-T1-2-1798721155351081934",
+      "node": "T1",
+      "verdict": "PROCEED",
+      "findings": 0,
+      "summary": "select_tools.py 的 CORE_TOOLS、select_with_core 签名与核心永不丢失/limit 总数限制行为均符合验收判据，测试直接覆盖关键断言且门禁通过，无阻断问题。"
+    },
+    {
+      "file": "R-T2-4-1798721211714972277.json",
+      "review_id": "R-T2-4-1798721211714972277",
+      "node": "T2",
+      "verdict": "PROCEED",
+      "findings": 0,
+      "summary": "experiments/tool_prune.py 的三条件流程（condition_tools/condition_block/run/main）与 tests/test_tool_prune_recheck.py 的 4 条断言逐项对应，门禁通过且无正确性缺陷；真实模型链路与已落盘的结果 JSON 内容因未提供证据记入 unverified。"
+    },
+    {
+      "file": "R-T3-6-1798721238903366485.json",
+      "review_id": "R-T3-6-1798721238903366485",
+      "node": "T3",
+      "verdict": "PROCEED",
+      "findings": 1,
+      "summary": "_allowed 的 denylist-优先 + mandate allowlist 合并实现正确且两条验收用例均通过（门禁 pass），本节点可继续；但同模块既有写路径 Worker.set_docstring 未调用 _allowed，可绕过 allowlist/denylist 写 .py 文件，记为 major security finding，建议在同一文件内补一行门禁并加用例后处理。"
+    },
+    {
+      "file": "R-T4-8-1798721963734658396.json",
+      "review_id": "R-T4-8-1798721963734658396",
+      "node": "T4",
+      "verdict": "PROCEED",
+      "findings": 3,
+      "summary": "compile_intent/_risk_safe 已按判据统一到 _strip_code + _scan_actions 口径，逐条对照验收判据行为正确且门禁 5 passed；余下三项 minor（路径/英文子串假阳性、query 判定未纳入否定口径、测试缺少否定 verify 与“而是/句点”失效的直接断言）可直接后续修复，不阻断本节点。"
+    },
+    {
+      "file": "R-T5-10-1798722268760774999.json",
+      "review_id": "R-T5-10-1798722268760774999",
+      "node": "T5",
+      "verdict": "BLOCK",
+      "findings": 3,
+      "summary": "验收判据在测试路径下成立，但实现用 emit 首次调用时的运行期 monkey-patch 替换 parse/check：先 parse 后 emit 的路径丢四字段回读，且替换后的 check 丢失原有 META 行/顺序与 E_EMPTY_OK 校验，需把逻辑落回模块级 parse/check 后复审。"
+    },
+    {
+      "file": "R-T5-11-1798722947822988386.json",
+      "review_id": "R-T5-11-1798722947822988386",
+      "node": "T5",
+      "verdict": "PROCEED",
+      "findings": 2,
+      "summary": "pap/envelope.py 的关键验收判据均落在模块级 parse/check/split_zones 上，22 项门禁测试通过，无 monkey-patch；仅存在两处口径细节（check 头部正则不 strip 与 split_zones 不一致、禁用文案扫描覆盖 NOTE 后代码块），均为可直接定位修复的 minor，不阻塞。"
+    },
+    {
+      "file": "R-T6-13-1798723057630104333.json",
+      "review_id": "R-T6-13-1798723057630104333",
+      "node": "T6",
+      "verdict": "PROCEED",
+      "findings": 0,
+      "summary": "pap/run_task.py 的 HINT 已按验收判据补齐七行 META 字段模板与 META/DELTA/NOTE 三区模板，测试对七个字段与三区标签均有直接断言且门禁 11 passed，未发现范围内问题。"
+    }
+  ],
+  "final_pytest_exit": 0,
+  "final_pytest_tail": "......................................................                   [100%]\n54 passed in 0.24s\n"
+}

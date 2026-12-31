@@ -1,0 +1,123 @@
+{
+  "snapshot_commit": "eb61947e9e5f8f43e463c2df494f91ddb077eac0",
+  "run_status": "completed",
+  "run_reason": "short planner returned no more tasks",
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done"
+    },
+    {
+      "id": "T2",
+      "status": "done"
+    },
+    {
+      "id": "T3",
+      "status": "done"
+    },
+    {
+      "id": "T4",
+      "status": "done"
+    },
+    {
+      "id": "T5",
+      "status": "done"
+    },
+    {
+      "id": "T6",
+      "status": "done"
+    }
+  ],
+  "plan_revision": 17,
+  "latest_reviews": {
+    "T1": {
+      "file": "R-T1-2-1798721155351081934.json",
+      "node": "T1",
+      "verdict": "PROCEED",
+      "findings": [],
+      "summary": "select_tools.py 的 CORE_TOOLS、select_with_core 签名与核心永不丢失/limit 总数限制行为均符合验收判据，测试直接覆盖关键断言且门禁通过，无阻断问题。"
+    },
+    "T2": {
+      "file": "R-T2-4-1798721211714972277.json",
+      "node": "T2",
+      "verdict": "PROCEED",
+      "findings": [],
+      "summary": "experiments/tool_prune.py 的三条件流程（condition_tools/condition_block/run/main）与 tests/test_tool_prune_recheck.py 的 4 条断言逐项对应，门禁通过且无正确性缺陷；真实模型链路与已落盘的结果 JSON 内容因未提供证据记入 unverified。"
+    },
+    "T3": {
+      "file": "R-T3-16-1798723421339672424.json",
+      "node": "T3",
+      "verdict": "PROCEED",
+      "findings": [
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "summary": "pap/executor.py 的 _allowed 先判 DENY 再并入 mandate allowlist，act/set_docstring/replace_function 三条写路径均在读写前调用 _allowed，与验收判据一致且门禁 2 passed；仅有测试未覆盖 replace_function/set_docstring 拒绝路径及『文件不变』断言的 minor 级 test-evidence 缺口，不阻塞。"
+    },
+    "T4": {
+      "file": "R-T4-8-1798721963734658396.json",
+      "node": "T4",
+      "verdict": "PROCEED",
+      "findings": [
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "test-evidence",
+          "minor"
+        ]
+      ],
+      "summary": "compile_intent/_risk_safe 已按判据统一到 _strip_code + _scan_actions 口径，逐条对照验收判据行为正确且门禁 5 passed；余下三项 minor（路径/英文子串假阳性、query 判定未纳入否定口径、测试缺少否定 verify 与“而是/句点”失效的直接断言）可直接后续修复，不阻断本节点。"
+    },
+    "T5": {
+      "file": "R-T5-11-1798722947822988386.json",
+      "node": "T5",
+      "verdict": "PROCEED",
+      "findings": [
+        [
+          "correctness",
+          "minor"
+        ],
+        [
+          "correctness",
+          "minor"
+        ]
+      ],
+      "summary": "pap/envelope.py 的关键验收判据均落在模块级 parse/check/split_zones 上，22 项门禁测试通过，无 monkey-patch；仅存在两处口径细节（check 头部正则不 strip 与 split_zones 不一致、禁用文案扫描覆盖 NOTE 后代码块），均为可直接定位修复的 minor，不阻塞。"
+    },
+    "T6": {
+      "file": "R-T6-13-1798723057630104333.json",
+      "node": "T6",
+      "verdict": "PROCEED",
+      "findings": [],
+      "summary": "pap/run_task.py 的 HINT 已按验收判据补齐七行 META 字段模板与 META/DELTA/NOTE 三区模板，测试对七个字段与三区标签均有直接断言且门禁 11 passed，未发现范围内问题。"
+    }
+  },
+  "review_files": [
+    "R-T1-2-1798721155351081934.json",
+    "R-T2-4-1798721211714972277.json",
+    "R-T3-6-1798721238903366485.json",
+    "R-T4-8-1798721963734658396.json",
+    "R-T5-10-1798722268760774999.json",
+    "R-T5-11-1798722947822988386.json",
+    "R-T6-13-1798723057630104333.json",
+    "R-T3-16-1798723421339672424.json"
+  ],
+  "final_pytest_exit": 0,
+  "final_pytest_tail": "......................................................                   [100%]\n54 passed in 0.24s\n",
+  "attempt2_total_cost": {
+    "calls": 57,
+    "tokens_in": 583690,
+    "tokens_out": 305698,
+    "elapsed_ms": 1341920.2,
+    "errors": 0
+  },
+  "rework_note": "attempt1 T4 ASK_ME；attempt2 中 T4 首轮 reviewer 输出校验异常，经 review-only 重试后 T4 PROCEED；T5 首轮 BLOCK 后按 FR 返工 PROCEED；T3 security major 后返工 PROCEED；最终 6/6 done、O4 各节点最新 verdict 均 PROCEED。"
+}

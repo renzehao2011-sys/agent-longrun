@@ -13,13 +13,16 @@
   `correctness/blocker` 冻结）；auto/model 各 3 repeats：auto 完整匹配
   62/66、model 61/66，假阳性均 0/36、action 均 66/66。证据：
   `acceptance/t20-expansion-2026-12-31/`。
-- 启动 T15 完整 runtime 真实项目验收（questioner/planner/short_planner/
-  executor/auto reviewer + 按文件 scope gates + O4 every-step）：
+- 完成 T15 完整 runtime 真实项目验收（questioner/planner/short_planner/
+  executor/auto reviewer + 按文件 scope gates + O4 every-step；经审查驱动返工）：
   - agent-longrun `d70e62a` 4 任务：4/4 done、4/4 O4 PROCEED、41 tests
     passed、28 calls/342476/113390 tokens；
-  - agent-pap `eb61947` 6 任务：T1–T3 done，T4 O4 `ASK_ME`（5 findings，
-    2 个 correctness major）阻断，T5/T6 未执行；待人工审查 `HR-b21dc73d`；
-  - 证据 `acceptance/t15-fullruntime-2026-12-31/`。T15 整体仍未宣称通过。
+  - agent-pap `eb61947` 6 任务：初轮 T4 O4 `ASK_ME`（2 correctness major）、
+    T5 首轮 `BLOCK`（monkey-patch 替换 parse/check）、T3 `security major`；
+    按 findings 返工后 6/6 done、最新 O4 全 PROCEED、54 tests passed；
+    attempt2 全程 57 calls/583690/305698 tokens、errors=0；
+  - 证据 `acceptance/t15-fullruntime-2026-12-31/`。T15 整体/官方 R2 正式
+    人工验收结论仍需单独确认。
 
 ## [v0.9.6] - 2026-12-30
 

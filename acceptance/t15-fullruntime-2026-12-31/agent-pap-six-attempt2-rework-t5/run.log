@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "/root/workspace/pap-longrun/acceptance/t15-fullruntime-2026-12-31/agent-pap-six-attempt2-rework-t5/script.py", line 51, in <module>
+    saved = runtime.driver.store.save(
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/plan_state.py", line 307, in save
+    validate_plan(plan)
+  File "/root/workspace/pap-longrun/plan_state.py", line 102, in validate_plan
+    raise PlanValidationError(
+plan_state.PlanValidationError: T5: done_when 不在 plan.done_when 中

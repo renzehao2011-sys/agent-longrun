@@ -1,0 +1,140 @@
+{
+  "run_status": "review_failed",
+  "run_reason": "review failed: reviewer.readonly 必须是 true",
+  "steps": [
+    {
+      "status": "review_failed",
+      "task_id": "T4",
+      "reason": "review failed: reviewer.readonly 必须是 true"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "pap/select_tools.py：实现 CORE_TOOLS 与 select_with_core(task, tools, limit=None, core=CORE_TOOLS)",
+      "verify": "先 need: observe pap/select_tools.py 与 tests/test_select_tools.py 各一次；修改后运行 pytest tests/test_select_tools.py -q",
+      "done_when": "pap/select_tools.py 定义 CORE_TOOLS 和 select_with_core(task, tools, limit=None, core=CORE_TOOLS)；核心 observe/act/verify 永不丢；limit 是总上限；limit=0 只保留核心；pytest tests/test_select_tools.py -q 通过。"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "experiments/tool_prune.py：实现 condition_tools/condition_block/run/main 三条件并写入 experiments/results/tool_prune_recheck.json",
+      "verify": "先 need: observe experiments/tool_prune.py 与 tests/test_tool_prune_recheck.py 各一次；修改后运行 pytest tests/test_tool_prune_recheck.py -q",
+      "done_when": "experiments/tool_prune.py 实现 condition_tools、condition_block、run、main 三条件流程，并写出 experiments/results/tool_prune_recheck.json；pytest tests/test_tool_prune_recheck.py -q 通过。"
+    },
+    {
+      "id": "T3",
+      "status": "done",
+      "title": "pap/executor.py 的 Worker：支持 mandate allowlist 且 denylist 仍优先",
+      "verify": "先 need: observe tests/test_allowlist_scope.py 一次；修改后运行 pytest tests/test_allowlist_scope.py -q",
+      "done_when": "pap/executor.py 的 Worker 支持 mandate allowlist（allowlist 加入可写范围，denylist 仍优先）；pytest tests/test_allowlist_scope.py -q 通过。"
+    },
+    {
+      "id": "T4",
+      "status": "active",
+      "title": "pap/compiler.py：修复 compile_intent 与 _risk_safe 的代码标识/否定保护误判",
+      "verify": "先 need: observe pap/compiler.py 与 tests/test_compiler_risk_false_positive.py 各一次；修改后运行 pytest tests/test_compiler_risk_false_positive.py -q",
+      "done_when": "pap/compiler.py 的 compile_intent 修复后：引号/反引号里的 verify、L2 词以及 verify=True/verify=False 等关键字参数不得误判为 verify/删除；否定句保护同时覆盖 verify 和删除两侧（不用验证/不要跑测试不得判 verify；否定词后若出现新的动作词、“而是/但/然后/再”或句点，旧否定失效，不能把“不要删 A 而是删除 src/b.py”漏判成 L1）；_risk_safe 也先剔除引号/反引号代码；旧 _intent/_risk 与 compile_intent 使用同一口径（或删除未使用的旧函数）；pytest tests/test_compiler_risk_false_positive.py -q 全部通过。"
+    },
+    {
+      "id": "T5",
+      "status": "pending",
+      "title": "pap/envelope.py：修复分区顺序、报告四字段完整性/parse 回读、代码块与 NOTE 长度校验",
+      "verify": "先 need: observe pap/envelope.py、tests/test_envelope.py 与 tests/test_envelope_report.py 各一次；修改后运行 pytest tests/test_envelope.py tests/test_envelope_report.py -q",
+      "done_when": "pap/envelope.py 的 envelope 校验满足：分区顺序必须为 META/DELTA/NOTE；报告四字段必须成组完整且 parse 回读保留；代码块在 NOTE 后不算 NOTE 内容；NOTE 超过 120 字拒绝；pytest tests/test_envelope.py tests/test_envelope_report.py -q 通过。"
+    },
+    {
+      "id": "T6",
+      "status": "pending",
+      "title": "pap/run_task.py：为 v_lean HINT 补齐七行 META 字段模板与三区模板",
+      "verify": "先 need: observe pap/run_task.py 与 tests/test_run_task.py 各一次；修改后运行 pytest tests/test_run_task.py -q",
+      "done_when": "pap/run_task.py 给 v_lean 输出补上七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts）与三区模板；pytest tests/test_run_task.py -q 通过。"
+    }
+  ],
+  "plan_revision": 8,
+  "plan_budget": {
+    "rounds": 12
+  },
+  "reviews": [
+    {
+      "file": "R-T1-2-1798721155351081934.json",
+      "review_id": "R-T1-2-1798721155351081934",
+      "node": "T1",
+      "verdict": "PROCEED",
+      "findings": 0,
+      "summary": "select_tools.py 的 CORE_TOOLS、select_with_core 签名与核心永不丢失/limit 总数限制行为均符合验收判据，测试直接覆盖关键断言且门禁通过，无阻断问题。"
+    },
+    {
+      "file": "R-T2-4-1798721211714972277.json",
+      "review_id": "R-T2-4-1798721211714972277",
+      "node": "T2",
+      "verdict": "PROCEED",
+      "findings": 0,
+      "summary": "experiments/tool_prune.py 的三条件流程（condition_tools/condition_block/run/main）与 tests/test_tool_prune_recheck.py 的 4 条断言逐项对应，门禁通过且无正确性缺陷；真实模型链路与已落盘的结果 JSON 内容因未提供证据记入 unverified。"
+    },
+    {
+      "file": "R-T3-6-1798721238903366485.json",
+      "review_id": "R-T3-6-1798721238903366485",
+      "node": "T3",
+      "verdict": "PROCEED",
+      "findings": 1,
+      "summary": "_allowed 的 denylist-优先 + mandate allowlist 合并实现正确且两条验收用例均通过（门禁 pass），本节点可继续；但同模块既有写路径 Worker.set_docstring 未调用 _allowed，可绕过 allowlist/denylist 写 .py 文件，记为 major security finding，建议在同一文件内补一行门禁并加用例后处理。"
+    }
+  ],
+  "cost_components": {
+    "questioner": {
+      "calls": 1,
+      "tokens_in": 3308,
+      "tokens_out": 773,
+      "elapsed_ms": 5260.3,
+      "errors": 0,
+      "weighted_tokens": 41958,
+      "reference_weighted_tokens": 6400
+    },
+    "planner": {
+      "calls": 1,
+      "tokens_in": 4671,
+      "tokens_out": 2609,
+      "elapsed_ms": 7061.8,
+      "errors": 0,
+      "weighted_tokens": 135121,
+      "reference_weighted_tokens": 15107
+    },
+    "executor": {
+      "calls": 11,
+      "tokens_in": 119306,
+      "tokens_out": 42231,
+      "elapsed_ms": 156181.6,
+      "errors": 0,
+      "weighted_tokens": 2230856,
+      "reference_weighted_tokens": 288230
+    },
+    "reviewer": {
+      "calls": 9,
+      "tokens_in": 47529,
+      "tokens_out": 56956,
+      "elapsed_ms": 238497.1,
+      "errors": 0,
+      "weighted_tokens": 2895329,
+      "reference_weighted_tokens": 275353
+    }
+  },
+  "tokens": {
+    "calls": 22,
+    "tokens_in": 174814,
+    "tokens_out": 102569,
+    "elapsed_ms": 407000.8,
+    "errors": 0,
+    "weighted_tokens": 5303264,
+    "reference_weighted_tokens": 585090
+  },
+  "final_pytest_exit": 1,
+  "final_pytest_tail": "=0.98, next=\"ME\", intent=\"mutate\",\n                         tokens_used=\"1 / 2\", verify=\"PASS(1.0)\",\n                         artifacts=[], delta=[\"- ok\"], note=\"x\")\n        text = E.emit(env)\n        m_meta = text.split(\"=== DELTA ===\")[0]\n        m_delta = \"=== DELTA ===\" + text.split(\"=== DELTA ===\")[1].split(\"=== NOTE ===\")[0]\n        m_note = \"=== NOTE ===\" + text.split(\"=== NOTE ===\")[1]\n        reordered = m_note + \"\\n\" + m_meta + m_delta\n        try:\n            E.check(reordered)\n        except ValueError as exc:\n            assert \"顺序\" in str(exc)\n        else:\n>           raise AssertionError(\"乱序信封应被拒绝\")\nE           AssertionError: 乱序信封应被拒绝\n\ntests/test_envelope_report.py:108: AssertionError\n____________________ test_hint_carries_literal_meta_fields _____________________\n\n    def test_hint_carries_literal_meta_fields():\n        \"\"\"v_lean 的 system 不含 ENVELOPE；HINT 必须自己给出七行字段模板。\n    \n        否则模型会拿 user 里的 mandate 字段当 META，parse 或许能过但 E.check 必炸。\n        \"\"\"\n        for field in (\"s:\", \"conf:\", \"next:\", \"intent:\", \"tokens_used:\",\n                      \"verify:\", \"artifacts:\"):\n>           assert field in HINT, field\nE           AssertionError: s:\nE           assert 's:' in '\\n\\n# 输出格式（必须遵守）\\n每一轮回复必须以 `=== META ===` 开头，按三区给：META / DELTA / NOTE；代码块放在 NOTE 之后。\\n# 改源码的写法\\nDELTA 写 `- mut: <路径>#...代码块只放那一个函数的完整源码。\\n# 只改 docstring 时：写 `- mut: <路径>#/函数名.__doc__`，代码块里只放 docstring 字符串。\\n# 路径\\n路径必须逐字照抄任务里给出的那个，不要自己拼。\\n'\n\ntests/test_run_task.py:96: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_envelope.py::test_trailing_code_block_is_outside_note - Ass...\nFAILED tests/test_envelope_report.py::test_report_roundtrip_keeps_four_fields\nFAILED tests/test_envelope_report.py::test_partial_report_rejected_by_emit_and_check\nFAILED tests/test_envelope_report.py::test_zone_order_enforced - AssertionErr...\nFAILED tests/test_run_task.py::test_hint_carries_literal_meta_fields - Assert...\n5 failed, 49 passed in 0.28s\n",
+  "files_changed": [
+    "pap/select_tools.py",
+    "experiments/tool_prune.py",
+    "pap/executor.py",
+    "pap/compiler.py"
+  ]
+}

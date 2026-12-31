@@ -453,6 +453,15 @@ pitfall: 当前完整 runtime agent-pap 停在 T4，T5/T6 未验证；T4 的 fin
 constraint: 不改 accepted A/B/C 夹具；不改 reviewer/gate 规则以制造通过；默认 reviewer=auto；完整 runtime 仍在 /tmp 快照上跑，原 agent-pap/agent-longrun 仓库未改；已有 tag 不移动。
 -->
 
+<!-- handoff
+step: t15-fullruntime-rework-2026-12-31
+progress: T15 完整 runtime 两条真实项目均跑通：agent-longrun d70e62a 4/4 done、4/4 O4 PROCEED、41 tests passed；agent-pap eb61947 初轮 T4 ASK_ME，返工 T4 后 T5 BLOCK（emit monkey-patch），返工 T5 后 T3 security major（set_docstring 绕过 _allowed）返工；最终 6/6 done、最新 O4 全 PROCEED、54 tests passed；attempt2 57 calls、583690/305698 tokens、errors=0；证据 acceptance/t15-fullruntime-2026-12-31/agent-pap-six-final/ 与 attempt2/rework 子目录；./run.sh 341 passed。
+decision: 不自动把 T15 整体/官方 R2 正式验收标成人工通过；保留 agent-pap 返工记录与仍存在 minor findings；默认 reviewer=auto、不改 accepted A/B/C 夹具。
+why: 用户要求按计划推进并在 T4 上按我们建议 rework；事实显示 T5/T3 也有真实审查问题，继续返工后完成，因此用完整证据链而非改规则过关。
+pitfall: agent-pap 初轮/恢复过程中 reviewer 输出 JSON 校验失败（已通过 review-only 重试解决）；返工用人工 reject/任务描述更新，不能把返工结果冒充初轮一次通过；最终仍有 T3/T4/T5 minor findings。
+constraint: 完整 runtime 证据包含 /tmp 快照运行产物；原 agent-pap/agent-longrun 仓库未改；真实模型实验不入离线门禁；已有 tag 不移动；T15 正式验收仍需人工。
+-->
+
 ## 依赖顺序
 
 ```
@@ -746,7 +755,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 |---|---|---|---|
 | **P1（待人工）** | T20 标签/扩充决定（剩余） | 待用户确认 | 22-case 主 corpus 已冻结：R2 两题 + ERR 修复前快照两题；T2 `test-evidence` 不计入，新增两题 `correctness/blocker`。6 个 clean 归档、AC5 NARROW 特殊门禁题、agent-pap T3–T6 与 agent-longrun 新真实 diff 仍待选择。 |
 | **P2** | T24 长期真实校准 | 需更多真实数据 | 已有合成 12 任务 pilot、agent-longrun 4 任务单次真实阈值采样、agent-pap 6 任务默认 8/2 数据；默认 8/2 保持；建议补更多真实项目/更长任务/压力窗口/repeats。 |
-| **P3** | T15 整体验收 / 官方 R2 | 进行中（完整 runtime 首轮已跑） | 2026-12-31：agent-longrun 4 任务完整 runtime 4/4 done、4/4 O4 PROCEED、41 tests passed；agent-pap 6 任务 T1–T3 done，T4 O4 `ASK_ME`（2 major correctness findings）阻断，T5/T6 未执行，待人工审查 `HR-b21dc73d`；整体仍未通过。证据 `acceptance/t15-fullruntime-2026-12-31/`。 |
+| **P3** | T15 整体验收 / 官方 R2 | 进行中（完整 runtime 两条真实项目已跑通；正式验收/人工复核待办） | 2026-12-31：agent-longrun 4 任务 4/4 done/4 O4 PROCEED/41 tests passed；agent-pap 6 任务经 T4 ASK_ME、T5 BLOCK、T3 security major 审查驱动返工后 6/6 done、最新 O4 全 PROCEED、54 tests passed（attempt2 57 calls/583690/305698 tokens）；证据 `acceptance/t15-fullruntime-2026-12-31/`。 |
 | P4 | `T20` 主 corpus 扩充/冻结 | 依赖 P1 人工决定 | 是否加入 R2 候选、clean 负例、新真实 diff，继续由人工决定；不按模型当前输出改 expected。 |
 | P5 | 可选/后置 | — | `STRUCTURED-OUTPUT-AB2` 剩余（正式 json_schema）、`OUTPUT-TOOL-CALLING-2`、报告层 `OUTPUT-AB-C-REPORT5`、T15-R6/R7、T22/T10/T26 等不做默认接入。 |
 

@@ -1,0 +1,179 @@
+{
+  "report": {
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T5-11-1798722947822988386",
+    "reviewer": {
+      "model": "independent-readonly-reviewer",
+      "session": "R-T5-11-1798722947822988386",
+      "readonly": true
+    },
+    "node": {
+      "id": "T5",
+      "kind": "key_node",
+      "plan_revision": 11
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "envelope_contract: python3 -m pytest tests/test_envelope.py tests/test_envelope_report.py -q -> 22 passed in 0.17s (exit 0)"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "pap/envelope.py",
+        "content_hash": "sha256:6fc18f82212bb965ab29b37e394846ff19bce7b17cb764fc2130ac2bcb6c5488",
+        "change": "模块级 parse/check/check_report/split_zones 直接实现：分区顺序 META/DELTA/NOTE、报告四字段成组校验+parse 回读、NOTE 上限校验、NOTE 遇代码围栏截断；emit 仍按 META_FIELDS 渲染并在 strict_meta 时调用 check；无 monkey-patch",
+        "task_ids": [
+          "T5"
+        ],
+        "evidence_refs": [
+          "pap/envelope.py",
+          "tests/test_envelope.py",
+          "tests/test_envelope_report.py"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "correctness",
+        "severity": "minor",
+        "location": "pap/envelope.py#check",
+        "wrong": "check 用 re.findall(r'^===\\s*(META|DELTA|NOTE)\\s*===$', text, re.M) 直接在原始行上扫描头部，而 split_zones 使用 ln.strip() 之后再正则匹配；因此形如 '=== META === '（行尾带空格/制表符或尾部 \\r）或行首带空白的信封会被 split_zones 正常识别，却让 check 的 headers 列表与预期不等并报出误导性的『分区顺序错误或缺失』",
+        "why": "check 的头部判定与同文件 split_zones 的分区判定口径不一致；模型输出行尾带空白是常见形态，会把结构正确的信封误判为分区顺序错误，错误信息也无法指向真实原因",
+        "fix": "统一口径：在 check 中按 ln.strip() 收集头部，或把正则改为 r'^===\\s*(META|DELTA|NOTE)\\s*===\\s*$'（配合 re.M）；并保证 headers 收集与 split_zones 使用同一规范化规则",
+        "reverify": "python3 -m pytest tests/test_envelope.py tests/test_envelope_report.py -q；另用 python3 -c 对 E.emit(E.Envelope(s='partial',delta=['- x'])) 的头部行追加行尾空格后调用 E.check，应不因空白报顺序错误",
+        "evidence_refs": [
+          "pap/envelope.py#check",
+          "pap/envelope.py#split_zones"
+        ],
+        "related_decision": ""
+      },
+      {
+        "id": "F2",
+        "category": "correctness",
+        "severity": "minor",
+        "location": "pap/envelope.py#check",
+        "wrong": "禁用文案扫描直接对整段 text 做 in 判断（for banned in (...) if banned in text），会把 NOTE 之后的代码块内容也纳入扫描",
+        "why": "验收判据明确『代码块在 NOTE 后不算 NOTE 内容』；若 HINT 要求的示例代码块里出现「正在分析」「我接下来打算」等字符串，结构合规的信封会被判为废话文案拒绝，与代码块不计入 NOTE 的口径冲突",
+        "fix": "把文案扫描限定在 META+DELTA 与代码围栏之前的 NOTE 正文（即复用 check 已算出的 note_body 与 meta 值），或仅在 zones['META']/zones['DELTA']/note_body 上扫描",
+        "reverify": "python3 -m pytest tests/test_envelope.py tests/test_envelope_report.py -q；另用 python3 -c 在 E.emit(_env(note='改了。')) 后追加含「正在分析」的代码块再调用 E.check，应通过",
+        "evidence_refs": [
+          "pap/envelope.py#check",
+          "pap/envelope.py#split_zones",
+          "tests/test_envelope.py#test_trailing_code_block_is_outside_note"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "分区顺序与缺失检查",
+        "reason": "headers 必须恰为 ['META','DELTA','NOTE']，乱序/缺区/重复区均抛 ValueError『分区顺序错误或缺失』，满足 test_zone_order_enforced（两文件版本）",
+        "evidence_refs": [
+          "pap/envelope.py#check",
+          "tests/test_envelope.py#test_zone_order_enforced",
+          "tests/test_envelope_report.py#test_zone_order_enforced"
+        ]
+      },
+      {
+        "item": "报告四字段成组校验与 parse 回读",
+        "reason": "check_report 对部分填写报『四段只写了…』、boundary 缺『没判』报错；check 调用 check_report 并抛『报告字段不完整』；parse 读回 scope/function/boundary/cost；emit 在 strict_meta 下校验，测试全部通过",
+        "evidence_refs": [
+          "pap/envelope.py#check_report",
+          "pap/envelope.py#check",
+          "pap/envelope.py#parse",
+          "tests/test_envelope_report.py#test_report_roundtrip_keeps_four_fields",
+          "tests/test_envelope_report.py#test_partial_report_rejected_by_emit_and_check"
+        ]
+      },
+      {
+        "item": "NOTE 上限与代码块在 NOTE 后不计入",
+        "reason": "split_zones 在 NOTE 中遇 ``` 行立即结束 NOTE 分区，check 只对围栏前正文计长并在 >NOTE_LIMIT 时抛『NOTE 超 120 字』；parse 同样从 split_zones 取 NOTE 并截到 NOTE_LIMIT；test_trailing_code_block_is_outside_note 与 test_check_rejects_overlong_model_note 均有直接断言",
+        "evidence_refs": [
+          "pap/envelope.py#split_zones",
+          "pap/envelope.py#check",
+          "pap/envelope.py#parse",
+          "tests/test_envelope.py#test_trailing_code_block_is_outside_note",
+          "tests/test_envelope.py#test_check_rejects_overlong_model_note"
+        ]
+      },
+      {
+        "item": "保留 META 7..11 行与字段顺序校验、E_EMPTY_OK",
+        "reason": "check 先按 MIN_META_LINES(7)..len(META_FIELDS)(11) 限定行数，再以 zip(META_FIELDS, lines) 逐字段 startswith 校验顺序并用 _META_LINE 解析；E_EMPTY_OK 对 s=ok 且 DELTA 为空/- (empty) 且 artifacts 为空时抛错，test_empty_ok_is_invalid 覆盖",
+        "evidence_refs": [
+          "pap/envelope.py#check",
+          "tests/test_envelope.py#test_empty_ok_is_invalid"
+        ]
+      },
+      {
+        "item": "未使用 emit 首次调用时的 monkey-patch",
+        "reason": "emit/check/parse/check_report/split_zones 均为模块级函数直接定义，emit 仅在 strict_meta 时调用 check，无替换 parse/check 的逻辑",
+        "evidence_refs": [
+          "pap/envelope.py#emit",
+          "pap/envelope.py#check",
+          "pap/envelope.py#parse"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "pap/protocol 源 yaml 中 meta_fields 顺序/宽度与 note_limit 数值",
+        "reason": "未提供协议文件原文，仅能通过测试断言（11 键、MIN_META_LINES=7、NOTE_LIMIT 生效）间接确认"
+      },
+      {
+        "scope": "check 中 NOTE 计长采用 '\\n'.join(strip) 的原始长度，而 parse 用 ' '.join(split()) 归一化后再截断；多行含大量空白缩进的 NOTE 两处长度口径可能不同",
+        "reason": "验收判据只要求 split_zones/check 共用同一截断口径，parse 的归一化截断未在测试中覆盖且方向为 check 更严格，未发现实际误放行路径"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "META 字段顺序校验对前导空白的容忍度与 split_zones 一致",
+        "reason": "check 的 ln.startswith(key + ':') 未对行做 strip，而 _META_LINE 用 strip 后匹配；未提供带前导空白的 META 行用例，无法确认预期口径"
+      },
+      {
+        "claim": "runner.invalid_envelope 等外部调用方对 check 的依赖行为",
+        "reason": "未提供 pap/runner.py 原文，仅见测试 test_trailing_code_block_is_outside_note 断言返回空字符串且门禁通过"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "pap/envelope.py 的关键验收判据均落在模块级 parse/check/split_zones 上，22 项门禁测试通过，无 monkey-patch；仅存在两处口径细节（check 头部正则不 strip 与 split_zones 不一致、禁用文案扫描覆盖 NOTE 后代码块），均为可直接定位修复的 minor，不阻塞。"
+  },
+  "gate_results": [
+    {
+      "name": "envelope_contract",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_envelope.py",
+        "tests/test_envelope_report.py",
+        "-q"
+      ],
+      "scope": [
+        "pap/envelope.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 574,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "......................                                                   [100%]\n22 passed in 0.17s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}

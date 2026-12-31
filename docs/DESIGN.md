@@ -212,9 +212,10 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   确定性预取证据，再做原 model 判定；`tool` 仍为 opt-in。
 - [`t15_runtime.py`](../t15_runtime.py) 提供 `build_t15_runtime`，把本仓
   workflow questioner/clarify、模型 planner、自有 `core` executor、model
-  reviewer 和 T15Driver 装配起来；有 stub 端到端测试；2026-12-31 开始在真实
-  项目上跑完整 runtime：agent-longrun 4 任务 4/4 done + O4 PROCEED，但
-  agent-pap 6 任务在 T4 被 O4 `ASK_ME` 阻断，整体验收未通过。
+  reviewer 和 T15Driver 装配起来；有 stub 端到端测试；2026-12-31 在真实项目
+  上跑完整 runtime：agent-longrun 4/4 done + O4 PROCEED；agent-pap 6 任务经
+  T4/T5/T3 审查驱动返工后 6/6 done、最新 O4 全 PROCEED、54 tests passed；
+  T15 正式人工验收结论另行确认。
 - [`t15_cli.py`](../t15_cli.py) 是真实单任务运行入口：加载 PAP env 文件、
   构建 runtime、初始规划确认、按 `--steps` 执行；`--run`/`--max-steps`
   走 `T15Driver.run` 的短程 planner 自动续跑，默认 `--steps` 保持逐步

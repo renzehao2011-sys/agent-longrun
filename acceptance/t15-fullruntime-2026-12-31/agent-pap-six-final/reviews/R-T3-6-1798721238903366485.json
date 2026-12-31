@@ -1,0 +1,147 @@
+{
+  "report": {
+    "type": "json_object",
+    "protocol": "checkpoint-review-v1",
+    "review_id": "R-T3-6-1798721238903366485",
+    "reviewer": {
+      "model": "independent-reviewer",
+      "session": "R-T3-6-1798721238903366485",
+      "readonly": true
+    },
+    "node": {
+      "id": "T3",
+      "kind": "key_node",
+      "plan_revision": 6
+    },
+    "gate": {
+      "status": "pass",
+      "evidence_refs": [
+        "gate:allowlist_scope:pass",
+        "tests/test_allowlist_scope.py"
+      ]
+    },
+    "artifacts": [
+      {
+        "path": "pap/executor.py",
+        "content_hash": "sha256:a29ff73b4c768affb5d0eeaaf17768718f80426b269730783f7d440def0c1c4d",
+        "change": "Worker._allowed 在 DENY 优先拒绝后，将 mandate 的 allowlist（字符串或序列）追加到模块级 ALLOW 上，再按 fnmatch 判定是否可写；act 与 replace_function 据此放行 mandate allowlist 中的路径。",
+        "task_ids": [
+          "T3"
+        ],
+        "evidence_refs": [
+          "pap/executor.py#Worker._allowed",
+          "tests/test_allowlist_scope.py"
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "id": "F1",
+        "category": "security",
+        "severity": "major",
+        "location": "pap/executor.py#Worker.set_docstring",
+        "wrong": "Worker.set_docstring 直接 path = self.root / target 并 read_text/写入，全程未调用 self._allowed(target)；同文件 act 与 replace_function 都先检查 _allowed，_allowed 上方注释也声称「allowlist 是唯一门禁，不在表里直接拒绝」。",
+        "why": "同一个 Worker 写路径绕过 mandate allowlist 与 DENY：mandate allowlist 仅含 experiments/*.py 时，set_docstring(target='src/foo.py', name='f', new_doc='x', dry_run=False) 会成功改写允许范围外（以及 denylist 应保护）的 .py 文件，使「allowlist 加入可写范围、denylist 仍优先」在 Worker 层面不成立。这是实际可触发路径（target 为合法含该函数的 Python 文件即可）。",
+        "fix": "在 set_docstring 开头（读取 path 之前）加入与 act/replace_function 相同的门禁：if not self._allowed(target): raise PermissionError(f\"{target} 不在 allowlist\")。并在 tests/test_allowlist_scope.py 补充用例：mandate allowlist 不含 src/*.py 且 target 为合法源码时，set_docstring(..., dry_run=False) 应抛 PermissionError 且文件内容未变。",
+        "reverify": "python3 -m pytest tests/test_allowlist_scope.py -q（含新增 set_docstring 门禁用例）",
+        "evidence_refs": [
+          "pap/executor.py#Worker.set_docstring",
+          "pap/executor.py#Worker._allowed"
+        ],
+        "related_decision": ""
+      }
+    ],
+    "preserve": [
+      {
+        "item": "Worker._allowed 的判定顺序：先 any(fnmatch(rel, p) for p in DENY) → False，再合并 ALLOW 与 mandate['allowlist'] 判定，denylist 优先正确。",
+        "reason": "满足判据 denylist 仍优先；测试 test_denylist_wins_over_explicit_wildcard 以 allowlist=['**'] + .env 直接验证。",
+        "evidence_refs": [
+          "pap/executor.py#Worker._allowed",
+          "tests/test_allowlist_scope.py#test_denylist_wins_over_explicit_wildcard"
+        ]
+      },
+      {
+        "item": "mandate allowlist 支持字符串与序列两种形态（isinstance(extra, str) 转单元素元组），未设 allowlist 时回退为仅模块级 ALLOW，保持原有行为。",
+        "reason": "与既有 ALLOW 使用同一 fnmatch 语义，不破坏默认放行范围。",
+        "evidence_refs": [
+          "pap/executor.py#Worker._allowed"
+        ]
+      },
+      {
+        "item": "act 与 replace_function 均在写文件前调用 _allowed，mandate allowlist 路径可进入 diff/applied 流程，非 allowlist 路径抛 PermissionError。",
+        "reason": "验收判据的直接行为，tests/test_allowlist_scope.py 两条用例覆盖。",
+        "evidence_refs": [
+          "pap/executor.py#Worker.act",
+          "pap/executor.py#Worker.replace_function",
+          "tests/test_allowlist_scope.py#test_worker_uses_mandate_allowlist"
+        ]
+      }
+    ],
+    "assumption_check": [],
+    "not_reviewed": [
+      {
+        "scope": "pap/executor.py 第 1–300 行中 12000 字符后被省略的中间片段及 observe/verify 之外其它方法完整实现",
+        "reason": "证据仅提供首段+尾部 303–366 行，未逐行审查。"
+      },
+      {
+        "scope": "调用 Worker 的 runner 等上游代码是否对 set_docstring 额外做门禁",
+        "reason": "未提供 runner.py 等文件内容；finding F1 基于 Worker 自身声明「allowlist 是唯一门禁」及同文件 act/replace_function 的既有做法。"
+      },
+      {
+        "scope": "tests/test_allowlist_scope.py 之外的旧测试是否对 set_docstring 绕过有约定",
+        "reason": "未提供其它测试文件。"
+      }
+    ],
+    "unverified": [
+      {
+        "claim": "protocol 的 DENY 列表确实包含匹配 .env 的条目（如 **/.env 或 .env）",
+        "reason": "未提供 pap 协议/配置内容；仅能从 test_denylist_wins_over_explicit_wildcard 通过间接推断 fnmatch('.env','**') 为真且 DENY 命中。"
+      },
+      {
+        "claim": "模块级 ALLOW/DENY 从协议加载的实际条目集合",
+        "reason": "PROTO 内容未提供，无法核对 allowlist/denylist 是否覆盖文档或安全红线中列举的路径。"
+      },
+      {
+        "claim": "set_docstring 的绕过在真实闭环中会被上游另行拦截",
+        "reason": "未提供调用方代码，无法确认是否存在外部门禁。"
+      }
+    ],
+    "human_required": false,
+    "verdict": "PROCEED",
+    "summary": "_allowed 的 denylist-优先 + mandate allowlist 合并实现正确且两条验收用例均通过（门禁 pass），本节点可继续；但同模块既有写路径 Worker.set_docstring 未调用 _allowed，可绕过 allowlist/denylist 写 .py 文件，记为 major security finding，建议在同一文件内补一行门禁并加用例后处理。"
+  },
+  "gate_results": [
+    {
+      "name": "allowlist_scope",
+      "command": [
+        "python3",
+        "-m",
+        "pytest",
+        "tests/test_allowlist_scope.py",
+        "-q"
+      ],
+      "scope": [
+        "pap/executor.py"
+      ],
+      "cost": "low",
+      "side_effect": false,
+      "passed": true,
+      "status": "pass",
+      "exit_code": 0,
+      "elapsed_ms": 465,
+      "commit": "",
+      "env": {
+        "python": "3.12.15",
+        "platform": "linux",
+        "selected": {
+          "PAP_OFFLINE": "0"
+        }
+      },
+      "stdout_tail": "..                                                                       [100%]\n2 passed in 0.08s\n",
+      "stderr_tail": "",
+      "error": ""
+    }
+  ],
+  "layer": "step",
+  "requires_review": false
+}
