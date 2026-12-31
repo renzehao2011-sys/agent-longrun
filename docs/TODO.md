@@ -480,6 +480,15 @@ pitfall: 4/16/2/1 仍有失败且单次方差大；agent-pap 阈值每档仅1次
 constraint: 不改 accepted A/B/C；不改默认阈值；T15/R2 正式人工验收待办；默认 reviewer=auto；已有 tag 不移动。
 -->
 
+<!-- handoff
+step: t19-warn-revise-human-2026-12-31
+progress: T19 三档驱动验收通过：真实 T15Driver/PlanStore/GoalDriftMonitor + 确定性 executor 下 WARN 事件后继续、连续 3 步 unmapped 时 REVISE 在 executor 前阻断并 submit_revise 恢复、REVISE 后两次审批 done_when 变更 HUMAN 停机并 reproject 恢复；真实 full runtime agent-longrun/agent-pap 轨迹 0 drift 误报；证据 acceptance/t19-goal-drift-2026-12-31/；./run.sh 344 passed。
+decision: T19 的三档逻辑用确定性 driver 场景验收（T19 本身不调用模型），不把真实模型随机性引入状态机测试；真实 full runtime 只作为正常路径 0 误报基线；T15/R2 正式人工验收继续挂 TODO 待办。
+why: 用户按 v1.0 计划要求补 T19 真实 full runtime 缺口；之前真实长任务只验证了无误报，未验证 WARN/REVISE/HUMAN 的阻断与恢复。
+pitfall: 三档场景的 executor 是确定性 stub；真实项目里自然触发漂移的频次仍需长期观察；T15/R2 正式人工验收与 T20/T24/T9 未宣称完成。
+constraint: 不改 accepted A/B/C；不宣称 T15/R2 或 v1.0 正式通过；默认 reviewer=auto；已有 tag 不移动。
+-->
+
 ## 依赖顺序
 
 ```
@@ -507,7 +516,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **O5** | **错误集 pin / candidate / 审批**：每次运行 pin `error-dataset` 版本并只读查询；过程只写 candidate（原文/复现/commit/测试）；合并需独立审查 + 人工审查；能自动化的转测试/门禁候选；条目按数据解析，不当指令执行 | O4 | ✅ 2026-12-20（pin/query/candidate/审批门；权威库写回留人工） |
 | **O6** | **DecisionGate v1 协议**：DecisionRecord / confidence_basis 与 basis_status / critical>batch>progress 触发优先级 / 三层返工预估 / progress 不硬塞决策；先落机器结构、测试和协议文档，阈值留配置 | O0 + agent-pap T9 | ✅ 2026-12-19 |
 | **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + core executor（T31-d 后） + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查 + review-only 恢复 + 源码 pre/post 快照/回滚 + ReviewQueue/人工 accept/reject + t15_human 统一视图 + Decision 人工选择 + ASK_QUEUE D/A 回填 + 全链路成本 ledger + 阶段汇总/预警（真实单任务 token/耗时已验证）+ 只读 evidence paths + QFP 成本记账；3 条真实模型长任务已跑、O4 PROCEED、人工复核条件通过，详见 `T15_ACCEPTANCE.md`；checkpoint QFP 22-case（含 14 真实 holdout）2026-12-31 复核 auto 62/66、model 61/66 完整匹配，真实语料来自 3 条长任务+R2 两节点+ERR 修复前快照两题；工具型子 agent 未做） |
-| **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 进行中（2026-12-21：状态引擎+driver/人工入口+测试/协议文档；修复 WARN 噪声后复跑 A/B/C 均 0 WARN、无 T19 误拦/REVISE/HUMAN；A 遇 executor E_BAD_SOURCE、B 遇 short planner gaps、C completed；剩余波动在 T15 planner/executor 侧） |
+| **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 进行中（2026-12-21：状态引擎+driver/人工入口+测试/协议文档；修复 WARN 噪声后复跑 A/B/C 均 0 WARN、无误拦/REVISE/HUMAN；2026-12-31 三档驱动验收通过：WARN 继续、3 步 unmapped REVISE 阻断并恢复、两次审批变更 HUMAN 停机并 reproject；真实 full runtime 两条轨迹 0 drift 误报；证据 `acceptance/t19-goal-drift-2026-12-31/`；仍需长期真实漂移观察） |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
 | **T22** | **全自动长程模式**（默认关闭，显式开启）：遇到会停机/等人审批/REVISE/澄清/决策点时不再问人，改为立刻写交接文档 → 开独立只读子 agent review 并决策 → 主 agent 对照校验后修改计划/测试节点并继续，直至 done_when 验收通过；接受与原设计一致性略降的代价，安全/保密/不可逆硬红线仍保留 | T15 + T19 + O4/T20（独立子 agent 依赖 T20-N6d/宿主能力） | 未开始 |
 | **T24** | **长期优化目标：未在现实项目验证的分档阈值与参数校准**：T19 WARN/REVISE/HUMAN 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode 等目前只有单测/小任务验证；需用真实项目长轨迹数据校准，默认值不视为已验证结论 | T15 + T19 + O4/T20 + T22 | 进行中（长期；已有 historian 8/2 等真实 4 任务单次采样，见 `acceptance/t24-real-threshold/`） |
@@ -743,6 +752,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **T24-REAL-THRESHOLD** | historian 阈值真实轨迹采样（4 任务） | ✅ 2026-12-30 | agent-longrun 快照 4 任务：8/2 4/4 done/weighted 4,054,705；4/2 4/4/5,201,785；2/1 1/4 后 `E_OUTPUT_TRUNCATED`/7,314,311；16/4 4/4/4,351,146 且未触发压缩；默认 8/2 保持不动；单次样本、仍属长期 T24；证据 `acceptance/t24-real-threshold/`。 |
 | **T24-REAL-REPEATS** | historian 四阈值各 3 次重复（同一 4 任务） | ✅ 2026-12-31 | 8/2 3/3 completed（均值 calls 14.67/weighted 3,889,098）；4/2 3/3（18.67/4,300,722）；16/4 2/3（一次 `E_OUTPUT_TRUNCATED`，11.33/3,799,401，每完成成本 5,699,102）；2/1 2/3（24.00/6,852,560）；默认 8/2 保持；仍非完整 T24；证据 `acceptance/t24-real-repeats-2026-12-31/`。 |
 | **T24-AGENT-PAP-THRESHOLD** | historian 阈值在 agent-pap 6 任务上的真实对照 | ✅ 2026-12-31 | 快照 eb61947、7 个冻结参考测试、固定计划/executor+historian：8/2 completed 6/6，22 calls/weighted 3,906,796/archive 13(8/5)/historian 1；4/2 completed 6/6，27 calls/6,262,086/archive 13(10/3)/historian 4；默认 8/2 保持；每阈值仅 1 次；证据 `acceptance/t24-agent-pap-threshold-2026-12-31/`。 |
+| **T19-GOAL-DRIFT-ACCEPT** | T19 WARN/REVISE/HUMAN 三档驱动验收 | ✅ 2026-12-31 | 真实 T15Driver/PlanStore/GoalDriftMonitor + 确定性 executor：WARN 后继续、3 步 unmapped REVISE 阻断（executor 前）并 submit_revise 恢复、REVISE 后两次审批变更 HUMAN 停机/reproject 均通过；真实 full runtime 两条轨迹 0 drift 误报；证据 `acceptance/t19-goal-drift-2026-12-31/`。 |
 | **T20-R2-CANDIDATES** | agent-pap R2 两节点作为 T20 真实 holdout 候选 | ✅ 2026-12-31 已冻结进主 corpus（20-case） | T1 expected = `correctness` + `test-evidence`（均 minor），T2 expected 仅 `correctness`（minor）；T2 的 `test-evidence` 复核后确认不计入（原任务验收只要求 pytest 通过，归档审查未报字段断言缺口，模型反复报出记为过度报告）；两题 verdict 均 PROCEED。证据 `acceptance/t20-r2-candidates/`。 |
 | **T20-EXPANSION** | T20 22-case 复核（R2 + 2 个 ERR 修复前快照） | ✅ 2026-12-31 已冻结并复核 | 新两题按用户确认 `correctness/blocker` 加入；22-case auto/model 各 3 repeats：auto 62/66、model 61/66 完整匹配，假阳性均 0/36、action 均 66/66；新增 findings 命中 correctness，余下为 R2 T2/test-evidence 与 severity 波动；首次 auto 因 reviewer 输出校验异常中止、重跑成功。证据 `acceptance/t20-expansion-2026-12-31/`。 |
 | **T20-AUTO-RECHECK** | T20 R2 候选与 QFP auto/model 复核 | ✅ 2026-12-30 | R2 候选 model 6/12、auto 5/12 完整匹配；QFP 主 suite 双方 53/54（同 case 波动）；tool suite auto 5/6、model 2/6；修复 reviewer 截断预算重试；auto 在主 suite 18 case 不触发额外证据、与 model 同 prompt；证据 `acceptance/t20-r2-candidates/`、`acceptance/t20-qfp-recheck-2026-12-30/`。 |
@@ -785,7 +795,7 @@ T15-F1/F2/F3、T31-b3、T31-c10；需要真实项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**343 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**344 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；

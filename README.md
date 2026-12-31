@@ -2,7 +2,7 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.6（2026-12-30，tag `v0.9.6`）** ｜ 当前 main 离线门禁 **343 passed**
+**v0.9.6（2026-12-30，tag `v0.9.6`）** ｜ 当前 main 离线门禁 **344 passed**
 
 v0.9.6 修复 T20 reviewer 输出截断重试（`finish_reason=length` 时提高预算），
 并完成 auto/model 的 T20 R2 候选与 QFP 主/tool suite 复核；记录 R2 候选
@@ -27,6 +27,11 @@ T15 整体/官方 R2 的正式人工验收结论仍需单独确认。T24 真实 
 agent-pap 6 任务集对照 8/2 与 4/2（均 6/6；8/2 3.91M/22 calls，4/2
 6.26M/27 calls）。证据：`acceptance/t24-real-repeats-2026-12-31/`、
 `acceptance/t24-agent-pap-threshold-2026-12-31/`。
+
+2026-12-31 T19 目标偏离三档驱动验收：真实 `T15Driver`/`PlanStore`/
+`GoalDriftMonitor` 下 WARN 继续、连续 3 步未映射 REVISE 阻断并恢复、
+REVISE 后两次审批变更 HUMAN 停机并重新立项均已通过；真实 full runtime
+两条轨迹 0 drift 误报。证据 `acceptance/t19-goal-drift-2026-12-31/`。
 
 v0.9.5 修复 T15 真实长任务稳定性（截断重试、方法/常量编辑、协议解析容错、
 观察提示、`max_turns=12` 等），并补齐 agent-pap 6 任务、agent-longrun 快照
@@ -111,7 +116,7 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 | 报告交接决策 | 32 份报告单独驱动下一轮判断：32/32 正确；四组无差异，C_epistemic 的 kind/evidence 主要利审计 | [report-handoff-ab](./acceptance/report-handoff-ab/README.md) |
 | 报告交接代码 | 20/20 真实代码任务成功、pytest 全过、已完成文件未误改；no_report 也全过，简单任务无区分度 | [report-handoff-exec](./acceptance/report-handoff-exec/README.md) |
 | T24-T7-LONG2 | 12 任务默认窗口：archive 23 条（18 compacted/5 live/3 compartments），historian 3 次；46 calls、72770/19442 tokens | [t24-t7-long2](./acceptance/t24-t7-long2/README.md) |
-| 离线门禁 | **343 passed** | `./run.sh` |
+| 离线门禁 | **344 passed** | `./run.sh` |
 
 另外，`golden/run.py` 的 g01×3 真实模型运行通过（p1/P3=1.00），证据在 [`acceptance/t31d_validation/golden-g01/`](./acceptance/t31d_validation/golden-g01/)。配套 [`error-dataset`](https://github.com/renzehao2011-sys/error-dataset) 现有 61 条记录：2026-12-26 复核 55 条（23 条修正/加注，提交 `fa6a189`），2026-12-27 经独立审查 + 人工审批并入 T15-F5～F8 候选 ERR-056～059（提交 `c16481d`）、T15-F9 为 ERR-060（提交 `78f4387`）、T15-F10 为 ERR-061（提交 `6ccc663`）。
 

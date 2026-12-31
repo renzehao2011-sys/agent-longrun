@@ -7,7 +7,7 @@
 > 2026-12-27～30 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling/T15-R2/T24/T20
 > 证据与成本加权设计；v0.9.6 tag 当前门禁 **336 passed**；当前 main
-> **343 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
+> **344 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
 > 为 304；`v0.9.1` tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
@@ -149,6 +149,12 @@ T24 真实阈值重复：同一 agent-longrun 4 任务冻结集，4 个阈值各
 [acceptance/t24-real-repeats-2026-12-31/](../acceptance/t24-real-repeats-2026-12-31/README.md)、
 [acceptance/t24-agent-pap-threshold-2026-12-31/](../acceptance/t24-agent-pap-threshold-2026-12-31/README.md)。
 
+2026-12-31 T19 目标偏离三档验收：真实 T15Driver/PlanStore/GoalDriftMonitor
+下 WARN 继续、连续 3 步未映射 REVISE 阻断并恢复、两次审批 done_when 变更
+HUMAN 停机并 reproject 均通过；真实 full runtime 两条轨迹 0 drift 误报。
+证据：
+[acceptance/t19-goal-drift-2026-12-31/](../acceptance/t19-goal-drift-2026-12-31/README.md)。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准完成；
@@ -164,7 +170,7 @@ T24 真实阈值重复：同一 agent-longrun 4 任务冻结集，4 个阈值各
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 343 passed
+./run.sh                       # 344 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

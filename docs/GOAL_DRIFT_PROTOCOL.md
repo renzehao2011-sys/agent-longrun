@@ -246,3 +246,21 @@ A 的停止不是 T19，accepted 夹具未变。
     参数，但 T15Driver 从未传入；这两个 progress 触发条件实际未生效。
   - `critical` 按 O6 协议把全部 open decisions 一起打包，不是“误带
     non-critical”，本轮未改。
+
+
+## 2026-12-31 三档驱动验收补充
+
+在真实 `T15Driver` + `PlanStore` + `GoalDriftMonitor` 上增加确定性验收场景
+（T19 按设计不调用模型，executor 为可控 stub，真实文件写入验证阻断前后副作用）：
+
+- 已批准 done_when 变更（D1,D2 → D1,D2,D3）：`drift.warn` 后继续执行 T1/T2；
+- 手工写入未审批 D3：连续 2 次 WARN 后第 3 次在 executor 前
+  `revise_required`；executor 调用停留在 2 次，`submit_revise` + approval 后
+  T1/T2 继续完成；
+- REVISE 后两次带审批 done_when 变更：`human_reproject_required` 且 executor
+  调用 0 次，HUMAN 下 `submit_revise` 被拒绝，`reproject` 后恢复；
+- 真实 full runtime 的 agent-longrun 4 任务与 agent-pap 首轮 6 任务
+  `plan.events.jsonl` 均为 0 条 drift 事件（正常路径无误报）。
+
+证据：`acceptance/t19-goal-drift-2026-12-31/`。仍待长期真实项目自然触发
+漂移的频次观察。

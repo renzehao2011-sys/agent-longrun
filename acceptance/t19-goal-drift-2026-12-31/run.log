@@ -1,0 +1,305 @@
+{
+  "warn_then_continue": {
+    "prepare_status": "ready",
+    "approved_plan_revision": 2,
+    "steps": [
+      "ok",
+      "ok"
+    ],
+    "executor_calls": [
+      "T1",
+      "T2"
+    ],
+    "executed_file": "T1\nT2\n",
+    "drift_events": [
+      {
+        "kind": "drift.warn",
+        "revision": 2,
+        "data": {
+          "reason": "已批准的 done_when 偏离初始计划基线，需留意目标变化",
+          "mapped": [
+            "D1"
+          ],
+          "plan_revision": 2
+        }
+      }
+    ],
+    "drift_state": {
+      "baseline_goal": "把 add 改对",
+      "baseline_done_when": [
+        "D1",
+        "D2"
+      ],
+      "approved_done_when": [
+        "D1",
+        "D2",
+        "D3"
+      ],
+      "approved_done_when_revision": 2,
+      "unmapped_streak": 0,
+      "status": "active",
+      "revise_history": [],
+      "done_when_changes_after_revise": 0,
+      "last_warn_key": "target:D1|D2|D3"
+    }
+  },
+  "revise_then_recover": {
+    "prepare_status": "ready",
+    "before_recovery": {
+      "steps": [
+        "failed",
+        "failed",
+        "revise_required"
+      ],
+      "executor_calls": [
+        "T1",
+        "T1"
+      ],
+      "drift_events": [
+        {
+          "kind": "drift.warn",
+          "revision": 2,
+          "data": {
+            "reason": "未映射 1/3：任务 T1 的 done_when 未获批准或不在基线",
+            "mapped": [],
+            "plan_revision": 2
+          }
+        },
+        {
+          "kind": "drift.warn",
+          "revision": 3,
+          "data": {
+            "reason": "未映射 2/3：任务 T1 的 done_when 未获批准或不在基线",
+            "mapped": [],
+            "plan_revision": 3
+          }
+        },
+        {
+          "kind": "drift.revise_required",
+          "revision": 3,
+          "data": {
+            "reason": "连续 3 步未映射：任务 T1 的 done_when 未获批准或不在基线；需要写 REVISE: 说明",
+            "unmapped_streak": 3,
+            "plan_revision": 3
+          }
+        }
+      ],
+      "drift_state": {
+        "baseline_goal": "把 add 改对",
+        "baseline_done_when": [
+          "D1",
+          "D2"
+        ],
+        "approved_done_when": [
+          "D1",
+          "D2"
+        ],
+        "approved_done_when_revision": 0,
+        "unmapped_streak": 3,
+        "status": "revise_required",
+        "revise_history": [],
+        "done_when_changes_after_revise": 0,
+        "last_warn_key": ""
+      }
+    },
+    "recovered_plan_revision": 4,
+    "recovery_steps": [
+      "ok",
+      "ok"
+    ],
+    "executor_calls_after_recovery": [
+      "T1",
+      "T1",
+      "T1",
+      "T2"
+    ],
+    "drift_events_after_recovery": [
+      {
+        "kind": "drift.warn",
+        "revision": 2,
+        "data": {
+          "reason": "未映射 1/3：任务 T1 的 done_when 未获批准或不在基线",
+          "mapped": [],
+          "plan_revision": 2
+        }
+      },
+      {
+        "kind": "drift.warn",
+        "revision": 3,
+        "data": {
+          "reason": "未映射 2/3：任务 T1 的 done_when 未获批准或不在基线",
+          "mapped": [],
+          "plan_revision": 3
+        }
+      },
+      {
+        "kind": "drift.revise_required",
+        "revision": 3,
+        "data": {
+          "reason": "连续 3 步未映射：任务 T1 的 done_when 未获批准或不在基线；需要写 REVISE: 说明",
+          "unmapped_streak": 3,
+          "plan_revision": 3
+        }
+      },
+      {
+        "kind": "drift.revise",
+        "revision": 4,
+        "data": {
+          "reason": "批准 D3 作为当前判据",
+          "plan_revision": 4
+        }
+      },
+      {
+        "kind": "drift.warn",
+        "revision": 4,
+        "data": {
+          "reason": "已批准的 done_when 偏离初始计划基线，需留意目标变化",
+          "mapped": [
+            "D3"
+          ],
+          "plan_revision": 4
+        }
+      }
+    ],
+    "drift_state_after_recovery": {
+      "baseline_goal": "把 add 改对",
+      "baseline_done_when": [
+        "D1",
+        "D2"
+      ],
+      "approved_done_when": [
+        "D1",
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "approved_done_when_revision": 4,
+      "unmapped_streak": 0,
+      "status": "active",
+      "revise_history": [
+        {
+          "reason": "REVISE: 批准 D3 作为当前判据",
+          "plan_revision": 3,
+          "at": "2026-12-31T15:04:17.937399+00:00"
+        }
+      ],
+      "done_when_changes_after_revise": 1,
+      "last_warn_key": "target:D1|D2|D3|D4"
+    },
+    "executed_file": "T1\nT1\nT1\nT2\n"
+  },
+  "human_then_reproject": {
+    "prepare_status": "ready",
+    "human_block_step": "human_reproject_required",
+    "executor_calls_before_reproject": [],
+    "submit_revise_blocked_in_human": true,
+    "drift_events_before_reproject": [
+      {
+        "kind": "drift.revise",
+        "revision": 1,
+        "data": {
+          "reason": "范围调整：需要允许新判据",
+          "plan_revision": 1
+        }
+      },
+      {
+        "kind": "drift.human_required",
+        "revision": 3,
+        "data": {
+          "reason": "REVISE 后 done_when 已改动达到阈值，需要人工重新立项",
+          "unmapped_streak": 0,
+          "plan_revision": 3
+        }
+      }
+    ],
+    "drift_state_before_reproject": {
+      "baseline_goal": "把 add 改对",
+      "baseline_done_when": [
+        "D1",
+        "D2"
+      ],
+      "approved_done_when": [
+        "D1",
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "approved_done_when_revision": 3,
+      "unmapped_streak": 0,
+      "status": "human_reproject_required",
+      "revise_history": [
+        {
+          "reason": "REVISE: 范围调整：需要允许新判据",
+          "plan_revision": 1,
+          "at": "2026-12-31T15:04:17.990917+00:00"
+        }
+      ],
+      "done_when_changes_after_revise": 2,
+      "last_warn_key": ""
+    },
+    "reproject_plan_revision": 3,
+    "step_after_reproject": "ok",
+    "executor_calls_after_reproject": [
+      "T1"
+    ],
+    "drift_events_after_reproject": [
+      {
+        "kind": "drift.revise",
+        "revision": 1,
+        "data": {
+          "reason": "范围调整：需要允许新判据",
+          "plan_revision": 1
+        }
+      },
+      {
+        "kind": "drift.human_required",
+        "revision": 3,
+        "data": {
+          "reason": "REVISE 后 done_when 已改动达到阈值，需要人工重新立项",
+          "unmapped_streak": 0,
+          "plan_revision": 3
+        }
+      },
+      {
+        "kind": "drift.reproject",
+        "revision": 3,
+        "data": {
+          "reason": "人工重新立项",
+          "plan_revision": 3
+        }
+      }
+    ],
+    "drift_state_after_reproject": {
+      "baseline_goal": "把 add 改对",
+      "baseline_done_when": [
+        "D1",
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "approved_done_when": [
+        "D1",
+        "D2",
+        "D3",
+        "D4"
+      ],
+      "approved_done_when_revision": 3,
+      "unmapped_streak": 0,
+      "status": "active",
+      "revise_history": [],
+      "done_when_changes_after_revise": 0,
+      "last_warn_key": ""
+    },
+    "executed_file": "T1\n"
+  },
+  "real_fullruntime_drift_baseline": [
+    {
+      "evidence": "acceptance/t15-fullruntime-2026-12-31/agent-longrun-four/plan.events.jsonl",
+      "drift_events": 0
+    },
+    {
+      "evidence": "acceptance/t15-fullruntime-2026-12-31/agent-pap-six/plan.events.jsonl",
+      "drift_events": 0
+    }
+  ]
+}
