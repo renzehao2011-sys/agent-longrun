@@ -32,12 +32,18 @@ def test_t24_real_repeat_results():
     assert set(listed) == _files(PACKET)
     for rel, digest in listed.items():
         assert hashlib.sha256((PACKET / rel).read_bytes()).hexdigest() == digest
-    for label in ("8-2", "4-2"):
-        for repeat in ("r2", "r3"):
-            data = json.loads(
-                (PACKET / "results" / f"result-{label}-{repeat}.json").read_text(
-                    encoding="utf-8"))
-            assert data["run_status"] == "completed"
+    expected = {
+        "8-2-r2": "completed", "8-2-r3": "completed",
+        "4-2-r2": "completed", "4-2-r3": "completed",
+        "16-4-r2": "failed", "16-4-r3": "completed",
+        "2-1-r2": "completed", "2-1-r3": "completed",
+    }
+    for name, status in expected.items():
+        data = json.loads(
+            (PACKET / "results" / f"result-{name}.json").read_text(
+                encoding="utf-8"))
+        assert data["run_status"] == status, name
+        if status == "completed":
             assert [t["status"] for t in data["final_tasks"]] == ["done"] * 4
             assert data["final_pytest_exit"] == 0
             assert " passed in " in data["final_pytest_tail"]

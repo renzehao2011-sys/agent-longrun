@@ -7,7 +7,7 @@
   HTTPException 传输重试、协议 fenced code 分区头、T20 gate_stdout 数据错误）：
   error-dataset 61→68 条，pap-longrun S1 13→19、S3 0→1、合计 18→25，
   lint 68 entries / index synced；合并 commit `6b84ce2`。审阅与审批记录在
-  `acceptance/error-candidates-review-2026-12-30/`。离线门禁：**342 passed**。
+  `acceptance/error-candidates-review-2026-12-30/`。离线门禁：**343 passed**。
 - T20 主 corpus 扩到 **22-case**（agent-pap R2 T1/T2 + ERR-065/066/067
   修复前快照两题加入；T2 的 `test-evidence` 复核确认不计入，新增两题按
   `correctness/blocker` 冻结）；auto/model 各 3 repeats：auto 完整匹配
@@ -23,9 +23,12 @@
     attempt2 全程 57 calls/583690/305698 tokens、errors=0；
   - 证据 `acceptance/t15-fullruntime-2026-12-31/`。T15 整体/官方 R2 正式
     人工验收结论仍需单独确认。
-- T24 真实 4 任务阈值集补 8/2、4/2 各 2 次重复：两者均 3/3 completed；
-  8/2 weighted 均值 3.89M、calls 14.67，4/2 4.30M、calls 18.67；默认 8/2
-  保持。证据 `acceptance/t24-real-repeats-2026-12-31/`。离线门禁 342 passed。
+- T24 真实 4 任务阈值集补到 4 个阈值各 3 次重复：8/2 3/3 completed
+  （均值 weighted 3.89M/calls 14.67）；4/2 3/3（4.30M/18.67）；16/4 2/3
+  （一次 `E_OUTPUT_TRUNCATED`）；2/1 2/3；默认 8/2 保持。另在 agent-pap
+  6 任务集对照 8/2 与 4/2（均 6/6，8/2 3.91M/22 calls vs 4/2 6.26M/27
+  calls）。证据 `acceptance/t24-real-repeats-2026-12-31/`、
+  `acceptance/t24-agent-pap-threshold-2026-12-31/`。离线门禁 343 passed。
 
 ## [v0.9.6] - 2026-12-30
 

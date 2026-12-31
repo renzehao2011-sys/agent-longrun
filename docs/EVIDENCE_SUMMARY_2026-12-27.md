@@ -7,7 +7,7 @@
 > 2026-12-27～30 后续：executor 默认 system 已切换为 `executor_role`（legacy
 > `v_lean` 保留）；追加结构化输出/system/报告层/tool calling/T15-R2/T24/T20
 > 证据与成本加权设计；v0.9.6 tag 当前门禁 **336 passed**；当前 main
-> **342 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
+> **343 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
 > 为 304；`v0.9.1` tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
@@ -140,10 +140,14 @@ passed（attempt2 57 calls，583690/305698 tokens）；证据
 [acceptance/t15-fullruntime-2026-12-31/](../acceptance/t15-fullruntime-2026-12-31/README.md)。
 T15 整体/官方 R2 正式人工验收结论仍需确认。
 
-T24 真实阈值重复：同一 agent-longrun 4 任务冻结集补 8/2、4/2 各 2 次
-repeats（共 3 次/阈值）；均 3/3 completed、4/4 done；8/2 calls 均值 14.67、
-weighted 均值 3,889,098，4/2 18.67/4,300,722；默认 8/2 保持。证据：
-[acceptance/t24-real-repeats-2026-12-31/](../acceptance/t24-real-repeats-2026-12-31/README.md)。
+T24 真实阈值重复：同一 agent-longrun 4 任务冻结集，4 个阈值各 3 次；8/2
+3/3 completed（均值 weighted 3,889,098、calls 14.67）；4/2 3/3
+（4,300,722/18.67）；16/4 2/3（一次 `E_OUTPUT_TRUNCATED`，3,799,401/11.33）；
+2/1 2/3（6,852,560/24.00）；默认 8/2 保持。另 agent-pap 6 任务（eb61947）
+8/2 vs 4/2 各 1 次均 6/6，8/2 weighted 3,906,796/22 calls，4/2
+6,262,086/27 calls。证据：
+[acceptance/t24-real-repeats-2026-12-31/](../acceptance/t24-real-repeats-2026-12-31/README.md)、
+[acceptance/t24-agent-pap-threshold-2026-12-31/](../acceptance/t24-agent-pap-threshold-2026-12-31/README.md)。
 
 ## 仍未覆盖 / 不要误读
 
@@ -160,7 +164,7 @@ weighted 均值 3,889,098，4/2 18.67/4,300,722；默认 8/2 保持。证据：
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 342 passed
+./run.sh                       # 343 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 61 entries, index synced
 ```

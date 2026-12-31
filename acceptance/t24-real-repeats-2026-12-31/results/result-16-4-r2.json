@@ -1,0 +1,125 @@
+{
+  "snapshot_commit": "d70e62a316be8ca0edcb8817403f7882d2d5ea48",
+  "prepare_status": "ready",
+  "run_status": "failed",
+  "run_reason": "events=9 [observe,observe,truncated,mutate,verify,truncated,mutate,verify,truncated] calls=6 verify=FAIL(E_OUTPUT_TRUNCATED) abort=E_OUTPUT_TRUNCATED",
+  "steps": [
+    {
+      "status": "failed",
+      "task_id": "T1",
+      "reason": "events=9 [observe,observe,truncated,mutate,verify,truncated,mutate,verify,truncated] calls=6 verify=FAIL(E_OUTPUT_TRUNCATED) abort=E_OUTPUT_TRUNCATED"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "active",
+      "title": "core/worker.py：修改前先 need: observe core/worker.py 与 tests/test_core_worker.py 各一次，再让函数替换接受模型给出的类内缩进方法源码并支持 Class.method 目标；同时支持替换已存在的模块级/类级常量（如 HINT = ...），并补上对应行为。",
+      "verify": "pytest tests/test_core_worker.py"
+    },
+    {
+      "id": "T2",
+      "status": "pending",
+      "title": "core/llm.py：修改前先 need: observe core/llm.py 与 tests/test_core_llm.py 各一次，再让 provider 响应带回 finish_reason 与 reasoning_tokens（含离线 stub），并把明文密钥检查改为按 token 边界匹配，避免 task-input 等普通词误报；把分块读取中断等 http.client.HTTPException 也归为可重试 transport error。",
+      "verify": "pytest tests/test_core_llm.py"
+    },
+    {
+      "id": "T3",
+      "status": "pending",
+      "title": "core/protocol.py：修改前先 need: observe core/protocol.py 与 tests/test_core_protocol.py 各一次，再更新 PROTOCOL_HINT：补充模块级常量/变量的 mut 写法，并标明超过 150 行的 .py 禁止 replace。",
+      "verify": "pytest tests/test_core_protocol.py"
+    },
+    {
+      "id": "T4",
+      "status": "pending",
+      "title": "core/executor.py：修改前先 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次，再在源码内容节选被截断时注明该文件完整内容需 need: observe。",
+      "verify": "pytest tests/test_core_executor_context.py"
+    }
+  ],
+  "archive_entry_count": 2,
+  "archive_compartments": 0,
+  "compacted_entries": 0,
+  "live_entries": 2,
+  "cost_components": {
+    "executor": {
+      "calls": 6,
+      "tokens_in": 61832,
+      "tokens_out": 87788,
+      "elapsed_ms": 327525.3,
+      "errors": 0,
+      "weighted_tokens": 4451232,
+      "reference_weighted_tokens": 412984
+    }
+  },
+  "tokens": {
+    "calls": 6,
+    "tokens_in": 61832,
+    "tokens_out": 87788,
+    "elapsed_ms": 327525.3,
+    "errors": 0,
+    "weighted_tokens": 4451232,
+    "reference_weighted_tokens": 412984
+  },
+  "call_outcomes": [
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 4072,
+      "tokens_out": 158,
+      "finish_reason": "stop",
+      "reasoning_tokens": 103,
+      "text_len": 145
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 11490,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 11540,
+      "tokens_out": 15761,
+      "finish_reason": "stop",
+      "reasoning_tokens": 13862,
+      "text_len": 7960
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 11560,
+      "tokens_out": 16000,
+      "finish_reason": "length",
+      "reasoning_tokens": 16000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 11610,
+      "tokens_out": 23869,
+      "finish_reason": "stop",
+      "reasoning_tokens": 21958,
+      "text_len": 7953
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 11560,
+      "tokens_out": 24000,
+      "finish_reason": "length",
+      "reasoning_tokens": 24000,
+      "text_len": 0
+    }
+  ],
+  "finish_reasons": {
+    "stop": 3,
+    "length": 3
+  },
+  "final_pytest_exit": 2,
+  "final_pytest_tail": "================================\n__________________ ERROR collecting tests/test_core_worker.py __________________\ntests/test_core_worker.py:6: in <module>\n    from core.worker import Worker\ncore/worker.py:118: in <module>\n    class Worker:\ncore/worker.py:295: in Worker\n    class Worker(Worker):\n                 ^^^^^^\nE   NameError: name 'Worker' is not defined\n_____________ ERROR collecting tests/test_core_executor_context.py _____________\ntests/test_core_executor_context.py:6: in <module>\n    from core.executor import make_step_executor\ncore/executor.py:21: in <module>\n    from core.runner import drive\ncore/runner.py:17: in <module>\n    from core.worker import Observation, Worker\ncore/worker.py:118: in <module>\n    class Worker:\ncore/worker.py:295: in Worker\n    class Worker(Worker):\n                 ^^^^^^\nE   NameError: name 'Worker' is not defined\n=========================== short test summary info ============================\nERROR tests/test_core_worker.py - NameError: name 'Worker' is not defined\nERROR tests/test_core_executor_context.py - NameError: name 'Worker' is not d...\n!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!\n2 errors in 0.29s\n"
+}

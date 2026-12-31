@@ -1,0 +1,334 @@
+{
+  "snapshot_commit": "d70e62a316be8ca0edcb8817403f7882d2d5ea48",
+  "prepare_status": "ready",
+  "run_status": "completed",
+  "run_reason": "",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=8 [observe,observe,truncated,bad_source_retry,truncated,bad_source_retry,mutate,verify] calls=6 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=13 [observe,observe,observe,mutate,verify,observe,truncated,mutate,verify,observe_refused,truncated,mutate,verify] calls=9 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T3",
+      "reason": "events=4 [observe,observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T4",
+      "reason": "events=5 [observe,observe,truncated,mutate,verify] calls=3 verify=PASS(1.000)"
+    },
+    {
+      "status": "idle",
+      "task_id": "",
+      "reason": "所有任务已完成"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "core/worker.py：修改前先 need: observe core/worker.py 与 tests/test_core_worker.py 各一次，再让函数替换接受模型给出的类内缩进方法源码并支持 Class.method 目标；同时支持替换已存在的模块级/类级常量（如 HINT = ...），并补上对应行为。",
+      "verify": "pytest tests/test_core_worker.py"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "core/llm.py：修改前先 need: observe core/llm.py 与 tests/test_core_llm.py 各一次，再让 provider 响应带回 finish_reason 与 reasoning_tokens（含离线 stub），并把明文密钥检查改为按 token 边界匹配，避免 task-input 等普通词误报；把分块读取中断等 http.client.HTTPException 也归为可重试 transport error。",
+      "verify": "pytest tests/test_core_llm.py"
+    },
+    {
+      "id": "T3",
+      "status": "done",
+      "title": "core/protocol.py：修改前先 need: observe core/protocol.py 与 tests/test_core_protocol.py 各一次，再更新 PROTOCOL_HINT：补充模块级常量/变量的 mut 写法，并标明超过 150 行的 .py 禁止 replace。",
+      "verify": "pytest tests/test_core_protocol.py"
+    },
+    {
+      "id": "T4",
+      "status": "done",
+      "title": "core/executor.py：修改前先 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次，再在源码内容节选被截断时注明该文件完整内容需 need: observe。",
+      "verify": "pytest tests/test_core_executor_context.py"
+    }
+  ],
+  "archive_entry_count": 10,
+  "archive_compartments": 6,
+  "compacted_entries": 9,
+  "live_entries": 1,
+  "cost_components": {
+    "executor": {
+      "calls": 20,
+      "tokens_in": 195911,
+      "tokens_out": 130536,
+      "elapsed_ms": 524824.2,
+      "errors": 0,
+      "weighted_tokens": 6722711,
+      "reference_weighted_tokens": 718055
+    },
+    "historian": {
+      "calls": 6,
+      "tokens_in": 23190,
+      "tokens_out": 15970,
+      "elapsed_ms": 59346.1,
+      "errors": 0,
+      "weighted_tokens": 821690,
+      "reference_weighted_tokens": 87070
+    }
+  },
+  "tokens": {
+    "calls": 26,
+    "tokens_in": 219101,
+    "tokens_out": 146506,
+    "elapsed_ms": 584170.3,
+    "errors": 0,
+    "weighted_tokens": 7544401,
+    "reference_weighted_tokens": 805125
+  },
+  "call_outcomes": [
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 4072,
+      "tokens_out": 248,
+      "finish_reason": "stop",
+      "reasoning_tokens": 201,
+      "text_len": 132
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 4800,
+      "tokens_out": 1603,
+      "finish_reason": "stop",
+      "reasoning_tokens": 293,
+      "text_len": 4915
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 7405,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 7455,
+      "tokens_out": 5415,
+      "finish_reason": "stop",
+      "reasoning_tokens": 4145,
+      "text_len": 5470
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 7478,
+      "tokens_out": 16000,
+      "finish_reason": "length",
+      "reasoning_tokens": 14431,
+      "text_len": 6984
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 7455,
+      "tokens_out": 15707,
+      "finish_reason": "stop",
+      "reasoning_tokens": 14371,
+      "text_len": 5164
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 7478,
+      "tokens_out": 15367,
+      "finish_reason": "stop",
+      "reasoning_tokens": 13723,
+      "text_len": 6984
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 6441,
+      "tokens_out": 247,
+      "finish_reason": "stop",
+      "reasoning_tokens": 197,
+      "text_len": 130
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 3794,
+      "tokens_out": 1798,
+      "finish_reason": "stop",
+      "reasoning_tokens": 377,
+      "text_len": 5670
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 9646,
+      "tokens_out": 1491,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1443,
+      "text_len": 121
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 2314,
+      "tokens_out": 2866,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1012,
+      "text_len": 6505
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10994,
+      "tokens_out": 6486,
+      "finish_reason": "stop",
+      "reasoning_tokens": 6064,
+      "text_len": 1580
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 11111,
+      "tokens_out": 3253,
+      "finish_reason": "stop",
+      "reasoning_tokens": 3212,
+      "text_len": 102
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 2756,
+      "tokens_out": 2437,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1005,
+      "text_len": 5312
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 11209,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 11259,
+      "tokens_out": 12329,
+      "finish_reason": "stop",
+      "reasoning_tokens": 10926,
+      "text_len": 4989
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 11179,
+      "tokens_out": 1231,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1187,
+      "text_len": 105
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 11218,
+      "tokens_out": 16000,
+      "finish_reason": "length",
+      "reasoning_tokens": 16000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 11229,
+      "tokens_out": 1510,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1137,
+      "text_len": 1389
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 10761,
+      "tokens_out": 457,
+      "finish_reason": "stop",
+      "reasoning_tokens": 399,
+      "text_len": 156
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 4689,
+      "tokens_out": 4234,
+      "finish_reason": "stop",
+      "reasoning_tokens": 2270,
+      "text_len": 6877
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 12745,
+      "tokens_out": 1839,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1494,
+      "text_len": 791
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 11682,
+      "tokens_out": 114,
+      "finish_reason": "stop",
+      "reasoning_tokens": 63,
+      "text_len": 147
+    },
+    {
+      "component": "historian",
+      "budget": 4096,
+      "tokens_in": 4837,
+      "tokens_out": 3032,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1067,
+      "text_len": 7008
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 12522,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 12572,
+      "tokens_out": 8842,
+      "finish_reason": "stop",
+      "reasoning_tokens": 8548,
+      "text_len": 1060
+    }
+  ],
+  "finish_reasons": {
+    "stop": 21,
+    "length": 5
+  },
+  "final_pytest_exit": 0,
+  "final_pytest_tail": ".......................................                                  [100%]\n39 passed in 0.20s\n"
+}
