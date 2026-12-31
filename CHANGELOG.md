@@ -1,7 +1,13 @@
 # 变更记录
 
-## [未发布] - 2026-12-31
+## [v1.0] - 2027-01-01
 
+主题：**T15/官方 R2 真实项目验收通过、T20 21-case 基线收口、T9/T19/T24 证据补齐。**
+
+- 用户 2027-01-01 确认 **T15/官方 R2 通过**：基于 2026-12-31 完整 runtime
+  两条真实项目证据（agent-longrun 4/4 done/4 O4 PROCEED/41 tests；
+  agent-pap 6/6 done/最新 O4 全 PROCEED/54 tests）。T15 其他后置项
+  （T15-R6/R7、T22/T10/T26 等）仍不在本版本范围。
 - 用户确认 agent-pap R2 T2（`real_agent_pap_r2_t2_tool_prune`）的任务契约
   本身存在 `test-evidence`/`scope` 歧义，移出 T20 主 corpus；主 corpus 现为
   21-case（8 合成 + 13 真实 holdout）。重新独立运行 auto/model 各 3 repeats：
@@ -9,8 +15,8 @@
   `acceptance/t20-21case-2026-12-31/`。离线门禁 350 passed。
 - **T20 收口**：用户确认基线验收线（假阳性 0、action 100%、完整匹配
   ≥90%）；21-case auto 62/63、model 61/63 均达标，剩余失败按 known
-  variance 保留；不再扩题、不按模型输出改标签；T15/R2 正式人工验收仍单独
-  挂在 TODO。
+  variance 保留；不再扩题、不按模型输出改标签；T15/R2 随后由用户于
+  2027-01-01 确认通过。
 - 并入 error-dataset ERR-062–068（经独立审查 + 人工审批；7 条 T15-F11–F17：
   runner/reviewer 截断处理、worker 类方法/常量 mut、密钥子串误报、
   HTTPException 传输重试、协议 fenced code 分区头、T20 gate_stdout 数据错误）：
@@ -30,8 +36,8 @@
     T5 首轮 `BLOCK`（monkey-patch 替换 parse/check）、T3 `security major`；
     按 findings 返工后 6/6 done、最新 O4 全 PROCEED、54 tests passed；
     attempt2 全程 57 calls/583690/305698 tokens、errors=0；
-  - 证据 `acceptance/t15-fullruntime-2026-12-31/`。T15 整体/官方 R2 正式
-    人工验收结论仍需单独确认。
+  - 证据 `acceptance/t15-fullruntime-2026-12-31/`。T15/官方 R2 于 2027-01-01
+    由用户确认通过。
 - T24 真实 4 任务阈值集补到 4 个阈值各 3 次重复：8/2 3/3 completed
   （均值 weighted 3.89M/calls 14.67）；4/2 3/3（4.30M/18.67）；16/4 2/3
   （一次 `E_OUTPUT_TRUNCATED`）；2/1 2/3；默认 8/2 保持。另在 agent-pap

@@ -525,6 +525,15 @@ pitfall: 21-case 不是 100%；T20 模型结果仍有随机性；旧 22-case 证
 constraint: 不改 accepted A/B/C；不按模型输出回写标签；不宣称 T15/R2/v1.0 正式通过；已有 tag 不移动。
 -->
 
+<!-- handoff
+step: v1.0-release-2027-01-01
+progress: 用户确认 T15/官方 R2 通过；T20 21-case 基线已收口；T9/T19/T24 与 T15 恢复边界修复均已落盘；离线门禁 350 passed；README/CHANGELOG 已更新到 v1.0 并创建/准备 annotated tag v1.0。
+decision: 按用户“准备一下发 v1.0”正式收口：T15/R2 用户通过、T20 按 ≥90% 基线关闭；v1.0 保留已知边界（T15-R6/R7、T22/T10/T26、真实工具型子 agent、T24 更多真实项目/压力窗口）；旧 tag 不移动。
+why: 所有前期 v1.0 技术验收项已具备证据，T15/R2 是最后的人工签字项；发布前冻结默认行为与证据索引。
+pitfall: v1.0 不是 100% 无波动；T24 长期校准仍有剩余；T20 有 known variance；T15 后置项不在本版本范围；不要把 v1.0 说成通用一键 Agent。
+constraint: 不改 accepted A/B/C；不移动已有 tag；真实模型实验不入离线门禁；后续改动另开提交/版本。
+-->
+
 ## 依赖顺序
 
 ```
@@ -817,21 +826,22 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **REL-V0.9.3** | v0.9.3 发布 | ✅ 2026-12-29 | 真实项目 T15 R2 基线、T24/T20 证据、r=50/r=4 成本口径、planner/reviewer 默认 json_object；离线门禁 311 passed；tag `v0.9.3` 已创建。 |
 | **REL-V0.9.5** | v0.9.5 发布 | ✅ 2026-12-30 | T15 真实长任务稳定性修复、agent-pap 6 任务与 agent-longrun 4 任务真实长轨迹、T24 真实阈值采样；离线门禁 333 passed；tag `v0.9.5` 指向 `e20fc17`。 |
 | **REL-V0.9.6** | v0.9.6 发布 | ✅ 2026-12-30 | reviewer 截断预算重试、T20 R2 候选与 QFP auto/model 复核、T20 候选标签口径与待选项记录；离线门禁 336 passed；tag `v0.9.6` 指向 `2f1e57e`。 |
+| **REL-V1.0** | v1.0 发布 | ✅ 2027-01-01 | T15/官方 R2 用户确认通过；T20 21-case 基线收口；T9/T19/T24 证据、T15 恢复边界修复纳入；离线门禁 350 passed；tag `v1.0` 指向发布提交。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
-### 当前未完成（精简，2026-12-30）
+### 当前未完成（精简，2027-01-01）
 
 | 优先级 | 项 | 时间/依赖 | 说明 |
 |---|---|---|---|
 | **P1（已收口）** | T20 标签/扩充决定 | ✅ 2027-01-01 用户确认 | 21-case 主 corpus：R2 T1 + ERR 修复前快照两题；R2 T2 因任务契约歧义移出；新增两题 `correctness/blocker`。按确认线（假阳性0、action100%、完整匹配≥90%）关闭 T20；6 个 clean 归档、AC5 NARROW 特殊门禁题、agent-pap T3–T6 与 agent-longrun 新真实 diff 不再加入本轮主 corpus（候选保留）。 |
 | **P2** | T24 长期真实校准 | 进行中（真实 4 任务四阈值各 3 次 + agent-pap 6 任务 8/2/4/2 对照） | 4 任务：8/2 3/3 最稳且均值成本最低（3.89M/14.67c），4/2 3/3 4.30M，16/4、2/1 各 2/3 有失败；agent-pap 6 任务 8/2 vs 4/2 均 6/6，8/2 成本更低；默认 8/2 保持；仍缺更多真实项目/压力窗口/agent-pap 重复；不宣称 T24 完成。 |
-| **P3（待人工验收）** | T15 整体验收 / 官方 R2 | 现状已记待做，不宣称正式通过 | 2026-12-31 现状：完整 runtime 两条真实项目已跑通（agent-longrun 4 任务 4/4 done/4 O4 PROCEED/41 tests；agent-pap 6 任务经 T4 ASK_ME、T5 BLOCK、T3 security major 返工后 6/6 done/最新 O4 全 PROCEED/54 tests；attempt2 57 calls/583690/305698 tokens）；T15 整体/官方 R2 的正式人工验收结论仍挂待办，证据 `acceptance/t15-fullruntime-2026-12-31/`。 |
+| **P3（已收口）** | T15 整体验收 / 官方 R2 | ✅ 2027-01-01 用户确认通过 | 依据 2026-12-31 完整 runtime 两条真实项目：agent-longrun 4 任务 4/4 done/4 O4 PROCEED/41 tests；agent-pap 6 任务经 T4/T5/T3 返工后 6/6 done/最新 O4 全 PROCEED/54 tests；证据 `acceptance/t15-fullruntime-2026-12-31/`；T15-R6/R7、T22/T10/T26 等仍后置。 |
 | P4（已收口） | `T20` 主 corpus 扩充/冻结 | ✅ 2027-01-01 | 已冻结为 21-case；不加入 6 clean/新真实 diff；不按模型当前输出改 expected。 |
 | P5 | 可选/后置 | — | `STRUCTURED-OUTPUT-AB2` 剩余（正式 json_schema）、`OUTPUT-TOOL-CALLING-2`、报告层 `OUTPUT-AB-C-REPORT5`、T15-R6/R7、T22/T10/T26 等不做默认接入。 |
 
-仍后置、不在当前主线：官方 T15 R2 正式人工验收、T19 整体验收、T15 整体
-长程验收、T24 长期阈值校准剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、
-T31-b3、T31-c10；需要真实项目/人工确认。
+仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
+剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
+项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 

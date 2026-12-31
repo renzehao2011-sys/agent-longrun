@@ -2,7 +2,12 @@
 
 **长程自规划、自执行、检查点自审查的 Agent 工程实验项目。**
 
-**v0.9.6（2026-12-30，tag `v0.9.6`）** ｜ 当前 main 离线门禁 **350 passed**
+**v1.0（2027-01-01，tag `v1.0`）** ｜ 当前 main 离线门禁 **350 passed**
+
+**v1.0 发布**：在 v0.9.6 基础上完成 T15/官方 R2 完整 runtime 真实项目验收
+（2027-01-01 用户确认通过）、T9 真实多轮、T19 三档、T20 21-case 基线收口与
+T24 真实阈值重复采样。默认仍为 executor_role/text、reviewer auto、historian
+8/2；已知边界见“边界与未宣称”。
 
 v0.9.6 修复 T20 reviewer 输出截断重试（`finish_reason=length` 时提高预算），
 并完成 auto/model 的 T20 R2 候选与 QFP 主/tool suite 复核；记录 R2 候选
@@ -23,7 +28,7 @@ T20 主 corpus 加入 R2 T1 与 2 个 ERR 修复前快照 finding 题；R2 T2 �
 agent-longrun `d70e62a` 4 任务 4/4 done、4/4 O4 PROCEED、41 tests passed；
 agent-pap `eb61947` 6 任务经 T4/T5/T3 审查驱动返工后 6/6 done、最新 O4
 全 PROCEED、54 tests passed；证据 `acceptance/t15-fullruntime-2026-12-31/`。
-T15 整体/官方 R2 的正式人工验收结论仍需单独确认。T24 真实 4 任务阈值集
+T15/官方 R2 已于 2027-01-01 由用户确认通过。T24 真实 4 任务阈值集
 2026-12-31 补到 4 个阈值各 3 次：8/2 3/3 完成、均值 weighted 3.89M/calls
 14.67；4/2 3/3、4.30M/18.67；16/4 2/3、3.80M/11.33（一次
 `E_OUTPUT_TRUNCATED`）；2/1 2/3、6.85M/24.00；默认 8/2 保持。另在
@@ -60,7 +65,7 @@ agent-longrun 关注的是一个比“单次问答写对代码”更难的问题
 
 这版还接入了需求澄清（T9）、上下文归档与压缩（T7）、滑动窗口规划（T15）和检查点审查（O4），并用真实模型跑了 A/B/C 三轮、接线后 smoke、T15-F6 与 T9 smoke；证据固定在 `acceptance/`。
 
-它是 1.0 之前的预发布，不是通用的一键 Agent；已知边界见下文。
+v1.0 是当前发布版本，但仍不是通用的一键 Agent；已知边界见下文。
 
 ## 核心闭环
 
@@ -76,8 +81,9 @@ agent-longrun 关注的是一个比“单次问答写对代码”更难的问题
 
 T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：观察归档、按压力回收、旧条目压缩、archive 跨 step 持久化。
 
-## v0.9 / v0.9.1 / v0.9.2 / v0.9.3 / v0.9.5 / v0.9.6 包含
+## v1.0 与历史版本包含
 
+- **v1.0 验收与收口**：T15/官方 R2 完整 runtime 两条真实项目验收通过（用户 2027-01-01 确认）；T20 21-case 基线收口（auto 62/63、model 61/63，假阳性 0/36、action 63/63）；T9 真实多轮、T19 WARN/REVISE/HUMAN、T24 四阈值重复与 agent-pap 6 任务对照；T15 active/now 恢复与 source history 假冲突修复。
 - **v0.9.6 T20 reviewer**：`review_from_prompt` 在 `finish_reason=length` 时按 2200→8000→16000 提高预算重试；auto 在主 QFP 18 case 与 model 同 prompt 路径，tool suite 预取提升；R2 候选复核结果保留为证据。
 - **v0.9.5 长任务稳定性**：截断响应不执行并按预算重试、类内缩进方法/`Class.method`/模块常量替换、协议解析容错、观察提示与 `no_replace`、密钥按 token 边界匹配、`http.client.HTTPException` 传输重试、单任务 `max_turns=12`。
 - **自有执行核心**：`core/` 三区协议、`executor_role` 角色 system（legacy `v_lean` 686B 保留）、LLM/成本封装、workspace executor、多轮 runner/verify、pre/post 快照；planner/reviewer 默认走 `core.llm`。
@@ -93,6 +99,11 @@ T7 上下文栈（ContextArchive / pressure / historian）贯穿执行阶段：�
 
 | 验证 | 结果 | 证据 |
 |---|---|---|
+| T15 完整 runtime 双项目 | agent-longrun 4/4 done、4/4 O4 PROCEED、41 tests passed；agent-pap 经 T4/T5/T3 返工后 6/6 done、最新 O4 全 PROCEED、54 tests passed；用户 2027-01-01 确认 T15/R2 通过 | [t15-fullruntime](./acceptance/t15-fullruntime-2026-12-31/README.md) |
+| T20 21-case 基线 | auto 62/63、model 61/63 完整匹配；假阳性 0/36、action 63/63；已按 ≥90% 线收口（known variance） | [t20-21case](./acceptance/t20-21case-2026-12-31/README.md) |
+| T9 多轮澄清 | 单轮真实 planner/executor 完成；执行期 short planner gap 触发第二轮真实 questioner，A1/A2 保留并分别引用 | [t9-multiturn](./acceptance/t9-multiturn-2026-12-31/README.md) |
+| T19 三档 | WARN 继续、3 步 unmapped REVISE 阻断并恢复、两次审批变更 HUMAN 停机并 reproject；真实 full runtime 0 drift 误报 | [t19-goal-drift](./acceptance/t19-goal-drift-2026-12-31/README.md) |
+| T24 阈值重复 | agent-longrun 4 任务四阈值各 3 次（8/2 3/3 最稳，4/2 3/3，16/4 与 2/1 各 2/3）；agent-pap 6 任务 8/2 vs 4/2 均 6/6、8/2 成本更低；默认 8/2 | [t24-real-repeats](./acceptance/t24-real-repeats-2026-12-31/README.md) |
 | A/B/C 同题三轮 | 每轮 A 30 / B 56 / C 6 passed；3 轮共 9/9 O4 PROCEED；测试文件未修改 | [t31d_smoke](./acceptance/t31d_smoke/README.md) / [t31d_validation](./acceptance/t31d_validation/README.md) |
 | T31-a/b 接线后 smoke | A/B/C 30/56/6 passed；定向验证执行期 clarify、T7 archive 持久化与 historian 成本 | [t31d_wired_smoke](./acceptance/t31d_wired_smoke/README.md) |
 | T15-F6 修复 | 真实 C 6 passed、O4 PROCEED；强制预算不足重试链路 2 次真实调用通过 | [t31-f6-fix](./acceptance/t31-f6-fix/README.md) |
@@ -176,11 +187,12 @@ python3 tools/rerun_real.py --tasks a b c --env-file /path/to/pap.env
 
 ## 边界与未宣称
 
-- v0.9 是 1.0 前预发布，**不是通用的一键 Agent**。
-- **未宣称**：T15 整体长程验收、T15 R2、T19 / T20 整体验收；T24 参数/阈值校准未开始。
-- 真实多轮长程 T9 行为一致性、historian 默认阈值（8 条/config 2）尚未用真实长轨迹完整校准。
+- v1.0 已发布，但仍**不是通用的一键 Agent**。
+- **已确认**：T15/官方 R2 完整 runtime 两条真实项目（用户 2027-01-01 确认）、T20 21-case 基线（known variance）、T9 真实多轮、T19 三档、T24 默认 8/2 真实阈值证据。
+- **仍未宣称**：T15 其他后置项（T15-R6/R7、T22/T10/T26 等）；O4 真实工具型子 agent/独立进程；T24 更多真实项目/压力窗口长期校准；T20 100% 无波动。
+- T9 目前是自造小仓库的两轮真实验收，不等于真实项目长轨迹自然触发；historian 默认 8/2 有真实重复样本但仍需长期监控。
 - D13/TTL 已决定不恢复旧固定步数 TTL；answer claim 按证据哈希/显式失效（见 [`docs/TTL_D13_DECISION.md`](./docs/TTL_D13_DECISION.md)）。
-- T15-F1/F2/F3 仍 deferred；`docs/T15_ACCEPTANCE.md` 的 3 条真实长任务是旧 backend 历史证据，不能直接作为新核心验收结论。
+- T15-F1/F2/F3 仍 deferred；`docs/T15_ACCEPTANCE.md` 的旧 backend 3 条真实长任务只作历史证据，新核心验收以 2026-12-31 完整 runtime 为准。
 - 不改 accepted A/B/C 夹具任务数据；legacy `v_lean` 686B 字节保留；executor 默认 system 于 2026-12-27 经用户批准改为 `executor_role`。
 
 ## 相关仓库
@@ -193,7 +205,7 @@ python3 tools/rerun_real.py --tasks a b c --env-file /path/to/pap.env
 
 ## 文档入口
 
-- [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 / v0.9.2 / v0.9.3 / v0.9.5 / v0.9.6 发行说明
+- [CHANGELOG.md](./CHANGELOG.md) — v0.9 / v0.9.1 / v0.9.2 / v0.9.3 / v0.9.5 / v0.9.6 / v1.0 发行说明
 - [docs/EXPERIMENT_DECISIONS_2026-12-29.md](./docs/EXPERIMENT_DECISIONS_2026-12-29.md) — 实验结论、默认行为与证据索引
 - [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-12-27.md) — T15/T24 证据汇总
 - [docs/EXECUTOR_SYSTEM_2026-12-27.md](./docs/EXECUTOR_SYSTEM_2026-12-27.md) — executor_role / v_lean 方案与 A/B

@@ -1,14 +1,15 @@
-# T15 / T24 证据汇总（v0.9.6，2026-12-30）
+# T15 / T24 证据汇总（v1.0，2027-01-01）
 
 这是把 v0.9 之后新增的真实模型证据做一页索引；**不是新的验收结论**。v0.9.1
 当时离线门禁为 **288 passed**（`./run.sh`）；真实模型使用 `deepseek-flash` /
 `v_lean`。
 
-> 2026-12-27～30 后续：executor 默认 system 已切换为 `executor_role`（legacy
-> `v_lean` 保留）；追加结构化输出/system/报告层/tool calling/T15-R2/T24/T20
-> 证据与成本加权设计；v0.9.6 tag 当前门禁 **336 passed**；当前 main
-> **350 passed**；`v0.9.5` tag 为 333、`v0.9.3` tag 为 311；`v0.9.2` tag
-> 为 304；`v0.9.1` tag 本身仍是 288。
+> 2026-12-27～2027-01-01 后续：executor 默认 system 已切换为
+> `executor_role`（legacy `v_lean` 保留）；追加 T9/T19/T20/T24 与 T15 完整
+> runtime 证据、恢复边界修复；用户 2027-01-01 确认 T15/官方 R2 通过，T20
+> 21-case 基线收口。v1.0 tag 当前门禁 **350 passed**；`v0.9.6` tag 为 336；
+> `v0.9.5` tag 为 333；`v0.9.3` tag 为 311；`v0.9.2` tag 为 304；`v0.9.1`
+> tag 本身仍是 288。
 
 ## T15 / 规划 / 审查证据
 
