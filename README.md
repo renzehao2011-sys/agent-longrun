@@ -8,6 +8,7 @@
 ![Offline gate](https://img.shields.io/badge/offline%20gate-350%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
+[![Notebook](https://img.shields.io/badge/notebook-v1.0%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
 
 > **agent-longrun** 是一个面向长程软件任务的 Agent 工程实验项目：先把需求和
 > 验收判据问清楚，再生成可恢复的计划，在受限工作区里执行，经过门禁和检查点
@@ -233,6 +234,7 @@ docs/                设计、协议、证据索引、待办和历史审计
 | 文档 | 内容 |
 |---|---|
 | [CHANGELOG.md](./CHANGELOG.md) | v0.9–v1.0 发行说明 |
+| [notebooks/agent-longrun-v1-overview.ipynb](./notebooks/agent-longrun-v1-overview.ipynb) | 项目介绍 Notebook（GitHub 直接渲染，只读） |
 | [docs/DESIGN.md](./docs/DESIGN.md) | 工作流设计 |
 | [docs/T31D_CORE.md](./docs/T31D_CORE.md) | 自有核心设计 |
 | [docs/CONTRACT.md](./docs/CONTRACT.md) | 接口契约 |

@@ -8,6 +8,7 @@
 ![Offline gate](https://img.shields.io/badge/offline%20gate-350%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
+[![Notebook](https://img.shields.io/badge/notebook-v1.0%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
 
 > **agent-longrun** is an experimental engineering project for long-horizon software tasks:
 > clarify requirements and acceptance criteria first, build a recoverable plan, execute in a
@@ -236,6 +237,7 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 | Document | Contents |
 |---|---|
 | [CHANGELOG.md](./CHANGELOG.md) | release notes for v0.9 through v1.0 |
+| [notebooks/agent-longrun-v1-overview.ipynb](./notebooks/agent-longrun-v1-overview.ipynb) | project overview Notebook (read-only, rendered by GitHub) |
 | [docs/DESIGN.md](./docs/DESIGN.md) | workflow design |
 | [docs/T31D_CORE.md](./docs/T31D_CORE.md) | own-core design |
 | [docs/CONTRACT.md](./docs/CONTRACT.md) | interface contract |
