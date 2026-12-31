@@ -463,11 +463,13 @@ class T15Driver:
     def _save_source_history(self, task: Task, outcome: StepOutcome) -> None:
         if not outcome.pre_images and not outcome.post_images:
             return
+        changed = set(outcome.changed_paths)
+
         def encoded(items):
             return {
                 self._safe_source_rel(rel):
                     None if value is None else base64.b64encode(value).decode("ascii")
-                for rel, value in items
+                for rel, value in items if rel in changed
             }
         path = self._source_history_path(task.id)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -701,8 +703,11 @@ class T15Driver:
     def _current_task(self, plan: Plan) -> Task | None:
         if plan.now:
             task = self._task(plan, plan.now)
-            if task.status != "done":
+            if task is not None and task.status != "done":
                 return task
+        active = [task for task in plan.tasks if task.status == "active"]
+        if len(active) == 1:
+            return active[0]
         ready = readiness(plan).ready
         return self._task(plan, ready[0]) if ready else None
 

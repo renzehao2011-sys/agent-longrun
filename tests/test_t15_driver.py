@@ -983,3 +983,62 @@ def test_user_override_reverts_plan_and_requires_rework(tmp_path):
     assert all(task.status == "pending" for task in plan.tasks[:2])
     assert all(not task.evidence for task in plan.tasks[:2])
     assert any(event.kind == "decision.rework" for event in store.events())
+
+
+def test_driver_runs_single_active_task_when_now_empty(tmp_path):
+    store = PlanStore(tmp_path)
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1", "D2"), now="",
+        tasks=(
+            Task("T1", status="active", done_when="D1", verify="pytest -q"),
+            Task("T2", status="pending", hard_deps=("T1",),
+                 done_when="D2", verify="pytest -q"),
+        ),
+    )
+    store.save(plan, actor="seed")
+    seen = []
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: seen.append(request.task.id) or StepOutcome(
+            ok=True, evidence=("ev",)),
+    )
+    record = driver.run_step()
+    assert record.status == "ok"
+    assert record.task_id == "T1"
+    assert seen == ["T1"]
+
+
+def test_rollback_earlier_task_ignores_unrelated_source_history(tmp_path):
+    src = tmp_path / "src"
+    src.mkdir()
+    a = src / "a.py"
+    b = src / "b.py"
+    a.write_text("a old\n", encoding="utf-8")
+    b.write_text("b old\n", encoding="utf-8")
+
+    def executor(request):
+        if request.task.id == "T1":
+            a.write_text("a new\n", encoding="utf-8")
+            # 模拟旧 executor：在 pre/post 中带上同一 allowlist 的无关文件。
+            return StepOutcome(
+                ok=True, evidence=("ev",), changed_paths=("src/a.py",),
+                pre_images=(("src/a.py", b"a old\n"), ("src/b.py", b"b old\n")),
+                post_images=(("src/a.py", b"a new\n"), ("src/b.py", b"b old\n")),
+            )
+        b.write_text("b new\n", encoding="utf-8")
+        return StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/b.py",),
+            pre_images=(("src/b.py", b"b old\n"),),
+            post_images=(("src/b.py", b"b new\n"),),
+        )
+
+    store = PlanStore(tmp_path)
+    driver = T15Driver(tmp_path, store, GateManifest(gates=()), executor)
+    assert _prepare(driver).status == "ready"
+    assert driver.run_step().status == "ok"
+    assert driver.run_step().status == "ok"
+    rolled = driver.rollback_tasks(("T1",))
+    assert rolled.restored == ("src/a.py",)
+    assert not rolled.conflicts
+    assert a.read_text(encoding="utf-8") == "a old\n"
+    assert b.read_text(encoding="utf-8") == "b new\n"

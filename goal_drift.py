@@ -200,6 +200,9 @@ class GoalDriftMonitor:
             current = by_id.get(plan.now)
             if current is not None and current.status != "done":
                 return current
+        active = [task for task in plan.tasks if task.status == "active"]
+        if len(active) == 1:
+            return active[0]
         ready = readiness(plan).ready
         return by_id.get(ready[0]) if ready else None
 

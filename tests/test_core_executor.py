@@ -554,3 +554,22 @@ def test_executor_can_create_new_file_in_explicit_scope(tmp_path):
     assert outcome.changed_paths == ("src/new.py",)
     assert dict(outcome.pre_images)["src/new.py"] is None
     assert dict(outcome.post_images)["src/new.py"] == b"def h():\n    return 7\n"
+
+
+def test_executor_source_images_only_changed_paths(tmp_path):
+    _repo(tmp_path)
+    (tmp_path / "src" / "b.py").write_text(
+        "def g():\n    return 1\n", encoding="utf-8")
+    call, _ = _scripted([_mut("def f():\n    return 2\n")])
+    executor = make_step_executor(
+        test_path="tests/test_a.py",
+        paths=("src/a.py", "src/b.py"), call=call,
+    )
+    outcome = executor(_request(
+        tmp_path, title="改 src/a.py 的 f 返回 2",
+        verify="pytest tests/test_a.py",
+    ))
+    assert outcome.ok
+    assert outcome.changed_paths == ("src/a.py",)
+    assert set(dict(outcome.pre_images)) == {"src/a.py"}
+    assert set(dict(outcome.post_images)) == {"src/a.py"}

@@ -322,3 +322,18 @@ def test_accepted_run_initial_snapshots_map_now(tmp_path):
         report = monitor.observe(plan)
         assert report.mapped, (run, report)
         assert report.level == LEVEL_OK, (run, report)
+
+
+def test_monitor_uses_single_active_task_when_now_empty(tmp_path):
+    plan = _plan(
+        now="",
+        tasks=(
+            Task("T1", status="active", done_when="D1"),
+            Task("T2", status="pending", hard_deps=("T1",), done_when="D2"),
+        ),
+    )
+    store, saved = _seed(tmp_path, plan)
+    monitor = GoalDriftMonitor(tmp_path, store=store)
+    report = monitor.observe(saved)
+    assert report.level == LEVEL_OK
+    assert report.mapped == ("D1",)

@@ -328,11 +328,13 @@ def make_step_executor(
                 bridge.archive.save(archive_path)
         post = _snapshot(root, writable, extra=pre.keys())
         all_paths = sorted(set(pre) | set(post))
-        pre_images = tuple((rel, pre.get(rel)) for rel in all_paths)
-        post_images = tuple((rel, post.get(rel)) for rel in all_paths)
         changed = tuple(
             rel for rel in all_paths if pre.get(rel) != post.get(rel)
         )
+        # 只保存真正改动的文件，避免后续任务修改同一 allowlist 内其它文件时
+        # 造成 rollback_tasks 的假冲突。
+        pre_images = tuple((rel, pre.get(rel)) for rel in changed)
+        post_images = tuple((rel, post.get(rel)) for rel in changed)
         ok = result.ok and bool(changed)
         note = result.line()
         if result.ok and not changed:

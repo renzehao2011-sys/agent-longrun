@@ -38,9 +38,10 @@ NOW 映射到 done_when 必须同时满足：
   `revise_required`，不写入 plan）；
 - 审批 revision 后同步 approved 集合。
 
-NOW 使用 driver 同一个有效任务规则：`plan.now` 指向未完成任务时用它，否则
-取 `readiness(plan).ready[0]`；因此 `plan.now` 为空但存在 ready 任务时不会
-再被误判为 unmapped。所有任务 done 时执行**终态检查**：所有 done 任务的
+NOW 使用 driver 同一个有效任务规则：`plan.now` 指向未完成任务时用它；否则
+若恰有一个 `active` 任务则取该 active 任务；否则取
+`readiness(plan).ready[0]`。因此 `plan.now` 为空但存在 ready 任务或唯一
+active 任务时不会被误判为 unmapped。所有任务 done 时执行**终态检查**：所有 done 任务的
 `done_when` 必须命中已批准集合；通过则 driver 返回 idle，不通过返回
 `revise_required`，不留下从最后一次任务完成到结束的检查空档。终态检查只
 验证结构化映射，不替代 gate/O4 的语义验收。
