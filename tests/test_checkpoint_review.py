@@ -49,19 +49,15 @@ def _report(*, review_id="R1", gate_status="pass", verdict="PROCEED",
     }
 
 
-def test_review_triggers_cover_key_nodes():
-    reasons = review_triggers(ReviewTriggerInput(
-        marked_done=True, commit=True, merge=True, changed_goal=True,
-        changed_deps=True, consecutive_failures=3, failure_threshold=3,
-        budget_used_ratio=0.6, budget_threshold_ratio=0.5,
-        error_promotion=True, irreversible=True,
-    ))
-    assert reasons == (
-        "marked_done", "commit", "merge", "changed_goal", "changed_deps",
-        "consecutive_failures", "budget_threshold", "error_promotion",
-        "irreversible",
-    )
+def test_review_triggers_cover_supported_key_nodes_only():
+    assert review_triggers(ReviewTriggerInput(marked_done=True)) == (
+        "marked_done",)
+    assert review_triggers(ReviewTriggerInput(milestone_done=True)) == (
+        "milestone",)
     assert review_triggers(ReviewTriggerInput()) == ()
+    # Unreachable early-draft conditions are removed from the API entirely.
+    assert set(ReviewTriggerInput.__dataclass_fields__) == {
+        "marked_done", "milestone_done"}
 
 
 def test_report_requires_structure_and_gate_consistency():

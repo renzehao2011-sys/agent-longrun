@@ -31,17 +31,15 @@ class ReviewValidationError(ValueError):
 
 @dataclass(frozen=True)
 class ReviewTriggerInput:
+    """T15 当前实际接线的 O4 触发节点（marked_done / milestone）。
+
+    早期草稿的 commit/merge/changed_goal/changed_deps/consecutive_failures/
+    budget_threshold/error_promotion/irreversible 没有对应的 T15 事件或节点，
+    已删除，避免保留不可达声明。
+    """
+
     marked_done: bool = False
-    commit: bool = False
-    merge: bool = False
-    changed_goal: bool = False
-    changed_deps: bool = False
-    consecutive_failures: int = 0
-    failure_threshold: int = 3
-    budget_used_ratio: float = 0.0
-    budget_threshold_ratio: float = 0.5
-    error_promotion: bool = False
-    irreversible: bool = False
+    milestone_done: bool = False
 
 
 @dataclass(frozen=True)
@@ -68,27 +66,12 @@ class ReviewOutcome:
 
 
 def review_triggers(data: ReviewTriggerInput) -> tuple[str, ...]:
-    """Return the key-node reasons that require a review."""
+    """Return the supported T15 key-node review reasons."""
     reasons: list[str] = []
     if data.marked_done:
         reasons.append("marked_done")
-    if data.commit:
-        reasons.append("commit")
-    if data.merge:
-        reasons.append("merge")
-    if data.changed_goal:
-        reasons.append("changed_goal")
-    if data.changed_deps:
-        reasons.append("changed_deps")
-    if data.failure_threshold > 0 and data.consecutive_failures >= data.failure_threshold:
-        reasons.append("consecutive_failures")
-    if data.budget_threshold_ratio > 0 and \
-            data.budget_used_ratio >= data.budget_threshold_ratio:
-        reasons.append("budget_threshold")
-    if data.error_promotion:
-        reasons.append("error_promotion")
-    if data.irreversible:
-        reasons.append("irreversible")
+    if data.milestone_done:
+        reasons.append("milestone")
     return tuple(reasons)
 
 

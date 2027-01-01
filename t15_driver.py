@@ -18,7 +18,11 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping, Sequence
 
 from ask_queue import append_assumed_decisions, mark_human_resolution
-from checkpoint_review import run_checkpoint_review
+from checkpoint_review import (
+    ReviewTriggerInput,
+    review_triggers,
+    run_checkpoint_review,
+)
 from cost_ledger import CostContext, CostLedger
 from dag_scheduler import readiness, validate_dag
 from decision_gate import DecisionQueue, DecisionRecord
@@ -593,6 +597,18 @@ class T15Driver:
             rollback_en=self._rollback_hint(plan.revision)[1],
         )
 
+    def _progress_acceptance_configured(self) -> bool:
+        """Whether O6 progress acceptance is enabled for this driver.
+
+        Default runs configure none of these and keep the old behavior: the
+        milestone/budget events do not interrupt execution on their own.
+        """
+        return (
+            self.decision_reviewer is not None
+            or self.decision_step_limit is not None
+            or self.decision_artifact_limit is not None
+        )
+
     def _rollback_hint(self, revision: int,
                        changed_paths: Sequence[str] = ()) -> tuple[str, str]:
         if revision > 0 and self.store.snapshot_path(revision).exists():
@@ -1131,21 +1147,28 @@ class T15Driver:
         updated = replace(plan, tasks=tasks)
         ready = readiness(updated).ready
         updated = replace(updated, now=ready[0] if ready else "")
+        all_done = all(item.status == "done" for item in updated.tasks)
         review = None
         should_review = self.reviewer is not None and (
-            self.review_mode == "every_step"
-            or all(item.status == "done" for item in updated.tasks))
+            self.review_mode == "every_step" or all_done)
         if should_review:
+            milestone_done = self.review_mode == "milestone" and all_done
+            reasons = review_triggers(ReviewTriggerInput(
+                marked_done=not milestone_done,
+                milestone_done=milestone_done,
+            ))
+            review_trigger = ",".join(reasons) or "marked_done"
             self._write_pending_review(plan, task, outcome)
             review_layer = (
                 "step" if self.review_mode == "every_step" else "milestone")
             try:
                 review = run_checkpoint_review(
                     self.manifest, self.root,
-                    node_id=task.id, node_kind="key_node",
+                    node_id=task.id,
+                    node_kind="milestone" if milestone_done else "key_node",
                     plan_revision=plan.revision,
                     reviewer=self.reviewer, layer=review_layer,
-                    trigger="marked_done",
+                    trigger=review_trigger,
                     changed_paths=outcome.changed_paths,
                     task_context=(
                         f"任务：{task.title}\n"
@@ -1221,6 +1244,11 @@ class T15Driver:
                 0, len(self.decision_artifacts)
                 - self.progress_artifacts_base),
             artifact_limit=self.decision_artifact_limit,
+            milestone_done=(
+                all_done if self._progress_acceptance_configured() else False),
+            budget_exhausted=(
+                bool(self._budget_reason(updated))
+                if self._progress_acceptance_configured() else False),
         )
         if trigger.kind != "none":
             if trigger.kind == "progress" and self.decision_reviewer is None:

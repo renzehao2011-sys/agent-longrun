@@ -122,6 +122,7 @@ accepted 夹具，也不构成 T15/T19/T20 整体验收通过。
 agent-pap `eb61947` 经 T4/T5/T3 审查驱动返工后 6/6 done、最新 O4 全 PROCEED、
 54 tests passed。证据保留在 `acceptance/t15-fullruntime-2026-12-31/`。
 
-本次验收范围是 T15 完整 runtime/官方 R2；T15-R6/R7、T22/T10/T26、真实工具型
-子 agent/独立进程等仍后置，不因本次通过自动完成。v1.0 发布记录见
-`CHANGELOG.md`。
+本次验收范围是 T15 完整 runtime/官方 R2；T15-R6/R7 已于 2027-01-01 单独
+处理（R6 收窄 O4 触发范围、R7 接线 DecisionGate milestone/budget，证据
+`acceptance/v11-t15-r6-r7-2027-01-01/`），T22/T10/T26、真实工具型子 agent/
+独立进程等仍后置，不因本次通过自动完成。v1.0 发布记录见 `CHANGELOG.md`。

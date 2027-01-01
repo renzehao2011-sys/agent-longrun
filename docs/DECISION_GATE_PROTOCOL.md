@@ -96,6 +96,12 @@ scope:      small / medium / large + 一句话 reason
 progress 触发时**不消费**未到 batch 阈值的决策，也不硬塞决策让用户选；
 验收包类型为 `progress`，`pending_not_due` 只列“还没到期”的决策 id。
 
+T15 接线（2027-01-01）：T15Driver 在配置了 `decision_reviewer` 或
+step/artifact 进度阈值时，把当前任务窗口全部完成传为 `milestone_done`，
+并在某一步完成后预算变为耗尽时传 `budget_exhausted`；下一步会返回
+`budget_exhausted`，不重复触发。未配置 progress 验收时这两个事件不单独
+打断默认运行。progress 包仍不消费 `pending_not_due`。
+
 ## 5. 验收包
 
 一个验收包至少包含：

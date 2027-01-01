@@ -2,8 +2,8 @@
 
 > 状态：O4 协议（2026-12-20）。供关键节点/里程碑的独立子 agent 审查使用。
 > 本协议规定顺序、输入、输出；driver/归档已在
-> [`checkpoint_review.py`](../checkpoint_review.py) 落地，真实子 agent 和
-> T20 质量校准尚未完成（QFP 真实 holdout 校准进行中）。
+> [`checkpoint_review.py`](../checkpoint_review.py) 落地；T20 21-case
+> 基线已收口，真实独立子 agent 仍属 V11-O4-INDEP 待做。
 > 阈值、模型选择、命令清单属于配置，不写死在协议里。
 
 ## 1. 顺序：先全量门禁，再独立审查
@@ -152,3 +152,18 @@ claim / security / assumption；`severity` 至少 blocker / major / minor。
 - 不规定审查模型；
 - 不保证 AI 的 `why` 一定正确；
 - 不在本协议里实现 driver、门禁或归档。
+
+## 6. T15 接线范围（2027-01-01）
+
+T15Driver 当前只接线两个 O4 触发节点：
+
+- `marked_done`：`review_mode=every_step` 时，任务标 done 后跑
+  `layer=step` 审查，`node_kind=key_node`；
+- `milestone`：`review_mode=milestone` 时，当前任务窗口全部 done 后跑
+  `layer=milestone` 审查，`node_kind=milestone`。
+
+早期草稿的 commit/merge/changed_goal/changed_deps/consecutive_failures/
+budget_threshold/error_promotion/irreversible 在 T15 没有对应事件或节点，
+已从 `ReviewTriggerInput`/`review_triggers` 删除，避免保留不可达声明。
+未来若有真实事件需要这些触发，必须同时补 driver 接线与集成测试后再写入
+协议或文档。

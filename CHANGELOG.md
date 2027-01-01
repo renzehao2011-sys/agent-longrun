@@ -6,9 +6,16 @@
   `requirements.txt`、运行离线 `./run.sh`，push/PR 触发）；新增
   `tools/check_links.py` 文档链接检查并接入 `./run.sh`（覆盖 README、
   README.en.md、CHANGELOG、docs、notebooks 的相对链接与本地标题锚点）；
-  新增 `docs/RELEASE_CHECKLIST.md`。`./run.sh` 当前 **353 passed**（含 3 条
-  链接检查测试）。GitHub Actions 实际运行待 push 后确认；未发布新 tag，
-  v1.0 tag 不移动。
+  新增 `docs/RELEASE_CHECKLIST.md`。push 后 GitHub Actions 首次失败暴露
+  两个 evidence manifest 依赖未入库 `app.db`，已修复（`a240483`），Actions
+  随后通过；未发布新 tag，v1.0 tag 不移动。
+- 完成 T15-R6/R7（2027-01-01）：O4 触发范围收窄为 `marked_done` /
+  `milestone`，删除 commit/merge/changed_goal/changed_deps/failures/budget/
+  error/irreversible 等无 T15 事件的 trigger 声明；DecisionGate
+  `milestone_done` / `budget_exhausted` 在配置 progress 验收时由 driver 接线，
+  不重复打包、不消费 `pending_not_due`。新增 driver/checkpoint 集成测试与
+  受控证据 `acceptance/v11-t15-r6-r7-2027-01-01/`。`./run.sh` 当前
+  **357 passed**（含文档链接检查与 R6/R7 测试）。
 
 ## [v1.0] - 2027-01-01
 

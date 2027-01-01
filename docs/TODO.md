@@ -835,9 +835,9 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 |---|---|---|---|
 | **P1（已收口）** | T20 标签/扩充决定 | ✅ 2027-01-01 用户确认 | 21-case 主 corpus：R2 T1 + ERR 修复前快照两题；R2 T2 因任务契约歧义移出；新增两题 `correctness/blocker`。按确认线（假阳性0、action100%、完整匹配≥90%）关闭 T20；6 个 clean 归档、AC5 NARROW 特殊门禁题、agent-pap T3–T6 与 agent-longrun 新真实 diff 不再加入本轮主 corpus（候选保留）。 |
 | **P2** | T24 长期真实校准 | 进行中（真实 4 任务四阈值各 3 次 + agent-pap 6 任务 8/2/4/2 对照） | 4 任务：8/2 3/3 最稳且均值成本最低（3.89M/14.67c），4/2 3/3 4.30M，16/4、2/1 各 2/3 有失败；agent-pap 6 任务 8/2 vs 4/2 均 6/6，8/2 成本更低；默认 8/2 保持；仍缺更多真实项目/压力窗口/agent-pap 重复；不宣称 T24 完成。 |
-| **P3（已收口）** | T15 整体验收 / 官方 R2 | ✅ 2027-01-01 用户确认通过 | 依据 2026-12-31 完整 runtime 两条真实项目：agent-longrun 4 任务 4/4 done/4 O4 PROCEED/41 tests；agent-pap 6 任务经 T4/T5/T3 返工后 6/6 done/最新 O4 全 PROCEED/54 tests；证据 `acceptance/t15-fullruntime-2026-12-31/`；T15-R6/R7、T22/T10/T26 等仍后置。 |
+| **P3（已收口）** | T15 整体验收 / 官方 R2 | ✅ 2027-01-01 用户确认通过 | 依据 2026-12-31 完整 runtime 两条真实项目：agent-longrun 4 任务 4/4 done/4 O4 PROCEED/41 tests；agent-pap 6 任务经 T4/T5/T3 返工后 6/6 done/最新 O4 全 PROCEED/54 tests；证据 `acceptance/t15-fullruntime-2026-12-31/`；T15-R6/R7 随后于 2027-01-01 处理，T22/T10/T26 等仍后置。 |
 | P4（已收口） | `T20` 主 corpus 扩充/冻结 | ✅ 2027-01-01 | 已冻结为 21-case；不加入 6 clean/新真实 diff；不按模型当前输出改 expected。 |
-| P5 | 可选/后置 | — | `STRUCTURED-OUTPUT-AB2` 剩余（正式 json_schema）、`OUTPUT-TOOL-CALLING-2`、报告层 `OUTPUT-AB-C-REPORT5`、T15-R6/R7、T22/T10/T26 等不做默认接入。 |
+| P5 | 可选/后置 | — | `STRUCTURED-OUTPUT-AB2` 剩余（正式 json_schema）、`OUTPUT-TOOL-CALLING-2`、报告层 `OUTPUT-AB-C-REPORT5`、T22/T10/T26 等不做默认接入。 |
 
 ### v1.0 后详细待做清单（2027-01-01 规划）
 
@@ -847,30 +847,44 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 #### P0：工程护栏（先做）
 
-- [ ] **V11-CI-1 · 离线 CI**（进行中 2027-01-01；本地实现完成，待 push 确认）
+- [x] **V11-CI-1 · 离线 CI** ✅ 2027-01-01
   - 新增 `.github/workflows/ci.yml`：Python 3.12，`pip install -r requirements.txt`，运行 `./run.sh`；不调用真实模型。
   - 新增文档链接检查（`README.md` / `README.en.md` / Notebook / 本地 docs 引用的相对链接），避免 README 重写后出现断链。
   - 新增 `docs/RELEASE_CHECKLIST.md`：离线门禁、版本号、tag、证据入口、known variance、旧 tag 不移动。
   - 完成标准：push/PR 上 CI 绿；`./run.sh` 仍全绿；链接检查通过。
   - 进度（2027-01-01）：已新增 `.github/workflows/ci.yml`、`tools/check_links.py`
     与 `tests/test_check_links.py`、`docs/RELEASE_CHECKLIST.md`；`./run.sh` 先跑
-    链接检查再跑 pytest，当前 353 passed；requirements 补 pytest；README /
-    README.en.md / Notebook 当前门禁数字同步。GitHub Actions 实际运行待 push
-    后确认（本环境访问 GitHub 超时）。
+    链接检查再跑 pytest，当时 353 passed；requirements 补 pytest；README /
+    README.en.md / Notebook 当前门禁数字同步。push 后 Actions 首次失败暴露
+    干净检出下两个 evidence manifest 依赖未入库 `app.db` 的问题，已修复
+    （`a240483`：MANIFEST 删除 app.db 条目、测试守卫排除 app.db）；Actions
+    run `53096848523` 通过。
   - 规模：S。依赖：无。
 
 #### P1-A：T15 已知接线缺口
 
-- [ ] **V11-T15-R6 · O4 key-node triggers 接线**
+- [x] **V11-T15-R6 · O4 key-node triggers 接线** ✅ 2027-01-01
   - 核对 `checkpoint_review.review_triggers` 的 commit / merge / changed_goal / failures / budget / error / irreversible 等条件与 T15 协议的实际需求。
   - 需要的条件接入 driver 并在对应节点触发生成审查；不需要的条件明确缩范围/删除不可达声明，不保留“文档有、实际不可达”的状态。
   - 补 driver/checkpoint_review 集成测试，覆盖“该触发”和“不该触发”；补真实/受控 runtime 场景证据。
   - 完成标准：文档列出的每个 trigger 都有可达路径或被删除；测试覆盖触发与不触发；不增加无意义的每步审查成本。
+  - 进度（2027-01-01）：触发范围收窄为 `marked_done`（every_step 任务标 done，
+    `node_kind=key_node`、`layer=step`）与 `milestone`（当前窗口全部 done，
+    `node_kind=milestone`、`layer=milestone`）；commit/merge/changed_goal/
+    changed_deps/failures/budget/error/irreversible 无 T15 事件，已从
+    `ReviewTriggerInput`/`review_triggers` 和协议删除。driver/checkpoint 测试
+    覆盖触发/不触发/无 reviewer；受控证据
+    `acceptance/v11-t15-r6-r7-2027-01-01/`。
   - 规模：M。依赖：无。
-- [ ] **V11-T15-R7 · DecisionGate milestone/budget 触发接线**
+- [x] **V11-T15-R7 · DecisionGate milestone/budget 触发接线** ✅ 2027-01-01
   - 核对 `milestone_done` / `budget_exhausted` 是否应触发 progress 验收；需要则接线，不需要则删除不可达参数和文档。
   - 补 DecisionGate/driver 集成测试；确认不会重复打包同一批 open decisions。
   - 完成标准：参数可达且语义与 O6 一致；无重复触发；测试覆盖。
+  - 进度（2027-01-01）：配置 `decision_reviewer` 或 step/artifact 阈值时，driver
+    传入 `milestone_done`（当前窗口全部 done）与 `budget_exhausted`（某步后预算
+    耗尽）；下一步返回 `budget_exhausted`，不重复触发；progress 不消费
+    `pending_not_due` 的 open decisions。未配置 progress 验收时默认行为不变。
+    集成测试与受控证据同上。
   - 规模：S–M。依赖：无。
 
 #### P1-B：独立 O4 reviewer（v1.1 核心方向）
@@ -942,11 +956,20 @@ constraint: 不改 accepted A/B/C；不移动已有 tag；不宣称清单已完�
 
 <!-- handoff
 step: v11-ci-1-offline-ci-2027-01-01
-progress: 完成 V11-CI-1 本地实现：新增 `.github/workflows/ci.yml`（Python 3.12 + pip install -r requirements.txt + ./run.sh，push/PR）；新增 tools/check_links.py（默认检查 README.md、README.en.md、CHANGELOG.md、docs/、notebooks/ 的相对文件/目录与本地 Markdown 标题锚点，外链不抓取）与 3 条 tests/test_check_links.py；新增 docs/RELEASE_CHECKLIST.md（离线门禁、版本号、tag、证据入口、known variance、旧 tag 不移动）；run.sh 先跑链接检查再跑 pytest；requirements 补 pytest；README/README.en/Notebook 当前门禁数字 350→353。本地 `./run.sh` 通过（353 passed + link check passed）；GitHub Actions 未 push/未实跑。
+progress: 完成 V11-CI-1 本地实现：新增 `.github/workflows/ci.yml`（Python 3.12 + pip install -r requirements.txt + ./run.sh，push/PR）；新增 tools/check_links.py（默认检查 README.md、README.en.md、CHANGELOG.md、docs/、notebooks/ 的相对文件/目录与本地 Markdown 标题锚点，外链不抓取）与 3 条 tests/test_check_links.py；新增 docs/RELEASE_CHECKLIST.md（离线门禁、版本号、tag、证据入口、known variance、旧 tag 不移动）；run.sh 先跑链接检查再跑 pytest；requirements 补 pytest；README/README.en/Notebook 当前门禁数字 350→353。本地 `./run.sh` 通过（353 passed + link check passed）；push 后 Actions 首次在干净检出失败（两个 evidence manifest 引用未入库 app.db），修复 a240483 后 Actions run 53096848523 通过，V11-CI-1 已完成。
 decision: 链接检查纳入 ./run.sh 作为离线门禁一部分，CI 只运行同一个 ./run.sh；发布清单将发布前、打 tag/推送、发布后与禁止项分开，tag 操作明确需用户确认。
 why: README 重写、Notebook 与 docs 更新后相对链接容易断；CI 需要 pytest 才能跑 tests；离线 CI 不应出现真实模型密钥/调用；发布步骤必须显式防止移动旧 tag。
-pitfall: 当前环境访问 GitHub 超时，未 push、未观察 Actions 绿，TODO 项保持未勾选；check_links 不抓取外链、不覆盖引用式链接（[x][ref]），只检查相对路径与本地 Markdown 标题锚点；新测试使门禁从 350→353，历史 CHANGELOG/证据里的 350 保持原样。
-constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；CI 实际结果待 push 后确认，V11-CI-1 暂不宣称完成。
+pitfall: 首次 Actions 失败是真实工程问题：两个 evidence manifest 曾把本机未入库的 app.db 列入集合，干净检出必然失败；已通过 MANIFEST 删除条目 + 测试守卫排除 app.db 修复。check_links 不抓取外链、不覆盖引用式链接（[x][ref]），只检查相对路径与本地 Markdown 标题锚点；历史 CHANGELOG/证据里的 350 保持原样。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；V11-CI-1 以 Actions run 53096848523 为准，后续改动仍需保持干净检出可跑。
+-->
+
+<!-- handoff
+step: v11-t15-r6-r7-2027-01-01
+progress: 完成 V11-CI-1 收尾与 V11-T15-R6/R7。GitHub Actions 首次在干净检出失败（两个 evidence MANIFEST 引用未入库 app.db）；修复 a240483（MANIFEST 删除 app.db、测试守卫排除）后 Actions run 53096848523 绿，V11-CI-1 勾选。R6：T15 只保留 marked_done（every_step，node_kind=key_node/layer=step）与 milestone（当前窗口 all done，node_kind=milestone/layer=milestone）；commit/merge/changed_goal/changed_deps/consecutive_failures/budget_threshold/error_promotion/irreversible 无 T15 事件，已从 ReviewTriggerInput/review_triggers 与协议删除。R7：在配置 decision_reviewer 或 step/artifact 阈值时，driver 传 milestone_done（当前窗口全部 done）与 budget_exhausted（某步后预算耗尽）；下一步返回 budget_exhausted 且不重复触发；progress 不消费 pending_not_due；未配置 progress 验收时默认行为不变。新增 integration tests 与受控证据 acceptance/v11-t15-r6-r7-2027-01-01/（stub，无真实模型）；./run.sh 357 passed + 202 links/31 files 检查通过。
+decision: R6 采用缩小声明，不为 T15 补不存在的 commit/merge/error-promotion 事件；R7 用已有 progress 配置激活 milestone/budget，避免默认无 reviewer 运行在里程碑停住；budget 触发放在“某步完成后预算耗尽”而非 run_step 开头，避免重复触发并复用现有 progress 处理路径。
+why: 错误集 ERR-036 要求每个声明 trigger 可达或删除；T15 没有 git commit/merge 或 error promotion 事件，硬接会造新状态；O6 明确把 milestone/budget 列为 progress 条件，接在已有 progress 验收机制上语义一致且不增加默认成本。
+pitfall: R6 删除的 trigger 名称仍出现在历史 TODO/handoff 与 error-dataset ERR-036 原文中（历史记录不追改；ERR-036 未更新权威错误集）；R7 默认 runtime 未配置 decision_reviewer/进度阈值，因此默认真实运行不触发这些 progress 验收（这是避免回归的有意行为，不是不可达）；budget_exhausted 只在某步后观察到耗尽时触发，prepare 前已耗尽会在 run_step 开头直接返回且不产生 progress 包；受控证据不是真实模型验收。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；独立 O4 reviewer 仍未做（V11-O4-INDEP 下一项）。
 -->
 
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
@@ -955,7 +978,7 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**353 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**357 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1004,7 +1027,7 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
 
 - T15 R2、T19/T20 整体验收、T15 整体长程验收、T24 完整阈值校准未宣称
   （已有 agent-longrun 快照 4 任务单次真实阈值采样，默认 8/2 保持）；
-  T15-F1/F2/F3 deferred；T15-R6/R7、T31-b3、T31-c10 仍待真实需求/数据确认。
+  T15-F1/F2/F3 deferred；T31-b3、T31-c10 仍待真实需求/数据确认。
 - 新机制先补离线回归再接 `./run.sh`；真实模型/QFP/长任务不进入离线门禁。
 
 ## 可能的待做项（未确认，2026-12-21）
@@ -1013,8 +1036,8 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
 
 | ID | 事项 | 说明 |
 |---|---|---|
-| **T15-R6** | **O4 key-node triggers 接线** | ERR-036；`checkpoint_review.review_triggers` 支持 commit/merge/changed_goal/failures/budget/error/irreversible，但 driver 目前只在 marked_done/milestone 触发 review。仅当协议确实需要这些节点审查时接入，否则明确缩范围。 |
-| **T15-R7** | **DecisionGate milestone/budget 触发接线** | ERR-036；`review_trigger` 支持 `milestone_done`/`budget_exhausted`，但 driver 从未传入，条件不可达。仅当需要 milestone/budget progress 验收时接线，否则删除不可达参数。 |
+| **T15-R6** | **O4 key-node triggers 接线** | ✅ 2027-01-01：范围收窄为 marked_done/milestone；其余无 T15 事件的条件已从 API/协议删除；证据 `acceptance/v11-t15-r6-r7-2027-01-01/`。 |
+| **T15-R7** | **DecisionGate milestone/budget 触发接线** | ✅ 2027-01-01：配置 progress 验收时由 driver 传入 milestone_done/budget_exhausted；不重复触发、不消费 pending_not_due；证据同上。 |
 
 <!-- handoff
 step: t31-workflow-move-plan
@@ -1397,8 +1420,8 @@ constraint: 不宣称 T15/T19/T20 验收通过；不改 accepted 夹具；T22/T1
 |---|---|---|
 | T19 目标偏离 | `DriftPolicy.unmapped_limit=3`、`done_when_change_limit=2`、WARN 目标变更/未映射早期规则、HUMAN 重新立项流程 | 真实长任务中 WARN/REVISE/HUMAN 的触发频次、误报/漏报；按项目调整阈值和 warning 级别 |
 | 预算/成本 | `cost_warn_ratio=0.8`、plan 的 tokens/rounds/wall 预算值、`t15_costs` 离线阈值、QFP/T15 成本口径与费用估算 | 真实项目 token/耗时/费用分布；校准预警阈值、预算建议和成本归因 |
-| DecisionGate/O6 | `decision_batch_size=3`、`decision_step_limit`/`decision_artifact_limit`、progress 周期基线、`milestone_done`/`budget_exhausted` 触发接线（T15-R7）、critical 打包全部 open decisions 的策略 | 真实长任务决策密度和返工成本；校准 batch/progress 周期，评估 critical 是否应只打包相关决策 |
-| O4/T20 审查 | `failure_threshold=3`、`budget_threshold_ratio=0.5`、key-node triggers 接线（T15-R6）、`review_mode=every_step/milestone`、QFP 语料与 auto/工具型 reviewer 的使用比例 | 真实项目审查成本、误报/漏报、关键节点分布；决定默认 review 模式与触发阈值 |
+| DecisionGate/O6 | `decision_batch_size=3`、`decision_step_limit`/`decision_artifact_limit`、progress 周期基线、progress 触发（step/artifact/milestone/budget）的实测频率、critical 打包全部 open decisions 的策略 | 真实长任务决策密度和返工成本；校准 batch/progress 周期，评估 critical 是否应只打包相关决策 |
+| O4/T20 审查 | `review_mode=every_step/milestone` 的触发范围（marked_done/milestone）、QFP 语料与 auto/工具型 reviewer 的使用比例、独立 O4 reviewer | 真实项目审查成本、误报/漏报、关键节点分布；决定默认 review 模式与触发范围 |
 | T22 全自动模式 | full_auto 的停止条件覆盖、子 agent 审查轮次/成本/循环上限、交接文档是否充分 | T22 实现后先影子运行/小项目验证，再逐步扩大自动决策范围 |
 
 原则：

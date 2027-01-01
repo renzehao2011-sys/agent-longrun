@@ -239,12 +239,14 @@ A 的停止不是 T19，accepted 夹具未变。
   `decision_artifact_limit` 原为累计值，达到后每个后续步骤都重新触发
   progress 复审；已在 decisions.json 持久化 progress 基线，并在一次
   progress 验收完成后重置基线，使阈值按周期重新计数。
-- **未改但目前发现的接线缺口**：
-  - O4 `checkpoint_review.review_triggers` 的 key-node triggers
-    （commit/merge/changed_goal/failures/budget/error/irreversible）没有接入
-    T15Driver；当前只在 marked_done/milestone 时调用 review。
-  - DecisionGate `review_trigger` 支持 `milestone_done`/`budget_exhausted`
-    参数，但 T15Driver 从未传入；这两个 progress 触发条件实际未生效。
+- **接线缺口（2026-12-31 发现，2027-01-01 处理）**：
+  - O4 `checkpoint_review.review_triggers` 原声明 commit/merge/changed_goal/
+    failures/budget/error/irreversible 等 trigger，但 T15Driver 只按
+    marked_done/milestone 调用 review；2027-01-01 已将触发范围收窄为
+    marked_done/milestone，并删除其余无事件声明（V11-T15-R6）。
+  - DecisionGate `review_trigger` 的 `milestone_done`/`budget_exhausted`
+    原从未由 T15Driver 传入；2027-01-01 已在配置 progress 验收时接线
+    （V11-T15-R7），证据见 `acceptance/v11-t15-r6-r7-2027-01-01/`。
   - `critical` 按 O6 协议把全部 open decisions 一起打包，不是“误带
     non-critical”，本轮未改。
 

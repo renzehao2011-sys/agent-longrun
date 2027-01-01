@@ -1,0 +1,173 @@
+{
+  "mode": "controlled T15Driver stubs; no real model calls",
+  "r6_api_scope": {
+    "review_trigger_fields": [
+      "marked_done",
+      "milestone_done"
+    ],
+    "marked_done": [
+      "marked_done"
+    ],
+    "milestone_done": [
+      "milestone"
+    ],
+    "empty": []
+  },
+  "r6_every_step": {
+    "prepare_status": "ready",
+    "steps": [
+      "ok",
+      "ok"
+    ],
+    "executor_calls": [
+      "T1",
+      "T2"
+    ],
+    "review_requests": [
+      {
+        "node_id": "T1",
+        "node_kind": "key_node",
+        "layer": "step",
+        "trigger": "marked_done",
+        "gate_passed": true
+      },
+      {
+        "node_id": "T2",
+        "node_kind": "key_node",
+        "layer": "step",
+        "trigger": "marked_done",
+        "gate_passed": true
+      }
+    ],
+    "review_files": 2,
+    "executed_file": "T1\nT2\n"
+  },
+  "r6_milestone": {
+    "prepare_status": "ready",
+    "first_step": "ok",
+    "review_requests_after_first_step": [],
+    "second_step": "ok",
+    "executor_calls": [
+      "T1",
+      "T2"
+    ],
+    "review_requests_after_second_step": [
+      {
+        "node_id": "T2",
+        "node_kind": "milestone",
+        "layer": "milestone",
+        "trigger": "milestone",
+        "gate_passed": true
+      }
+    ],
+    "review_files": 1
+  },
+  "r6_no_reviewer": {
+    "prepare_status": "ready",
+    "steps": [
+      "ok",
+      "ok"
+    ],
+    "executor_calls": [
+      "T1",
+      "T2"
+    ],
+    "reviews_dir_exists": false
+  },
+  "r7_milestone_done_progress": {
+    "prepare_status": "ready",
+    "first_step": "ok",
+    "packages_after_first_step": [],
+    "second_step": "ok",
+    "packages": [
+      {
+        "kind": "progress",
+        "reason": "milestone done",
+        "decision_ids": [],
+        "pending_not_due": [
+          "D1"
+        ],
+        "decisions": []
+      }
+    ],
+    "third_step": "idle",
+    "packages_after_third_step": [
+      {
+        "kind": "progress",
+        "reason": "milestone done",
+        "decision_ids": [],
+        "pending_not_due": [
+          "D1"
+        ],
+        "decisions": []
+      }
+    ],
+    "executor_calls": [
+      "T1",
+      "T2"
+    ],
+    "open_decision_status": [
+      {
+        "id": "D1",
+        "status": "tentative"
+      }
+    ],
+    "decision_events": [
+      {
+        "kind": "decision.progress_reviewed",
+        "data": {
+          "trigger": "progress",
+          "reason": "milestone done",
+          "answers": {}
+        }
+      }
+    ]
+  },
+  "r7_budget_exhausted_progress": {
+    "prepare_status": "ready",
+    "first_step": "ok",
+    "packages_after_first_step": [
+      {
+        "kind": "progress",
+        "reason": "budget exhausted",
+        "decision_ids": [],
+        "pending_not_due": [
+          "D1"
+        ],
+        "decisions": []
+      }
+    ],
+    "second_step": "budget_exhausted",
+    "second_step_reason": "rounds 1 >= 1",
+    "packages": [
+      {
+        "kind": "progress",
+        "reason": "budget exhausted",
+        "decision_ids": [],
+        "pending_not_due": [
+          "D1"
+        ],
+        "decisions": []
+      }
+    ],
+    "executor_calls": [
+      "T1"
+    ],
+    "open_decision_status": [
+      {
+        "id": "D1",
+        "status": "tentative"
+      }
+    ],
+    "decision_events": [
+      {
+        "kind": "decision.progress_reviewed",
+        "data": {
+          "trigger": "progress",
+          "reason": "budget exhausted",
+          "answers": {}
+        }
+      }
+    ]
+  }
+}

@@ -151,8 +151,9 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   命令/范围/成本/副作用/判据；step 子集、milestone 全量、irreversible 全量+
   requires_review；每个 gate 隔离副本执行并记录 commit/env/退出码/耗时。
 - O4 审查 driver 已落 [`checkpoint_review.py`](../checkpoint_review.py)：
-  key-node triggers、先跑 O3 再调注入的独立 reviewer、协议校验和
-  `reviews/<id>.json` 归档；T20 校准、人工升级和真实子 agent 尚未接。
+  触发范围限 `marked_done`（every_step 任务完成）和 `milestone`（当前任务
+  窗口全部完成）；先跑 O3 再调注入的 reviewer、协议校验和
+  `reviews/<id>.json` 归档；人工升级和真实独立子 agent 仍待接。
 - O5 错误集注册已落 [`error_registry.py`](../error_registry.py)：构造时 pin
   error-dataset commit、只读查询/搜索、run 侧 candidate 写入、独立审查+人工审批门；
   权威错误库不被自动写回。
@@ -171,8 +172,9 @@ events: append-only（每步状态变化、计划 diff、审批记录）
   `run` 在窗口耗尽时调用 replan，空新任务表示本轮目标完成。
 - T15 driver 已接 O6 运行期批处理：每步可收集 DecisionRecord，critical/batch
   时调用注入的 decision_reviewer；用户选择写 confirmed/overridden 和
-  decision.reviewed 事件；step/artifact 计数到阈值时走 progress 验收，不硬塞
-  决策；决策持久化与用户否决后的重算/回滚尚未接。
+  decision.reviewed 事件；配置了 decision_reviewer 或 step/artifact 阈值时，
+  step/artifact 计数、里程碑完成和预算耗尽都走 progress 验收，不硬塞决策；
+  决策持久化与用户否决后的重算/回滚尚未接。
 - T15 运行日志 [`operation_log.py`](../operation_log.py)：`run.log.md` 只追加，
   每个操作有本地时间、中文和英文说明以及双语回滚提示；`PlanStore` 把旧
   plan 存入 `plan.history/plan-rNNNN.md`，日志可指向这些快照；源码回滚仍靠

@@ -5,7 +5,7 @@
 [简体中文](./README.md) ｜ English
 
 ![Version](https://img.shields.io/badge/version-v1.0-2563eb)
-![Offline gate](https://img.shields.io/badge/offline%20gate-353%20passed-16a34a)
+![Offline gate](https://img.shields.io/badge/offline%20gate-357%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
 [![Notebook](https://img.shields.io/badge/notebook-v1.0%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
@@ -23,7 +23,7 @@
 | Item | Status |
 |---|---|
 | Release | **v1.0**, 2027-01-01, tag `v1.0` -> `c52edd9` |
-| Offline gate | **353 passed** (`./run.sh`, no real model calls; includes document-link checks) |
+| Offline gate | **357 passed** (`./run.sh`, no real model calls; includes document-link checks) |
 | Real-project acceptance | **T15 / official R2 accepted**: agent-longrun `d70e62a` 4/4 done, 4/4 O4 PROCEED, 41 tests; agent-pap `eb61947` 6/6 done after review-driven rework, latest O4 all PROCEED, 54 tests; user-confirmed 2027-01-01 |
 | Review baseline | **T20 21-case** baseline closed: auto 62/63, model 61/63; false positives 0/36, action 63/63 |
 | Default stack | self-owned `core/`, `executor_role` / text, reviewer `auto`, planner/reviewer `json_object`, historian `8/2`, `max_turns=12` |
@@ -32,7 +32,7 @@
 > [!NOTE]
 > v1.0 results come from fixed, reviewable real-model evidence in this repository.
 > Real-model experiments are not part of the offline gate; the offline gate runs only
-> this repository’s tests and document-link checks (currently 353 passed).
+> this repository’s tests and document-link checks (currently 357 passed).
 
 ## Why This Project
 
@@ -98,11 +98,11 @@ T7 spans the execution phase: observations enter ContextArchive, pressure reclai
 | Capability | What is implemented | Boundary |
 |---|---|---|
 | **T9 requirement clarification** | questioner → clarify → `REQUIREMENTS.md` / `ASK_QUEUE.md`; requirement refs checked before execution; short-planner gaps can trigger another clarification round | Real multi-round acceptance uses a small synthetic repo with scripted planner(s); not a naturally triggered real-project trajectory |
-| **T15 sliding-window planning + driver** | initial planning, user confirmation, DAG, budget, acceptance criteria, short replan, plan events, crash recovery, human entry points | T15-R6/R7 and other long-horizon enhancements remain deferred |
+| **T15 sliding-window planning + driver** | initial planning, user confirmation, DAG, budget, acceptance criteria, short replan, plan events, crash recovery, human entry points | T15-R6/R7 handled (O4 triggers narrowed to marked_done/milestone; O6 milestone/budget wired); T22/T10/T26 remain deferred |
 | **T7 context stack** | observation archive, pressure/reclaim, historian compression, archive persistence across steps, cost accounting | Default 8/2 remains; more real projects/pressure windows need long-term calibration |
 | **O3/O4 review** | scope gates, checkpoint review source of truth, findings/verdict, review queue, auto/model reviewer, human entry points | Not an independent-process subagent; true tool-using subagent is not wired |
 | **T19 goal drift** | exact NOW/done_when mapping; WARN / REVISE / HUMAN; approval and reproject | Natural trigger frequency in real projects still needs long-term observation |
-| **O6 decisions & human queue** | DecisionGate, review queue, ASK/Decision human handling, requirement backfill | Does not replace human approval; high-risk changes are not auto-approved |
+| **O6 decisions & human queue** | DecisionGate, progress (step/artifact/milestone/budget), review queue, ASK/Decision human handling, requirement backfill | Does not replace human approval; high-risk changes are not auto-approved |
 | **Recovery & rollback** | pre/post source snapshots, review REVERT rollback, recovery from plan + events after kill -9 | Not a full filesystem snapshot; complex merges still need humans |
 | **Cost & evidence** | `cost.jsonl` by component/stage; real-model evidence separated from the offline gate | Real-model results do not enter the offline gate |
 
@@ -138,7 +138,7 @@ Full index: [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-1
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # offline tests, no real model calls; currently 353 passed
+./run.sh                    # offline tests, no real model calls; currently 357 passed
 ```
 
 The offline gate covers code tests and document-link checks only; it does not call a real model, QFP, or long tasks.
@@ -217,7 +217,7 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 
 - v1.0 is released, but it is still **not a general one-click agent**.
 - **Confirmed**: T15/official R2 full-runtime results on two real projects (user-confirmed 2027-01-01), T20 21-case baseline (known variance), T9 real multi-round, T19 three levels, T24 default 8/2 real-threshold evidence.
-- **Not yet claimed**: other T15 deferred items (T15-R6/R7, T22/T10/T26, etc.); a true tool-using O4 subagent/independent process; broader real-project/pressure-window long-term calibration for T24; T20 100% stability.
+- **Not yet claimed**: other T15 deferred items (T22/T10/T26, etc.); a true tool-using O4 subagent/independent process; broader real-project/pressure-window long-term calibration for T24; T20 100% stability.
 - T9 is currently a two-round real acceptance on a small synthetic repo with scripted multi-round planner(s); it is not a naturally triggered real-project trajectory. Historian default 8/2 has real repeat samples but still needs long-term monitoring.
 - O4 `auto` is a model + deterministic prefetch combination, not an independent process or a complete tool-using subagent.
 - T20 auto/model results contain model variance; the 21-case baseline is closed but not guaranteed to reproduce 100% every time.

@@ -169,9 +169,14 @@ source history 只保留实际改动路径，避免后续无关改动造成的 r
 引用，真实 executor 完成 reset 与 snapshot。证据：
 [acceptance/t9-multiturn-2026-12-31/](../acceptance/t9-multiturn-2026-12-31/README.md)。
 
+2027-01-01 T15-R6/R7 受控接线（不调用模型）：O4 只触发 marked_done / milestone；
+DecisionGate 在配置 progress 验收时传入 milestone_done / budget_exhausted，
+不重复打包同一批 open decisions、不消费 pending_not_due。证据：
+[acceptance/v11-t15-r6-r7-2027-01-01/](../acceptance/v11-t15-r6-r7-2027-01-01/README.md)。
+
 ## 仍未覆盖 / 不要误读
 
-- **不宣称** T15 R2、T19/T20、T15 整体长程验收、T24 阈值校准完成；
+- **不宣称** T19/T20 超过既有验收口径的整体通过、T15 整体长程验收、T24 阈值校准完成；
   T24 现有真实 4 任务单次采样仅支持“默认 8/2 保持不动”；
   T15-F1/F2/F3、T31-b3、T31-c10 仍后置。
 - AC2 的初始计划由脚本固定；AC3 reviewer 是受控 stub、gates 关闭、重启是
@@ -184,7 +189,7 @@ source history 只保留实际改动路径，避免后续无关改动造成的 r
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 349 passed
+./run.sh                       # 357 passed
 cd /root/workspace/error-dataset
-./run.sh                       # 61 entries, index synced
+./run.sh                       # 68 entries, index synced
 ```

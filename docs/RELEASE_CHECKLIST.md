@@ -10,6 +10,7 @@
 - [ ] `.github/workflows/ci.yml` 在 push/PR 上为绿：Python 3.12，`python -m pip install -r requirements.txt`，运行 `./run.sh`；工作流中不得出现真实模型密钥或真实调用。
 - [ ] README / README.en.md / Notebook 的“当前离线门禁”数字与本次 `./run.sh` 实际输出一致；历史 CHANGELOG/证据中的旧数字不追改。
 - [ ] acceptance/ 下的真实模型证据、MANIFEST 与复跑脚本不进入离线门禁。
+- [ ] 证据 MANIFEST 只列已入库文件；不得引用 `.gitignore` 忽略的 `app.db` 等本机运行产物，干净检出必须可复算。
 
 ## 2. 版本号与发行内容
 

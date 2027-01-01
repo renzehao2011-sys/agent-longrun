@@ -201,7 +201,8 @@ def test_driver_calls_reviewer_after_gate_before_done(tmp_path):
     seen = []
 
     def reviewer(request):
-        seen.append((request.node_id, request.trigger, request.gate))
+        seen.append((request.node_id, request.node_kind, request.layer,
+                     request.trigger, request.gate))
         return _report()
 
     driver = T15Driver(
@@ -213,7 +214,8 @@ def test_driver_calls_reviewer_after_gate_before_done(tmp_path):
     assert _prepare(driver).status == "ready"
     record = driver.run_step()
     assert record.status == "ok" and record.review["verdict"] == "PROCEED"
-    assert seen[0][0] == "T1" and seen[0][1] == "marked_done"
+    assert seen[0][0] == "T1"
+    assert seen[0][1:4] == ("key_node", "step", "marked_done")
     assert (tmp_path / "reviews" / "R1.json").is_file()
     assert store.load().tasks[0].status == "done"
 
@@ -269,17 +271,36 @@ def test_review_block_leaves_task_active(tmp_path):
 def test_milestone_review_waits_until_all_tasks_done(tmp_path):
     store = PlanStore(tmp_path)
     calls = []
+
+    def reviewer(request):
+        calls.append((request.node_id, request.node_kind, request.layer,
+                      request.trigger))
+        return _report()
+
     driver = T15Driver(
         tmp_path, store, GateManifest(gates=()),
         lambda request: StepOutcome(ok=True, evidence=("ev",)),
-        reviewer=lambda request: calls.append(request.node_id) or _report(),
+        reviewer=reviewer,
         review_mode="milestone",
     )
     assert _prepare(driver).status == "ready"
     assert driver.run_step().status == "ok"
     assert calls == []
     assert driver.run_step().status == "ok"
-    assert calls == ["T2"]
+    assert calls == [("T2", "milestone", "milestone", "milestone")]
+
+
+def test_driver_skips_review_when_reviewer_not_configured(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "ok"
+    assert record.review is None
+    assert not (tmp_path / "reviews").exists()
 
 
 def test_review_failure_is_fail_closed_and_task_stays_active(tmp_path):
@@ -763,6 +784,60 @@ def test_step_limit_progress_review_has_no_decisions(tmp_path):
                for event in store.events())
 
 
+def test_milestone_done_triggers_progress_without_packaging_open_decision(
+    tmp_path,
+):
+    store = PlanStore(tmp_path)
+    seen = []
+
+    def executor(request):
+        decisions = (_decision("D1"),) if request.task.id == "T1" else ()
+        return StepOutcome(
+            ok=True, evidence=("ev",), decisions=decisions)
+
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()), executor,
+        decision_reviewer=lambda package: seen.append(package) or {},
+    )
+    assert _prepare(driver).status == "ready"
+    assert driver.run_step().status == "ok"
+    assert seen == []
+    assert driver.run_step().status == "ok"
+    assert len(seen) == 1
+    assert seen[0].trigger.kind == "progress"
+    assert "milestone done" in seen[0].trigger.reason
+    assert seen[0].decisions == ()
+    assert seen[0].trigger.pending_not_due == ("D1",)
+    assert driver.decision_queue.records[0].status == "tentative"
+    assert driver.run_step().status == "idle"
+    assert len(seen) == 1
+
+
+def test_budget_exhausted_triggers_progress_once_after_step(tmp_path):
+    store = PlanStore(tmp_path)
+    seen = []
+
+    def executor(request):
+        decisions = (_decision("D1"),) if request.task.id == "T1" else ()
+        return StepOutcome(
+            ok=True, evidence=("ev",), decisions=decisions)
+
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()), executor,
+        decision_reviewer=lambda package: seen.append(package) or {},
+    )
+    assert _prepare(
+        driver, draft=replace(_draft(), budget={"rounds": 1})).status == "ready"
+    assert driver.run_step().status == "ok"
+    assert len(seen) == 1
+    assert seen[0].trigger.kind == "progress"
+    assert "budget exhausted" in seen[0].trigger.reason
+    assert seen[0].decisions == ()
+    assert seen[0].trigger.pending_not_due == ("D1",)
+    assert driver.run_step().status == "budget_exhausted"
+    assert len(seen) == 1
+
+
 def test_progress_threshold_does_not_retrigger_every_step(tmp_path):
     store = PlanStore(tmp_path)
     seen = []
@@ -778,7 +853,9 @@ def test_progress_threshold_does_not_retrigger_every_step(tmp_path):
         for i in range(1, 5)
     )
     assert _prepare(
-        driver, draft=replace(_draft(), tasks=tasks)).status == "ready"
+        driver,
+        draft=replace(_draft(), tasks=tasks, budget={"rounds": 10}),
+    ).status == "ready"
     assert driver.run_step().status == "ok"
     assert driver.run_step().status == "ok"
     assert len(seen) == 1
