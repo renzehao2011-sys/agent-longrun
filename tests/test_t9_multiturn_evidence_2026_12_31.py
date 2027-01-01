@@ -17,6 +17,7 @@ def _files(root: pathlib.Path) -> set[str]:
         for path in root.rglob("*")
         if path.is_file()
         and path.name != "MANIFEST.sha256"
+        and path.name != "app.db"
         and "__pycache__" not in path.parts
         and ".pytest_cache" not in path.parts
         and path.suffix != ".pyc"
