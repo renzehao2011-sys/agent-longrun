@@ -1,0 +1,236 @@
+"""V11-T22-HITL: modes, risk review, exact authorization and lifecycle."""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+import t15_human
+from hitl import (
+    HitlError,
+    HitlGate,
+    HitlPolicy,
+    HitlStore,
+    OperationRequest,
+    RiskReviewError,
+    classify_operation,
+    operation_hash,
+)
+from hitl_risk_reviewer import (
+    _extract_json_object,
+    make_no_tool_risk_reviewer,
+)
+from human_queue import collect_human_items
+
+
+def _write(path="src/a.py"):
+    return OperationRequest(
+        "file.write", {"path": path}, side_effect="local", reversible=True)
+
+
+def _read(path="src/a.py"):
+    return OperationRequest(
+        "file.observe", {"path": path}, side_effect="none")
+
+
+def _verify(command=("pytest", "-q")):
+    return OperationRequest(
+        "command.verify", {"command": list(command)},
+        side_effect="local", reversible=True)
+
+
+def _allow(risk="R1"):
+    return {
+        "protocol": "hitl-risk-review-v1", "decision": "allow",
+        "risk": risk, "reason": "scoped and safe", "conditions": [],
+        "unknowns": [], "scope": {},
+    }
+
+
+def _reviewer(decision="allow", risk="R1"):
+    def review(_payload):
+        return {
+            "protocol": "hitl-risk-review-v1", "decision": decision,
+            "risk": risk, "reason": "test decision", "conditions": [],
+            "unknowns": [], "scope": {},
+        }
+    return review
+
+
+def test_risk_classification_fails_closed(tmp_path):
+    policy = HitlPolicy()
+    assert classify_operation(tmp_path, _read(), policy)[0] == "R0"
+    assert classify_operation(tmp_path, _write(), policy)[0] == "R1"
+    assert classify_operation(tmp_path, _verify(), policy)[0] == "R2"
+    assert classify_operation(
+        tmp_path, _write(".env"), policy)[0] == "R3"
+    assert classify_operation(
+        tmp_path, _write("../outside.py"), policy)[0] == "R3"
+    assert classify_operation(
+        tmp_path, OperationRequest(
+            "file.write", {"path": "src/a.py"}, side_effect="local",
+            reversible=False), policy)[0] == "R3"
+    assert classify_operation(
+        tmp_path, OperationRequest(
+            "file.write", {"path": "src/a.py"}, side_effect="external",
+            reversible=True), policy)[0] == "R3"
+    assert classify_operation(
+        tmp_path, OperationRequest("unknown.tool"), policy)[0] == "R3"
+    assert classify_operation(
+        tmp_path, _verify(("bash", "-c", "rm -rf .")), policy)[0] == "R3"
+    assert classify_operation(
+        tmp_path, _read(".env"), policy)[0] == "R3"
+
+
+def test_off_mode_is_noop_and_blocks_hard_redlines(tmp_path):
+    gate = HitlGate(tmp_path, mode="off")
+    assert gate.require(_write()).status == "allowed"
+    assert gate.require(_read(".env")).status == "blocked"
+    assert not (tmp_path / "hitl").exists()
+
+
+def test_ask_mode_exact_one_time_authorization(tmp_path):
+    store = HitlStore(tmp_path)
+    gate = HitlGate(
+        tmp_path, mode="ask", store=store, run_id="run-1", epoch="epoch-1")
+    first = gate.require(_write())
+    assert first.status == "pending" and first.request_id
+    store.approve(first.request_id, reason="human checked")
+    allowed = gate.require(_write())
+    assert allowed.status == "allowed"
+    assert allowed.authorization["granted_by"] == "user"
+    assert store.get(first.request_id)["status"] == "consumed"
+    second = gate.require(_write())
+    assert second.status == "pending"
+    assert second.request_id != first.request_id
+
+
+def test_auto_and_full_modes_use_independent_review(tmp_path):
+    seen = []
+    auto = HitlGate(
+        tmp_path / "auto", mode="auto", run_id="r", epoch="e",
+        reviewer=lambda payload: (seen.append(payload) or _allow("R1")))
+    assert auto.require(_write()).status == "allowed"
+    r2 = auto.require(_verify())
+    assert r2.status == "pending"
+    assert len(seen) == 1
+    assert auto.require(_read(".env")).status == "blocked"
+    assert len(seen) == 1
+
+    full = HitlGate(
+        tmp_path / "full", mode="full", run_id="r", epoch="e",
+        reviewer=lambda payload: _allow("R2"))
+    assert full.require(_verify()).status == "allowed"
+    assert full.require(_read(".env")).status == "blocked"
+
+
+def test_auto_reviewer_fail_closed_and_unattended_block(tmp_path):
+    bad = HitlGate(
+        tmp_path / "bad", mode="auto", run_id="r", epoch="e",
+        reviewer=lambda payload: {"protocol": "nope"})
+    assert bad.require(_write()).status == "blocked"
+
+    def boom(_payload):
+        raise RuntimeError("review timeout")
+
+    failing = HitlGate(
+        tmp_path / "failing", mode="auto", run_id="r", epoch="e",
+        reviewer=boom)
+    assert failing.require(_write()).status == "blocked"
+
+    unattended = HitlGate(
+        tmp_path / "unattended", mode="auto", run_id="r", epoch="e",
+        unattended=True, reviewer=_reviewer("ask_human"))
+    outcome = unattended.require(_write())
+    assert outcome.status == "blocked"
+    assert "unattended" in outcome.reason
+    assert HitlGate(
+        tmp_path / "none", mode="auto", run_id="r", epoch="e").require(
+            _write()).status == "blocked"
+
+
+def test_reviewer_scope_escalation_requires_human(tmp_path):
+    gate = HitlGate(
+        tmp_path, mode="full", run_id="r", epoch="e",
+        reviewer=lambda payload: _allow("R2"))
+    outcome = gate.require(_write())
+    assert outcome.status == "pending"
+
+
+def test_expiry_revoke_and_restart_invalidate_auth(tmp_path):
+    clock = [1000.0]
+    store = HitlStore(tmp_path)
+    gate = HitlGate(
+        tmp_path, mode="ask", store=store, run_id="r", epoch="e1",
+        now=lambda: clock[0])
+    pending = gate.require(_write())
+    store.approve(pending.request_id, reason="ok", now=clock[0])
+    clock[0] = 1301.0
+    expired = gate.require(_write())
+    assert expired.status == "pending"
+    assert store.get(pending.request_id)["status"] == "expired"
+
+    revoked = gate.require(_write())
+    store.approve(revoked.request_id, reason="ok", now=clock[0])
+    store.revoke(revoked.request_id, reason="no longer allowed", now=clock[0])
+    assert store.get(revoked.request_id)["status"] == "revoked"
+    interrupted = gate.require(_write())
+    assert interrupted.status == "pending"
+    restarted = HitlGate(
+        tmp_path, mode="ask", store=store, run_id="r", epoch="e2",
+        now=lambda: clock[0])
+    assert store.get(interrupted.request_id)["status"] == "expired"
+    assert restarted.require(_write()).status == "pending"
+
+
+def test_cli_list_approve_revoke_and_modify(tmp_path, capsys):
+    store = HitlStore(tmp_path)
+    gate = HitlGate(
+        tmp_path, mode="ask", store=store, run_id="r", epoch="e")
+    pending = gate.require(_write("src/a.py"))
+    assert any(item.kind == "hitl" for item in collect_human_items(tmp_path))
+    assert t15_human.main([
+        "hitl-list", "--root", str(tmp_path), "--json",
+    ]) == 0
+    assert pending.request_id in capsys.readouterr().out
+    assert t15_human.main([
+        "hitl-approve", "--root", str(tmp_path),
+        "--id", pending.request_id, "--reason", "ok",
+    ]) == 0
+    assert "approved" in capsys.readouterr().out
+    assert gate.require(_write("src/a.py")).status == "allowed"
+    amended = gate.require(_write("src/b.py"))
+    assert t15_human.main([
+        "hitl-modify", "--root", str(tmp_path),
+        "--id", amended.request_id,
+        "--params-json", '{"path":"src/c.py"}',
+    ]) == 0
+    new_id = capsys.readouterr().out.split("hitl amended: ", 1)[1].split()[0]
+    assert new_id != amended.request_id
+    assert store.get(amended.request_id)["status"] == "revoked"
+    assert gate.require(_write("src/c.py")).status == "pending"
+    assert t15_human.main([
+        "hitl-revoke", "--root", str(tmp_path),
+        "--id", new_id, "--reason", "stop",
+    ]) == 0
+    assert store.get(new_id)["status"] == "revoked"
+
+
+def test_no_tool_reviewer_adapter_is_strict():
+    good = _allow("R1")
+    calls = []
+
+    def call(system, user, budget):
+        calls.append((system, user, budget))
+        return {"text": json.dumps(good)}
+
+    reviewer = make_no_tool_risk_reviewer(call, "fake-model")
+    assert reviewer({"operation": {"kind": "file.write"}})["decision"] == "allow"
+    assert calls and "没有工具" in calls[0][0]
+    with pytest.raises(RiskReviewError):
+        _extract_json_object("not json")
+    with pytest.raises(RiskReviewError):
+        _extract_json_object('{"protocol":"hitl-risk-review-v1"}')
+    with pytest.raises(RiskReviewError):
+        _extract_json_object(json.dumps({
+            **good, "decision": "allow", "risk": "R3"}))

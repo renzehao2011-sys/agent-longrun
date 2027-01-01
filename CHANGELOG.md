@@ -34,7 +34,7 @@
   修 tool reviewer 增加“轮次用尽后一次无工具最终报告机会”后重跑，auto 与
   independent 在两个节点都 PROCEED、0 findings（失败现场保留在
   `attempt1-max-turns/`）。V11-O4-INDEP 机制完成，但默认仍为 `auto`，切换需
-  另立证据/用户确认。`./run.sh` 当前 **396 passed**。
+  另立证据/用户确认。`./run.sh` 当前 **405 passed**。
 - T24 agent-pap 6 任务补 8/2 vs 4/2 第 2 次重复采样（2027-01-01）：两组均
   6/6 done；8/2 两次 22/18 calls、weighted 3,906,796/2,704,396，4/2 两次
   27/22 calls、weighted 6,262,086/3,274,773，8/2 仍更低成本；n=2 仍小，
@@ -87,6 +87,10 @@
   `unavailable`/`partially_expired` 与 history authority；T9
   `requirements.current_authorization` 只取当前 REQUIREMENTS。新增
   `docs/T7_RECALL.md` 与 4 条测试；不改 accepted 夹具。
+- V11-T22-HITL（2027-01-01）：新增默认 off 的 HITL 操作审批内核
+  （ask/auto/full、R0–R3、无工具风险审查、精确哈希+epoch 授权、一次性/TTL/
+  撤销/重启失效、无人值守快速阻断）、`t15_human.py hitl-*` CLI 与文档；
+  当前未接入 T15 executor/T22 全自动，测试 9 条。
 
 ## [v1.0] - 2027-01-01
 

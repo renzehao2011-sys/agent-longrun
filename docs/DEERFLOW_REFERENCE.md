@@ -146,6 +146,11 @@ DeerFlow 的审批有 `Ask` / `Auto` / `Full`：`Auto` 会先做一次独立的�
 失效、无人值守 fail-closed”；不要把“用户曾同意某个工具/项目”扩大成无限
 授权，也不要让无人值守模式用等待人工替代明确 BLOCK。
 
+本仓已实现 `hitl.py`（Ask/Auto/Full、R0–R3、精确哈希+epoch 授权、撤销/过期、
+重启失效、无人值守快速阻断）、`hitl_risk_reviewer.py` 无工具风险审查、
+`t15_human.py hitl-*` CLI 与 `docs/T22_HITL.md`；默认 off，尚未接入当前 T15
+executor 或 T22 全自动状态机。
+
 ### 2.9 持久批次与子 agent 的恢复语义
 
 除了并发限制，DeerFlow 还提供批次 `depends_on`、完成后接续、租约和容量公平

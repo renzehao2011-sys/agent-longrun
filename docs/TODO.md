@@ -977,9 +977,19 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 - [ ] **V11-T10-DURABLE · 持久批次/委派恢复语义**
   - 并行子 agent 前先设计持久委派台账、依赖/lease、known-unknown 结果保守恢复、
     取消清理与每 run 上限；不自动重试结果不明的副作用。
-- [ ] **V11-T22-HITL · 风险分级审批与精确操作授权**
+- [x] **V11-T22-HITL · 风险分级审批与精确操作授权** ✅ 2027-01-01
   - 为 T22 设计 `Ask`/`Auto`/`Full`、独立的无工具风险审查、可撤销的精确操作
     授权、重启失效和无人值守不可等待；默认不启用，不改现有安全红线。
+  - 进度（2027-01-01）：新增 `hitl.py`：模式 `off`（默认）/`ask`/`auto`/`full`，
+    R0–R3 确定性风险分类（R3 硬红线含秘密/外部/不可逆/越界/未知，永不自动
+    通过）；`auto` 对 R1 调独立无工具风险审查，`full` 对 R1/R2 调审查，R2
+    在 `ask/auto` 仍需人工；`unattended` 需要人工时立即 blocked。授权绑定
+    `run_id+epoch+operation_hash`、一次性、TTL；支持 approve/reject/revoke/
+    amend；新 gate 轮换 epoch 使旧 pending/approved 全部失效；状态在
+    `<root>/hitl/`（run/state/journal，脱敏+截断+文件锁）。新增
+    `hitl_risk_reviewer.py` 严格 JSON 无工具审查、`t15_human.py hitl-*` CLI、
+    `human_queue` 展示、`docs/T22_HITL.md` 与 `tests/test_hitl.py` 9 条。本轮
+    不接当前 T15 executor、不做 T22 全自动状态机；默认 off 不创建状态。
 
 #### P2：真实项目/长程证据缺口
 
@@ -1264,13 +1274,22 @@ pitfall: 过期条目 raw 仍留档（审计用），bypass 需审计；scope �
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；T9 不把 archive history 当当前授权。
 -->
 
+<!-- handoff
+step: v11-t22-hitl-2027-01-01
+progress: 新增 hitl.py：默认 off、ask/auto/full；R0 只读、R1 可回滚写、R2 本地 verify 命令、R3 硬红线（秘密/外部/不可逆/越界/未知），R3 永不自动通过。独立无工具风险审查 hitl_risk_reviewer.py（严格 hitl-risk-review-v1 JSON，非法/空/异常 fail-closed，可挂 cost ledger）；auto 对 R1、full 对 R1/R2 自动审查，R2 在 ask/auto 仍需人工；unattended 需要人工立即 blocked。授权绑定 run_id+epoch+operation_hash，一次性、TTL、approve/reject/revoke/amend；新 gate 轮换 epoch 使旧 pending/approved 失效；状态在 hitl/（run/state/journal，脱敏、截断、文件锁）。扩展 t15_human.py hitl-* 与 human_queue 展示；docs/T22_HITL.md；tests/test_hitl.py 9 条；离线门禁 405 passed。本轮未改 T15 executor、未做 T22 全自动状态机。
+decision: 按已确认的 3 个默认执行：Full 仍强制独立风险审查且 R3 永不通过；重启轮换 epoch 使全部旧授权失效；先做可复用 HITL 内核+CLI+离线测试，T22 全自动接线放后续；默认 off 不创建 HITL 状态。
+why: 把风险审查与执行分离、按精确操作/一次性/TTL/epoch 授权，既能支持未来 T22 无人值守，也不改变现有 T15 默认安全路径。
+pitfall: 当前没有任何 T15/T22 runtime 调用 HitlGate，所以不是端到端操作审批验收；R1/R2/R3 分类只覆盖 file read/write/command verify 三类，未知工具默认 R3；风险审查是独立模型调用但未在真实模型下做质量/误判评估；hitl 状态含脱敏参数但审计 journal 仍可能含操作摘要；CLI 修改参数只生成新 pending，不自动执行；R3 不是人类可覆盖项。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；默认 HITL off，不改现有 T15 executor 路径；不把 HITL 审查当完成判定权威。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**396 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**405 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1314,6 +1333,10 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
 - V11-T7-RECALL（2027-01-01）：`ContextArchive.recall/read` offset 分页、
   scope 过滤、可选 retention_limit、unavailable/partially_expired；T9
   `current_authorization` 与 archive history 分离；测试 4 条。
+- V11-T22-HITL（2027-01-01）：HITL 内核（off/ask/auto/full、R0–R3、
+  精确哈希+epoch 一次性授权、approve/reject/revoke/amend、TTL、重启失效、
+  无人值守快速阻断）、无工具风险审查适配器、`t15_human.py hitl-*` CLI 与
+  文档；默认 off，未接 T15 executor/T22 全自动；测试 9 条。
 - T15 真实长任务稳定性修复（2026-12-30）：截断预算重试/半截响应不执行、
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务
