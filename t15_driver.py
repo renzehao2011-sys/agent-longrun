@@ -12,7 +12,9 @@ import pathlib
 import time
 import json
 import base64
+import hashlib
 import re
+import shlex
 import copy
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping, Sequence
@@ -36,6 +38,7 @@ from goal_drift import (
     LEVEL_REVISE,
     LEVEL_WARN,
 )
+from hitl import OperationRequest
 from operation_log import OperationLog
 from plan_state import Plan, PlanStore, Task, project_window, validate_plan
 from planning_loop import PlanDraft, PlanningResult, run_initial_planning
@@ -184,6 +187,7 @@ class T15Driver:
         cost_warn_ratio: float = 0.8,
         drift_monitor: GoalDriftMonitor | None = None,
         drift_policy: DriftPolicy | None = None,
+        hitl_shadow: Any | None = None,
     ) -> None:
         if review_mode not in ("every_step", "milestone"):
             raise ValueError("review_mode must be every_step or milestone")
@@ -198,6 +202,7 @@ class T15Driver:
         self.cost_ledger = cost_ledger
         self.cost_context = cost_context
         self.cost_warn_ratio = cost_warn_ratio
+        self.hitl_shadow = hitl_shadow
         self._budget_warned: set[tuple[int, str]] = set()
         self.short_planner = short_planner
         # T9 execution-phase clarification callbacks are populated by prepare()
@@ -483,6 +488,48 @@ class T15Driver:
             "pre": encoded(outcome.pre_images),
             "post": encoded(outcome.post_images),
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    def _record_hitl_shadow(self, task: Task, outcome: StepOutcome) -> None:
+        """Record operation-level risk in shadow mode; never block execution."""
+        gate = self.hitl_shadow
+        if gate is None:
+            return
+        try:
+            post = dict(outcome.post_images)
+            for rel in outcome.changed_paths:
+                value = post.get(rel)
+                digest = (
+                    hashlib.sha256(value).hexdigest()[:16]
+                    if isinstance(value, (bytes, bytearray)) else "")
+                gate.observe(OperationRequest(
+                    "file.write",
+                    {"path": rel, "content_hash": digest,
+                     "task_id": task.id},
+                    scope={"task_id": task.id},
+                    actor="executor", reason=outcome.note or "",
+                    evidence_refs=(f"task:{task.id}",),
+                    side_effect="local", reversible=True,
+                ))
+            if outcome.ok and task.verify:
+                try:
+                    command = shlex.split(task.verify)
+                except ValueError:
+                    command = task.verify.split()
+                if command:
+                    gate.observe(OperationRequest(
+                        "command.verify",
+                        {"command": command, "task_id": task.id},
+                        scope={"task_id": task.id},
+                        actor="executor", reason=outcome.note or "",
+                        evidence_refs=(f"task:{task.id}",),
+                        side_effect="local", reversible=True,
+                    ))
+        except Exception as exc:  # shadow must not change the run result
+            self.operation_log.record(
+                "hitl.shadow_failed",
+                zh=f"任务 {task.id} 的 HITL 影子记录失败：{type(exc).__name__}: {exc}。",
+                en=f"HITL shadow recording failed for task {task.id}: {type(exc).__name__}: {exc}.",
+            )
 
     def _load_source_history(self, task_id: str) -> dict | None:
         path = self._source_history_path(task_id)
@@ -1096,6 +1143,7 @@ class T15Driver:
             retention_signals=self._retention_signals(plan),
         )
         outcome = self.executor(request)
+        self._record_hitl_shadow(task, outcome)
         self._save_source_history(task, outcome)
         self.decision_tokens += max(0, int(outcome.tokens_used))
         self._persist_decisions()

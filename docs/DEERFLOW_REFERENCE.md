@@ -143,6 +143,10 @@ DeerFlow 的审批有 `Ask` / `Auto` / `Full`：`Auto` 会先做一次独立的�
 失效、无人值守 fail-closed”；不要把“用户曾同意某个工具/项目”扩大成无限
 授权，也不要让无人值守模式用等待人工替代明确 BLOCK。
 
+本仓已在独立 wip 分支实现 `hitl.py`（off/shadow/ask/auto/full、R0–R3、
+精确操作授权与生命周期）、无工具风险审查、CLI，以及 T15 可选 shadow 记录；
+默认 off，执行前授权接线和 T22 全自动仍待后续。
+
 ### 2.9 持久批次与子 agent 的恢复语义
 
 除了并发限制，DeerFlow 还提供批次 `depends_on`、完成后接续、租约和容量公平

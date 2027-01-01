@@ -23,7 +23,7 @@
 | Item | Status |
 |---|---|
 | Release | **v1.1**, 2027-01-01, tag `v1.1` |
-| Offline gate | **387 passed** (`./run.sh`, no real model calls; includes document-link checks) |
+| Offline gate | **399 passed** (`./run.sh`, no real model calls; includes document-link checks) |
 | Scope | Core optimizations: T15-R6/R7, opt-in independent O4 reviewer, P2 real evidence, run tools/summary/OBS-RECEIPT; later candidate experiments are not part of this release |
 | Real-project acceptance | **T15 / official R2 accepted**: agent-longrun `d70e62a` 4/4 done, 4/4 O4 PROCEED, 41 tests; agent-pap `eb61947` 6/6 done after review-driven rework, latest O4 all PROCEED, 54 tests; user-confirmed 2027-01-01 |
 | Review baseline | **T20 21-case** baseline closed: auto 62/63, model 61/63; false positives 0/36, action 63/63 |
@@ -33,7 +33,7 @@
 > [!NOTE]
 > v1.1 results come from fixed, reviewable real-model evidence in this repository.
 > Real-model experiments are not part of the offline gate; the offline gate runs only
-> this repository’s tests and document-link checks (currently 387 passed).
+> this repository’s tests and document-link checks (currently 399 passed).
 
 ## Why This Project
 
@@ -147,7 +147,7 @@ Full index: [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-1
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # offline tests, no real model calls; currently 387 passed
+./run.sh                    # offline tests, no real model calls; currently 399 passed
 ```
 
 The offline gate covers code tests and document-link checks only; it does not call a real model, QFP, or long tasks.
@@ -284,6 +284,7 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 | [docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md) | pre-release checks for offline gate, version, tags, and evidence |
 | [docs/DEERFLOW_REFERENCE.md](./docs/DEERFLOW_REFERENCE.md) | DeerFlow 2.0 reference notes (mechanisms and boundaries) |
 | [docs/INDEPENDENT_O4_REVIEWER.md](./docs/INDEPENDENT_O4_REVIEWER.md) | independent-process read-only O4 reviewer design and boundaries |
+| [docs/T22_HITL.md](./docs/T22_HITL.md) | HITL risk grading, exact authorization, and shadow auditing |
 
 ## License
 

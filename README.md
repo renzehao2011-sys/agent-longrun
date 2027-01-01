@@ -22,7 +22,7 @@
 | 项目 | 状态 |
 |---|---|
 | 发布 | **v1.1**，2027-01-01，tag `v1.1` |
-| 离线门禁 | **387 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
+| 离线门禁 | **399 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
 | 本版范围 | 核心优化：T15-R6/R7、独立 O4 reviewer（opt-in）、P2 真实证据补齐、运行工具/摘要/OBS-RECEIPT；后续候选实验不纳入本版 |
 | 真实项目验收 | **T15/官方 R2 通过**：agent-longrun `d70e62a` 4/4 done、4/4 O4 PROCEED、41 tests；agent-pap `eb61947` 经审查驱动返工后 6/6 done、最新 O4 全 PROCEED、54 tests；用户 2027-01-01 确认 |
 | 审查基线 | **T20 21-case** 基线收口：auto 62/63、model 61/63；假阳性 0/36、action 63/63 |
@@ -31,7 +31,7 @@
 
 > [!NOTE]
 > v1.1 的结论来自仓库中已固定、可复核的真实模型证据。真实模型实验不进入
-> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 387 passed）。
+> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 399 passed）。
 
 ## 为什么做这个
 
@@ -143,7 +143,7 @@ T24/T9/T19 真实证据和运行工具/摘要/回执；默认执行栈未变。
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # 离线测试，不调用真实模型；当前 387 passed
+./run.sh                    # 离线测试，不调用真实模型；当前 399 passed
 ```
 
 离线门禁只覆盖代码测试与文档链接检查，不会调用真实模型、QFP 或长任务。
@@ -280,6 +280,7 @@ docs/                设计、协议、证据索引、待办和历史审计
 | [docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md) | 发布前离线门禁、版本、tag 与证据复核 |
 | [docs/DEERFLOW_REFERENCE.md](./docs/DEERFLOW_REFERENCE.md) | DeerFlow 2.0 参考笔记（机制借鉴与边界） |
 | [docs/INDEPENDENT_O4_REVIEWER.md](./docs/INDEPENDENT_O4_REVIEWER.md) | 独立进程只读 O4 reviewer 设计与边界 |
+| [docs/T22_HITL.md](./docs/T22_HITL.md) | HITL 风险分级、精确授权与影子审计 |
 
 ## License
 

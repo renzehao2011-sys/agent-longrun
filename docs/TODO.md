@@ -543,6 +543,15 @@ pitfall: 候选提交仍在 main 历史中（已 revert，不在 v1.1 tree）；
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；v1.1 不包含后续候选实验。
 -->
 
+<!-- handoff
+step: v11-t22-hitl-shadow-2027-01-02-wip
+progress: 在本地 wip/t22-hitl-2027-01-02 分支从 v1.1 拆出 HITL（hitl.py/hitl_risk_reviewer.py/CLI/tests），新增 shadow 仅记录模式与可选 T15 接线：T15Driver(hitl_shadow=...) 在 executor 返回后记录 changed paths 的 file.write（含 post 内容摘要）和成功 verify 的 command.verify；t15_cli.py --hitl-shadow 显式开启。影子失败只写 hitl.shadow_failed 日志，不改变执行结果；默认 off。HITL 测试 12 条；branch 未推送、不在 v1.1。
+decision: 先做安全前置和影子审计，不把 require() 接到执行前 mutation 边界；R3/授权语义保持，shadow 只观察不授权；不把 T7/file criteria 等其他候选带进本分支。
+why: 在 T22 全自动前先验证操作风险分类和授权生命周期，同时保持 v1.1 默认路径不变；影子记录可为接真实执行前审批提供操作样本。
+pitfall: shadow 记录的是执行后事实，不是执行前阻断；R1/R2/R3 分类对 file.write/command.verify 做静态判断，未含完整内容/权限证明；T15 verify 仅成功的 task 记录；默认不启用；不发真实安全审批结论。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；wip 分支不推送；v1.1 发布线保持干净。
+-->
+
 ## 依赖顺序
 
 ```
@@ -966,9 +975,17 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 - [ ] **V11-T10-DURABLE · 持久批次/委派恢复语义**
   - 并行子 agent 前先设计持久委派台账、依赖/lease、known-unknown 结果保守恢复、
     取消清理与每 run 上限；不自动重试结果不明的副作用。
-- [ ] **V11-T22-HITL · 风险分级审批与精确操作授权**
+- [x] **V11-T22-HITL · 风险分级审批与精确操作授权** ✅ 2027-01-01（wip 安全前置分支）
   - 为 T22 设计 `Ask`/`Auto`/`Full`、独立的无工具风险审查、可撤销的精确操作
     授权、重启失效和无人值守不可等待；默认不启用，不改现有安全红线。
+  - 进度（2027-01-01，当前仅在本地 `wip/t22-hitl-2027-01-02`，未推送、
+    不在 v1.1）：从 v1.1 拆出 HITL 内核/风险审查/CLI；新增 `shadow` 仅记录
+    模式：`HitlGate.observe`/`store.record_shadow` 返回 `shadowed`、不授予
+    授权、不拦截执行。新增可选 `T15Driver(hitl_shadow=...)` 与
+    `t15_cli.py --hitl-shadow`：executor 返回后记录 changed paths 的
+    `file.write`（含 post 内容摘要）和成功 verify 的 `command.verify`；影子
+    失败只写 `hitl.shadow_failed` 操作日志，不改变结果。默认 off、未接执行前
+    审批；HITL 测试 12 条；不改 accepted 夹具。
 
 #### P2：真实项目/长程证据缺口
 
@@ -1241,7 +1258,7 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**387 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**399 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；

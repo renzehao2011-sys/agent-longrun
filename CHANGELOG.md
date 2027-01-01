@@ -1,5 +1,14 @@
 # 变更记录
 
+## [Unreleased]
+
+- V11-T22-HITL 安全前置（wip 分支，未推送、未进入 v1.1）：从 v1.1 拆出
+  HITL 内核/风险审查/CLI 与测试，新增 `shadow` 仅记录模式与可选的
+  `t15_cli.py --hitl-shadow` / `T15Driver(hitl_shadow=...)` 执行后影子审计
+  （changed paths 的 `file.write` + 内容摘要、成功 verify 的
+  `command.verify`）；影子失败只记操作日志，不改变执行结果。默认 off；
+  12 条 HITL 测试。真实执行前审批接线与 T22 全自动仍待后续。
+
 ## [v1.1] - 2027-01-01
 
 主题：**核心优化与证据补齐**——工程护栏、T15-R6/R7、独立只读 O4

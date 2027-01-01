@@ -75,6 +75,8 @@ def main(argv=None) -> int:
                         help="explicit extra writable path pattern (repeatable; denylist still wins)")
     parser.add_argument("--allow-signature-change", action="store_true",
                         help="allow explicit function signature changes in this run")
+    parser.add_argument("--hitl-shadow", action="store_true",
+                        help="record HITL operation shadow requests (never blocks)")
     parser.add_argument("--env-file", default="/root/.config/pap/.env")
     parser.add_argument("--run-id", default=None,
                         help="explicit cost/run id; starts a new independent run")
@@ -95,6 +97,7 @@ def main(argv=None) -> int:
         allow_signature_change=args.allow_signature_change,
         review_mode=args.review_mode,
         run_id=args.run_id,
+        hitl_shadow=args.hitl_shadow,
     )
     prepare_kwargs = {}
     if args.headless:

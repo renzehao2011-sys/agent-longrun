@@ -23,6 +23,7 @@ from core.executor import make_step_executor
 from core.system import DEFAULT_EXECUTOR_SLOT
 from cost_ledger import CostContext, CostLedger, tracked_call
 from gate_adapter import GateManifest
+from hitl import HitlGate, HitlPolicy
 from plan_state import PlanStore
 from planner_adapter import make_initial_planner, make_short_planner
 from reviewer_adapter import make_model_reviewer
@@ -110,6 +111,7 @@ def build_t15_runtime(
     historian_min_entries: int = DEFAULT_HISTORIAN_MIN_ENTRIES,
     historian_keep_entries: int = DEFAULT_HISTORIAN_KEEP_ENTRIES,
     max_turns: int = 12,
+    hitl_shadow: bool = False,
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
     clarify_mod = importlib.import_module("workflow.clarify")
@@ -197,11 +199,18 @@ def build_t15_runtime(
                 if attempt == QUESTIONER_MAX_ATTEMPTS - 1:
                     raise
 
+    shadow_gate = None
+    if hitl_shadow:
+        shadow_gate = HitlGate(
+            root_path, mode="shadow", policy=HitlPolicy(),
+            run_id=getattr(ledger, "run_id", run_id),
+            unattended=headless)
     driver = T15Driver(
         root_path, PlanStore(root_path), manifest, executor,
         reviewer=reviewer, short_planner=short, headless=headless,
         review_mode=review_mode, cost_ledger=ledger,
         cost_context=context,
+        hitl_shadow=shadow_gate,
     )
     if allow_paths:
         driver.store.append_event(
