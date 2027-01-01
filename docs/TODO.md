@@ -839,6 +839,102 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | P4（已收口） | `T20` 主 corpus 扩充/冻结 | ✅ 2027-01-01 | 已冻结为 21-case；不加入 6 clean/新真实 diff；不按模型当前输出改 expected。 |
 | P5 | 可选/后置 | — | `STRUCTURED-OUTPUT-AB2` 剩余（正式 json_schema）、`OUTPUT-TOOL-CALLING-2`、报告层 `OUTPUT-AB-C-REPORT5`、T15-R6/R7、T22/T10/T26 等不做默认接入。 |
 
+### v1.0 后详细待做清单（2027-01-01 规划）
+
+> 原则：先补工程护栏和已知 correctness 缺口，再做独立 O4，再补真实项目证据；
+> 不先改 T24 默认 8/2，不按模型输出改 expected，不移动已有 tag。
+> 这里列的是待做计划，未开始项不能写成已完成。
+
+#### P0：工程护栏（先做）
+
+- [ ] **V11-CI-1 · 离线 CI**
+  - 新增 `.github/workflows/ci.yml`：Python 3.12，`pip install -r requirements.txt`，运行 `./run.sh`；不调用真实模型。
+  - 新增文档链接检查（`README.md` / `README.en.md` / Notebook / 本地 docs 引用的相对链接），避免 README 重写后出现断链。
+  - 新增 `docs/RELEASE_CHECKLIST.md`：离线门禁、版本号、tag、证据入口、known variance、旧 tag 不移动。
+  - 完成标准：push/PR 上 CI 绿；`./run.sh` 仍全绿；链接检查通过。
+  - 规模：S。依赖：无。
+
+#### P1-A：T15 已知接线缺口
+
+- [ ] **V11-T15-R6 · O4 key-node triggers 接线**
+  - 核对 `checkpoint_review.review_triggers` 的 commit / merge / changed_goal / failures / budget / error / irreversible 等条件与 T15 协议的实际需求。
+  - 需要的条件接入 driver 并在对应节点触发生成审查；不需要的条件明确缩范围/删除不可达声明，不保留“文档有、实际不可达”的状态。
+  - 补 driver/checkpoint_review 集成测试，覆盖“该触发”和“不该触发”；补真实/受控 runtime 场景证据。
+  - 完成标准：文档列出的每个 trigger 都有可达路径或被删除；测试覆盖触发与不触发；不增加无意义的每步审查成本。
+  - 规模：M。依赖：无。
+- [ ] **V11-T15-R7 · DecisionGate milestone/budget 触发接线**
+  - 核对 `milestone_done` / `budget_exhausted` 是否应触发 progress 验收；需要则接线，不需要则删除不可达参数和文档。
+  - 补 DecisionGate/driver 集成测试；确认不会重复打包同一批 open decisions。
+  - 完成标准：参数可达且语义与 O6 一致；无重复触发；测试覆盖。
+  - 规模：S–M。依赖：无。
+
+#### P1-B：独立 O4 reviewer（v1.1 核心方向）
+
+- [ ] **V11-O4-INDEP · 真实工具型/独立进程只读 reviewer**
+  - 设计独立的只读 reviewer 接口：独立上下文/进程、只读读取代码与证据、禁止写；输出仍遵守 `checkpoint-review-v1`（findings / preserve / assumption_check / verdict）。
+  - 区分为可选的 `reviewer_kind`（先实验性），默认 `auto` 不变；故障必须 fail-closed。
+  - 在 T20 21-case 上对比 model / auto / 独立 reviewer 的完整匹配、假阳性、成本；在两条真实项目上做受控复核。
+  - 完成标准：独立 reviewer 不能写工作区；协议校验和成本记账完整；对比证据入 `acceptance/`；默认切换需另立证据和用户确认。
+  - 规模：L。依赖：V11-T15-R6/R7 的触发语义、CI 护栏。
+
+#### P2：真实项目/长程证据缺口
+
+- [ ] **V11-T24-REAL2 · T24 更多真实数据**
+  - 补至少 1 个新真实项目（或新的独立任务集）与压力窗口/长轨迹；agent-pap 6 任务补 8/2 vs 4/2 重复。
+  - 记录完成率、weighted 成本、archive/compaction、失败点；继续遵守“默认 8/2，不用单次样本改阈值”。
+  - 完成标准：证据入 `acceptance/`；只在数据支持时再讨论默认阈值。
+  - 规模：M–L（真实模型成本）。依赖：无（长期监控）。
+- [ ] **V11-T9-NATURAL · T9 真实项目自然触发**
+  - 构造有真实歧义的任务，尽量使用真实 questioner 提问与真实 planner（不靠受控 gap 才进入第二轮），验证两轮以上或执行期再次澄清。
+  - 检查 `REQUIREMENTS.md`/`ASK_QUEUE.md`、A1/A2 不覆盖、任务 `requirement_refs` 和执行结果一致。
+  - 完成标准：真实项目/真实任务的 T9 多轮证据；若自然触发率低，记录原因，不强行制造。
+  - 规模：M。依赖：无。
+- [ ] **V11-T19-NATURAL · T19 真实项目目标偏离触发**
+  - 在真实 runtime 中构造/等待 WARN、REVISE、HUMAN 的真实触发，验证审批、返工、reproject 和恢复。
+  - 记录真实触发频率和误报/漏报；继续保留真实 full runtime 0 drift 基线。
+  - 完成标准：至少一条真实触发链的完整证据；不把确定性 stub 验收替代真实观察。
+  - 规模：M。依赖：T15-R6/R7 的触发语义。
+- [ ] **V11-T20-INDEP · T20 独立 holdout / reviewer 对比**
+  - 只增加由人工确认标签的新 holdout；不按模型输出改 expected，不把 R2 T2 重新塞回主 corpus。
+  - 可结合 V11-O4-INDEP 对比独立 reviewer 与 auto/model；记录 known variance，而不是追求单次 100%。
+  - 完成标准：新增语料有独立来源/人工标签，或形成多轮波动报告。
+  - 规模：M。依赖：独立 reviewer 可选。
+
+#### P3：可观测性/复跑体验
+
+- [ ] **V11-RUN-TOOL · 通用真实项目复跑工具**
+  - 把目前散落在 `acceptance/` 的完整 runtime 复跑流程整理成单命令工具（复用现有 `tools/rerun_real.py` / T15 runtime），输出 plan、成本、review、测试摘要。
+  - 完成标准：dry-run 可重建工作区；真实运行需显式启用；证据默认不入离线门禁。
+  - 规模：M。依赖：无。
+- [ ] **V11-OBS-1 · 运行摘要/成本视图**
+  - 基于现有 `cost.jsonl`、`plan.events`、review queue，输出每次运行的一页摘要（steps/calls/weighted tokens/verdict/failures）；不新增费用估算模型，除非有数据。
+  - 完成标准：CLI/工具可重复生成摘要，不改变现有状态格式。
+  - 规模：S–M。依赖：无。
+
+#### 后置/可选（不在本轮默认接入）
+
+- [ ] **V11-T22** · 全自动长程模式（显式 opt-in）：等独立 O4、T19/T20 稳定后再做；安全/保密/不可逆硬红线保留。
+- [ ] **V11-T10** · 并行子 agent：最后做，等成本/并发状态安全结论。
+- [ ] **V11-T26** · 参考信息缺失时联网搜索：默认关闭/显式配置，需来源记录。
+- [ ] **V11-OUTPUT** · `STRUCTURED-OUTPUT-AB2` 剩余、`OUTPUT-TOOL-CALLING-2`、`OUTPUT-AB-C-REPORT5`。
+- [ ] **V11-DEFERRED** · T15-F1/F2/F3、T31-b3、T31-c10 等已登记 deferred 项。
+
+#### 护栏（不满足则不宣称）
+
+- accepted A/B/C 夹具不改；不按模型当前输出改 T20 expected；不移动已有 tag。
+- 默认 historian 8/2、reviewer auto、executor_role/text 未经证据不改。
+- 真实模型/CI 分离：CI 只跑离线测试；真实模型结果固定在 `acceptance/`。
+- T15-R6/R7 若选择不接入，必须删除不可达声明/参数并更新文档，不能留着“看似支持”。
+
+<!-- handoff
+step: v1.0-post-backlog-2027-01-01
+progress: 用户批准 v1.0 后方向并要求详细待做清单；列出 P0 工程护栏（CI/链接检查/发布清单）、P1-A T15-R6/R7、P1-B 独立只读 O4、P2 T24/T9/T19/T20 真实证据、P3 通用复跑/摘要、后置 T22/T10/T26 等；当前均未开始，v1.0 已发布、tag 未移动。
+decision: 先工程护栏和 correctness 接线，再独立 O4，再扩真实项目证据；T24 默认 8/2 不因新样本前的猜测改变；不按模型输出改标签。
+why: v1.0 已发布，眼下最大缺口是“独立审查/关键触发是否真正可达”和长期证据；这些比继续加 T24 样本或调 prompt 更影响可信度。
+pitfall: T15-R6/R7 仍是 Open；独立 reviewer 不是已有 auto；T24/T9/T19/T20 的更多真实证据仍需时间；清单是计划，不是完成。
+constraint: 不改 accepted A/B/C；不移动已有 tag；不宣称清单已完成；真实模型不入离线门禁。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
