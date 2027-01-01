@@ -25,8 +25,14 @@
   协议代理模型调用、父进程成本记账、只读工具/隔离 pytest、凭据不传入 worker、
   失败/超时/非法报告 fail-closed）；T15 runtime/CLI、QFP、rerun_real 支持
   `reviewer_kind="independent"`，默认仍为 `auto`。新增测试与受控证据
-  `acceptance/v11-o4-indep-2027-01-01/`，`./run.sh` 当前 **368 passed**。
-  T20 21-case 三模式真实对比与两条真实项目复核仍待跑，暂不切换默认。
+  `acceptance/v11-o4-indep-2027-01-01/`。真实 T20 21-case 对比：independent
+  61/63、假阳性 0/36、action 63/63、112 calls/446252/148997、errors=0；
+  首次完整运行因 `finish_reason=length` 截断 fail-closed，修复 tool reviewer
+  预算重试后重跑（失败现场保留在 `acceptance/t20-21case-indep-2027-01-01/attempt1-truncation/`）。
+  两条真实项目复核（`acceptance/v11-o4-indep-recheck-2027-01-01/`）：auto
+  两个最终节点都 PROCEED；independent 两个节点都在默认 6 轮内 fail-closed，
+  工作区未改。因此仍不标记完成、不切换默认。`./run.sh` 当前
+  **371 passed**。
 
 ## [v1.0] - 2027-01-01
 

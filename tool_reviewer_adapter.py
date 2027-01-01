@@ -502,6 +502,7 @@ def make_tool_model_reviewer(
     max_tokens: int = 2500,
     max_turns: int = 6,
     max_tool_calls: int = 12,
+    max_budget: int = 16000,
     toolbox_kwargs: Mapping[str, Any] | None = None,
 ) -> Callable[[ReviewRequest], Mapping]:
     fn = call or default_model_call(model)
@@ -512,10 +513,24 @@ def make_tool_model_reviewer(
         transcript: list[str] = []
         prompt = _tool_prompt(base_prompt, transcript, initial=True)
         used = 0
+        budget = int(max_tokens)
+        cap = max(int(max_budget), budget)
         last_error: Exception | None = None
         for _turn in range(max(1, max_turns)):
-            out = fn(TOOL_REVIEWER_SYSTEM, prompt, max_tokens)
+            out = fn(TOOL_REVIEWER_SYSTEM, prompt, budget)
             text = out.get("text", "") if isinstance(out, dict) else str(out)
+            finish_reason = (
+                str(out.get("finish_reason", "") or "")
+                if isinstance(out, dict) else ""
+            )
+            if finish_reason == "length":
+                budget = min(cap, max(budget * 2, 8000))
+                transcript.append(
+                    "上一次输出被 max_tokens 截断（finish_reason=length）；"
+                    "请压缩推理或拆分工具调用，最终只给出完整 "
+                    "checkpoint-review-v1 JSON 对象。")
+                prompt = _tool_prompt(base_prompt, transcript)
+                continue
             calls, call_errors = parse_tool_calls(text)
             if calls:
                 if used + len(calls) > max_tool_calls:

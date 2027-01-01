@@ -180,6 +180,27 @@ def test_tool_reviewer_is_fail_closed_on_invalid_report(tmp_path):
         reviewer(_request(root))
 
 
+def test_tool_reviewer_retries_truncated_output_with_larger_budget(tmp_path):
+    root = tmp_path / "root"
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "a.py").write_text(
+        "def f():\n    return 2\n", encoding="utf-8")
+    budgets = []
+
+    def call(system, user, budget):
+        budgets.append(budget)
+        if len(budgets) == 1:
+            return {"text": '{"protocol": "checkpoint-review-v1"',
+                    "finish_reason": "length"}
+        return {"text": json.dumps(REPORT, ensure_ascii=False),
+                "finish_reason": "stop"}
+
+    reviewer = make_tool_model_reviewer(call=call, max_turns=3)
+    out = reviewer(_request(root))
+    assert out["verdict"] == "PROCEED"
+    assert budgets == [2500, 8000]
+
+
 def test_tool_suite_hides_context_and_truncated_tail_from_prompt_only():
     cases = {case.id: case for case in build_tool_cases()}
     checks = (

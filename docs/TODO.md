@@ -903,8 +903,14 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
     身份覆盖、失败/超时 fail-closed、凭据不传入 worker）；T15 runtime/CLI、
     QFP、rerun_real 支持 `reviewer_kind="independent"`，默认 `auto` 不变。
     新增测试与受控证据 `acceptance/v11-o4-indep-2027-01-01/`（stub，无真实
-    模型）。T20 21-case 三模式真实对比与两条真实项目受控复核待跑，暂不宣称
-    完成或切换默认。
+    模型）。真实 T20 21-case 对比（2027-01-01）：independent 61/63、假阳性
+    0/36、action 63/63、112 calls/446252/148997、errors=0；首次因
+    `finish_reason=length` 截断 fail-closed，修复 tool reviewer 预算重试后
+    重跑，失败现场在 `acceptance/t20-21case-indep-2027-01-01/attempt1-truncation/`。
+    两条真实项目复核：auto 在两个最终节点都 PROCEED；independent 两个节点
+    均在默认 6 轮内 fail-closed（工作区未改）。因此仍**不标记完成、不切换
+    默认**；下一步需调 independent 轮次/工具预算或安全 fallback 后重跑真实
+    项目复核。
 
 #### 参考实现调研（2027-01-01）
 
@@ -1012,13 +1018,22 @@ pitfall: 子进程不是 OS 沙箱，worker 运行同用户可信代码；模型
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；用户确认前不切换默认 reviewer。
 -->
 
+<!-- handoff
+step: v11-o4-indep-t20-recheck-2027-01-01
+progress: 完成 T20 21-case independent reviewer 真实对比与两条真实项目受控复核，并修一个截断 bug。T20：63 trials，independent 完整匹配 61/63、假阳性 0/36、action 63/63、检出 25/27、定位召回 28/30、定位精确 28/28、严重度 16/18；112 calls、446252/148997 tokens、errors=0、weighted 7,896,102；失败为 real_c_mod3_before_test r0/r1 漏 test-evidence。首次完整运行在约 106 calls 后因 tool reviewer 未处理 finish_reason=length（最后 tokens_out=5000）fail-closed；修 tool_reviewer_adapter 在 length 时提升预算 2500→8000→…上限 16000，重跑成功；失败现场 acceptance/t20-21case-indep-2027-01-01/attempt1-truncation/。真实项目复核（acceptance/v11-o4-indep-recheck-2027-01-01/）：agent-longrun T4 与 agent-pap T6，auto 都 PROCEED（T4 0 findings，T6 0 findings）；independent 两个节点都在 6 轮内 fail-closed（一个未结束工具循环，一个最后无 JSON），门禁都 pass、工作区 hash 不变；成本 14 calls/174089/14279。
+decision: independent 仍为 opt-in，默认 auto 不变；不因 T20 61/63 或真实项目 fail-closed 失败而改 expected 或删 case；真实项目复核失败作为真实证据保留，暂不把 V11-O4-INDEP 标完成。
+why: T20 61/63 达到 ≥90% 基线但低于 auto 62/63，且真实项目出工具循环轮次上限，证据不足以证明可替换默认；fail-closed 失败（没有误 PROCEED）比强行出报告更符合 O4 审计要求。
+pitfall: T20 的 61/63 不能外推到真实项目；independent 真实项目失败说明轮次/工具预算或 fallback 仍需设计；首次失败是真实 truncation bug 而非模型随机性，不能只重跑不记录；T20 已有基线不要重写/覆盖，real_c_mod3_before_test 已知方差保留；修复只影响工具 reviewer 截断路径，未改 auto/model 默认。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；默认 reviewer 仍是 auto；V11-O4-INDEP 仍需真实项目复核通过后再讨论完成/默认切换。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**368 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**371 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；

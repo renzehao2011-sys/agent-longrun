@@ -178,3 +178,9 @@ python3 -m pytest tests -q
 [`INDEPENDENT_O4_REVIEWER.md`](./INDEPENDENT_O4_REVIEWER.md)。默认仍是
 `auto`；T20 21-case 三模式真实对比与两条真实项目复核尚未完成，不能把本
 节旧的进程内评估结论外推到独立进程模式。
+
+2027-01-01 补充：工具型循环增加了 `finish_reason=length` 时的 token 预算
+升级重试（2500→8000→…上限 16000）；首次 independent 21-case 运行因未处理
+截断在第 6 轮 fail-closed，重跑后完整匹配 61/63、假阳性 0/36、action
+63/63（112 calls）。两条真实项目复核中 independent 仍在 6 轮限制内失败，
+详见 `acceptance/v11-o4-indep-recheck-2027-01-01/`；默认仍为 `auto`。

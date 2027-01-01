@@ -1,7 +1,8 @@
 # 独立进程只读 O4 reviewer（V11-O4-INDEP，2027-01-01）
 
-> 状态：**实验性 opt-in**。默认 `reviewer_kind` 仍是 `auto`；本模式未切换
-> 默认，也尚未完成真实 T20 21-case 与两条真实项目的对比。
+> 状态：**实验性 opt-in，仍在进行中**。默认 `reviewer_kind` 仍是 `auto`；
+> T20 21-case 真实对比已记录，但两条真实项目复核暴露工具循环轮次不足，
+> 暂不切换默认。
 
 ## 目标
 
@@ -33,6 +34,10 @@
 6. worker 环境只保留运行所需变量，去掉 `PAP_*`/`AGENT_LONGRUN_*` 等父进程
    凭据；`PYTHONDONTWRITEBYTECODE=1` 避免向仓库写字节码。
 
+工具型循环在 `finish_reason=length` 时会在轮次内提升 token 预算重试
+（2500→8000→…上限 16000），避免把截断输出当成普通校验失败；该修复同时
+覆盖进程内 `tool` 模式和独立进程模式。
+
 ## 接入
 
 ```bash
@@ -58,12 +63,24 @@ build_t15_runtime(..., reviewer_kind="independent")
   - `../secret.txt` 越界读被拒且 secret 未进入提示；
   - `readonly=false` 报告跨进程 fail-closed；
   - runtime 调用计入 `component=reviewer`（1 call / 40/16 tokens / 0 errors）。
+- 真实 T20 21-case（2027-01-01，deepseek-flash，3 repeats）：
+  [独立 reviewer 对比](../acceptance/t20-21case-indep-2027-01-01/README.md)：
+  完整匹配 61/63、假阳性 0/36、action 63/63、112 calls、
+  tokens_in/out=446252/148997、errors=0；剩余失败为
+  `real_c_mod3_before_test` 漏 `test-evidence` 2/3。首次完整运行因输出截断
+  在第 6 轮 fail-closed，修复 `finish_reason=length` 预算重试后重跑；失败
+  现场保留在 `attempt1-truncation/`。
+- 两条真实项目受控复核：
+  [auto/independent 复核](../acceptance/v11-o4-indep-recheck-2027-01-01/README.md)：
+  auto 在两个最终节点都 PROCEED；independent 两个节点都在默认 6 轮内
+  fail-closed（一个有报告循环未结束，一个最后无 JSON），工作区未被修改。
 
 ## 仍未完成
 
-- T20 21-case 上对比 `model` / `auto` / `independent` 的完整匹配、假阳性、
-  成本和 known variance；
-- 两条真实项目上的受控复核；
+- 两条真实项目上 independent 仍失败：需要调轮次/工具预算或增加安全
+  fallback 后重新复核；当前不能把 T20 的 61/63 外推到真实项目；
+- T20 的 21-case 对比已有，但 independent 在真实项目上失败、默认切换证据
+  不足；T20 基线本身保持已收口口径，不按模型输出改 expected；
 - 在证据充分且用户确认前，不切换默认 reviewer。
 
 ## 安全边界

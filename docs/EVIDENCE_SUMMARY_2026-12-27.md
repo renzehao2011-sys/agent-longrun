@@ -174,6 +174,15 @@ DecisionGate 在配置 progress 验收时传入 milestone_done / budget_exhauste
 不重复打包同一批 open decisions、不消费 pending_not_due。证据：
 [acceptance/v11-t15-r6-r7-2027-01-01/](../acceptance/v11-t15-r6-r7-2027-01-01/README.md)。
 
+2027-01-01 T20 21-case independent reviewer（opt-in，deepseek-flash，3 repeats）：
+完整匹配 61/63、假阳性 0/36、action 63/63、112 calls、tokens 446252/148997、
+errors=0；剩余失败为 real_c_mod3_before_test 漏 test-evidence 2/3。首次运行
+因输出截断 fail-closed，修复 tool reviewer 的 finish_reason=length 预算重试后
+重跑。证据：[acceptance/t20-21case-indep-2027-01-01/](../acceptance/t20-21case-indep-2027-01-01/README.md)。
+真实项目复核（agent-longrun T4/agent-pap T6）：auto 均 PROCEED，independent
+均在默认 6 轮内 fail-closed（工作区未改）；证据：
+[acceptance/v11-o4-indep-recheck-2027-01-01/](../acceptance/v11-o4-indep-recheck-2027-01-01/README.md)。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T19/T20 超过既有验收口径的整体通过、T15 整体长程验收、T24 阈值校准完成；
@@ -189,7 +198,7 @@ DecisionGate 在配置 progress 验收时传入 milestone_done / budget_exhauste
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 368 passed
+./run.sh                       # 371 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 68 entries, index synced
 ```
