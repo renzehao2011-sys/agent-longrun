@@ -188,6 +188,7 @@ class T15Driver:
         drift_monitor: GoalDriftMonitor | None = None,
         drift_policy: DriftPolicy | None = None,
         hitl_shadow: Any | None = None,
+        full_auto: Any | None = None,
     ) -> None:
         if review_mode not in ("every_step", "milestone"):
             raise ValueError("review_mode must be every_step or milestone")
@@ -203,6 +204,7 @@ class T15Driver:
         self.cost_context = cost_context
         self.cost_warn_ratio = cost_warn_ratio
         self.hitl_shadow = hitl_shadow
+        self.full_auto = full_auto
         self._budget_warned: set[tuple[int, str]] = set()
         self.short_planner = short_planner
         # T9 execution-phase clarification callbacks are populated by prepare()
@@ -1467,6 +1469,7 @@ class T15Driver:
         goal: str | None = None,
         done_when: Sequence[str] | None = None,
         approval: str | None = None,
+        actor: str = "human",
     ) -> Plan:
         """Record a REVISE explanation; protected plan changes need approval."""
         if not self.store.exists():
@@ -1488,18 +1491,21 @@ class T15Driver:
                            else tuple(done_when)),
             )
         saved = (self.store.save(
-            revised, actor="human", note=reason, approval=approval)
+            revised, actor=actor, note=reason, approval=approval)
             if revised != plan else plan)
         # Use the pre-save revision as the floor so an approved done_when
         # change made by this same revise counts as the first change.
-        self.drift.record_revise(reason, plan.revision, plan=saved)
+        self.drift.record_revise(
+            reason, plan.revision, plan=saved, source=actor)
         self.store.append_event(
-            "drift.revise", actor="human",
-            data={"reason": reason, "plan_revision": saved.revision})
+            "drift.revise", actor=actor,
+            data={"reason": reason, "plan_revision": saved.revision,
+                  "approval": approval})
+        source_note = "" if actor == "human" else f"（来源 {actor}）"
         self.operation_log.record(
             "drift.revise",
-            zh=f"记录目标偏离 REVISE：{reason}（plan revision {saved.revision}）。",
-            en=f"Recorded goal-drift REVISE: {reason} (plan revision {saved.revision}).",
+            zh=f"记录目标偏离 REVISE：{reason}（plan revision {saved.revision}）{source_note}。",
+            en=f"Recorded goal-drift REVISE: {reason} (plan revision {saved.revision}){'' if actor == 'human' else f' by {actor}'}.",
             rollback_zh=self._rollback_hint(plan.revision)[0],
             rollback_en=self._rollback_hint(plan.revision)[1],
         )
@@ -1509,7 +1515,8 @@ class T15Driver:
         self.progress_steps_base = self.decision_steps
         self.progress_artifacts_base = len(self.decision_artifacts)
 
-    def reproject(self, reason: str) -> Plan:
+    def reproject(self, reason: str, *, actor: str = "human",
+                  approval: str | None = None) -> Plan:
         """Human accepts current plan as the new goal-drift baseline."""
         if not self.store.exists():
             raise DriverError("没有 plan.md")
@@ -1520,12 +1527,17 @@ class T15Driver:
         self.drift.initialize(plan)
         self.drift.reset_human(reason, plan)
         self.store.append_event(
-            "drift.reproject", actor="human",
-            data={"reason": reason, "plan_revision": plan.revision})
+            "drift.reproject", actor=actor,
+            data={"reason": reason, "plan_revision": plan.revision,
+                  "approval": approval})
+        label_zh = ("人工重新立项" if actor == "human"
+                    else f"自动重新立项（{actor}）")
+        label_en = ("Human re-projected" if actor == "human"
+                    else f"Auto re-projected ({actor})")
         self.operation_log.record(
             "drift.reproject",
-            zh=f"人工重新立项并重置目标基线：{reason}（plan revision {plan.revision}）。",
-            en=f"Human re-projected and reset goal baseline: {reason} (plan revision {plan.revision}).",
+            zh=f"{label_zh}并重置目标基线：{reason}（plan revision {plan.revision}）。",
+            en=f"{label_en} and reset goal baseline: {reason} (plan revision {plan.revision}).",
             rollback_zh=self._rollback_hint(plan.revision)[0],
             rollback_en=self._rollback_hint(plan.revision)[1],
         )
@@ -1614,11 +1626,62 @@ class T15Driver:
         )
         return ReplanOutcome("ready", saved)
 
+    def _full_auto_recover(self, *, status: str, reason: str,
+                           plan: Plan, record: StepRecord | None = None
+                           ) -> bool:
+        """Ask the opt-in T22 controller to recover one stop; fail closed."""
+        controller = self.full_auto
+        if controller is None:
+            return False
+        try:
+            if not controller.handles(status):
+                return False
+            outcome = controller.recover(
+                self, status=status, reason=reason, plan=plan,
+                record=record)
+        except Exception as exc:  # noqa: BLE001 - never bypass the stop
+            self.operation_log.record(
+                "fullauto.error",
+                zh=(f"T22 全自动恢复出错（{type(exc).__name__}: {exc}），"
+                    "保持原停止状态。"),
+                en=(f"T22 full-auto recovery failed "
+                    f"({type(exc).__name__}: {exc}); keeping the stop state."),
+            )
+            try:
+                self.store.append_event(
+                    "fullauto.error", actor="t22_fullauto",
+                    data={"status": status,
+                          "error": f"{type(exc).__name__}: {exc}"},
+                )
+            except Exception:
+                pass
+            return False
+        return bool(getattr(outcome, "applied", False))
+
+    def _note_full_auto_progress(self) -> None:
+        controller = self.full_auto
+        if controller is None:
+            return
+        note = getattr(controller, "note_progress", None)
+        if not callable(note):
+            return
+        try:
+            note()
+        except Exception as exc:  # noqa: BLE001 - progress bookkeeping only
+            self.operation_log.record(
+                "fullauto.error",
+                zh=(f"T22 全自动进度记录失败"
+                    f"（{type(exc).__name__}: {exc}）。"),
+                en=(f"T22 full-auto progress note failed "
+                    f"({type(exc).__name__}: {exc})."),
+            )
+
     def _run_impl(self, *, max_steps: int = 1) -> RunResult:
         if max_steps < 1:
             raise ValueError("max_steps must be >= 1")
         records: list[StepRecord] = []
-        for _ in range(max_steps):
+        completed_steps = 0
+        while completed_steps < max_steps:
             current = self.store.load()
             if all(task.status == "done" for task in current.tasks) \
                     and self.short_planner is not None:
@@ -1628,13 +1691,26 @@ class T15Driver:
                         "completed", replanned.plan, tuple(records),
                         replanned.reason)
                 if replanned.status != "ready":
+                    if self._full_auto_recover(
+                            status=replanned.status,
+                            reason=replanned.reason,
+                            plan=replanned.plan):
+                        continue
                     return RunResult(
                         replanned.status, replanned.plan, tuple(records),
                         replanned.reason)
+                self._note_full_auto_progress()
             record = self.run_step()
             records.append(record)
-            if record.status != "ok":
-                break
+            if record.status == "ok":
+                completed_steps += 1
+                self._note_full_auto_progress()
+                continue
+            if self._full_auto_recover(
+                    status=record.status, reason=record.reason,
+                    plan=record.plan, record=record):
+                continue
+            break
         plan = self.store.load()
         reason = ""
         if all(task.status == "done" for task in plan.tasks):

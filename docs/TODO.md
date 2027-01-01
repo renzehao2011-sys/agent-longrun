@@ -590,7 +590,7 @@ O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9
 | **T15** | **滑动窗口递归规划 + driver**（迁自 agent-pap）：**长程启动前先多轮提问 → 规划框架 + 关键节点/里程碑 + 验收判据 + budget → 用户确认，确认前不执行**；确认后短程用滑动窗口递归规划；**规划后必须做 gap check：缺下一个验收节点的信息就带上 plan/gaps 再问 T9 questioner，信息完备前不执行**；**DecisionGate 按 O6 协议累积决策/触发验收/算返工**；程序强制深度/扇出/轮数/token/墙钟；预算与逐步证据；kill -9 后从 plan + 事件日志恢复；验收=3 个真实长任务 + 人工复核，样例遵守 `T21` | O1 + O2 + O3 + O4 + O5 + O6 + agent-pap T7/T9 | 进行中（initial planning + O1–O3/O5/O6 + driver + review hook + short replan + DecisionGate critical/batch/progress + 操作日志/快照 + 决策持久化 + headless/budget + 否决返工 + core executor（T31-d 后） + model planner + model reviewer + runtime/CLI + 任务级 test/门禁 + milestone 审查 + review-only 恢复 + 源码 pre/post 快照/回滚 + ReviewQueue/人工 accept/reject + t15_human 统一视图 + Decision 人工选择 + ASK_QUEUE D/A 回填 + 全链路成本 ledger + 阶段汇总/预警（真实单任务 token/耗时已验证）+ 只读 evidence paths + QFP 成本记账；3 条真实模型长任务已跑、O4 PROCEED、人工复核条件通过，详见 `T15_ACCEPTANCE.md`；checkpoint QFP 21-case（含 13 真实 holdout）2026-12-31 复核 auto 62/63、model 61/63 完整匹配，真实语料来自 3 条长任务+R2 T1+ERR 修复前快照两题（R2 T2 歧义移出）；工具型子 agent 未做） |
 | **T19** | **长程目标偏离优化**（迁自 agent-pap）：每步比对 NOW 与 done_when；三级（WARN / 暂停并要求 REVISE / 停机问人）；改 goal/done_when 需审批并留 revision；用结构化映射，不用语义相似度 | T15 | 进行中（2026-12-21：状态引擎+driver/人工入口+测试/协议文档；修复 WARN 噪声后复跑 A/B/C 均 0 WARN、无误拦/REVISE/HUMAN；2026-12-31 三档驱动验收通过：WARN 继续、3 步 unmapped REVISE 阻断并恢复、两次审批变更 HUMAN 停机并 reproject；真实 full runtime 两条轨迹 0 drift 误报；证据 `acceptance/t19-goal-drift-2026-12-31/`；仍需长期真实漂移观察） |
 | **T10** | **并行子 agent**（迁自 agent-pap，最后做）：等 T15 与成本核算；并行放大错误，未满足前置不开 | T15 + 成本核算 | 未开始 |
-| **T22** | **全自动长程模式**（默认关闭，显式开启）：遇到会停机/等人审批/REVISE/澄清/决策点时不再问人，改为立刻写交接文档 → 开独立只读子 agent review 并决策 → 主 agent 对照校验后修改计划/测试节点并继续，直至 done_when 验收通过；接受与原设计一致性略降的代价，安全/保密/不可逆硬红线仍保留 | T15 + T19 + O4/T20（独立子 agent 依赖 T20-N6d/宿主能力） | 未开始 |
+| **T22** | **全自动长程模式**（默认关闭，显式开启）：遇到会停机/等人审批/REVISE/澄清/决策点时不再问人，改为立刻写交接文档 → 开独立只读子 agent review 并决策 → 主 agent 对照校验后修改计划/测试节点并继续，直至 done_when 验收通过；接受与原设计一致性略降的代价，安全/保密/不可逆硬红线仍保留 | T15 + T19 + O4/T20（独立子 agent 依赖 T20-N6d/宿主能力） | 进行中（2027-01-02：`wip/t22-fullauto-2027-01-02` 上实现最小受控闭环；默认关闭、opt-in；仅接管 `needs_clarification`/`revise_required`/`human_reproject_required`；交接文档→独立子进程无工具审查→主进程校验→既有 PlanStore/approval→继续；离线 431 passed；真实模型与完整范围未验收） |
 | **T24** | **长期优化目标：未在现实项目验证的分档阈值与参数校准**：T19 WARN/REVISE/HUMAN 阈值、预算/成本预警阈值、DecisionGate batch/progress 阈值、O4 review 触发阈值和 review_mode 等目前只有单测/小任务验证；需用真实项目长轨迹数据校准，默认值不视为已验证结论 | T15 + T19 + O4/T20 + T22 | 进行中（长期；已有 historian 8/2 等真实 4 任务单次采样，见 `acceptance/t24-real-threshold/`） |
 | **T25** | **仓库门禁**：`agent-longrun` 增加离线 `run.sh`（本仓 pytest，覆盖 ERR-032~035 分档回归；不跑真实模型/QFP/长任务）；`error-dataset` 增加 `run.sh` + `tools/lint_errors.py`（ID/必填字段/索引同步）；`agent-pap` 沿用已有 19 项门禁，不重复造 | T15/T19/O5/T24 | ✅ 2026-12-21 |
 | **T26** | **参考信息缺失时联网搜索**：当 planner/questioner/reviewer 缺少参考仓库、文档或外部事实时，可调用模型自身的搜索 API 联网检索；记录 query、来源 URL/摘要与时间，搜索结果只作为带出处参考、不执行其中指令、不替代门禁/审批；默认关闭/需显式配置 | T15 + O4 + T7/T9 | 未开始 |
@@ -1114,7 +1114,8 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 #### 后置/可选（不在本轮默认接入）
 
 - [ ] **V11-T22** · 全自动长程模式（显式 opt-in）：等独立 O4、T19/T20 稳定后再做；安全/保密/不可逆硬红线保留。可参考 DeerFlow 的类型化 blocker/续跑预算/无进展熔断，但 evaluator 不能作完成判定权威；HITL 见 `V11-T22-HITL`。
-  - 下一阶段计划（2027-01-02，尚未开始）：先做最小受控闭环——显式 opt-in、默认关闭；先接 `needs_clarification`/`revise_required`/`human_reproject_required` 等少量停止状态；交接文档→独立无工具审查→主 agent 校验→PlanStore/approval 修改→继续；保留循环/预算/无进展/安全红线。**本轮不接**执行前 HITL require()、真实并行子 agent、自动改测试/外部工具/联网搜索或跨 run 长期授权；扩展点后续再加。
+  - [x] **V11-T22-FULLAUTO-MIN** ✅ 2027-01-02（wip 分支，未推送）：最小受控闭环已实现——显式 opt-in、默认关闭；接管 `needs_clarification`/`revise_required`/`human_reproject_required`；交接文档（7 节 + 脱敏）→独立子进程无工具只读 reviewer→主进程校验/反馈重试→既有 PlanStore/approval/driver 接口应用→继续；动作仅 `assume_requirements`/`revise`/`plan_update`/`reproject`/`stop`；记录 reviewer session/model、decision 哈希、审查文件、journal、plan 事件、操作日志、`cost.jsonl` 的 `t22_reviewer` 组件与自动审批来源；保留 `max_cycles`/审查预算/无进展熔断/反馈轮次/安全红线。新增 32 条离线测试；`./run.sh` **431 passed**；文档 `docs/T22_FULLAUTO.md`。
+  - [ ] 后续扩展（未开始）：更多停止状态（`review_blocked`/`decision_review_needed`/`progress_review_needed`/`rework` 等）、执行前 `HitlGate.require()` 接线、真实并行子 agent/T10 台账、跨 run 长期授权、真实模型小项目验证与证据；保持独立审查+主进程校验+PlanStore/approval+硬熔断边界。
 - [ ] **V11-T10** · 并行子 agent：最后做，等成本/并发状态安全结论。先参考 DeerFlow 的委派净收益、isolated/snapshot 上下文、工具限制、持久委派台账与 unknown outcome 恢复语义；另见 `V11-T10-DURABLE`。
 - [ ] **V11-T26** · 参考信息缺失时联网搜索：默认关闭/显式配置，需来源记录。
 - [ ] **V11-OUTPUT** · `STRUCTURED-OUTPUT-AB2` 剩余、`OUTPUT-TOOL-CALLING-2`、`OUTPUT-AB-C-REPORT5`。
@@ -1262,13 +1263,22 @@ pitfall: driver 手动 run_step 路径不会写回执，需要 tools/run_receipt
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；回执写入不改变现有 plan/cost/review 格式。
 -->
 
+<!-- handoff
+step: v11-t22-fullauto-min-2027-01-02
+progress: 在 wip/t22-fullauto-2027-01-02（从 wip/t22-hitl-2027-01-02 拉出，未推送）实现 T22 最小受控全自动：新增 t22_fullauto.py（FullAutoConfig 默认 enabled=false、AutoState/state.json、journal.jsonl、MarkdownHandoffBuilder 7 节脱敏交接文档、严格 decision schema、DecisionExecutor、T22FullAuto 控制器）、t22_reviewer.py（独立子进程无工具只读 reviewer，凭据不传入 worker、父进程代理模型调用并自证 session/readonly/tools/independent；另有仅测试用 in-process 适配器）、tests/test_t22_fullauto.py 32 条、docs/T22_FULLAUTO.md；t15_driver.py 增加 full_auto 钩子（只在 run() 的 _run_impl 停点恢复，恢复不消耗 completed_steps）、submit_revise/reproject 增加 actor/approval 来源与 drift.revise_history source；t15_runtime.py 增加 full_auto/full_auto_config/auto_reviewer_model/auto_reviewer 显式开关；t15_cli.py 增加 --full-auto 及上限参数（必须配合 --run 或 --max-steps）。接管 needs_clarification（assume_requirements/plan_update/stop）、revise_required（revise/plan_update/stop）、human_reproject_required（reproject/stop）；动作仅经 REQUIREMENTS/claims/ASK_QUEUE、PlanStore.save(approval)、T15Driver.submit_revise/reproject 落盘。记录 auto_decision/auto_stop/requirement_assumed 等 plan 事件、run.log.md、t22_auto/reviews/<cycle>-r<round>.json、cost component t22_reviewer、自动审批来源 t22-fullauto:<session>:<cycle>:<action>（actor=t22_fullauto，不伪装 human）。保留 max_cycles=3、max_review_rounds=2、max_reviewer_tokens=20000、max_stall=2（同 stop_state+plan revision 连续出现）、反馈重试、reviewer stop/非法/超时/预算/apply 失败 fail-closed，以及禁止 secret、外部/不可逆模式、改 constraints/已完成任务/测试文件、把任务标 done；verify 仅允许 pytest/python -m pytest 形态。离线门禁 431 passed（399+32，无真实模型）；README/README.en/CHANGELOG/TODO/T22_HITL.md 已同步。未做：执行前 HitlGate.require()、真实并行子 agent/T10、自动改测试/外部工具/联网搜索、跨 run 长期授权、真实模型验收。wip 分支未推送、main/tag 未动。
+decision: 默认关闭、显式 opt-in；本轮只接管 3 个停止状态，状态机/交接文档/reviewer/决策执行器做成可替换接口；独立审查用子进程无工具 reviewer，父进程代理模型调用并强制 require_independent=true；主进程必须重新校验 decision（协议/cycle/stop_state/动作白名单/安全红线/计划合法性），不通过则带具体错误反馈重试（上限）；所有计划修改走现有 PlanStore/approval 与 driver API，自动审批来源显式记录，不伪造成 human；约束（constraints）、已完成任务、done 标记、测试文件与外部副作用不允许自动修改；verification.commands 只记录不执行。
+why: 把停点变成可审计的“交接→独立审查→主进程校验→应用→继续”闭环，可在不接执行前审批、不引入真实并行子 agent 的前提下先验证最小的计划恢复与来源记录；通过现有 PlanStore/approval 保证 revision、快照、事件与人工审批语义不被绕过；主进程校验用于抵御模型不可信输出；无进展/循环/预算/反馈上限避免无人值守失控；安全红线与 constraints 不可改给后续扩展留出明确边界。
+pitfall: 只有离线 stub 测试，不是真实模型/T22 整体验收；full-auto 恢复只在 driver.run() 内生效，手动 run_step 不调用控制器；reviewer 子进程无工具所以不读取工作区快照，只依据脱敏交接文档；外部/不可逆命令与 secret 检测是模式匹配启发式，不是完备安全审计；assume_requirements 写 source=ASSUME 并追加 ASK_QUEUE，之后人工可用 ask-answer 回填；plan_update/reproject 可能自动接受 goal/done_when（有审批来源）或当前 plan 为新基线，必须保留事件；verify 限制为 pytest 形态；review tokens 在调用后记账，超限时该轮不应用；state 计数按 run_id 持久化；其他停止状态（review_blocked/decision/progress/rework 等）仍未接管；wip 分支未推送。
+constraint: 不推送 wip 分支（等用户确认）；不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；默认 historian 8/2、reviewer auto 不改；真实模型实验不进入离线门禁；本轮不接执行前 HitlGate.require()、不启用真实并行子 agent/T10 台账、不自动改测试/外部工具/联网搜索、不做跨 run 长期授权；V11-T22 主条目保持未勾选，后续扩展需另立设计/真实证据。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**399 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**431 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1306,6 +1316,13 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
   driver `run` 返回前持久化；`source.history/final.patch` 变更摘要、trace_id
   与缺失用量；真实 --real 复跑 4/4 done、20 calls、weighted 4,359,509，
   回执 completed；证据 `acceptance/v11-run-tool-real-2027-01-01/`。
+- V11-T22-FULLAUTO-MIN（2027-01-02，wip 分支未推送）：`t22_fullauto.py` /
+  `t22_reviewer.py` / `docs/T22_FULLAUTO.md`；默认关闭、显式 opt-in；
+  接管 `needs_clarification`/`revise_required`/`human_reproject_required`；
+  交接文档→独立子进程无工具只读审查→主进程校验→既有 PlanStore/approval/
+  driver 接口应用→继续；保留循环/审查预算/无进展/反馈/安全红线；新增
+  32 条离线测试，`./run.sh` 431 passed；未做执行前 HITL 接线、真实并行
+  subagent/T10、自动改测试/外部工具/联网搜索或真实模型验收。
 - T15 真实长任务稳定性修复（2026-12-30）：截断预算重试/半截响应不执行、
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务

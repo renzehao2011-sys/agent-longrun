@@ -2,6 +2,23 @@
 
 ## [Unreleased]
 
+- V11-T22-FULLAUTO-MIN 最小受控全自动（wip 分支，未推送、未发布）：新增
+  `t22_fullauto.py` / `t22_reviewer.py` / `tests/test_t22_fullauto.py` 与
+  `docs/T22_FULLAUTO.md`。默认关闭、显式 opt-in（`build_t15_runtime(...,
+  full_auto=True)` 或 `t15_cli.py --full-auto --run`）；只接管
+  `needs_clarification` / `revise_required` / `human_reproject_required`。
+  停止后生成脱敏交接文档 `handoff/AUTO-*.md`，由独立子进程、无工具、只读
+  reviewer 给出结构化决策，主进程校验后仅通过既有 `PlanStore`/approval/
+  driver 接口应用（`assume_requirements`/`revise`/`plan_update`/`reproject`/
+  `stop`），再继续执行。记录 reviewer 身份与 session、decision 哈希、
+  每轮审查文件 `t22_auto/reviews/`、事件 `t22_auto/journal.jsonl`、
+  `cost.jsonl` 的 `t22_reviewer` 组件，以及自动审批来源
+  `t22-fullauto:<session>:<cycle>:<action>`（不伪装 human）。保留
+  `max_cycles`、审查 token 预算、同一停止状态/同一 plan revision 的无进展
+  熔断、反馈轮次上限与保密/不可逆/不可改 constraints/已完成任务/测试等红线。
+  本轮不做执行前 `HitlGate.require()` 接线、真实并行子 agent/T10 台账、自动
+  修改测试/外部工具/联网搜索或跨 run 授权；真实模型实验未进入离线门禁；
+  `./run.sh` 当前 **431 passed**。
 - V11-T22-HITL 安全前置（wip 分支，未推送、未进入 v1.1）：从 v1.1 拆出
   HITL 内核/风险审查/CLI 与测试，新增 `shadow` 仅记录模式与可选的
   `t15_cli.py --hitl-shadow` / `T15Driver(hitl_shadow=...)` 执行后影子审计

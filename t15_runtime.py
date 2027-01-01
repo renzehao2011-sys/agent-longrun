@@ -29,6 +29,8 @@ from planner_adapter import make_initial_planner, make_short_planner
 from reviewer_adapter import make_model_reviewer
 from tool_reviewer_adapter import make_auto_reviewer, make_tool_model_reviewer
 from independent_reviewer import make_independent_reviewer
+from t22_fullauto import FullAutoConfig, T22FullAuto
+from t22_reviewer import make_independent_auto_reviewer
 from t15_driver import T15Driver
 
 QUESTIONER_MAX_ATTEMPTS = 4
@@ -112,6 +114,10 @@ def build_t15_runtime(
     historian_keep_entries: int = DEFAULT_HISTORIAN_KEEP_ENTRIES,
     max_turns: int = 12,
     hitl_shadow: bool = False,
+    full_auto: bool = False,
+    full_auto_config: FullAutoConfig | None = None,
+    auto_reviewer_model: str | None = None,
+    auto_reviewer: Callable[..., Any] | None = None,
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
     clarify_mod = importlib.import_module("workflow.clarify")
@@ -205,12 +211,33 @@ def build_t15_runtime(
             root_path, mode="shadow", policy=HitlPolicy(),
             run_id=getattr(ledger, "run_id", run_id),
             unattended=headless)
+    full_auto_controller = None
+    auto_config = full_auto_config or FullAutoConfig(enabled=bool(full_auto))
+    if full_auto and not auto_config.enabled:
+        raise ValueError(
+            "full_auto=True requires FullAutoConfig(enabled=True)")
+    auto_config.validate()
+    if auto_config.enabled:
+        auto_model = auto_reviewer_model or reviewer_name
+        reviewer_fn = auto_reviewer
+        if reviewer_fn is None:
+            auto_call = tracked_call(
+                base_call(auto_model), ledger, "t22_reviewer",
+                auto_model, context)
+            reviewer_fn = make_independent_auto_reviewer(
+                call=auto_call, model=auto_model)
+        full_auto_controller = T22FullAuto(
+            root_path, PlanStore(root_path), config=auto_config,
+            reviewer=reviewer_fn,
+            run_id=getattr(ledger, "run_id", run_id),
+            cost_context=context)
     driver = T15Driver(
         root_path, PlanStore(root_path), manifest, executor,
         reviewer=reviewer, short_planner=short, headless=headless,
         review_mode=review_mode, cost_ledger=ledger,
         cost_context=context,
         hitl_shadow=shadow_gate,
+        full_auto=full_auto_controller,
     )
     if allow_paths:
         driver.store.append_event(

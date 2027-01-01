@@ -15,6 +15,7 @@ import sys
 
 from gate_adapter import load_manifest
 from core.system import DEFAULT_EXECUTOR_SLOT
+from t22_fullauto import FullAutoConfig
 from t15_driver import DriverError
 from t15_runtime import build_t15_runtime, load_env_file
 
@@ -77,16 +78,43 @@ def main(argv=None) -> int:
                         help="allow explicit function signature changes in this run")
     parser.add_argument("--hitl-shadow", action="store_true",
                         help="record HITL operation shadow requests (never blocks)")
+    parser.add_argument("--full-auto", action="store_true",
+                        help="opt-in T22 minimal controlled full-auto recovery "
+                             "(requires --run or --max-steps)")
+    parser.add_argument("--full-auto-max-cycles", type=int, default=3)
+    parser.add_argument("--full-auto-max-review-rounds", type=int, default=2)
+    parser.add_argument("--full-auto-max-stall", type=int, default=2)
+    parser.add_argument("--full-auto-max-reviewer-tokens", type=int,
+                        default=20000)
+    parser.add_argument("--full-auto-reviewer-model", default=None)
     parser.add_argument("--env-file", default="/root/.config/pap/.env")
     parser.add_argument("--run-id", default=None,
                         help="explicit cost/run id; starts a new independent run")
     args = parser.parse_args(argv)
     if args.max_steps is not None and args.max_steps < 1:
         parser.error("--max-steps 必须 >= 1")
+    if args.full_auto and not (
+            args.run or args.max_steps is not None):
+        parser.error(
+            "--full-auto 需要与 --run 或 --max-steps 一起使用"
+            "（恢复循环运行在 driver.run 内）")
+    for name in ("full_auto_max_cycles", "full_auto_max_review_rounds",
+                 "full_auto_max_stall", "full_auto_max_reviewer_tokens"):
+        if getattr(args, name) < 1:
+            parser.error(f"--{name.replace('_', '-')} 必须 >= 1")
 
     load_env_file(args.env_file)
     root = pathlib.Path(args.root).resolve()
     manifest = load_manifest(args.manifest)
+    auto_config = None
+    if args.full_auto:
+        auto_config = FullAutoConfig(
+            enabled=True,
+            max_cycles=args.full_auto_max_cycles,
+            max_review_rounds=args.full_auto_max_review_rounds,
+            max_stall=args.full_auto_max_stall,
+            max_reviewer_tokens=args.full_auto_max_reviewer_tokens,
+        )
     runtime = build_t15_runtime(
         root, test_path=args.test, manifest=manifest,
         model=args.model, slot=args.slot, headless=args.headless,
@@ -98,6 +126,9 @@ def main(argv=None) -> int:
         review_mode=args.review_mode,
         run_id=args.run_id,
         hitl_shadow=args.hitl_shadow,
+        full_auto=args.full_auto,
+        full_auto_config=auto_config,
+        auto_reviewer_model=args.full_auto_reviewer_model,
     )
     prepare_kwargs = {}
     if args.headless:
@@ -146,6 +177,10 @@ def main(argv=None) -> int:
                       "--reason 'REVISE: ...' 记录说明后继续。")
             elif result.status == "human_reproject_required":
                 print("目标偏离达人工门槛：请人工重新立项/审批 done_when。")
+            if args.full_auto:
+                print("全自动已停止：查看 "
+                      f"{root / 't22_auto' / 'journal.jsonl'} 与 "
+                      f"{root / 't22_auto' / 'reviews'}/。")
             return 3
         print("plan tasks complete")
         print(f"plan: {root / 'plan.md'}")

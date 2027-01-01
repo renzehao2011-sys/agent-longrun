@@ -100,4 +100,6 @@ hitl-modify     --root DIR --id HITL-... --params-json '{...}'
 - 真正执行前审批（把 `require()` 接到 mutation 边界）留到后续 T22 接线，
   当前不改变 T15 `core.executor`/`T15Driver` 默认路径；
 - 未来 T22 在真正副作用前调用 `HitlGate.require()`，人工/自动批准后再
-  执行；T22 全自动状态机仍是独立的 `V11-T22` 工作项。
+  执行；T22 最小受控全自动（停点恢复、交接文档、独立无工具审查与
+  PlanStore/approval 应用）见
+  [T22_FULLAUTO.md](./T22_FULLAUTO.md)，执行前审批仍留到后续接线。

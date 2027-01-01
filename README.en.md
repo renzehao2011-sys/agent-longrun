@@ -5,7 +5,7 @@
 [简体中文](./README.md) ｜ English
 
 ![Version](https://img.shields.io/badge/version-v1.1-2563eb)
-![Offline gate](https://img.shields.io/badge/offline%20gate-372%20passed-16a34a)
+![Offline gate](https://img.shields.io/badge/offline%20gate-431%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
 [![Notebook](https://img.shields.io/badge/notebook-v1.1%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
@@ -23,7 +23,7 @@
 | Item | Status |
 |---|---|
 | Release | **v1.1**, 2027-01-01, tag `v1.1` |
-| Offline gate | **399 passed** (`./run.sh`, no real model calls; includes document-link checks) |
+| Offline gate | **431 passed** (`./run.sh`, no real model calls; includes document-link checks) |
 | Scope | Core optimizations: T15-R6/R7, opt-in independent O4 reviewer, P2 real evidence, run tools/summary/OBS-RECEIPT; later candidate experiments are not part of this release |
 | Real-project acceptance | **T15 / official R2 accepted**: agent-longrun `d70e62a` 4/4 done, 4/4 O4 PROCEED, 41 tests; agent-pap `eb61947` 6/6 done after review-driven rework, latest O4 all PROCEED, 54 tests; user-confirmed 2027-01-01 |
 | Review baseline | **T20 21-case** baseline closed: auto 62/63, model 61/63; false positives 0/36, action 63/63 |
@@ -33,7 +33,7 @@
 > [!NOTE]
 > v1.1 results come from fixed, reviewable real-model evidence in this repository.
 > Real-model experiments are not part of the offline gate; the offline gate runs only
-> this repository’s tests and document-link checks (currently 399 passed).
+> this repository’s tests and document-link checks (currently 431 passed).
 
 ## Why This Project
 
@@ -99,7 +99,7 @@ T7 spans the execution phase: observations enter ContextArchive, pressure reclai
 | Capability | What is implemented | Boundary |
 |---|---|---|
 | **T9 requirement clarification** | questioner → clarify → `REQUIREMENTS.md` / `ASK_QUEUE.md`; requirement refs checked before execution; short-planner gaps can trigger another clarification round | Real multi-round acceptance uses a small synthetic repo with scripted planner(s); not a naturally triggered real-project trajectory |
-| **T15 sliding-window planning + driver** | initial planning, user confirmation, DAG, budget, acceptance criteria, short replan, plan events, crash recovery, human entry points | T15-R6/R7 handled (O4 triggers narrowed to marked_done/milestone; O6 milestone/budget wired); T22/T10/T26 remain deferred |
+| **T15 sliding-window planning + driver** | initial planning, user confirmation, DAG, budget, acceptance criteria, short replan, plan events, crash recovery, human entry points | T15-R6/R7 handled (O4 triggers narrowed to marked_done/milestone; O6 milestone/budget wired); T22 minimal controlled full-auto is opt-in on the wip branch (off by default); T10/T26 remain deferred |
 | **T7 context stack** | observation archive, pressure/reclaim, historian compression, archive persistence across steps, cost accounting | Default 8/2 remains; more real projects/pressure windows need long-term calibration |
 | **O3/O4 review** | scope gates, checkpoint review source of truth, findings/verdict, review queue, auto/model reviewer, experimental independent-process read-only reviewer, human entry points | Independent reviewer is opt-in; T20 21-case 61/63 and two real-project rechecks recorded, default switch not done |
 | **T19 goal drift** | exact NOW/done_when mapping; WARN / REVISE / HUMAN; approval and reproject | Natural trigger frequency in real projects still needs long-term observation |
@@ -147,7 +147,7 @@ Full index: [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-1
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # offline tests, no real model calls; currently 399 passed
+./run.sh                    # offline tests, no real model calls; currently 431 passed
 ```
 
 The offline gate covers code tests and document-link checks only; it does not call a real model, QFP, or long tasks.
@@ -248,8 +248,9 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 
 - v1.1 is released, but it is still **not a general one-click agent**.
 - v1.1 is a core-optimization release; later experimental file criteria, T7 archive extensions, and T22 HITL candidates are not included.
+- The current wip branch adds T22 minimal controlled full-auto (explicit opt-in, off by default): it only handles `needs_clarification` / `revise_required` / `human_reproject_required` via handoff → independent no-tool reviewer → main-process validation → existing PlanStore/approval APIs. Offline stub tests only; no pre-execution HITL wiring, real parallel subagent/T10 ledger, test editing, or real-model acceptance.
 - **Confirmed**: T15/official R2 full-runtime results on two real projects (user-confirmed 2027-01-01), T20 21-case baseline (known variance), T9 real multi-round, T19 three levels, T24 default 8/2 real-threshold evidence.
-- **Not yet claimed**: other T15 deferred items (T22/T10/T26, etc.); default switch for the opt-in independent-process O4 reviewer (T20 61/63 and two real-project rechecks recorded; `auto` remains default); broader real-project/pressure-window long-term calibration for T24; T20 100% stability.
+- **Not yet claimed**: other T15 deferred items (full T22 scope / T10 / T26, etc.); default switch for the opt-in independent-process O4 reviewer (T20 61/63 and two real-project rechecks recorded; `auto` remains default); broader real-project/pressure-window long-term calibration for T24; T20 100% stability.
 - T9 is currently a two-round real acceptance on a small synthetic repo with scripted multi-round planner(s); it is not a naturally triggered real-project trajectory. Historian default 8/2 has real repeat samples but still needs long-term monitoring.
 - O4 `auto` is a model + deterministic prefetch combination, not an independent process or a complete tool-using subagent.
 - T20 auto/model results contain model variance; the 21-case baseline is closed but not guaranteed to reproduce 100% every time.
@@ -285,6 +286,7 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 | [docs/DEERFLOW_REFERENCE.md](./docs/DEERFLOW_REFERENCE.md) | DeerFlow 2.0 reference notes (mechanisms and boundaries) |
 | [docs/INDEPENDENT_O4_REVIEWER.md](./docs/INDEPENDENT_O4_REVIEWER.md) | independent-process read-only O4 reviewer design and boundaries |
 | [docs/T22_HITL.md](./docs/T22_HITL.md) | HITL risk grading, exact authorization, and shadow auditing |
+| [docs/T22_FULLAUTO.md](./docs/T22_FULLAUTO.md) | T22 minimal controlled full-auto: stop recovery, handoff, independent no-tool review, and safety fuses |
 
 ## License
 
