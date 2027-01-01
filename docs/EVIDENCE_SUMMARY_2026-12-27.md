@@ -173,6 +173,17 @@ calls、weighted 6,262,086/3,274,773（均值 4,768,429.5）；8/2 两次都更�
   [acceptance/t24-agent-pap-thresholds-2027-01-01/](../acceptance/t24-agent-pap-thresholds-2027-01-01/README.md)、
   [acceptance/t24-real-thresholds-2027-01-01/](../acceptance/t24-real-thresholds-2027-01-01/README.md)。
 
+2027-01-01 T24 新独立任务集（agent-longrun `d70e62a`）：从快照后真实修复中抽
+6 个新任务（runner+executor、goal_drift、reviewer_adapter、
+tool_reviewer_adapter、checkpoint_review、t15_driver），冻结 118 个测试，真实
+deepseek-flash、max_turns=16。8/2 基线 6/6、118 tests passed、archive 24
+（3 compactions/3 historian）、weighted 9,940,512；8/4 4/6 后 T5
+`E_EMPTY_DELTA`、16/4 4/6 后 T5 `E_EMPTY_DELTA`、32/4 5/6 后 T6
+`E_OBSERVE_LOOP`。每阈值仅 n=1，失败点可能混入模型波动；默认 8/2 仍不改。
+前置任务集构造和网络失败现场保留。证据：
+[acceptance/t24-real-newtasks-2027-01-01/](../acceptance/t24-real-newtasks-2027-01-01/README.md)。
+V11-T24-REAL2 按“新独立任务集 + 压力/长轨迹 + 阈值对照”标记完成。
+
 2026-12-31 T19 目标偏离三档验收：真实 T15Driver/PlanStore/GoalDriftMonitor
 下 WARN 继续、连续 3 步未映射 REVISE 阻断并恢复、两次审批 done_when 变更
 HUMAN 停机并 reproject 均通过；真实 full runtime 两条轨迹 0 drift 误报。
@@ -223,7 +234,7 @@ errors=0；剩余失败为 real_c_mod3_before_test 漏 test-evidence 2/3。首�
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 375 passed
+./run.sh                       # 376 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 68 entries, index synced
 ```

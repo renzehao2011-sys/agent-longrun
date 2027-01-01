@@ -1,0 +1,83 @@
+Traceback (most recent call last):
+  File "/opt/python/lib/python3.12/urllib/request.py", line 1357, in do_open
+    h.request(req.get_method(), req.selector, req.data, headers,
+  File "/opt/python/lib/python3.12/http/client.py", line 1386, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "/opt/python/lib/python3.12/http/client.py", line 1432, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "/opt/python/lib/python3.12/http/client.py", line 1381, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "/opt/python/lib/python3.12/http/client.py", line 1141, in _send_output
+    self.send(msg)
+  File "/opt/python/lib/python3.12/http/client.py", line 1085, in send
+    self.connect()
+  File "/opt/python/lib/python3.12/http/client.py", line 1527, in connect
+    self.sock = self._context.wrap_socket(self.sock,
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/lib/python3.12/ssl.py", line 457, in wrap_socket
+    return self.sslsocket_class._create(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/lib/python3.12/ssl.py", line 1066, in _create
+    self.do_handshake()
+  File "/opt/python/lib/python3.12/ssl.py", line 1344, in do_handshake
+    self._sslobj.do_handshake()
+ssl.SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/root/workspace/pap-longrun/core/llm.py", line 127, in _request_json
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/lib/python3.12/urllib/request.py", line 215, in urlopen
+    return opener.open(url, data, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/lib/python3.12/urllib/request.py", line 515, in open
+    response = self._open(req, data)
+               ^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/lib/python3.12/urllib/request.py", line 532, in _open
+    result = self._call_chain(self.handle_open, protocol, protocol +
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/opt/python/lib/python3.12/urllib/request.py", line 1405, in https_open
+    return self.do_open(http.client.HTTPSConnection, req,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/lib/python3.12/urllib/request.py", line 1360, in do_open
+    raise URLError(err)
+urllib.error.URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)>
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/root/workspace/pap-longrun/acceptance/t24-real-newtasks-2027-01-01/script.py", line 157, in <module>
+    run = driver.run(max_steps=12)
+          ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/t15_driver.py", line 1585, in run
+    record = self.run_step()
+             ^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/t15_driver.py", line 1097, in run_step
+    outcome = self.executor(request)
+              ^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/core/executor.py", line 306, in execute
+    result = drive(
+             ^^^^^^
+  File "/root/workspace/pap-longrun/core/runner.py", line 263, in drive
+    out = call(system_text, user, budget)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/acceptance/t24-real-newtasks-2027-01-01/script.py", line 108, in logged
+    out = base(system, user, budget)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/cost_ledger.py", line 163, in call
+    result = base(system, user, budget)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/acceptance/t24-real-newtasks-2027-01-01/script.py", line 104, in <lambda>
+    lambda s, u, b: core_llm.call('deepseek-flash', s, u, b),
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/core/llm.py", line 228, in call
+    data = _request_json(url, headers, payload, timeout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/root/workspace/pap-longrun/core/llm.py", line 140, in _request_json
+    raise LLMTransportError(
+core.llm.LLMTransportError: transport error: URLError: <urlopen error [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_ssl.c:1010)>

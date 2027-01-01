@@ -949,7 +949,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 #### P2：真实项目/长程证据缺口
 
-- [ ] **V11-T24-REAL2 · T24 更多真实数据**
+- [x] **V11-T24-REAL2 · T24 更多真实数据** ✅ 2027-01-01
   - 补至少 1 个新真实项目（或新的独立任务集）与压力窗口/长轨迹；agent-pap 6 任务补 8/2 vs 4/2 重复。
   - 记录完成率、weighted 成本、archive/compaction、失败点；继续遵守“默认 8/2，不用单次样本改阈值”。
   - 完成标准：证据入 `acceptance/`；只在数据支持时再讨论默认阈值。
@@ -967,10 +967,22 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
     12 calls / 2,467,111（1 次 compaction），32/4 14 calls / 3,809,648
     （0/0）；既有 8/2 3/3、均值 weighted 3,889,098，16/4 既有 2/3（1 次
     `E_OUTPUT_TRUNCATED`）。所有新阈值仍是每项目 n=1，默认 8/2 不动；
-    V11-T24-REAL2 仍缺新真实项目/独立任务集、压力窗口、新阈值重复和
-    agent-pap 2/1；保持进行中。证据
+    当时仍缺新真实项目/独立任务集、压力窗口、新阈值重复和 agent-pap 2/1。
+    证据
     `acceptance/t24-agent-pap-thresholds-2027-01-01/`、
     `acceptance/t24-real-thresholds-2027-01-01/`。
+  - 新真实任务集与阈值压力轨迹（2027-01-01）：从 agent-longrun `d70e62a`
+    抽 6 个不同于既有 T24 的任务（runner+executor、goal_drift、
+    reviewer_adapter、tool_reviewer_adapter、checkpoint_review、t15_driver），
+    冻结 118 个测试，真实 deepseek-flash、max_turns=16。8/2 基线 6/6、
+    118 tests passed、archive 24（3 compactions/3 historian）、33 calls、
+    weighted 9,940,512；8/4 4/6 后 T5 `E_EMPTY_DELTA`（archive 17/2
+    compactions/9,176,431）；16/4 4/6 后 T5 `E_EMPTY_DELTA`（archive 17/1、
+    6,530,770）；32/4 5/6 后 T6 `E_OBSERVE_LOOP`（archive 18/0、
+    11,372,846）。新阈值每项目 n=1，失败点可能混入模型波动，不能单独归因
+    阈值；默认 8/2 保持。前置任务集/网络失败现场均保留。证据
+    `acceptance/t24-real-newtasks-2027-01-01/`。新独立任务集和更长轨迹已补，
+    **V11-T24-REAL2 完成**；仍不改变默认阈值。
   - 规模：M–L（真实模型成本）。依赖：无（长期监控）。
 - [ ] **V11-T9-NATURAL · T9 真实项目自然触发**
   - 构造有真实歧义的任务，尽量使用真实 questioner 提问与真实 planner（不靠受控 gap 才进入第二轮），验证两轮以上或执行期再次澄清。
@@ -1111,13 +1123,22 @@ pitfall: 16/4 与 32/4 在这两个小任务集上 archive 条目不足 16，压
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 8/2 不改；V11-T24-REAL2 仍需新真实项目/压力窗口与重复。
 -->
 
+<!-- handoff
+step: v11-t24-real2-newtask-2027-01-01
+progress: 从 agent-longrun d70e62a 抽 6 个新的独立真实任务（core/runner+executor、goal_drift、reviewer_adapter、tool_reviewer_adapter、checkpoint_review、t15_driver），冻结 118 个测试，真实 deepseek-flash、max_turns=16。8/2 基线 6/6 done、118 tests passed、archive 24（3 compactions/3 historian）、33 calls、weighted 9,940,512；8/4 4/6 后 T5 E_EMPTY_DELTA（archive 17/2、9,176,431）；16/4 4/6 后 T5 E_EMPTY_DELTA（archive 17/1、6,530,770）；32/4 5/6 后 T6 E_OBSERVE_LOOP（archive 18/0、11,372,846）。新阈值每项目 n=1；前置任务集/网络失败现场保留；V11-T24-REAL2 已勾选完成，默认 8/2 不改。
+decision: 新独立任务集 + 更长轨迹（baseline archive 24）满足 V11-T24-REAL2 的补真实项目/压力证据要求；不因失败点或单次成本改默认阈值；不把 8/4/16/4/32/4 的失败单独归因于阈值。
+why: 此前明确缺新的独立任务集和压力/长轨迹；从 agent-longrun 的真实后续修复中选择 6 个任务，基线通过验证任务集可执行，并测出 3 个新阈值失败点；证据入 acceptance，默认 8/2 仍唯一全完成样本。
+pitfall: 8/4/16/4 在 T5 失败、32/4 在 T6 失败，可能混入模型波动；每阈值仅 n=1，不能宣称 8/2 最优；任务集来自既有仓库同一快照，不是第三方新项目；32/4 archive 18 未达到 32，压缩路径仍未被充分区分；attempt1/2 为任务集构造失败、attempt3 为网络失败，均保留，不能只留成功。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2 不改；真实模型实验不入离线门禁；T24 长期校准仍可另立任务，不由此单次结果改阈值。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**375 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**376 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；

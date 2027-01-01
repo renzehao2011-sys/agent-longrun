@@ -1,0 +1,432 @@
+{
+  "snapshot_commit": "d70e62a316be8ca0edcb8817403f7882d2d5ea48",
+  "prepare_status": "ready",
+  "run_status": "failed",
+  "run_reason": "events=20 [observe,observe,observe,observe,observe,observe,observe,observe_refused,observe,observe,observe_refused,observe,observe,observe,observe,observe,observe,observe,observe,truncated] calls=11 verify=FAIL(E_OBSERVE_LOOP) abort=E_OBSERVE_LOOP",
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=24 [observe,observe,observe,observe,truncated,truncated,mutate,verify,mutate,verify,mutate,verify,mutate,verify,mutate,verify,observe,observe,mutate,verify,mutate,verify,mutate,verify] calls=14 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T2",
+      "reason": "events=5 [observe,observe,observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T3",
+      "reason": "events=5 [observe,observe,observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T4",
+      "reason": "events=5 [observe,observe,observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    },
+    {
+      "status": "ok",
+      "task_id": "T5",
+      "reason": "events=8 [observe,observe,observe,truncated,bad_source_retry,bad_source_retry,mutate,verify] calls=5 verify=PASS(1.000)"
+    },
+    {
+      "status": "failed",
+      "task_id": "T6",
+      "reason": "events=20 [observe,observe,observe,observe,observe,observe,observe,observe_refused,observe,observe,observe_refused,observe,observe,observe,observe,observe,observe,observe,observe,truncated] calls=11 verify=FAIL(E_OBSERVE_LOOP) abort=E_OBSERVE_LOOP"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "title": "core/runner.py 与 core/executor.py：修改前先 need: observe core/runner.py、core/executor.py、tests/test_core_executor.py 与 core/llm.py 各一次；修复 T15 长任务执行稳定性并让 StepOutcome 的 pre_images/post_images 只包含实际改动路径：finish_reason=length 时识别截断、不执行半截响应、预算 8000→16000→24000 重试、E_OUTPUT_TRUNCATED 兜底；observe 内容在 prompt 中标注 observed=，拒绝时列出全部观察目标，大文件标 no_replace；使 tests/test_core_executor.py 全部通过。",
+      "verify": "pytest tests/test_core_executor.py"
+    },
+    {
+      "id": "T2",
+      "status": "done",
+      "title": "goal_drift.py：修改前先 need: observe goal_drift.py、tests/test_goal_drift.py 与 t15_driver.py 各一次；当 plan.now 为空但只有一个 active task 时，使用该任务作为当前任务，使 tests/test_goal_drift.py 通过。",
+      "verify": "pytest tests/test_goal_drift.py"
+    },
+    {
+      "id": "T3",
+      "status": "done",
+      "title": "reviewer_adapter.py：修改前先 need: observe reviewer_adapter.py、tests/test_reviewer_adapter.py 与 core/llm.py 各一次；当模型 reviewer 输出 finish_reason=length 时提高输出预算（第二轮 >=8000）重试，使 tests/test_reviewer_adapter.py 通过。",
+      "verify": "pytest tests/test_reviewer_adapter.py"
+    },
+    {
+      "id": "T4",
+      "status": "done",
+      "title": "tool_reviewer_adapter.py：修改前先 need: observe tool_reviewer_adapter.py、tests/test_tool_reviewer_adapter.py、reviewer_adapter.py 各一次；工具轮遇到 finish_reason=length 时提高预算后重试，并在工具轮次用尽后给一次无工具最终报告，使 tests/test_tool_reviewer_adapter.py 通过。",
+      "verify": "pytest tests/test_tool_reviewer_adapter.py"
+    },
+    {
+      "id": "T5",
+      "status": "done",
+      "title": "checkpoint_review.py：修改前先 need: observe checkpoint_review.py、tests/test_checkpoint_review.py 与 t15_driver.py 各一次；把 ReviewTriggerInput/review_triggers 收窄为只支持 marked_done 与 milestone_done，使 tests/test_checkpoint_review.py 通过。",
+      "verify": "pytest tests/test_checkpoint_review.py"
+    },
+    {
+      "id": "T6",
+      "status": "active",
+      "title": "t15_driver.py：修改前先 need: observe t15_driver.py、tests/test_t15_driver.py 与 goal_drift.py 各一次；修复 milestone 审查等待和 milestone_done/budget_exhausted 进度触发、now 为空时使用单个 active task、rollback 忽略无关 source 历史，使 tests/test_t15_driver.py 通过。",
+      "verify": "pytest tests/test_t15_driver.py"
+    }
+  ],
+  "archive_entry_count": 18,
+  "archive_compartments": 0,
+  "compacted_entries": 0,
+  "live_entries": 18,
+  "cost_components": {
+    "executor": {
+      "calls": 36,
+      "tokens_in": 1323296,
+      "tokens_out": 200991,
+      "elapsed_ms": 988295.0,
+      "errors": 0,
+      "weighted_tokens": 11372846,
+      "reference_weighted_tokens": 2127260
+    }
+  },
+  "tokens": {
+    "calls": 36,
+    "tokens_in": 1323296,
+    "tokens_out": 200991,
+    "elapsed_ms": 988295.0,
+    "errors": 0,
+    "weighted_tokens": 11372846,
+    "reference_weighted_tokens": 2127260
+  },
+  "call_outcomes": [
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 3972,
+      "tokens_out": 100,
+      "finish_reason": "stop",
+      "reasoning_tokens": 66,
+      "text_len": 97
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 9106,
+      "tokens_out": 225,
+      "finish_reason": "stop",
+      "reasoning_tokens": 167,
+      "text_len": 166
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 24462,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 24512,
+      "tokens_out": 16000,
+      "finish_reason": "length",
+      "reasoning_tokens": 14422,
+      "text_len": 6053
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 24512,
+      "tokens_out": 4560,
+      "finish_reason": "stop",
+      "reasoning_tokens": 4293,
+      "text_len": 903
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 24612,
+      "tokens_out": 11570,
+      "finish_reason": "stop",
+      "reasoning_tokens": 10839,
+      "text_len": 2777
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 24612,
+      "tokens_out": 16844,
+      "finish_reason": "stop",
+      "reasoning_tokens": 16187,
+      "text_len": 2386
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 24612,
+      "tokens_out": 12545,
+      "finish_reason": "stop",
+      "reasoning_tokens": 11873,
+      "text_len": 2514
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 24612,
+      "tokens_out": 14795,
+      "finish_reason": "stop",
+      "reasoning_tokens": 14162,
+      "text_len": 2369
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 24612,
+      "tokens_out": 17179,
+      "finish_reason": "stop",
+      "reasoning_tokens": 17140,
+      "text_len": 111
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 30331,
+      "tokens_out": 1865,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1823,
+      "text_len": 126
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 33427,
+      "tokens_out": 20809,
+      "finish_reason": "stop",
+      "reasoning_tokens": 17067,
+      "text_len": 17151
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 33365,
+      "tokens_out": 20707,
+      "finish_reason": "stop",
+      "reasoning_tokens": 20107,
+      "text_len": 2237
+    },
+    {
+      "component": "executor",
+      "budget": 24000,
+      "tokens_in": 33365,
+      "tokens_out": 10700,
+      "finish_reason": "stop",
+      "reasoning_tokens": 8876,
+      "text_len": 7551
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 29620,
+      "tokens_out": 319,
+      "finish_reason": "stop",
+      "reasoning_tokens": 259,
+      "text_len": 165
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 42054,
+      "tokens_out": 808,
+      "finish_reason": "stop",
+      "reasoning_tokens": 627,
+      "text_len": 674
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 38410,
+      "tokens_out": 294,
+      "finish_reason": "stop",
+      "reasoning_tokens": 235,
+      "text_len": 174
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 41101,
+      "tokens_out": 2126,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1685,
+      "text_len": 1728
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 39463,
+      "tokens_out": 601,
+      "finish_reason": "stop",
+      "reasoning_tokens": 530,
+      "text_len": 220
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 41664,
+      "tokens_out": 5731,
+      "finish_reason": "stop",
+      "reasoning_tokens": 4635,
+      "text_len": 4542
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 43440,
+      "tokens_out": 227,
+      "finish_reason": "stop",
+      "reasoning_tokens": 168,
+      "text_len": 180
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 46065,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 46114,
+      "tokens_out": 252,
+      "finish_reason": "stop",
+      "reasoning_tokens": 179,
+      "text_len": 229
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 46079,
+      "tokens_out": 497,
+      "finish_reason": "stop",
+      "reasoning_tokens": 413,
+      "text_len": 275
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 46079,
+      "tokens_out": 3755,
+      "finish_reason": "stop",
+      "reasoning_tokens": 3589,
+      "text_len": 578
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 43315,
+      "tokens_out": 315,
+      "finish_reason": "stop",
+      "reasoning_tokens": 253,
+      "text_len": 166
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 47774,
+      "tokens_out": 1445,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1399,
+      "text_len": 111
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 47810,
+      "tokens_out": 1920,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1879,
+      "text_len": 102
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 47853,
+      "tokens_out": 203,
+      "finish_reason": "stop",
+      "reasoning_tokens": 155,
+      "text_len": 127
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 47853,
+      "tokens_out": 1179,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1135,
+      "text_len": 116
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 47900,
+      "tokens_out": 307,
+      "finish_reason": "stop",
+      "reasoning_tokens": 264,
+      "text_len": 110
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 47942,
+      "tokens_out": 5520,
+      "finish_reason": "stop",
+      "reasoning_tokens": 5467,
+      "text_len": 149
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 47949,
+      "tokens_out": 1685,
+      "finish_reason": "stop",
+      "reasoning_tokens": 1633,
+      "text_len": 124
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 47994,
+      "tokens_out": 969,
+      "finish_reason": "stop",
+      "reasoning_tokens": 806,
+      "text_len": 473
+    },
+    {
+      "component": "executor",
+      "budget": 8000,
+      "tokens_in": 48349,
+      "tokens_out": 8000,
+      "finish_reason": "length",
+      "reasoning_tokens": 8000,
+      "text_len": 0
+    },
+    {
+      "component": "executor",
+      "budget": 16000,
+      "tokens_in": 48356,
+      "tokens_out": 939,
+      "finish_reason": "stop",
+      "reasoning_tokens": 892,
+      "text_len": 122
+    }
+  ],
+  "finish_reasons": {
+    "stop": 32,
+    "length": 4
+  },
+  "final_pytest_exit": 1,
+  "final_pytest_tail": " old\\n\"),),\n                post_images=((\"src/b.py\", b\"b new\\n\"),),\n            )\n    \n        store = PlanStore(tmp_path)\n        driver = T15Driver(tmp_path, store, GateManifest(gates=()), executor)\n        assert _prepare(driver).status == \"ready\"\n        assert driver.run_step().status == \"ok\"\n        assert driver.run_step().status == \"ok\"\n        rolled = driver.rollback_tasks((\"T1\",))\n>       assert rolled.restored == (\"src/a.py\",)\nE       AssertionError: assert () == ('src/a.py',)\nE         \nE         Right contains one more item: 'src/a.py'\nE         Use -v to get more diff\n\ntests/test_t15_driver.py:1118: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_t15_driver.py::test_milestone_review_waits_until_all_tasks_done\nFAILED tests/test_t15_driver.py::test_milestone_done_triggers_progress_without_packaging_open_decision\nFAILED tests/test_t15_driver.py::test_budget_exhausted_triggers_progress_once_after_step\nFAILED tests/test_t15_driver.py::test_driver_runs_single_active_task_when_now_empty\nFAILED tests/test_t15_driver.py::test_rollback_earlier_task_ignores_unrelated_source_history\n5 failed, 113 passed in 8.63s\n"
+}
