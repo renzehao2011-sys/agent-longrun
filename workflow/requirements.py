@@ -83,6 +83,28 @@ def fields(text: str, anchor: str) -> dict | None:
     return out
 
 
+def current_authorization(text: str) -> dict[str, dict]:
+    """Return answered REQUIREMENTS entries as current authorization.
+
+    T7 archive recall is historical (``authority="history"``); this helper is
+    the only path T9 should use for current anchors.  Historical answers and
+    current authorization must not be merged.
+    """
+    out: dict[str, dict] = {}
+    for anchor in anchors(text):
+        data = fields(text, anchor)
+        if not data or not (data.get("answer") or "").strip():
+            continue
+        out[anchor] = {
+            "answer": data.get("answer", ""),
+            "source": data.get("source", ""),
+            "field": data.get("field", ""),
+            "question": data.get("question", ""),
+            "authority": "current",
+        }
+    return out
+
+
 def add_question(text: str, anchor: str, *, question: str, field: str,
                  options: list[str], default: str, impact: str = "") -> str:
     """若 anchor 不存在则追加一个 open 段；已存在则保留原文件。"""

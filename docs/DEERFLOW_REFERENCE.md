@@ -170,6 +170,11 @@ user/assistant/tool 过滤并按最新或相关性排序；读回按原文 4000 
 **对本仓的启发**：T7 的 archive 可以增加 offset 回查、scope 绑定和明确的
 unavailable/partially_expired 语义；T9 回填要把历史回答与当前授权分开。
 
+本仓已按此启发实现 `ContextArchive.recall/read`（offset + next_offset）、
+user/thread/checkpoint scope、可选 `retention_limit`、`unavailable`/
+`partially_expired` 状态，以及 `requirements.current_authorization` 的
+current 授权口径；详见 `docs/T7_RECALL.md`。
+
 ### 2.11 可选/更远的功能参考
 
 - **Long-term memory**：按 scope/durability/authority 分类后做确定性写入门，

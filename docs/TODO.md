@@ -961,9 +961,19 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
     completed、trace_id `run-1798815970459989634`、changed files 4、
     missing_usage 空；reviewer none 所以 review 无 verdict。新增
     `tests/test_run_receipt.py` 3 条与端到端证据守卫 1 条。
-- [ ] **V11-T7-RECALL · ContextArchive 检索回读与生命周期边界**
+- [x] **V11-T7-RECALL · ContextArchive 检索回读与生命周期边界** ✅ 2027-01-01
   - 给 T7 archive 增加 offset 回查/检索、user/thread/checkpoint scope、
     unavailable/partially_expired/retention 语义；T9 把历史回答和当前授权分开。
+  - 进度（2027-01-01）：`ContextArchive` 增加 `RecallResult`/`recall`/
+    `read`（offset/limit/next_offset/total_chars），条目和 compartment 的
+    user/thread/checkpoint scope；`search` 支持 scope 过滤并返回
+    `partially_expired`；`retention_limit` 可选上限会把最旧条目标成
+    `retention_expired`，recall 返回 unavailable/partially_expired，
+    select_window/protected_ids 不再选过期条目。archive 结果 `authority`
+    固定 `history`；`workflow.requirements.current_authorization` 只读当前
+    REQUIREMENTS，标记 `authority="current"`，历史回答不并入当前授权。新增
+    `docs/T7_RECALL.md` 与 `tests/test_context_recall.py` 4 条；schema 仍为 1
+    （新字段可选，旧 archive 可读），不改 accepted 夹具。
 - [ ] **V11-T10-DURABLE · 持久批次/委派恢复语义**
   - 并行子 agent 前先设计持久委派台账、依赖/lease、known-unknown 结果保守恢复、
     取消清理与每 run 上限；不自动重试结果不明的副作用。
@@ -1245,13 +1255,22 @@ pitfall: 文件判据不是完成判定权威，不能替代 pytest/人工验收
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；文件判据不得替代 pytest/人工验收。
 -->
 
+<!-- handoff
+step: v11-t7-recall-2027-01-01
+progress: ContextArchive 增加 RecallResult/recall/read（offset/limit/next_offset/total_chars）、条目/compartment 的 user/thread/checkpoint scope、search scope 过滤与 partially_expired 状态、可选 retention_limit（最旧条目标 retention_expired，recall unavailable/partially_expired，select_window/protected_ids 跳过）。archive 结果 authority 固定 history；workflow.requirements.current_authorization 只读当前 REQUIREMENTS 标记 authority=current，历史回答不并入当前授权。新增 docs/T7_RECALL.md 与 tests/test_context_recall.py 4 条；schema 仍 1（新字段可选，旧 archive 可读）；离线门禁 396 passed。
+decision: 历史回读走 offset + lifecycle 状态，scope 只做过滤不是认证；retention 过期保留原文审计但阻止回读；T9 当前授权只从 REQUIREMENTS 取，archive 永远标记 history。
+why: 满足 offset 回查、user/thread/checkpoint 绑定和 unavailable/partially_expired 语义；与旧 archive 兼容；防止把旧回答当新指令/当前授权。
+pitfall: 过期条目 raw 仍留档（审计用），bypass 需审计；scope 字段只是过滤，不是身份认证；search 对部分过期 compartment 仍可返回摘要并标 partially_expired；recall 对旧 archive 无 scope 字段条目使用空 scope；retention_limit 只有设置后才生效；不改 accepted A/B/C。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；T9 不把 archive history 当当前授权。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**392 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**396 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1292,6 +1311,9 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
 - V11-ACCEPT-FILE-CRITERIA（2027-01-01）：`file_criteria.py` 三值判据与
   `gate_adapter` 可选 `file_criteria` 接线；未验证/证据不足显式 UNVERIFIED；
   CLI `tools/check_file_criteria.py` 与设计文档；离线测试 5 条。
+- V11-T7-RECALL（2027-01-01）：`ContextArchive.recall/read` offset 分页、
+  scope 过滤、可选 retention_limit、unavailable/partially_expired；T9
+  `current_authorization` 与 archive history 分离；测试 4 条。
 - T15 真实长任务稳定性修复（2026-12-30）：截断预算重试/半截响应不执行、
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务

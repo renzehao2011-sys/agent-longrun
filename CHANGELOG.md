@@ -34,7 +34,7 @@
   修 tool reviewer 增加“轮次用尽后一次无工具最终报告机会”后重跑，auto 与
   independent 在两个节点都 PROCEED、0 findings（失败现场保留在
   `attempt1-max-turns/`）。V11-O4-INDEP 机制完成，但默认仍为 `auto`，切换需
-  另立证据/用户确认。`./run.sh` 当前 **392 passed**。
+  另立证据/用户确认。`./run.sh` 当前 **396 passed**。
 - T24 agent-pap 6 任务补 8/2 vs 4/2 第 2 次重复采样（2027-01-01）：两组均
   6/6 done；8/2 两次 22/18 calls、weighted 3,906,796/2,704,396，4/2 两次
   27/22 calls、weighted 6,262,086/3,274,773，8/2 仍更低成本；n=2 仍小，
@@ -82,6 +82,11 @@
   `holds`/`does not hold`/`UNVERIFIED`；gate_adapter 增加可选
   `file_criteria` 接线，未知/证据不足不得当 pass；新增 CLI 与
   `docs/FILE_CRITERIA.md`。未改 accepted 夹具、不替代 pytest/人工验收。
+- V11-T7-RECALL（2027-01-01）：`ContextArchive.recall/read` 增加 offset
+  分页、user/thread/checkpoint scope、可选 `retention_limit`、
+  `unavailable`/`partially_expired` 与 history authority；T9
+  `requirements.current_authorization` 只取当前 REQUIREMENTS。新增
+  `docs/T7_RECALL.md` 与 4 条测试；不改 accepted 夹具。
 
 ## [v1.0] - 2027-01-01
 
