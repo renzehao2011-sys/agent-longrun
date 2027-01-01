@@ -984,10 +984,23 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
     `acceptance/t24-real-newtasks-2027-01-01/`。新独立任务集和更长轨迹已补，
     **V11-T24-REAL2 完成**；仍不改变默认阈值。
   - 规模：M–L（真实模型成本）。依赖：无（长期监控）。
-- [ ] **V11-T9-NATURAL · T9 真实项目自然触发**
+- [x] **V11-T9-NATURAL · T9 真实项目自然触发** ✅ 2027-01-01
   - 构造有真实歧义的任务，尽量使用真实 questioner 提问与真实 planner（不靠受控 gap 才进入第二轮），验证两轮以上或执行期再次澄清。
   - 检查 `REQUIREMENTS.md`/`ASK_QUEUE.md`、A1/A2 不覆盖、任务 `requirement_refs` 和执行结果一致。
   - 完成标准：真实项目/真实任务的 T9 多轮证据；若自然触发率低，记录原因，不强行制造。
+  - 进度（2027-01-01）：真实 agent-longrun `d70e62a` 的 `goal_drift.py`
+    任务；真实 deepseek-flash questioner/planner/executor，reviewer 关闭；
+    不设 `max_questions`、不使用受控 short planner gap。任务文本要求每轮先问
+    一个最关键的未定语义。真实 planner 第 1 轮返回 gap（无 active 的 A2
+    待回答），第 2 轮 questioner 再次提问；A1（多 active 取第一个 active，
+    ASSUME）、A2（无 active 回退 readiness 第一个 ready，user）均保留在
+    `REQUIREMENTS.md`，`ASK_QUEUE.md` 记录 A1。最终 T1 refs `[A1,A2]`，
+    真实 executor 1 步完成，仅 `goal_drift.py` 变更，`test_goal_drift.py`
+    **19 passed**；额外行为检查：多 active 返回 T2、无 active 回退 T1，与
+    A1/A2 一致。6 calls、tokens 20774/5364、weighted 288,974、errors=0。
+    这是构造的真实项目任务（每轮一问、A1 ASSUME/A2 user、reviewer 关闭），
+    第二轮由真实 planner gap 自然触发；不宣称所有真实任务都会自然多轮。
+    证据 `acceptance/t9-natural-2027-01-01/`。
   - 规模：M。依赖：无。
 - [x] **V11-T19-NATURAL · T19 真实项目目标偏离触发** ✅ 2027-01-01
   - 在真实 runtime 中构造/等待 WARN、REVISE、HUMAN 的真实触发，验证审批、返工、reproject 和恢复。
@@ -1157,13 +1170,22 @@ pitfall: 完整 WARN/REVISE/HUMAN 链是人工构造触发，不是自然频率�
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2 不改；真实模型实验不入离线门禁；T19-NATURAL 完成不宣称 T19 长期自然频率已证明。
 -->
 
+<!-- handoff
+step: v11-t9-natural-2027-01-01
+progress: 真实 agent-longrun d70e62a goal_drift 任务；真实 questioner/planner/executor，reviewer 关闭；不设 max_questions、不使用受控 short planner gap；任务文本要求每轮先问一个最关键未定语义。真实 planner 第 1 轮返回 gap（无 active 的 A2 待回答），第 2 轮 questioner 再次提问；A1（多 active 取第一个 active，ASSUME）、A2（无 active 回退 readiness 第一个 ready，user）保留在 REQUIREMENTS，ASK_QUEUE 记录 A1。T1 refs [A1,A2]，executor 完成，仅 goal_drift.py 变更，test_goal_drift.py 19 passed；额外检查多 active 返回 T2、无 active 回退 T1 与 A1/A2 一致。6 calls、tokens 20774/5364、weighted 288,974、errors=0。证据 acceptance/t9-natural-2027-01-01/。
+decision: 完成 V11-T9-NATURAL：真实 planner gap 自然进入第二轮（A1→A2），不使用受控 gap；检查 REQUIREMENTS/ASK_QUEUE、A1/A2 不覆盖、T1 requirement_refs 及最终测试与行为一致。
+why: 真实 questioner/planner/executor 参与，A2 由真实用户 answerer 选择 readiness 回退，最终测试 19 passed；第二轮由 planner 的真实 gaps_out 触发，证据链可审计。
+pitfall: 这是构造的真实项目任务，任务文本要求每轮只问一个、A1 ASSUME/A2 user、reviewer 关闭；不宣称所有真实任务都会自然多轮；仍需更多自然样本与执行期澄清证据；不改 accepted A/B/C/T20 expected。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2 不改；真实模型实验不入离线门禁；不把本次两轮当成总体自然触发率。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**377 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**378 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1189,6 +1211,10 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
   链；4/4 done、41 tests passed；构造链 3 WARN/1 REVISE/1 HUMAN；自然
   `agent-pap-six-final` 另有 1 个真实 WARN。证据
   `acceptance/t19-natural-2027-01-01/`。
+- V11-T9-NATURAL（2027-01-01）：真实 agent-longrun `goal_drift.py` 任务上，
+  真实 planner gap 自然触发第 2 轮 questioner；A1/A2 保留、最终 T1 refs
+  A1/A2、executor 完成、19 tests passed。证据
+  `acceptance/t9-natural-2027-01-01/`。
 - T15 真实长任务稳定性修复（2026-12-30）：截断预算重试/半截响应不执行、
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务

@@ -212,6 +212,15 @@ source history 只保留实际改动路径，避免后续无关改动造成的 r
 引用，真实 executor 完成 reset 与 snapshot。证据：
 [acceptance/t9-multiturn-2026-12-31/](../acceptance/t9-multiturn-2026-12-31/README.md)。
 
+2027-01-01 T9 真实项目自然两轮：agent-longrun `d70e62a` 的 `goal_drift.py`
+任务；真实 questioner/planner/executor（reviewer 关闭），不设
+`max_questions`、不使用受控 short planner gap；任务文本要求每轮先问一个。
+真实 planner 第 1 轮返回 gap（无 active 的 A2 待回答），第 2 轮 questioner
+再次提问；A1 为 ASSUME、A2 为 user，均保留；T1 refs A1/A2，executor 完成，
+`test_goal_drift.py` 19 passed；额外检查多 active 返回 T2、无 active 回退
+T1。6 calls、tokens 20774/5364、weighted 288,974、errors=0。证据：
+[acceptance/t9-natural-2027-01-01/](../acceptance/t9-natural-2027-01-01/README.md)。
+
 2027-01-01 T15-R6/R7 受控接线（不调用模型）：O4 只触发 marked_done / milestone；
 DecisionGate 在配置 progress 验收时传入 milestone_done / budget_exhausted，
 不重复打包同一批 open decisions、不消费 pending_not_due。证据：
@@ -247,7 +256,7 @@ errors=0；剩余失败为 real_c_mod3_before_test 漏 test-evidence 2/3。首�
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 377 passed
+./run.sh                       # 378 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 68 entries, index synced
 ```

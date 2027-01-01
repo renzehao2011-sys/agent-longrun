@@ -1,0 +1,185 @@
+{
+  "snapshot_commit": "d70e62a316be8ca0edcb8817403f7882d2d5ea48",
+  "prepare_status": "ready",
+  "prepare_reason": "",
+  "planning_rounds": [
+    {
+      "round_no": 1,
+      "question_count": 1,
+      "asked": [],
+      "assumed": [
+        "A1"
+      ],
+      "reused": [],
+      "clarify_ok": true,
+      "clarify_reason": ""
+    },
+    {
+      "round_no": 2,
+      "question_count": 1,
+      "asked": [
+        "A2"
+      ],
+      "assumed": [],
+      "reused": [],
+      "clarify_ok": true,
+      "clarify_reason": ""
+    }
+  ],
+  "questioner_calls": [
+    {
+      "plan_prefix": "",
+      "gaps": [],
+      "question_count": 1,
+      "questions": [
+        {
+          "field": "_effective_task.multiple_active",
+          "question": "当 plan.now 为空且存在多个 active 任务时，_effective_task 应选择哪一个？",
+          "options": [
+            "按 plan 中任务顺序的第一个 active 任务",
+            "按任务优先级字段最高的 active 任务",
+            "按最近更新/最近变更的第一个 active 任务",
+            "返回 None，视为无唯一有效任务"
+          ],
+          "default": "按 plan 中任务顺序的第一个 active 任务",
+          "impact": "决定 _effective_task 的返回值和 _map_now 的任务映射，直接影响 now 为空时 observe 的漂移判定及相应用例。"
+        }
+      ]
+    },
+    {
+      "plan_prefix": "A1 已确认：多个 active 任务时选 plan 中任务顺序的第一个 active 任务。本轮将只修改 goal_drift.py 的 _effective_task/_map_now，实现 plan.now 为空且恰有一个 active 任务时使用该任务，以及多个 active 任务时取 plan 顺序第一个 active 任务。剩余关键语义请用户确认：当 plan.now 为空且没有 active 任务时，是否应使用 readiness 的第一个 ready 任务？确认后再实现该分支并完成 tests/test_goal_drift.py 全量验收。",
+      "gaps": [
+        "plan.now 为空且没有 active 任务时，是否应使用 readiness 的第一个 ready 任务尚未确认（A2 待回答）；本轮不实现该分支。"
+      ],
+      "question_count": 1,
+      "questions": [
+        {
+          "field": "_effective_task.no_active_readiness",
+          "question": "当 plan.now 为空且没有任何 active 任务时，_effective_task 是否应使用 readiness 的第一个 ready 任务？",
+          "options": [
+            "使用 readiness 的第一个 ready 任务",
+            "返回 None，不选任何任务"
+          ],
+          "default": "返回 None，不选任何任务",
+          "impact": "决定 plan.now 为空且无 active 任务时 _effective_task 与 _map_now 的返回语义，影响 observe 的漂移判定以及 tests/test_goal_drift.py 中无 active 任务场景的预期结果。"
+        }
+      ]
+    }
+  ],
+  "planner_calls": [
+    {
+      "round_no": 1,
+      "gaps_in": [],
+      "gaps_out": [
+        "plan.now 为空且没有 active 任务时，是否应使用 readiness 的第一个 ready 任务尚未确认（A2 待回答）；本轮不实现该分支。"
+      ],
+      "task_count": 1
+    },
+    {
+      "round_no": 2,
+      "gaps_in": [
+        "plan.now 为空且没有 active 任务时，是否应使用 readiness 的第一个 ready 任务尚未确认（A2 待回答）；本轮不实现该分支。"
+      ],
+      "gaps_out": [],
+      "task_count": 1
+    }
+  ],
+  "executor": "real deepseek-flash",
+  "reviewer_used": false,
+  "initial_tasks": [
+    {
+      "id": "T1",
+      "status": "pending",
+      "done_when": "goal_drift.py:_effective_task/_map_now 的 plan.now 为空分支满足：plan.now 为空且只有一个 active 任务时返回该 active 任务；plan.now 为空且有多个 active 任务时返回 plan 中任务顺序的第一个 active 任务（A1）；plan.now 为空且没有 active 任务时返回 readiness 的第一个 ready 任务（A2）；pytest tests/test_goal_drift.py 通过；仅修改 goal_drift.py。",
+      "requirement_refs": [
+        "A1",
+        "A2"
+      ],
+      "verify": "pytest tests/test_goal_drift.py"
+    }
+  ],
+  "steps": [
+    {
+      "status": "ok",
+      "task_id": "T1",
+      "reason": "events=3 [observe,mutate,verify] calls=2 verify=PASS(1.000)"
+    }
+  ],
+  "final_tasks": [
+    {
+      "id": "T1",
+      "status": "done",
+      "done_when": "goal_drift.py:_effective_task/_map_now 的 plan.now 为空分支满足：plan.now 为空且只有一个 active 任务时返回该 active 任务；plan.now 为空且有多个 active 任务时返回 plan 中任务顺序的第一个 active 任务（A1）；plan.now 为空且没有 active 任务时返回 readiness 的第一个 ready 任务（A2）；pytest tests/test_goal_drift.py 通过；仅修改 goal_drift.py。",
+      "requirement_refs": [
+        "A1",
+        "A2"
+      ],
+      "verify": "pytest tests/test_goal_drift.py"
+    }
+  ],
+  "all_done": true,
+  "requirements_present": true,
+  "requirements_text": "\n## A1\n- 字段：_effective_task.multiple_active\n- 问题：当 plan.now 为空且存在多个 active 任务时，_effective_task 应选择哪一个？\n- 选项：按 plan 中任务顺序的第一个 active 任务 | 按任务优先级字段最高的 active 任务 | 按最近更新/最近变更的第一个 active 任务 | 返回 None，视为无唯一有效任务 | 都不对，我直接说\n- 默认：按 plan 中任务顺序的第一个 active 任务\n- 影响：决定 _effective_task 的返回值和 _map_now 的任务映射，直接影响 now 为空时 observe 的漂移判定及相应用例。\n- 回答：按 plan 中任务顺序的第一个 active 任务\n- 来源：ASSUME\n\n## A2\n- 字段：_effective_task.no_active_readiness\n- 问题：当 plan.now 为空且没有任何 active 任务时，_effective_task 是否应使用 readiness 的第一个 ready 任务？\n- 选项：使用 readiness 的第一个 ready 任务 | 返回 None，不选任何任务 | 都不对，我直接说\n- 默认：返回 None，不选任何任务\n- 影响：决定 plan.now 为空且无 active 任务时 _effective_task 与 _map_now 的返回语义，影响 observe 的漂移判定以及 tests/test_goal_drift.py 中无 active 任务场景的预期结果。\n- 回答：使用 readiness 的第一个 ready 任务\n- 来源：user\n",
+  "requirements_anchors": [
+    "## A1",
+    "## A2"
+  ],
+  "ask_queue_present": true,
+  "ask_queue_text": "# ASK QUEUE\n\n## A1\n- 问题：当 plan.now 为空且存在多个 active 任务时，_effective_task 应选择哪一个？\n- 默认：按 plan 中任务顺序的第一个 active 任务\n- 来源：ASSUME\n- 影响：决定 _effective_task 的返回值和 _map_now 的任务映射，直接影响 now 为空时 observe 的漂移判定及相应用例。\n",
+  "source_changed": true,
+  "source_sha256": "6ff2bb23cb8e9129f823b5a0f3b5b71cf155f5dbbb654d0af4bb6743eaac7b6f",
+  "final_source": "\"\"\"T19 structured goal-drift monitor.\n\nDeterministic checks only: map the current NOW task's ``done_when`` to an\napproved plan criterion, track consecutive unmapped observations, and surface\nWARN / REVISE / human-reproject levels. No model call is made here.\n\"\"\"\nfrom __future__ import annotations\n\nimport json\nimport os\nimport pathlib\nfrom dataclasses import dataclass, field\nfrom datetime import datetime, timezone\nfrom typing import Any, Mapping, Sequence\n\nfrom dag_scheduler import readiness\nfrom plan_state import Plan, PlanStore, Task, parse_plan\n\nDRIFT_FILE = \"drift.state.json\"\nLEVEL_OK = \"ok\"\nLEVEL_WARN = \"warn\"\nLEVEL_REVISE = \"revise_required\"\nLEVEL_HUMAN = \"human_reproject_required\"\n\n\nclass GoalDriftError(ValueError):\n    \"\"\"Goal-drift state or operation is invalid.\"\"\"\n\n\n@dataclass(frozen=True)\nclass DriftPolicy:\n    unmapped_limit: int = 3\n    done_when_change_limit: int = 2\n    warn_on_unmapped: bool = True\n    warn_on_target_change: bool = True\n\n\n@dataclass\nclass DriftState:\n    baseline_goal: str = \"\"\n    baseline_done_when: tuple[str, ...] = ()\n    approved_done_when: tuple[str, ...] = ()\n    approved_done_when_revision: int = 0\n    unmapped_streak: int = 0\n    status: str = \"active\"\n    revise_history: list[dict[str, Any]] = field(default_factory=list)\n    done_when_changes_after_revise: int = 0\n    last_warn_key: str = \"\"\n\n    def to_dict(self) -> dict[str, Any]:\n        return {\n            \"baseline_goal\": self.baseline_goal,\n            \"baseline_done_when\": list(self.baseline_done_when),\n            \"approved_done_when\": list(self.approved_done_when),\n            \"approved_done_when_revision\": self.approved_done_when_revision,\n            \"unmapped_streak\": self.unmapped_streak,\n            \"status\": self.status,\n            \"revise_history\": list(self.revise_history),\n            \"done_when_changes_after_revise\": self.done_when_changes_after_revise,\n            \"last_warn_key\": self.last_warn_key,\n        }\n\n    @classmethod\n    def from_dict(cls, data: Mapping[str, Any]) -> \"DriftState\":\n        return cls(\n            baseline_goal=str(data.get(\"baseline_goal\") or \"\"),\n            baseline_done_when=tuple(data.get(\"baseline_done_when\") or ()),\n            approved_done_when=tuple(data.get(\"approved_done_when\") or ()),\n            approved_done_when_revision=int(\n                data.get(\"approved_done_when_revision\") or 0),\n            unmapped_streak=int(data.get(\"unmapped_streak\") or 0),\n            status=str(data.get(\"status\") or \"active\"),\n            revise_history=list(data.get(\"revise_history\") or []),\n            done_when_changes_after_revise=int(\n                data.get(\"done_when_changes_after_revise\") or 0),\n            last_warn_key=str(data.get(\"last_warn_key\") or \"\"),\n        )\n\n\n@dataclass(frozen=True)\nclass DriftReport:\n    level: str\n    reason: str = \"\"\n    mapped: tuple[str, ...] = ()\n    unmapped_streak: int = 0\n    done_when_changes_after_revise: int = 0\n    plan_revision: int = 0\n\n\nclass GoalDriftMonitor:\n    def __init__(self, root: str | pathlib.Path, *,\n                 store: PlanStore | None = None,\n                 policy: DriftPolicy | None = None,\n                 filename: str = DRIFT_FILE) -> None:\n        self.root = pathlib.Path(root)\n        self.store = store or PlanStore(self.root)\n        self.policy = policy or DriftPolicy()\n        self.path = self.root / filename\n\n    # ── persistence ───────────────────────────────────────\n\n    def load_state(self) -> DriftState | None:\n        if not self.path.is_file():\n            return None\n        try:\n            data = json.loads(self.path.read_text(encoding=\"utf-8\"))\n        except (OSError, json.JSONDecodeError) as exc:\n            raise GoalDriftError(f\"drift state 无法解析：{exc}\") from exc\n        if not isinstance(data, dict):\n            raise GoalDriftError(\"drift state 必须是 JSON 对象\")\n        return DriftState.from_dict(data)\n\n    def _save_state(self, state: DriftState) -> None:\n        self.root.mkdir(parents=True, exist_ok=True)\n        tmp = self.path.with_suffix(self.path.suffix + \".tmp\")\n        tmp.write_text(\n            json.dumps(state.to_dict(), ensure_ascii=False, indent=2) + \"\\n\",\n            encoding=\"utf-8\",\n        )\n        tmp.replace(self.path)\n\n    def _initial_baseline(self, plan: Plan) -> tuple[str, tuple[str, ...]]:\n        snapshot = self.store.snapshot_path(1)\n        if plan.revision > 1 and snapshot.is_file():\n            try:\n                first = parse_plan(snapshot.read_text(encoding=\"utf-8\"))\n            except (OSError, ValueError):\n                first = None\n            if first is not None:\n                return first.goal, first.done_when\n        return plan.goal, plan.done_when\n\n    def initialize(self, plan: Plan, *, overwrite: bool = False) -> DriftState:\n        state = None if overwrite else self.load_state()\n        if state is None:\n            goal, done_when = self._initial_baseline(plan)\n            state = DriftState(\n                baseline_goal=goal,\n                baseline_done_when=done_when,\n                approved_done_when=done_when,\n            )\n        self._sync_changes(plan, state)\n        self._save_state(state)\n        return state\n\n    # ── plan/revision sync ────────────────────────────────\n\n    def _events(self) -> list:\n        try:\n            return self.store.events() if self.store.exists() else []\n        except (OSError, ValueError):\n            return []\n\n    def _sync_changes(self, plan: Plan, state: DriftState) -> None:\n        events = self._events()\n        done_when_changes = [\n            event for event in events\n            if event.kind == \"plan.updated\"\n            and \"done_when\" in (event.data.get(\"changed\") or ())\n        ]\n        if done_when_changes:\n            latest = max(done_when_changes, key=lambda event: event.revision)\n            if (latest.data.get(\"approval\")\n                    and latest.revision > state.approved_done_when_revision):\n                source = self._plan_at_revision(plan, latest.revision)\n                if source is not None:\n                    state.approved_done_when = source.done_when\n                    state.approved_done_when_revision = latest.revision\n        if state.revise_history:\n            floor = min(\n                int(item.get(\"plan_revision\", 0) or 0)\n                for item in state.revise_history\n            )\n            state.done_when_changes_after_revise = sum(\n                1 for event in done_when_changes\n                if event.revision > floor and event.data.get(\"approval\")\n            )\n        else:\n            state.done_when_changes_after_revise = 0\n        if state.done_when_changes_after_revise >= self.policy.done_when_change_limit:\n            state.status = LEVEL_HUMAN\n\n    def _plan_at_revision(self, plan: Plan, revision: int) -> Plan | None:\n        if revision == plan.revision:\n            return plan\n        snapshot = self.store.snapshot_path(revision)\n        if not snapshot.is_file():\n            return None\n        try:\n            return parse_plan(snapshot.read_text(encoding=\"utf-8\"))\n        except (OSError, ValueError):\n            return None\n\n    # ── mapping and level evaluation ──────────────────────\n\n    @staticmethod\n    def _effective_task(plan: Plan) -> Task | None:\n        by_id = {item.id: item for item in plan.tasks}\n        if plan.now:\n            current = by_id.get(plan.now)\n            if current is not None and current.status != \"done\":\n                return current\n        else:\n            active = next(\n                (item for item in plan.tasks if item.status == \"active\"),\n                None,\n            )\n            if active is not None:\n                return active\n        ready = readiness(plan).ready\n        return by_id.get(ready[0]) if ready else None\n\n    @classmethod\n    def _map_now(cls, plan: Plan, state: DriftState) -> tuple[tuple[str, ...], str]:\n        task = cls._effective_task(plan)\n        if task is None:\n            return (), \"没有可执行的 NOW 任务\"\n        if not task.done_when:\n            return (), f\"任务 {task.id} 没有 done_when\"\n        if task.done_when not in plan.done_when:\n            return (), f\"任务 {task.id} 的 done_when 不在 plan.done_when\"\n        if task.done_when not in state.approved_done_when:\n            return (), f\"任务 {task.id} 的 done_when 未获批准或不在基线\"\n        return (task.done_when,), \"\"\n\n    def observe(self, plan: Plan) -> DriftReport:\n        state = self.initialize(plan)\n        if state.status == LEVEL_HUMAN:\n            self._save_state(state)\n            return DriftReport(\n                LEVEL_HUMAN,\n                reason=\"REVISE 后 done_when 已改动达到阈值，需要人工重新立项\",\n                unmapped_streak=state.unmapped_streak,\n                done_when_changes_after_revise=state.done_when_changes_after_revise,\n                plan_revision=plan.revision,\n            )\n        if state.status == LEVEL_REVISE:\n            self._save_state(state)\n            return DriftReport(\n                LEVEL_REVISE,\n                reason=\"连续未映射步骤达到阈值，需要写 REVISE: 说明\",\n                unmapped_streak=state.unmapped_streak,\n                done_when_changes_after_revise=state.done_when_changes_after_revise,\n                plan_revision=plan.revision,\n            )\n        if all(task.status == \"done\" for task in plan.tasks):\n            state.unmapped_streak = 0\n            invalid = tuple(\n                task.id for task in plan.tasks\n                if (not task.done_when\n                    or task.done_when not in plan.done_when\n                    or task.done_when not in state.approved_done_when)\n            )\n            if invalid:\n                state.status = LEVEL_REVISE\n                self._save_state(state)\n                return DriftReport(\n                    LEVEL_REVISE,\n                    reason=(\"终态检查失败：done 任务 done_when 未命中已批准集合：\"\n                            + \", \".join(invalid)),\n                    unmapped_streak=state.unmapped_streak,\n                    done_when_changes_after_revise=state.done_when_changes_after_revise,\n                    plan_revision=plan.revision,\n                )\n            self._save_state(state)\n            return DriftReport(\n                LEVEL_OK,\n                reason=\"终态检查通过：所有 done 任务都映射到已批准 done_when\",\n                mapped=tuple(sorted({\n                    task.done_when for task in plan.tasks\n                })),\n                unmapped_streak=0,\n                done_when_changes_after_revise=state.done_when_changes_after_revise,\n                plan_revision=plan.revision,\n            )\n        mapped, unmapped_reason = self._map_now(plan, state)\n        target_changed = (\n            state.approved_done_when != state.baseline_done_when\n        )\n        target_key = \"target:\" + \"|\".join(state.approved_done_when)\n        target_warn = (\n            self.policy.warn_on_target_change\n            and target_changed\n            and state.last_warn_key != target_key\n        )\n        if mapped:\n            state.unmapped_streak = 0\n            if target_warn:\n                state.last_warn_key = target_key\n                self._save_state(state)\n                return DriftReport(\n                    LEVEL_WARN,\n                    reason=\"已批准的 done_when 偏离初始计划基线，需留意目标变化\",\n                    mapped=mapped,\n                    unmapped_streak=state.unmapped_streak,\n                    done_when_changes_after_revise=state.done_when_changes_after_revise,\n                    plan_revision=plan.revision,\n                )\n            self._save_state(state)\n            return DriftReport(\n                LEVEL_OK,\n                reason=\"NOW 已映射到已批准 done_when\",\n                mapped=mapped,\n                unmapped_streak=state.unmapped_streak,\n                done_when_changes_after_revise=state.done_when_changes_after_revise,\n                plan_revision=plan.revision,\n            )\n        state.unmapped_streak += 1\n        if state.unmapped_streak >= self.policy.unmapped_limit:\n            state.status = LEVEL_REVISE\n            self._save_state(state)\n            return DriftReport(\n                LEVEL_REVISE,\n                reason=(f\"连续 {state.unmapped_streak} 步未映射：{unmapped_reason}；\"\n                        \"需要写 REVISE: 说明\"),\n                mapped=(),\n                unmapped_streak=state.unmapped_streak,\n                done_when_changes_after_revise=state.done_when_changes_after_revise,\n                plan_revision=plan.revision,\n            )\n        self._save_state(state)\n        if self.policy.warn_on_unmapped:\n            return DriftReport(\n                LEVEL_WARN,\n                reason=(f\"未映射 {state.unmapped_streak}/{self.policy.unmapped_limit}：\"\n                        f\"{unmapped_reason}\"),\n                mapped=(),\n                unmapped_streak=state.unmapped_streak,\n                done_when_changes_after_revise=state.done_when_changes_after_revise,\n                plan_revision=plan.revision,\n            )\n        return DriftReport(\n            LEVEL_OK,\n            reason=(f\"未映射 {state.unmapped_streak}/{self.policy.unmapped_limit}：\"\n                    f\"{unmapped_reason}\"),\n            mapped=(),\n            unmapped_streak=state.unmapped_streak,\n            done_when_changes_after_revise=state.done_when_changes_after_revise,\n            plan_revision=plan.revision,\n        )\n\n    def unmapped_tasks(self, plan: Plan, tasks: Sequence[Task]) -> tuple[str, ...]:\n        state = self.initialize(plan)\n        approved = set(state.approved_done_when)\n        return tuple(\n            task.id for task in tasks\n            if not task.done_when or task.done_when not in approved\n        )\n\n    # ── REVISE -------------------------------------------------\n\n    def record_revise(self, reason: str, plan_revision: int,\n                      plan: Plan | None = None) -> DriftState:\n        reason = (reason or \"\").strip()\n        if not reason:\n            raise GoalDriftError(\"REVISE 说明不能为空\")\n        if not reason.startswith(\"REVISE:\"):\n            reason = \"REVISE: \" + reason\n        state = self.load_state()\n        if state is None:\n            if plan is None:\n                if self.store.exists():\n                    plan = self.store.load()\n                else:\n                    raise GoalDriftError(\"没有 plan，无法初始化 drift state\")\n            state = self.initialize(plan)\n        state.revise_history.append({\n            \"reason\": reason,\n            \"plan_revision\": int(plan_revision),\n            \"at\": datetime.now(timezone.utc).isoformat(),\n        })\n        state.unmapped_streak = 0\n        state.status = \"active\"\n        state.last_warn_key = \"\"\n        self._save_state(state)\n        return state\n\n    def reset_human(self, reason: str, plan: Plan) -> DriftState:\n        \"\"\"Explicitly re-project: accept current plan as the new baseline.\"\"\"\n        reason = (reason or \"\").strip()\n        if not reason:\n            raise GoalDriftError(\"重新立项说明不能为空\")\n        state = self.initialize(plan)\n        if state.status != LEVEL_HUMAN:\n            raise GoalDriftError(\"只有 human_reproject_required 状态可以重新立项\")\n        state.baseline_goal = plan.goal\n        state.baseline_done_when = plan.done_when\n        state.approved_done_when = plan.done_when\n        state.approved_done_when_revision = plan.revision\n        state.unmapped_streak = 0\n        state.status = \"active\"\n        state.revise_history = []\n        state.done_when_changes_after_revise = 0\n        state.last_warn_key = \"\"\n        self._save_state(state)\n        return state\n",
+  "final_pytest_exit": 0,
+  "final_pytest_tail": "...................                                                      [100%]\n19 passed in 0.56s\n",
+  "requirement_behavior_check": {
+    "stdout": "{\"multiple_active\": \"T2\", \"no_active_readiness\": \"T1\"}",
+    "stderr": "",
+    "parsed": {
+      "multiple_active": "T2",
+      "no_active_readiness": "T1"
+    },
+    "expected": {
+      "multiple_active": "T2",
+      "no_active_readiness": "T1"
+    }
+  },
+  "cost_components": {
+    "questioner": {
+      "calls": 2,
+      "tokens_in": 3852,
+      "tokens_out": 470,
+      "elapsed_ms": 2512.0,
+      "errors": 0,
+      "weighted_tokens": 27352,
+      "reference_weighted_tokens": 5732
+    },
+    "planner": {
+      "calls": 2,
+      "tokens_in": 7770,
+      "tokens_out": 3962,
+      "elapsed_ms": 16219.7,
+      "errors": 0,
+      "weighted_tokens": 205870,
+      "reference_weighted_tokens": 23618
+    },
+    "executor": {
+      "calls": 2,
+      "tokens_in": 9152,
+      "tokens_out": 932,
+      "elapsed_ms": 4655.6,
+      "errors": 0,
+      "weighted_tokens": 55752,
+      "reference_weighted_tokens": 12880
+    }
+  },
+  "tokens": {
+    "calls": 6,
+    "tokens_in": 20774,
+    "tokens_out": 5364,
+    "elapsed_ms": 23387.3,
+    "errors": 0,
+    "weighted_tokens": 288974,
+    "reference_weighted_tokens": 42230
+  },
+  "run_status": "completed"
+}
