@@ -552,6 +552,15 @@ pitfall: shadow 记录的是执行后事实，不是执行前阻断；R1/R2/R3 �
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；wip 分支不推送；v1.1 发布线保持干净。
 -->
 
+<!-- handoff
+step: v11-t22-minimal-fullauto-plan-2027-01-02
+progress: 用户确认后续再做 T22 最小受控全自动并允许以后扩展；当前只完成 T22-HITL 安全前置，本项尚未开始。计划在 wip/t22-hitl-2027-01-02（或从其拉新分支）上实现：显式 opt-in、默认关闭；先接管少量停止状态（如 needs_clarification/revise_required/human_reproject_required）；生成交接文档→独立只读无工具审查→主 agent 校验→通过现有 PlanStore/approval 接口修改计划→继续；记录审批来源、事件、成本和证据；保留循环/预算/无进展/安全红线。
+decision: 先做最小闭环、后续扩展；本轮不接执行前 HITL require()、不启动真实并行子 agent/T10 台账、不改测试/外部工具/联网搜索、不做跨 run 长期授权；扩展接口预留（配置/状态机/交接文档/审查 schema/决策执行器可替换）。
+why: 先验证受控全自动的停止处理、审查与恢复边界，避免一次放开自动修改/并发/外部副作用；v1.1 发布线保持干净，候选验证后再决定 v1.2。
+pitfall: 尚未实现，不能把计划写成完成；T22 不替代 done_when/gates/O4/人工确认的完成判定；自动决策来源必须标独立审查+自动决策，不能伪装人工；T22-HITL 目前仅 shadow，不提供执行前阻断。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；候选 wip 分支不推送；T22 默认关闭，安全/保密/不可逆硬红线保留。
+-->
+
 ## 依赖顺序
 
 ```
@@ -1105,6 +1114,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 #### 后置/可选（不在本轮默认接入）
 
 - [ ] **V11-T22** · 全自动长程模式（显式 opt-in）：等独立 O4、T19/T20 稳定后再做；安全/保密/不可逆硬红线保留。可参考 DeerFlow 的类型化 blocker/续跑预算/无进展熔断，但 evaluator 不能作完成判定权威；HITL 见 `V11-T22-HITL`。
+  - 下一阶段计划（2027-01-02，尚未开始）：先做最小受控闭环——显式 opt-in、默认关闭；先接 `needs_clarification`/`revise_required`/`human_reproject_required` 等少量停止状态；交接文档→独立无工具审查→主 agent 校验→PlanStore/approval 修改→继续；保留循环/预算/无进展/安全红线。**本轮不接**执行前 HITL require()、真实并行子 agent、自动改测试/外部工具/联网搜索或跨 run 长期授权；扩展点后续再加。
 - [ ] **V11-T10** · 并行子 agent：最后做，等成本/并发状态安全结论。先参考 DeerFlow 的委派净收益、isolated/snapshot 上下文、工具限制、持久委派台账与 unknown outcome 恢复语义；另见 `V11-T10-DURABLE`。
 - [ ] **V11-T26** · 参考信息缺失时联网搜索：默认关闭/显式配置，需来源记录。
 - [ ] **V11-OUTPUT** · `STRUCTURED-OUTPUT-AB2` 剩余、`OUTPUT-TOOL-CALLING-2`、`OUTPUT-AB-C-REPORT5`。
