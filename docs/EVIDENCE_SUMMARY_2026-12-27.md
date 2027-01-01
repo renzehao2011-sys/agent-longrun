@@ -154,6 +154,13 @@ T24 真实阈值重复：同一 agent-longrun 4 任务冻结集，4 个阈值各
 [acceptance/t24-real-repeats-2026-12-31/](../acceptance/t24-real-repeats-2026-12-31/README.md)、
 [acceptance/t24-agent-pap-threshold-2026-12-31/](../acceptance/t24-agent-pap-threshold-2026-12-31/README.md)。
 
+2027-01-01 T24 agent-pap 6 任务补 8/2 vs 4/2 重复：各补第 2 次真实
+deepseek-flash 采样，两组均 6/6 done、pytest 0、errors=0；8/2 两次 22/18
+calls、weighted 3,906,796/2,704,396（均值 3,305,596），4/2 两次 27/22
+calls、weighted 6,262,086/3,274,773（均值 4,768,429.5）；8/2 两次都更低
+成本，默认 8/2 保持不变。证据：
+[acceptance/t24-agent-pap-threshold-repeat-2027-01-01/](../acceptance/t24-agent-pap-threshold-repeat-2027-01-01/README.md)。
+
 2026-12-31 T19 目标偏离三档验收：真实 T15Driver/PlanStore/GoalDriftMonitor
 下 WARN 继续、连续 3 步未映射 REVISE 阻断并恢复、两次审批 done_when 变更
 HUMAN 停机并 reproject 均通过；真实 full runtime 两条轨迹 0 drift 误报。
@@ -204,7 +211,7 @@ errors=0；剩余失败为 real_c_mod3_before_test 漏 test-evidence 2/3。首�
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 372 passed
+./run.sh                       # 373 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 68 entries, index synced
 ```

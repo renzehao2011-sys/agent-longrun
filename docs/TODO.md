@@ -953,6 +953,13 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   - 补至少 1 个新真实项目（或新的独立任务集）与压力窗口/长轨迹；agent-pap 6 任务补 8/2 vs 4/2 重复。
   - 记录完成率、weighted 成本、archive/compaction、失败点；继续遵守“默认 8/2，不用单次样本改阈值”。
   - 完成标准：证据入 `acceptance/`；只在数据支持时再讨论默认阈值。
+  - 进度（2027-01-01）：给 agent-pap 6 任务快照补了 8/2、4/2 各第 2 次真实
+    deepseek-flash 采样（`acceptance/t24-agent-pap-threshold-repeat-2027-01-01/`）：
+    两组均 6/6 done、pytest 0、errors=0；8/2 run2 18 calls / weighted 2,704,396，
+    4/2 run2 22 calls / weighted 3,274,773；两次样本合并均值 8/2 20.0 calls /
+    3,305,596、4/2 24.5 calls / 4,768,429.5，方向仍是 8/2 更低成本、两组都
+    完成。默认 8/2 不动。仍缺新的真实项目/独立任务集、压力窗口，以及
+    agent-pap 的 2/1、16/4 重复；本项保持进行中。
   - 规模：M–L（真实模型成本）。依赖：无（长期监控）。
 - [ ] **V11-T9-NATURAL · T9 真实项目自然触发**
   - 构造有真实歧义的任务，尽量使用真实 questioner 提问与真实 planner（不靠受控 gap 才进入第二轮），验证两轮以上或执行期再次澄清。
@@ -1075,13 +1082,22 @@ pitfall: independent 61/63 不能当 100% 或默认替换；known variance 保�
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；默认 reviewer 仍 auto；不把 R2 T2 塞回主 corpus。
 -->
 
+<!-- handoff
+step: v11-t24-real2-agent-pap-repeat-2027-01-01
+progress: 为 agent-pap pre-R2 6 任务快照补 8/2 与 4/2 各第 2 次真实 deepseek-flash 采样，证据 acceptance/t24-agent-pap-threshold-repeat-2027-01-01/。8/2：run1 22 calls/266196/72812/weighted 3,906,796，run2 18 calls/214596/49796/2,704,396；4/2：run1 27 calls/288136/119479/6,262,086，run2 22 calls/228823/60919/3,274,773。全部 6/6 done、pytest 0、errors=0；8/2 两个样本都更低 calls/weighted。n=2/阈值仍小，默认 8/2 保持。
+decision: 只补 agent-pap 6 任务 8/2 vs 4/2 重复，不改默认阈值；没有新真实项目/独立任务集和压力窗口，不宣称 V11-T24-REAL2 完成；2/1、16/4 未在 agent-pap 上重复。
+why: 已有两阈值各 1 次样本，补第二次可检验方向稳定性；两阈值都 6/6 完成、8/2 两次都更低成本，支持保持默认；样本仍不足以调整阈值。
+pitfall: 同一快照重复，不是新项目/新任务集；模型随机性仍存在；run2 成本低于 run1 是波动，不能改默认或外推到所有项目；真实模型实验不入离线门禁；不改 accepted A/B/C/T20 expected。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2 不改，T24-REAL2 仍未完成。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**372 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**373 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
