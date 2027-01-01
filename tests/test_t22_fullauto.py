@@ -7,6 +7,7 @@ import pytest
 
 import t15_cli
 from cost_ledger import CostContext, CostLedger
+from decision_gate import DecisionRecord, Option, ReworkEstimate
 from gate_adapter import GateManifest
 from goal_drift import DriftPolicy, GoalDriftMonitor
 from plan_state import Plan, PlanStore, Task
@@ -70,12 +71,27 @@ def _ok_executor(request):
 
 
 def _driver(root, store, *, full_auto=None, executor=_ok_executor,
-            drift_policy=None, short_planner=None):
+            drift_policy=None, short_planner=None,
+            decision_step_limit=None):
     return T15Driver(
         root, store, GateManifest(gates=()), executor,
         full_auto=full_auto, drift_policy=drift_policy,
         short_planner=short_planner,
+        decision_step_limit=decision_step_limit,
     )
+
+
+def _decision_record(decision_id="D1", **overrides):
+    data = {
+        "id": decision_id, "title": "入口方案",
+        "question": "选 A 还是 B？",
+        "options": (Option("A", "A 路径"), Option("B", "B 路径")),
+        "recommendation": "A", "impact": "high",
+        "reversibility": "local", "mode": "blocking",
+        "affected": ("T1",),
+    }
+    data.update(overrides)
+    return DecisionRecord(**data)
 
 
 def _decision(request, action, *, verdict="apply", reason="reviewed",
@@ -684,6 +700,124 @@ def test_controller_requires_independent_reviewer_by_default(tmp_path):
     assert result.status == "needs_clarification"
     assert len(reviewer.requests) == 2
     assert "independent" in reviewer.requests[1]["previous_feedback"][0]
+
+
+def test_decision_review_needed_auto_resolves_and_continues(tmp_path):
+    store, _saved = _seed(tmp_path)
+    decision = _decision_record()
+    calls = {"n": 0}
+
+    def executor(request):
+        calls["n"] += 1
+        return StepOutcome(
+            ok=True, evidence=("ev",),
+            decisions=(decision,) if calls["n"] == 1 else ())
+
+    reviewer = FakeReviewer(lambda request, _n: _wrap(
+        request, {"kind": "resolve_decisions",
+                  "choices": {"D1": "A"}}))
+    controller = _controller(tmp_path, store, reviewer)
+    driver = _driver(
+        tmp_path, store, full_auto=controller, executor=executor)
+    result = driver.run(max_steps=1)
+    assert result.status == "completed"
+    assert "decision_review_needed" in [
+        record.status for record in result.steps]
+    assert driver.decision_queue.open_records() == ()
+    record = next(r for r in driver.decision_queue.records if r.id == "D1")
+    assert record.status == "confirmed"
+    assert record.resolution_source == "t22_fullauto"
+    events = [e for e in store.events() if e.kind == "decision.resolved"]
+    assert events and events[-1].actor == "t22_fullauto"
+    assert events[-1].data["source"] == "t22_fullauto"
+    assert str(events[-1].data["approval"]).startswith("t22-fullauto:")
+    request = reviewer.requests[0]
+    assert request["stop_state"] == "decision_review_needed"
+    assert "入口方案" in request["handoff"]
+    assert "A 路径" in request["handoff"]
+    assert "B 路径" in request["handoff"]
+
+
+def test_auto_decision_override_triggers_rework_with_provenance(tmp_path):
+    store, _saved = _seed(tmp_path)
+    decision = _decision_record(rework={
+        "B": ReworkEstimate(
+            unaffected=(), affected=("T1",), scope="small",
+            reason="rework T1"),
+    })
+    calls = {"n": 0}
+
+    def executor(request):
+        calls["n"] += 1
+        return StepOutcome(
+            ok=True, evidence=("ev",),
+            decisions=(decision,) if calls["n"] == 1 else ())
+
+    reviewer = FakeReviewer(lambda request, _n: _wrap(
+        request, {"kind": "resolve_decisions",
+                  "choices": {"D1": "B"}}))
+    controller = _controller(tmp_path, store, reviewer)
+    driver = _driver(
+        tmp_path, store, full_auto=controller, executor=executor)
+    result = driver.run(max_steps=1)
+    assert result.status == "completed"
+    record = next(r for r in driver.decision_queue.records if r.id == "D1")
+    assert record.status == "overridden"
+    assert record.resolution_source == "t22_fullauto"
+    events = [e for e in store.events() if e.kind == "decision.resolved"]
+    assert events[-1].actor == "t22_fullauto"
+    assert events[-1].data["affected_tasks"] == ["T1"]
+    assert calls["n"] == 2
+    assert store.load().tasks[0].status == "done"
+
+
+def test_irreversible_decision_is_not_auto_resolved(tmp_path):
+    store, _saved = _seed(tmp_path)
+    decision = _decision_record(reversibility="irreversible")
+    reviewer = FakeReviewer(lambda request, _n: _wrap(
+        request, {"kind": "resolve_decisions",
+                  "choices": {"D1": "A"}}))
+    controller = _controller(
+        tmp_path, store, reviewer, max_review_rounds=1)
+    driver = _driver(
+        tmp_path, store, full_auto=controller,
+        executor=lambda request: StepOutcome(
+            ok=True, evidence=("ev",), decisions=(decision,)))
+    result = driver.run(max_steps=1)
+    assert result.status == "decision_review_needed"
+    assert len(reviewer.requests) == 1
+    record = next(r for r in driver.decision_queue.records if r.id == "D1")
+    assert record.status == "tentative"
+    assert not any(e.kind == "decision.resolved" for e in store.events())
+    journal = (tmp_path / "t22_auto" / "journal.jsonl").read_text(
+        encoding="utf-8")
+    assert "不可逆" in journal and "review_rejected" in journal
+
+
+def test_progress_review_needed_auto_accepts_and_continues(tmp_path):
+    tasks = (
+        Task("T1", title="task one", status="pending",
+             verify="pytest tests/test_a.py", done_when="D1"),
+        Task("T2", title="task two", status="pending",
+             verify="pytest tests/test_a.py", done_when="D1"),
+    )
+    store, _saved = _seed(tmp_path, tasks=tasks)
+    reviewer = FakeReviewer(lambda request, _n: _wrap(
+        request, {"kind": "accept_progress"},
+        reason="reset progress checkpoint and continue"))
+    controller = _controller(tmp_path, store, reviewer)
+    driver = _driver(
+        tmp_path, store, full_auto=controller, decision_step_limit=1)
+    result = driver.run(max_steps=2)
+    assert result.status == "completed"
+    statuses = [record.status for record in result.steps]
+    assert statuses.count("progress_review_needed") >= 1
+    events = [e for e in store.events()
+              if e.kind == "decision.progress_accepted"]
+    assert events and all(e.actor == "t22_fullauto" for e in events)
+    assert str(events[0].data["approval"]).startswith("t22-fullauto:")
+    assert all(task.status == "done" for task in store.load().tasks)
+    assert reviewer.requests[0]["stop_state"] == "progress_review_needed"
 
 
 def test_runtime_and_cli_full_auto_are_explicit_opt_in(tmp_path, monkeypatch):

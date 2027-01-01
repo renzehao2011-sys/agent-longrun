@@ -46,11 +46,15 @@ SUPPORTED_STOP_STATES = (
     "needs_clarification",
     "revise_required",
     "human_reproject_required",
+    "decision_review_needed",
+    "progress_review_needed",
 )
 ACTION_BY_STOP: dict[str, tuple[str, ...]] = {
     "needs_clarification": ("assume_requirements", "plan_update", "stop"),
     "revise_required": ("revise", "plan_update", "stop"),
     "human_reproject_required": ("reproject", "stop"),
+    "decision_review_needed": ("resolve_decisions", "stop"),
+    "progress_review_needed": ("accept_progress", "stop"),
 }
 
 
@@ -174,6 +178,7 @@ class AutoDecision:
     goal: str | None = None
     done_when: tuple[str, ...] | None = None
     answers: Mapping[str, str] = field(default_factory=dict)
+    choices: Mapping[str, str] = field(default_factory=dict)
     new_questions: tuple[Mapping[str, Any], ...] = ()
     task_updates: tuple[Mapping[str, Any], ...] = ()
     add_tasks: tuple[Mapping[str, Any], ...] = ()
@@ -197,6 +202,8 @@ class PreparedAction:
     requirements_text: str = ""
     requirement_answers: tuple[tuple[str, str], ...] = ()
     new_questions: tuple[Mapping[str, Any], ...] = ()
+    decision_choices: tuple[tuple[str, str], ...] = ()
+    accept_progress: bool = False
 
 
 @dataclass(frozen=True)
@@ -355,7 +362,8 @@ class MarkdownHandoffBuilder:
         lines.extend(self._artifacts_section(root, plan, record))
         lines.extend(self._problem_section(driver, root, plan, status,
                                            reason, record))
-        lines.extend(self._decision_section(root, plan, status, cycle_id))
+        lines.extend(self._decision_section(
+            root, plan, status, cycle_id, driver))
         lines.extend(self._constraint_section(driver, root, plan))
         lines.extend(self._reviewer_instructions(status))
         raw = "\n".join(lines).rstrip() + "\n"
@@ -567,12 +575,21 @@ class MarkdownHandoffBuilder:
             lines.append(
                 "- 可能根因：REVISE 后 done_when 改动达到阈值，需重新立项"
                 "（接受当前计划为基线）或停下交人工。")
+        elif status == "decision_review_needed":
+            lines.append(
+                "- 可能根因：决策批次或阻断/高影响决策到期，尚无 "
+                "decision reviewer；需要选择全部 open decisions 或停止。")
+        elif status == "progress_review_needed":
+            lines.append(
+                "- 可能根因：达到 step/artifact/budget/milestone 进度检查点，"
+                "尚无 progress reviewer；接受检查点并重置进度基线可继续"
+                "（不消费未到期决策）。")
         lines.append("")
         return lines
 
     @staticmethod
     def _decision_section(root: pathlib.Path, plan: Plan, status: str,
-                          cycle_id: str) -> list[str]:
+                          cycle_id: str, driver: Any = None) -> list[str]:
         candidates = {
             "needs_clarification": [
                 ("A", "assume_requirements 给出具体假设回答",
@@ -627,6 +644,40 @@ class MarkdownHandoffBuilder:
                  "解除阻塞同时留下复查条件；缺点仍是自动接受基线。",
                  "不得借此改变 goal/done_when/constraints。"),
             ],
+            "decision_review_needed": [
+                ("A", "resolve_decisions 接受全部推荐选项",
+                 "对当前所有 open decisions 选择其 recommendation，只关闭决策，"
+                 "不触发返工。",
+                 "改动最小；缺点是可能放弃更合适但非推荐的选项。",
+                 "recommendation 必须在 options 中；不可逆决策不能自动解决。"),
+                ("B", "resolve_decisions 改选更保守的备选",
+                 "根据 options/rework 预估逐项选择非推荐但更保守的选项；"
+                 "driver 会按既有 rework/rollback 语义处理受影响任务与源码。",
+                 "能纠正推荐方向；缺点是非推荐选项可能触发返工和源码回滚。",
+                 "选择前核对 affected/rework 风险；不可逆决策禁止自动改选。"),
+                ("C", "resolve_decisions 混合选择",
+                 "逐项按证据选择推荐或备选，并在 reason 说明每项理由。",
+                 "灵活；缺点是需要更强证据与清晰理由。",
+                 "choices 必须覆盖全部 open decisions，且每个值必须是该决策的合法 option id。"),
+                ("D", "stop，交人工",
+                 "不解决任何决策，保留证据并停止。",
+                 "最保守；缺点是长程无人值守停止。",
+                 "存在 reversibility=irreversible、证据不足或选项都不可接受时选此项。"),
+            ],
+            "progress_review_needed": [
+                ("A", "accept_progress 接受进度检查点",
+                 "重置进度基线并按 headless 语义继续；不消费未到期 decisions。",
+                 "能继续长程；缺点是未到期决策仍留在队列中。",
+                 "不要假设未到期决策已被解决；它们会在后续触发时再审查。"),
+                ("B", "accept_progress 并写明复查条件",
+                 "同上，但在 reason 中记录后续需要复查的决策/风险。",
+                 "继续同时留下复查提示；缺点仍是自动接受检查点。",
+                 "必须保留未到期决策与证据路径。"),
+                ("C", "stop，交人工",
+                 "不重置进度基线，停止自动循环。",
+                 "最保守；缺点是中断无人值守。",
+                 "进度阈值可疑、决策风险高或证据不足时选此项。"),
+            ],
         }
         lines = ["## 5. 决策点与候选选项", "",
                  "> 以下是候选，不是强制菜单；可选择、组合、修改，或提出第 4 个新方案。",
@@ -638,6 +689,54 @@ class MarkdownHandoffBuilder:
             lines.append(
                 f"- **选项 {key}：{title}**。做法：{how} 利：{pro} "
                 f"弊/风险：{risk}")
+        queue = getattr(driver, "decision_queue", None)
+        records = []
+        if queue is not None:
+            try:
+                records = list(queue.open_records())
+            except Exception:
+                records = []
+        if records:
+            lines.append("")
+            lines.append("- 当前开放决策（open decisions）：")
+            for record in records:
+                lines.append(
+                    f"  - `{record.id}` {_clip(record.title, 200)}")
+                lines.append(
+                    f"    - 问题：{_clip(record.question, 500)}")
+                for option in record.options:
+                    lines.append(
+                        f"    - 选项 `{option.id}`："
+                        f"{_clip(option.summary, 300)}；"
+                        f"利={list(option.pros)}；弊={list(option.cons)}")
+                rework = getattr(record, "rework", {}) or {}
+                rework_text = {
+                    key: {
+                        "scope": getattr(value, "scope", ""),
+                        "affected": list(
+                            getattr(value, "affected", ()) or ()),
+                        "reason": _clip(getattr(value, "reason", ""), 160),
+                    }
+                    for key, value in rework.items()
+                }
+                lines.append(
+                    f"    - 推荐={record.recommendation}；"
+                    f"confidence={record.confidence}；"
+                    f"basis_status={record.basis_status}；"
+                    f"impact={record.impact}；"
+                    f"reversibility={record.reversibility}；"
+                    f"mode={record.mode}；"
+                    f"affected={list(record.affected)}；"
+                    f"assumption={_clip(record.assumption, 300)}")
+                if rework_text:
+                    lines.append(
+                        "    - rework=" + _clip(
+                            json.dumps(rework_text, ensure_ascii=False),
+                            500))
+            if status == "progress_review_needed":
+                lines.append(
+                    "  - 注意：progress 检查点不消费未到期决策；"
+                    "accept_progress 只重置进度基线。")
         req_path = root / "REQUIREMENTS.md"
         if req_path.is_file():
             text = req_path.read_text(encoding="utf-8")
@@ -672,6 +771,8 @@ class MarkdownHandoffBuilder:
                  "- 本轮边界：不接线执行前 HitlGate.require()，不启用真实并行"
                  "子 agent/T10 台账，不执行外部/联网命令，不做跨 run 授权。",
                  "- verification.commands 只记录证据，本轮不会由 T22 自动执行。",
+                 "- 不可逆决策（DecisionRecord.reversibility=irreversible）"
+                 "不允许自动 resolve，必须 stop 交人工。",
                  "- 最终完成判定仍由 done_when/gates/O4/人工验收承担。",
                  ]
         req_path = root / "REQUIREMENTS.md"
@@ -694,6 +795,17 @@ class MarkdownHandoffBuilder:
     @staticmethod
     def _reviewer_instructions(status: str) -> list[str]:
         actions = list(ACTION_BY_STOP[status])
+        extra: list[str] = []
+        if status == "decision_review_needed":
+            extra.append(
+                "- 本状态 apply 时 action.kind 必须是 `resolve_decisions`，"
+                "`choices` 必须覆盖手头所有开放决策，每个值必须是该决策"
+                " options 中的 id；任何开放决策的 reversibility=irreversible "
+                "时不能自动解决，必须 stop。")
+        if status == "progress_review_needed":
+            extra.append(
+                "- 本状态 apply 时 action.kind 必须是 `accept_progress`；"
+                "它只重置进度检查点基线，不消费未到期 decisions。")
         schema = {
             "protocol": DECISION_PROTOCOL,
             "cycle_id": "<必须与请求一致>",
@@ -722,6 +834,7 @@ class MarkdownHandoffBuilder:
             "不可逆操作；不要要求写入秘密/凭据。",
             "- 可以提出不同于候选的新计划/新假设；请写清要改的文件/任务节点、"
             "复验命令、预期结果、风险和未知项。",
+            *extra,
             "",
             "```json",
             json.dumps(schema, ensure_ascii=False, indent=2),
@@ -800,6 +913,8 @@ _ACTION_KEYS: dict[str, set[str]] = {
     "reproject": {"kind"},
     "assume_requirements": {"kind", "answers", "new_questions"},
     "plan_update": {"kind", "updates", "add_tasks", "goal", "done_when"},
+    "resolve_decisions": {"kind", "choices"},
+    "accept_progress": {"kind"},
 }
 _QUESTION_KEYS = {"id", "field", "question", "options", "default", "impact"}
 _TASK_FIELDS = {
@@ -856,6 +971,9 @@ def _check_action_safety(action: Mapping[str, Any]) -> None:
     if isinstance(action.get("answers"), Mapping):
         for key, value in action["answers"].items():
             texts.append((f"answers[{key}]", str(value)))
+    if isinstance(action.get("choices"), Mapping):
+        for key, value in action["choices"].items():
+            texts.append((f"choices[{key}]", str(value)))
     for index, question in enumerate(action.get("new_questions") or ()):
         if not isinstance(question, Mapping):
             continue
@@ -929,6 +1047,7 @@ def validate_auto_decision(raw: Any, *, cycle_id: str,
     goal = None
     done_when = None
     answers: dict[str, str] = {}
+    choices: dict[str, str] = {}
     new_questions: tuple[Mapping[str, Any], ...] = ()
     updates: tuple[Mapping[str, Any], ...] = ()
     add_tasks: tuple[Mapping[str, Any], ...] = ()
@@ -986,6 +1105,19 @@ def validate_auto_decision(raw: Any, *, cycle_id: str,
                 "default": default, "impact": impact,
             })
         new_questions = tuple(parsed_questions)
+    if kind == "resolve_decisions":
+        raw_choices = action_raw.get("choices")
+        if not isinstance(raw_choices, Mapping) or not raw_choices:
+            raise AutoDecisionError("resolve_decisions.choices 必须是非空对象")
+        if len(raw_choices) > 50:
+            raise AutoDecisionError("choices 最多 50 项")
+        for decision_id, choice in raw_choices.items():
+            if (not isinstance(decision_id, str)
+                    or not decision_id.strip()
+                    or len(decision_id) > 120):
+                raise AutoDecisionError(f"决策 id 非法：{decision_id!r}")
+            choices[decision_id.strip()] = _text(
+                choice, f"choices[{decision_id}]", max_len=120)
     if kind == "plan_update":
         raw_updates = action_raw.get("updates") or []
         raw_add = action_raw.get("add_tasks") or []
@@ -1036,7 +1168,7 @@ def validate_auto_decision(raw: Any, *, cycle_id: str,
     return AutoDecision(
         cycle_id=cycle_id, stop_state=stop_state, verdict=verdict,
         action=str(kind), reason=reason, goal=goal, done_when=done_when,
-        answers=answers, new_questions=new_questions,
+        answers=answers, choices=choices, new_questions=new_questions,
         task_updates=updates, add_tasks=add_tasks,
         verification_commands=commands, verification_expected=expected,
         risks=risks, unknowns=unknowns, confidence=confidence,
@@ -1282,6 +1414,37 @@ class DecisionExecutor:
                 new_plan=new_plan,
                 submit_revise=(status == "revise_required"),
             )
+        if decision.action == "resolve_decisions":
+            open_records = {
+                record.id: record
+                for record in driver.decision_queue.open_records()
+            }
+            if not open_records:
+                raise AutoDecisionError("没有开放决策可以解决")
+            missing = sorted(set(open_records) - set(decision.choices))
+            unknown = sorted(set(decision.choices) - set(open_records))
+            if missing or unknown:
+                raise AutoDecisionError(
+                    "resolve_decisions.choices 必须覆盖全部开放决策："
+                    f"缺少={missing}，未知={unknown}")
+            for decision_id, choice in decision.choices.items():
+                record = open_records[decision_id]
+                if record.reversibility == "irreversible":
+                    raise AutoDecisionError(
+                        f"决策 {decision_id} 标记为不可逆，不能自动解决，"
+                        "需要交人工")
+                if choice not in {item.id for item in record.options}:
+                    raise AutoDecisionError(
+                        f"决策 {decision_id} 没有选项 {choice}")
+            return PreparedAction(
+                kind="resolve_decisions", reason=decision.reason,
+                approval=approval,
+                decision_choices=tuple(decision.choices.items()),
+            )
+        if decision.action == "accept_progress":
+            return PreparedAction(
+                kind="accept_progress", reason=decision.reason,
+                approval=approval, accept_progress=True)
         raise AutoDecisionError(f"不支持的 action：{decision.action}")
 
     def apply(self, driver, prepared: PreparedAction, *,
@@ -1305,6 +1468,24 @@ class DecisionExecutor:
                 saved.done_when != plan_before.done_when)
         elif prepared.kind == "reproject":
             saved = driver.reproject(
+                decision.reason, actor="t22_fullauto",
+                approval=prepared.approval)
+            details["plan_revision_after"] = saved.revision
+        elif prepared.kind == "resolve_decisions":
+            resolved = []
+            for decision_id, choice in prepared.decision_choices:
+                record = driver.resolve_decision(
+                    decision_id, choice, decision.reason,
+                    actor="t22_fullauto", source="t22_fullauto",
+                    approval=prepared.approval)
+                resolved.append({
+                    "decision_id": decision_id, "choice": choice,
+                    "status": getattr(record, "status", ""),
+                })
+            details["resolved_decisions"] = resolved
+            details["plan_revision_after"] = driver.store.load().revision
+        elif prepared.kind == "accept_progress":
+            saved = driver.accept_progress(
                 decision.reason, actor="t22_fullauto",
                 approval=prepared.approval)
             details["plan_revision_after"] = saved.revision
@@ -1882,6 +2063,8 @@ class T22FullAuto:
                 "review_file": str(self._review_path(cycle_id, round_no)),
                 "approval": prepared.approval,
                 "plan_revision_after": details.get("plan_revision_after"),
+                "choices": dict(decision.choices),
+                "resolved_decisions": details.get("resolved_decisions", []),
                 "verification": {
                     "commands": list(decision.verification_commands),
                     "expected": decision.verification_expected,
@@ -2013,6 +2196,8 @@ def _decision_dict(decision: AutoDecision) -> dict[str, Any]:
                if decision.done_when is not None else {}),
             **({"answers": dict(decision.answers)}
                if decision.answers else {}),
+            **({"choices": dict(decision.choices)}
+               if decision.choices else {}),
             **({"new_questions": [dict(q) for q in decision.new_questions]}
                if decision.new_questions else {}),
             **({"updates": [dict(q) for q in decision.task_updates]}

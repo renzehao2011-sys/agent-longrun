@@ -55,6 +55,9 @@ action.kind 及字段：
 - plan_update: {"kind":"plan_update","updates":[{"id":"T1","title":"...",
   "verify":"...","done_when":"...","hard_deps":[],"soft_deps":[],
   "requirement_refs":[]}],"add_tasks":[...],"goal":"...","done_when":["..."]}
+- resolve_decisions: {"kind":"resolve_decisions",
+  "choices":{"D1":"A","D2":"B"}}
+- accept_progress: {"kind":"accept_progress"}
 - stop: {"kind":"stop"}
 
 判断规则：
@@ -64,6 +67,11 @@ action.kind 及字段：
 - goal/done_when 变化会被记录为自动审批来源（独立审查者 + cycle + handoff），
   不伪装成人类批准；constraints 不在此列，永远不能自动改。
 - 证据不足、范围不清、涉及红线或没有把握时，优先 verdict=stop 并写明 unknowns。
+- resolve_decisions 必须覆盖 handoff 中全部开放决策，choices 的值必须是该决策
+  options 里的 id；任何开放决策 reversibility=irreversible 时不能自动解决，
+  必须 stop 并写明原因。
+- accept_progress 只重置进度检查点基线，不消费未到期 decisions；不要假设未到期
+  决策已经解决。
 - verdict=apply 时必须给出具体 action 与 verification.expected；verification
   命令只记入证据，本轮不会由 T22 自动执行。
 - 可以提出不同于候选的新方案，但要落在 allowed_actions 内并写清理由、复验
@@ -431,4 +439,3 @@ if __name__ == "__main__":
         raise SystemExit(_worker_main())
     raise SystemExit(
         "t22_reviewer is an adapter; use make_independent_auto_reviewer")
-

@@ -25,7 +25,7 @@ python3 t15_cli.py "实现目标" --root /path/to/repo \
 
 ## 接管的停止状态与允许动作
 
-本轮只接管 3 个停止状态；其他状态（`budget_exhausted`、`gate_failed`、
+本轮接管 5 个停止状态；其他状态（`budget_exhausted`、`gate_failed`、
 `review_blocked`、`failed` 等）仍按原逻辑停止：
 
 | 停止状态 | 允许的 `action.kind` |
@@ -33,6 +33,8 @@ python3 t15_cli.py "实现目标" --root /path/to/repo \
 | `needs_clarification` | `assume_requirements` / `plan_update` / `stop` |
 | `revise_required` | `revise` / `plan_update` / `stop` |
 | `human_reproject_required` | `reproject` / `stop` |
+| `decision_review_needed` | `resolve_decisions` / `stop` |
+| `progress_review_needed` | `accept_progress` / `stop` |
 
 每种动作都只通过现有接口落盘：
 
@@ -46,6 +48,13 @@ python3 t15_cli.py "实现目标" --root /path/to/repo \
   不修改已完成任务、不允许改动 `constraints`、不能把任务标成 `done`。
 - `reproject`：在 `human_reproject_required` 状态下调用 `T15Driver.reproject`，
   接受当前计划为新的基线。
+- `resolve_decisions`：在 `decision_review_needed` 状态下为**所有** open
+  decisions 给出合法 option id，经 `T15Driver.resolve_decision` 关闭决策；
+  `source`/actor 记录为 `t22_fullauto`。非推荐选择仍按既有 rework/rollback
+  语义返工受影响任务与源码。任何 open decision 的
+  `reversibility=irreversible` 时禁止自动解决，必须 `stop`。
+- `accept_progress`：在 `progress_review_needed` 状态下接受进度检查点并重置
+  进度基线后继续；与 headless 语义一致，**不消费未到期 decisions**。
 - `stop`：审查者认为证据不足或风险不明时诚实停止；不会应用任何改动。
 
 ## 最小闭环
@@ -61,8 +70,10 @@ python3 t15_cli.py "实现目标" --root /path/to/repo \
 交接文档（由 `MarkdownHandoffBuilder` 生成）固定包含 7 节：现状；原 `plan.md`
 绝对地址与历史快照；当前修改产物与证据；问题与原因；决策点与候选选项；约束
 与验收标准；审查者输出要求。候选选项至少 3 个，并明确“候选不是强制菜单，
-可提新方案”。写入前对密钥/凭据模式做替换，并记录脱敏次数；不复制完整原始
-提示词。
+可提新方案”。交接文档会把当前 open decisions 的 id/title/question/options/
+recommendation/basis/impact/reversibility/mode/affected/rework 列入决策点，
+并为 decision/progress 停点列出候选。写入前对密钥/凭据模式做替换，并记录
+脱敏次数；不复制完整原始提示词。
 
 ## 独立审查接口
 
@@ -112,6 +123,7 @@ python3 t15_cli.py "实现目标" --root /path/to/repo \
 - **安全/保密/不可逆**：交接文档脱敏；decision 中出现疑似密钥直接拒绝；
   禁止外部/不可逆命令模式；`verify` 只允许 `pytest` / `python -m pytest`
   形态；不允许修改 `constraints`、已完成任务、测试文件或把任务标成 `done`；
+  `DecisionRecord.reversibility=irreversible` 的开放决策不允许自动 resolve；
   `verification.commands` 只记录证据，本轮不会由 T22 自动执行。
 - **失败闭合**：reviewer 异常/超时/身份不符合、apply 异常、交接生成失败都
   不推进计划；driver 保持原停止状态并写 `fullauto.*` 错误记录。
@@ -131,4 +143,3 @@ python3 t15_cli.py "实现目标" --root /path/to/repo \
 reviewer 适配器与 `DecisionExecutor` 均可通过构造函数替换。后续接入更多
 停止状态、执行前审批或真实并行委派时，应保持“独立审查 + 主进程校验 +
 现有 PlanStore/审批接口 + 安全硬熔断”的边界，并补对应离线测试与受控证据。
-

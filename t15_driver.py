@@ -19,7 +19,11 @@ import copy
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping, Sequence
 
-from ask_queue import append_assumed_decisions, mark_human_resolution
+from ask_queue import (
+    append_assumed_decisions,
+    mark_human_resolution,
+    mark_resolution,
+)
 from checkpoint_review import (
     ReviewTriggerInput,
     review_triggers,
@@ -386,12 +390,15 @@ class T15Driver:
         return rolled
 
     def resolve_decision(self, decision_id: str, choice: str,
-                         reason: str = ""):
-        """Resolve an open DecisionRecord after a human review.
+                         reason: str = "", *, actor: str = "human",
+                         source: str | None = None,
+                         approval: str | None = None):
+        """Resolve an open DecisionRecord after human or auto review.
 
         Choosing a non-recommended option applies plan rework and source
         rollback for affected/downstream tasks; choosing the recommendation
-        only closes the decision.
+        only closes the decision.  ``actor``/``source`` keep automatic
+        resolutions distinguishable from human ones.
         """
         record = next((item for item in self.decision_queue.records
                        if item.id == decision_id), None)
@@ -400,8 +407,10 @@ class T15Driver:
         if (record.status == "confirmed"
                 and record.resolution_source == "assume"):
             record = self.decision_queue.reopen_assumed(decision_id)
+        source_value = source or (
+            "user" if actor == "human" else "t22_fullauto")
         resolved = self.decision_queue.resolve(
-            decision_id, choice, source="user")
+            decision_id, choice, source=source_value)
         plan = self.store.load()
         outcome = None
         rolled = RollbackOutcome()
@@ -409,29 +418,72 @@ class T15Driver:
             outcome = apply_decision_rework(plan, record, choice)
             if outcome.affected_tasks:
                 plan = self.store.save(
-                    outcome.plan, actor="user",
-                    note=f"user decision {decision_id} -> {choice}",
+                    outcome.plan, actor=actor,
+                    note=f"{actor} decision {decision_id} -> {choice}",
                 )
                 rolled = self.rollback_tasks(outcome.affected_tasks)
         self._persist_decisions()
-        mark_human_resolution(
-            self.root / "ASK_QUEUE.md", decision_id, choice, reason)
-        self.store.append_event("decision.resolved", actor="user", data={
+        if actor == "human":
+            mark_human_resolution(
+                self.root / "ASK_QUEUE.md", decision_id, choice, reason)
+        else:
+            mark_resolution(
+                self.root / "ASK_QUEUE.md", decision_id, choice, reason,
+                label="自动审查", source=approval or actor)
+        self.store.append_event("decision.resolved", actor=actor, data={
             "decision_id": decision_id,
             "choice": choice,
             "reason": reason,
             "affected_tasks": list(outcome.affected_tasks) if outcome else [],
             "rollback_restored": list(rolled.restored),
             "rollback_conflicts": list(rolled.conflicts),
+            "source": source_value,
+            "approval": approval,
         })
+        if actor == "human":
+            log_kind = "decision.resolved"
+            zh_prefix = "人工选择决策"
+            en_prefix = "Human resolved decision"
+        else:
+            log_kind = "decision.auto_resolved"
+            zh_prefix = f"自动决策（{actor}）"
+            en_prefix = f"Auto resolved decision ({actor})"
+        affected_text = list(outcome.affected_tasks) if outcome else []
         self.operation_log.record(
-            "decision.resolved",
-            zh=f"人工选择决策 {decision_id} = {choice}：{reason}；返工任务 {list(outcome.affected_tasks) if outcome else []}，源码回滚 restored={list(rolled.restored)}，conflicts={list(rolled.conflicts)}。",
-            en=f"Human resolved decision {decision_id} = {choice}: {reason}; rework tasks {list(outcome.affected_tasks) if outcome else []}, source rollback restored={list(rolled.restored)}, conflicts={list(rolled.conflicts)}.",
+            log_kind,
+            zh=f"{zh_prefix} {decision_id} = {choice}：{reason}；返工任务 {affected_text}，源码回滚 restored={list(rolled.restored)}，conflicts={list(rolled.conflicts)}。",
+            en=f"{en_prefix} {decision_id} = {choice}: {reason}; rework tasks {affected_text}, source rollback restored={list(rolled.restored)}, conflicts={list(rolled.conflicts)}.",
             rollback_zh=self._rollback_hint(plan.revision)[0],
             rollback_en=self._rollback_hint(plan.revision)[1],
         )
         return resolved
+
+    def accept_progress(self, reason: str, *, actor: str = "human",
+                        approval: str | None = None) -> Plan:
+        """Accept the current progress checkpoint and reset its bases."""
+        if not self.store.exists():
+            raise DriverError("没有 plan.md")
+        plan = self.store.load()
+        self._reset_progress_bases()
+        self._persist_decisions()
+        self.store.append_event(
+            "decision.progress_accepted", actor=actor,
+            data={"reason": reason, "plan_revision": plan.revision,
+                  "approval": approval},
+        )
+        if actor == "human":
+            zh = f"人工接受进度检查点：{reason}（plan revision {plan.revision}）。"
+            en = f"Human accepted progress checkpoint: {reason} (plan revision {plan.revision})."
+        else:
+            zh = f"自动接受进度检查点（{actor}）：{reason}（plan revision {plan.revision}）。"
+            en = f"Auto accepted progress checkpoint ({actor}): {reason} (plan revision {plan.revision})."
+        self.operation_log.record(
+            "decision.progress_accepted",
+            zh=zh, en=en,
+            rollback_zh=self._rollback_hint(plan.revision)[0],
+            rollback_en=self._rollback_hint(plan.revision)[1],
+        )
+        return plan
 
     def invalidate_requirement(self, requirement_id: str):
         """Reopen plan tasks that cite a newly human-answered requirement."""
@@ -1713,16 +1765,19 @@ class T15Driver:
             break
         plan = self.store.load()
         reason = ""
-        if all(task.status == "done" for task in plan.tasks):
+        last_status = records[-1].status if records else ""
+        if last_status not in ("", "ok", "idle"):
+            # A pending review/decision/progress stop must not be hidden by
+            # an all-done plan (tasks may have been committed before the stop).
+            status = last_status
+            reason = records[-1].reason
+        elif all(task.status == "done" for task in plan.tasks):
             status = "completed" if self.short_planner is None else "needs_replan"
             if status == "needs_replan":
                 reason = "all current tasks done; short planner needed"
         elif self._budget_reason(plan):
             status = "budget_exhausted"
             reason = self._budget_reason(plan)
-        elif records and records[-1].status != "ok":
-            status = records[-1].status
-            reason = records[-1].reason
         else:
             status = "running"
         return RunResult(status, plan, tuple(records), reason)

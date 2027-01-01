@@ -2,10 +2,22 @@
 
 ## [Unreleased]
 
+- V11-T22-FULLAUTO-DECIDE（2027-01-02，wip 分支，未推送、未发布）：在最小
+  闭环上扩展接管 `decision_review_needed` 与 `progress_review_needed`。新增
+  `resolve_decisions`（choices 必须覆盖全部 open decisions 且是合法 option
+  id；`reversibility=irreversible` 的决策禁止自动解决，必须 stop）与
+  `accept_progress`（接受进度检查点、重置基线、不消费未到期 decisions）。
+  `T15Driver.resolve_decision` 支持 actor/source/approval 来源，自动解决记录
+  `decision.resolved`（actor/source=t22_fullauto）与 ASK_QUEUE 自动审查标签；
+  新增 `T15Driver.accept_progress` 与 `decision.progress_accepted` 事件。交接
+  文档加入 open decisions 的选项/推荐/依据/影响/可逆性/rework 详情；修复
+  `run()` 终态优先级，任务已完成但最后一步仍是未恢复的 decision/progress/
+  review 停止时不再误报 completed。新增 4 条离线测试；`./run.sh` 当前
+  **435 passed**。
 - V11-T22-FULLAUTO-MIN 最小受控全自动（wip 分支，未推送、未发布）：新增
   `t22_fullauto.py` / `t22_reviewer.py` / `tests/test_t22_fullauto.py` 与
   `docs/T22_FULLAUTO.md`。默认关闭、显式 opt-in（`build_t15_runtime(...,
-  full_auto=True)` 或 `t15_cli.py --full-auto --run`）；只接管
+  full_auto=True)` 或 `t15_cli.py --full-auto --run`）；初始接管
   `needs_clarification` / `revise_required` / `human_reproject_required`。
   停止后生成脱敏交接文档 `handoff/AUTO-*.md`，由独立子进程、无工具、只读
   reviewer 给出结构化决策，主进程校验后仅通过既有 `PlanStore`/approval/
@@ -18,7 +30,7 @@
   熔断、反馈轮次上限与保密/不可逆/不可改 constraints/已完成任务/测试等红线。
   本轮不做执行前 `HitlGate.require()` 接线、真实并行子 agent/T10 台账、自动
   修改测试/外部工具/联网搜索或跨 run 授权；真实模型实验未进入离线门禁；
-  `./run.sh` 当前 **431 passed**。
+  随后扩展见上条。
 - V11-T22-HITL 安全前置（wip 分支，未推送、未进入 v1.1）：从 v1.1 拆出
   HITL 内核/风险审查/CLI 与测试，新增 `shadow` 仅记录模式与可选的
   `t15_cli.py --hitl-shadow` / `T15Driver(hitl_shadow=...)` 执行后影子审计
