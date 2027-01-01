@@ -933,10 +933,23 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
     一类文件判据，统一返回 `holds` / `does not hold` / `UNVERIFIED`；先用于
     T15 gates/`done_when` 或 T20 证据，证据不足必须显式 `UNVERIFIED`。
   - 先设计 + 离线验证；不改 accepted 夹具、不替代 pytest/人工验收。
-- [ ] **V11-OBS-RECEIPT · run delivery receipt 与工作区变更摘要**
+- [x] **V11-OBS-RECEIPT · run delivery receipt 与工作区变更摘要** ✅ 2027-01-01
   - 为每次 run 生成终态回执（状态、done 任务、gates、reviews、变更文件、
     cost、缺失用量），终态前持久化、崩溃恢复幂等回填；增加 workspace 文件
     变更摘要和 trace id 关联，并入 V11-OBS-1/V11-RUN-TOOL。
+  - 进度（2027-01-01）：新增 `run_receipt.py`（`run.receipt.json`，版本
+    `run-receipt-v1`）：记录 status、done tasks、gates/verify、reviews、
+    工作区变更、cost、缺失用量、trace_id；trace_id 来自 cost.run / cost
+    run_id，变更文件来自 `source.history/`（无则 final.patch，仍缺失记
+    unknown）。`T15Driver.run` 返回前写回执；`ensure_receipt` 只在缺失/损坏
+    时幂等回填；`tools/run_receipt.py` 提供回填 CLI；`tools/run_summary.py`
+    显示 receipt 状态/trace/change count；`tools/run_real_project.py` 真实
+    运行后 ensure 并输出回执路径。真实 `--real` 验证
+    `acceptance/v11-run-tool-real-2027-01-01/`：agent-longrun 4 任务 4/4
+    done、20 calls、tokens 275659/81677、weighted 4,359,509、receipt
+    completed、trace_id `run-1798815970459989634`、changed files 4、
+    missing_usage 空；reviewer none 所以 review 无 verdict。新增
+    `tests/test_run_receipt.py` 3 条与端到端证据守卫 1 条。
 - [ ] **V11-T7-RECALL · ContextArchive 检索回读与生命周期边界**
   - 给 T7 archive 增加 offset 回查/检索、user/thread/checkpoint scope、
     unavailable/partially_expired/retention 语义；T9 把历史回答和当前授权分开。
@@ -1203,13 +1216,22 @@ pitfall: 新工具只在临时目录做 dry-run，未做新的真实模型运行
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型/长任务不进入离线门禁；新工具输出不进 acceptance 夹具。
 -->
 
+<!-- handoff
+step: v11-obs-receipt-2027-01-01
+progress: 新增 run_receipt.py / run.receipt.json（run-receipt-v1）：status、done_tasks、gates/verify、reviews、source.history/final.patch 变更文件摘要、cost、缺失用量、trace_id；T15Driver.run 在返回前写回执，ensure_receipt 只在缺失/损坏时幂等回填，tools/run_receipt.py 提供回填 CLI；run_summary 显示 receipt 状态/trace/变更数，run_real_project 真实运行后 ensure 并输出回执路径。真实 --real 复跑 agent-longrun d70e62a 4 任务：4/4 done、20 calls、tokens 275659/81677、weighted 4,359,509、errors=0；receipt completed、trace_id run-1798815970459989634、changed files 4、missing_usage 空；reviewer none 无 review verdict。证据 acceptance/v11-run-tool-real-2027-01-01/；新增 tests/test_run_receipt.py 3 条与端到端守卫 1 条；V11-OBS-RECEIPT 完成。
+decision: 回执作为派生文件不替代 plan/cost/review；driver 在 run 返回前写终态回执，ensure 只在缺失/损坏时回填；trace_id 用 cost.run/最后 cost entry，变更文件优先 source.history 否则 final.patch，仍缺数据记 unknown；真实验证显式 --real 且 reviewer none。
+why: 回执为每次真实 run 提供稳定可审计摘要；真实 --real 验证确认快照重建、t15_cli、driver 回执、run_summary、run_real_project 日志闭环；没有把缺失用量伪造成 0。
+pitfall: driver 手动 run_step 路径不会写回执，需要 tools/run_receipt.py 回填；回执中的 context budget ratio/token occupancy 仍 unknown；source.history 只在 executor 带 pre/post images 时存在，旧证据可能只有 final.patch 或没有；回执是派生文件，不可替代原始计划/成本/审查；真实验证 reviewer none，不能当 O4 验收。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；回执写入不改变现有 plan/cost/review 格式。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**383 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**387 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1243,6 +1265,10 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
   （dry-run 重建快照工作区、`--real` 显式调用 T15 runtime）与只读
   `tools/run_summary.py`（plan/steps/cost/context/review/tests/failures，
   未知用量记 unknown）；测试 5 条。
+- V11-OBS-RECEIPT（2027-01-01）：`run_receipt.py` 终态回执与幂等回填，
+  driver `run` 返回前持久化；`source.history/final.patch` 变更摘要、trace_id
+  与缺失用量；真实 --real 复跑 4/4 done、20 calls、weighted 4,359,509，
+  回执 completed；证据 `acceptance/v11-run-tool-real-2027-01-01/`。
 - T15 真实长任务稳定性修复（2026-12-30）：截断预算重试/半截响应不执行、
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务

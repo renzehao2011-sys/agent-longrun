@@ -32,6 +32,7 @@ if str(HERE) not in sys.path:
     sys.path.insert(0, str(HERE))
 
 from run_summary import render_text, summarize
+from run_receipt import ensure_receipt, receipt_path
 from core.system import DEFAULT_EXECUTOR_SLOT
 
 
@@ -244,8 +245,10 @@ def main(argv=None) -> int:
     print(f"workspace: {workspace}")
     print(f"command: {payload['command']}")
     exit_code = _run_cli(command, log_path)
+    ensure_receipt(workspace)
     payload["exit_code"] = exit_code
     payload["log"] = str(log_path)
+    payload["receipt"] = str(receipt_path(workspace))
     payload["finished_at"] = datetime.now().astimezone().isoformat(
         timespec="seconds")
     summary = summarize(workspace)

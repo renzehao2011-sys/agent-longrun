@@ -1,0 +1,170 @@
+{
+  "receipt_version": "run-receipt-v1",
+  "trace_id": "run-1798815970459989634",
+  "trace_id_source": "cost.run",
+  "status": "completed",
+  "done_tasks": [
+    {
+      "id": "T1",
+      "verify": "pytest tests/test_core_worker.py -q",
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:4",
+        "calls:4",
+        "tests:tests/test_core_worker.py",
+        "context:entries=2,compartments=0,pressure=defer/defer/defer/defer"
+      ]
+    },
+    {
+      "id": "T2",
+      "verify": "pytest tests/test_core_llm.py -q",
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:4",
+        "calls:4",
+        "tests:tests/test_core_llm.py",
+        "context:entries=4,compartments=0,pressure=defer/defer/defer/defer"
+      ]
+    },
+    {
+      "id": "T3",
+      "verify": "pytest tests/test_core_protocol.py -q",
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:5",
+        "calls:5",
+        "tests:tests/test_core_protocol.py",
+        "context:entries=6,compartments=0,pressure=defer/defer/defer/defer/defer"
+      ]
+    },
+    {
+      "id": "T4",
+      "verify": "pytest tests/test_core_executor_context.py -q",
+      "evidence": [
+        "verify:PASS(1.000)",
+        "turns:2",
+        "calls:2",
+        "tests:tests/test_core_executor_context.py",
+        "context:entries=8,compartments=1,historian=1,pressure=defer/defer"
+      ]
+    }
+  ],
+  "gates": {
+    "verify_commands": [
+      "pytest tests/test_core_worker.py -q",
+      "pytest tests/test_core_llm.py -q",
+      "pytest tests/test_core_protocol.py -q",
+      "pytest tests/test_core_executor_context.py -q"
+    ],
+    "tasks_with_verify_pass": 4,
+    "verify_failures": []
+  },
+  "reviews": {
+    "review_count": 0,
+    "latest_review_id": null,
+    "latest_verdict": "unknown",
+    "queue_open": 0,
+    "queue_resolved": 0,
+    "latest_findings": []
+  },
+  "workspace_changes": {
+    "status": "known",
+    "source": "source.history",
+    "files": [
+      "core/executor.py",
+      "core/llm.py",
+      "core/protocol.py",
+      "core/worker.py"
+    ],
+    "count": 4,
+    "by_task": {
+      "T1": [
+        "core/worker.py"
+      ],
+      "T2": [
+        "core/llm.py"
+      ],
+      "T3": [
+        "core/protocol.py"
+      ],
+      "T4": [
+        "core/executor.py"
+      ]
+    }
+  },
+  "cost": {
+    "status": "known",
+    "run_id": "run-1798815970459989634",
+    "run_id_source": "cost.run",
+    "calls": 20,
+    "tokens_in": 275659,
+    "tokens_out": 81677,
+    "elapsed_ms": 330029.1,
+    "errors": 0,
+    "weighted_tokens": 4359509,
+    "reference_weighted_tokens": 602367,
+    "by_component": {
+      "questioner": {
+        "calls": 1,
+        "tokens_in": 2658,
+        "tokens_out": 618,
+        "elapsed_ms": 3490.0,
+        "errors": 0,
+        "weighted_tokens": 33558,
+        "reference_weighted_tokens": 5130
+      },
+      "planner": {
+        "calls": 1,
+        "tokens_in": 3849,
+        "tokens_out": 2674,
+        "elapsed_ms": 9848.0,
+        "errors": 0,
+        "weighted_tokens": 137549,
+        "reference_weighted_tokens": 14545
+      },
+      "executor": {
+        "calls": 15,
+        "tokens_in": 237074,
+        "tokens_out": 70421,
+        "elapsed_ms": 290460.6,
+        "errors": 0,
+        "weighted_tokens": 3758124,
+        "reference_weighted_tokens": 518758
+      },
+      "historian": {
+        "calls": 2,
+        "tokens_in": 29494,
+        "tokens_out": 7831,
+        "elapsed_ms": 25293.2,
+        "errors": 0,
+        "weighted_tokens": 421044,
+        "reference_weighted_tokens": 60818
+      },
+      "short_planner": {
+        "calls": 1,
+        "tokens_in": 2584,
+        "tokens_out": 133,
+        "elapsed_ms": 937.3,
+        "errors": 0,
+        "weighted_tokens": 9234,
+        "reference_weighted_tokens": 3116
+      }
+    }
+  },
+  "missing_usage": [],
+  "steps": {
+    "status": "known",
+    "count": 4,
+    "source": "plan.events.jsonl"
+  },
+  "failures": {
+    "open_review_items": [],
+    "latest_review_findings": [],
+    "verify_failures": [],
+    "unfinished_tasks": []
+  },
+  "unknowns": [
+    "context.budget_ratio",
+    "context.occupancy_tokens"
+  ]
+}

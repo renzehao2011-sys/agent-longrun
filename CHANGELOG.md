@@ -34,7 +34,7 @@
   修 tool reviewer 增加“轮次用尽后一次无工具最终报告机会”后重跑，auto 与
   independent 在两个节点都 PROCEED、0 findings（失败现场保留在
   `attempt1-max-turns/`）。V11-O4-INDEP 机制完成，但默认仍为 `auto`，切换需
-  另立证据/用户确认。`./run.sh` 当前 **383 passed**。
+  另立证据/用户确认。`./run.sh` 当前 **387 passed**。
 - T24 agent-pap 6 任务补 8/2 vs 4/2 第 2 次重复采样（2027-01-01）：两组均
   6/6 done；8/2 两次 22/18 calls、weighted 3,906,796/2,704,396，4/2 两次
   27/22 calls、weighted 6,262,086/3,274,773，8/2 仍更低成本；n=2 仍小，
@@ -71,6 +71,12 @@
   `tools/run_summary.py`（只读摘要：plan/steps/cost/context/review/tests/
   failures/unknowns；缺失用量记 unknown）。新增 5 条离线测试；V11-RUN-TOOL
   与 V11-OBS-1 完成。
+- V11-OBS-RECEIPT（2027-01-01）：新增 `run_receipt.py`，driver `run` 返回前写
+  `run.receipt.json`（status、done tasks、gates/reviews、变更文件、cost、
+  缺失用量、trace_id）；`ensure_receipt`/`tools/run_receipt.py` 支持幂等回填；
+  `run_summary`/`run_real_project` 已并入回执。真实 `--real` 复跑
+  agent-longrun 4 任务成功（4/4 done、20 calls、weighted 4,359,509，回执
+  completed）；证据 `acceptance/v11-run-tool-real-2027-01-01/`。
 
 ## [v1.0] - 2027-01-01
 

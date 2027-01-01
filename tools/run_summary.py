@@ -78,6 +78,7 @@ def _plan_summary(root: pathlib.Path) -> tuple[dict, list[dict]]:
         "tasks_done": sum(1 for task in plan.tasks if task.status == "done"),
         "tasks_total": len(plan.tasks),
         "task_statuses": {task.id: task.status for task in plan.tasks},
+        "tasks": tasks,
         "budget": dict(plan.budget or {}),
     }, tasks
 
@@ -335,6 +336,26 @@ def summarize(root: str | pathlib.Path, run_id: str | None = None) -> dict:
     tests = _tests_summary(tasks)
     review, failures = _review_summary(root, tasks)
     context = _context_summary(root)
+    receipt_payload = _read_json(root / "run.receipt.json")
+    if (isinstance(receipt_payload, dict)
+            and receipt_payload.get("receipt_version")):
+        receipt = {
+            "status": "present",
+            "path": str(root / "run.receipt.json"),
+            "receipt_status": receipt_payload.get("status"),
+            "trace_id": receipt_payload.get("trace_id"),
+            "changed_file_count": (
+                receipt_payload.get("workspace_changes") or {}
+            ).get("count"),
+        }
+    else:
+        receipt = {
+            "status": "missing",
+            "path": str(root / "run.receipt.json"),
+            "receipt_status": None,
+            "trace_id": "unknown",
+            "changed_file_count": None,
+        }
     unknowns: list[str] = []
     if plan.get("status") == "unknown":
         unknowns.append("plan")
@@ -359,6 +380,7 @@ def summarize(root: str | pathlib.Path, run_id: str | None = None) -> dict:
         "context": context,
         "review": review,
         "tests": tests,
+        "receipt": receipt,
         "failures": failures,
         "failure_count": blocker_count,
         "unknowns": unknowns,
@@ -373,6 +395,7 @@ def render_text(summary: dict) -> str:
     steps = summary.get("steps") or {}
     tests = summary.get("tests") or {}
     failures = summary.get("failures") or {}
+    receipt = summary.get("receipt") or {}
 
     def _cost_value(key: str) -> str:
         value = cost.get(key)
@@ -416,6 +439,12 @@ def render_text(summary: dict) -> str:
         f"verify_pass={tests.get('tasks_with_verify_pass')}, "
         f"verify_failures={len(tests.get('verify_failures') or [])}"
     )
+    receipt_line = (
+        f"receipt: {receipt.get('status', 'missing')}, "
+        f"status={receipt.get('receipt_status', 'unknown')}, "
+        f"trace_id={receipt.get('trace_id', 'unknown')}, "
+        f"changed_files={receipt.get('changed_file_count')}"
+    )
     failure_count = summary.get("failure_count", 0)
     failures_line = (
         f"failures: {failure_count} "
@@ -434,6 +463,7 @@ def render_text(summary: dict) -> str:
         context_line,
         review_line,
         tests_line,
+        receipt_line,
         failures_line,
         unknowns_line,
     ])

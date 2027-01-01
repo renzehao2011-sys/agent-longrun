@@ -1,0 +1,19 @@
+
+=== 待确认的长程规划框架 ===
+framework: 逐文件最小修改计划：每个允许修改的源文件对应一个 T15 修改任务，并在任务 done_when 中保留用户原始验收字段与 exact pytest 命令；每步后由 O3 gate 执行对应测试。
+key_nodes: ['core/worker.py 函数替换/常量替换', 'core/llm.py provider 响应字段与错误分类', 'core/protocol.py PROTOCOL_HINT', 'core/executor.py 源码节选截断提示']
+- T1: core/worker.py：函数替换与常量替换逻辑（支持类内缩进方法源码、Class.method 目标及模块级/类级常量） (verify=pytest tests/test_core_worker.py -q, done_when=核心验收保持原要求不变：修改前先 need: observe core/worker.py 与 tests/test_core_worker.py 各一次，再让函数替换接受模型给出的类内缩进方法源码并支持 Class.method 目标；同时支持替换已存在的模块级/类级常量（如 HINT = ...），并补上对应行为。验证：pytest tests/test_core_worker.py -q。)
+- T2: core/llm.py：provider 响应字段 finish_reason/reasoning_tokens、明文密钥 token 边界检查及 http.client.HTTPException 可重试分类 (verify=pytest tests/test_core_llm.py -q, done_when=核心验收保持原要求不变：修改前先 need: observe core/llm.py 与 tests/test_core_llm.py 各一次，再让 provider 响应带回 finish_reason 与 reasoning_tokens（含离线 stub），并把明文密钥检查改为按 token 边界匹配，避免 task-input 等普通词误报；把分块读取中断等 http.client.HTTPException 也归为可重试 transport error。验证：pytest tests/test_core_llm.py -q。)
+- T3: core/protocol.py：PROTOCOL_HINT 更新模块级常量/变量 mut 写法并标明超过 150 行的 .py 禁止 replace (verify=pytest tests/test_core_protocol.py -q, done_when=核心验收保持原要求不变：修改前先 need: observe core/protocol.py 与 tests/test_core_protocol.py 各一次，再更新 PROTOCOL_HINT：补充模块级常量/变量的 mut 写法，并标明超过 150 行的 .py 禁止 replace。验证：pytest tests/test_core_protocol.py -q。)
+- T4: core/executor.py：源码内容节选截断提示（注明完整内容需 need: observe） (verify=pytest tests/test_core_executor_context.py -q, done_when=核心验收保持原要求不变：修改前先 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次，再在源码内容节选被截断时注明该文件完整内容需 need: observe。验证：pytest tests/test_core_executor_context.py -q。)
+
+prepare: ready 
+plan revision: 1
+step T1: ok events=5 [observe,observe,truncated,mutate,verify] calls=4 verify=PASS(1.000)
+step T2: ok events=7 [observe,observe,truncated,mutate,verify,mutate,verify] calls=4 verify=PASS(1.000)
+step T3: ok events=8 [observe,observe,truncated,mutate,verify,truncated,mutate,verify] calls=5 verify=PASS(1.000)
+step T4: ok events=4 [observe,observe,mutate,verify] calls=2 verify=PASS(1.000)
+run: completed — short planner returned no more tasks
+plan tasks complete
+plan: /tmp/v11-run-tool-real/plan.md
+log:  /tmp/v11-run-tool-real/run.log.md

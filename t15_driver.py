@@ -40,6 +40,7 @@ from operation_log import OperationLog
 from plan_state import Plan, PlanStore, Task, project_window, validate_plan
 from planning_loop import PlanDraft, PlanningResult, run_initial_planning
 from review_queue import HumanReviewItem, ReviewQueue
+from run_receipt import write_receipt
 from workflow import context_policy as t7_context_policy
 from workflow import requirements as t9_requirements
 from workflow import store as t9_store
@@ -1565,7 +1566,7 @@ class T15Driver:
         )
         return ReplanOutcome("ready", saved)
 
-    def run(self, *, max_steps: int = 1) -> RunResult:
+    def _run_impl(self, *, max_steps: int = 1) -> RunResult:
         if max_steps < 1:
             raise ValueError("max_steps must be >= 1")
         records: list[StepRecord] = []
@@ -1601,3 +1602,10 @@ class T15Driver:
         else:
             status = "running"
         return RunResult(status, plan, tuple(records), reason)
+
+    def run(self, *, max_steps: int = 1) -> RunResult:
+        result = self._run_impl(max_steps=max_steps)
+        # Persist the terminal-derived receipt before returning.  The receipt
+        # is deterministic and can also be backfilled by run_receipt.ensure.
+        write_receipt(self.root, status=result.status)
+        return result

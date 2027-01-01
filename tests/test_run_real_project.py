@@ -130,6 +130,10 @@ def test_real_mode_requires_explicit_flag_and_summarizes(
     assert summary["real_enabled"] is True
     assert summary["exit_code"] == 0
     assert pathlib.Path(summary["log"]).is_file()
+    assert pathlib.Path(summary["receipt"]).is_file()
+    receipt = json.loads(pathlib.Path(summary["receipt"]).read_text(
+        encoding="utf-8"))
+    assert receipt["receipt_version"] == "run-receipt-v1"
     assert "run_summary" in summary
     assert "simulated model run" in pathlib.Path(summary["log"]).read_text(
         encoding="utf-8")

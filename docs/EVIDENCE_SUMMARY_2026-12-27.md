@@ -221,6 +221,13 @@ source history 只保留实际改动路径，避免后续无关改动造成的 r
 T1。6 calls、tokens 20774/5364、weighted 288,974、errors=0。证据：
 [acceptance/t9-natural-2027-01-01/](../acceptance/t9-natural-2027-01-01/README.md)。
 
+2027-01-01 V11-RUN-TOOL 真实 `--real` 端到端验证：新工具从 agent-longrun
+`d70e62a` 快照重建工作区并调用真实 T15 runtime（reviewer 关闭），4/4 done、
+20 calls、tokens 275659/81677、weighted 4,359,509、errors=0；同时生成
+`run.receipt.json`（completed、trace_id `run-1798815970459989634`、4 个变更
+文件）和摘要 JSON。证据：
+[acceptance/v11-run-tool-real-2027-01-01/](../acceptance/v11-run-tool-real-2027-01-01/README.md)。
+
 2027-01-01 T15-R6/R7 受控接线（不调用模型）：O4 只触发 marked_done / milestone；
 DecisionGate 在配置 progress 验收时传入 milestone_done / budget_exhausted，
 不重复打包同一批 open decisions、不消费 pending_not_due。证据：
@@ -256,7 +263,7 @@ errors=0；剩余失败为 real_c_mod3_before_test 漏 test-evidence 2/3。首�
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 383 passed
+./run.sh                       # 387 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 68 entries, index synced
 ```
