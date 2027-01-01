@@ -5,7 +5,7 @@
 [English](./README.en.md) ｜ 简体中文
 
 ![Version](https://img.shields.io/badge/version-v1.0-2563eb)
-![Offline gate](https://img.shields.io/badge/offline%20gate-350%20passed-16a34a)
+![Offline gate](https://img.shields.io/badge/offline%20gate-353%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
 [![Notebook](https://img.shields.io/badge/notebook-v1.0%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
@@ -22,7 +22,7 @@
 | 项目 | 状态 |
 |---|---|
 | 发布 | **v1.0**，2027-01-01，tag `v1.0` 指向 `c52edd9` |
-| 离线门禁 | **350 passed**（`./run.sh`，不调用真实模型） |
+| 离线门禁 | **353 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
 | 真实项目验收 | **T15/官方 R2 通过**：agent-longrun `d70e62a` 4/4 done、4/4 O4 PROCEED、41 tests；agent-pap `eb61947` 经审查驱动返工后 6/6 done、最新 O4 全 PROCEED、54 tests；用户 2027-01-01 确认 |
 | 审查基线 | **T20 21-case** 基线收口：auto 62/63、model 61/63；假阳性 0/36、action 63/63 |
 | 默认执行栈 | `core/` 自有核心，`executor_role` / text、reviewer `auto`、planner/reviewer `json_object`、historian `8/2`、`max_turns=12` |
@@ -30,7 +30,7 @@
 
 > [!NOTE]
 > v1.0 的结论来自仓库中已固定、可复核的真实模型证据。真实模型实验不进入
-> 离线门禁；离线门禁只跑本仓测试（当前 350 passed）。
+> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 353 passed）。
 
 ## 为什么做这个
 
@@ -135,10 +135,10 @@ T7 上下文栈贯穿执行阶段：观察结果写入 ContextArchive，按 pres
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # 离线测试，不调用真实模型；当前 350 passed
+./run.sh                    # 离线测试，不调用真实模型；当前 353 passed
 ```
 
-离线门禁只覆盖代码测试，不会调用真实模型、QFP 或长任务。
+离线门禁只覆盖代码测试与文档链接检查，不会调用真实模型、QFP 或长任务。
 
 ### 真实模型复跑
 
@@ -246,6 +246,7 @@ docs/                设计、协议、证据索引、待办和历史审计
 | [docs/EXPERIMENT_DECISIONS_2026-12-29.md](./docs/EXPERIMENT_DECISIONS_2026-12-29.md) | 实验结论与默认行为索引 |
 | [docs/TODO.md](./docs/TODO.md) | 待办、决策记录与交接 |
 | [docs/TTL_D13_DECISION.md](./docs/TTL_D13_DECISION.md) | D13/TTL 决策 |
+| [docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md) | 发布前离线门禁、版本、tag 与证据复核 |
 
 ## License
 

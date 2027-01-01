@@ -1,5 +1,15 @@
 # 变更记录
 
+## [Unreleased]
+
+- 工程护栏：新增 `.github/workflows/ci.yml`（Python 3.12、安装
+  `requirements.txt`、运行离线 `./run.sh`，push/PR 触发）；新增
+  `tools/check_links.py` 文档链接检查并接入 `./run.sh`（覆盖 README、
+  README.en.md、CHANGELOG、docs、notebooks 的相对链接与本地标题锚点）；
+  新增 `docs/RELEASE_CHECKLIST.md`。`./run.sh` 当前 **353 passed**（含 3 条
+  链接检查测试）。GitHub Actions 实际运行待 push 后确认；未发布新 tag，
+  v1.0 tag 不移动。
+
 ## [v1.0] - 2027-01-01
 
 主题：**T15/官方 R2 真实项目验收通过、T20 21-case 基线收口、T9/T19/T24 证据补齐。**

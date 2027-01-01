@@ -847,11 +847,16 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 #### P0：工程护栏（先做）
 
-- [ ] **V11-CI-1 · 离线 CI**
+- [ ] **V11-CI-1 · 离线 CI**（进行中 2027-01-01；本地实现完成，待 push 确认）
   - 新增 `.github/workflows/ci.yml`：Python 3.12，`pip install -r requirements.txt`，运行 `./run.sh`；不调用真实模型。
   - 新增文档链接检查（`README.md` / `README.en.md` / Notebook / 本地 docs 引用的相对链接），避免 README 重写后出现断链。
   - 新增 `docs/RELEASE_CHECKLIST.md`：离线门禁、版本号、tag、证据入口、known variance、旧 tag 不移动。
   - 完成标准：push/PR 上 CI 绿；`./run.sh` 仍全绿；链接检查通过。
+  - 进度（2027-01-01）：已新增 `.github/workflows/ci.yml`、`tools/check_links.py`
+    与 `tests/test_check_links.py`、`docs/RELEASE_CHECKLIST.md`；`./run.sh` 先跑
+    链接检查再跑 pytest，当前 353 passed；requirements 补 pytest；README /
+    README.en.md / Notebook 当前门禁数字同步。GitHub Actions 实际运行待 push
+    后确认（本环境访问 GitHub 超时）。
   - 规模：S。依赖：无。
 
 #### P1-A：T15 已知接线缺口
@@ -935,13 +940,22 @@ pitfall: T15-R6/R7 仍是 Open；独立 reviewer 不是已有 auto；T24/T9/T19/
 constraint: 不改 accepted A/B/C；不移动已有 tag；不宣称清单已完成；真实模型不入离线门禁。
 -->
 
+<!-- handoff
+step: v11-ci-1-offline-ci-2027-01-01
+progress: 完成 V11-CI-1 本地实现：新增 `.github/workflows/ci.yml`（Python 3.12 + pip install -r requirements.txt + ./run.sh，push/PR）；新增 tools/check_links.py（默认检查 README.md、README.en.md、CHANGELOG.md、docs/、notebooks/ 的相对文件/目录与本地 Markdown 标题锚点，外链不抓取）与 3 条 tests/test_check_links.py；新增 docs/RELEASE_CHECKLIST.md（离线门禁、版本号、tag、证据入口、known variance、旧 tag 不移动）；run.sh 先跑链接检查再跑 pytest；requirements 补 pytest；README/README.en/Notebook 当前门禁数字 350→353。本地 `./run.sh` 通过（353 passed + link check passed）；GitHub Actions 未 push/未实跑。
+decision: 链接检查纳入 ./run.sh 作为离线门禁一部分，CI 只运行同一个 ./run.sh；发布清单将发布前、打 tag/推送、发布后与禁止项分开，tag 操作明确需用户确认。
+why: README 重写、Notebook 与 docs 更新后相对链接容易断；CI 需要 pytest 才能跑 tests；离线 CI 不应出现真实模型密钥/调用；发布步骤必须显式防止移动旧 tag。
+pitfall: 当前环境访问 GitHub 超时，未 push、未观察 Actions 绿，TODO 项保持未勾选；check_links 不抓取外链、不覆盖引用式链接（[x][ref]），只检查相对路径与本地 Markdown 标题锚点；新测试使门禁从 350→353，历史 CHANGELOG/证据里的 350 保持原样。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；CI 实际结果待 push 后确认，V11-CI-1 暂不宣称完成。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**350 passed**；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**353 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
