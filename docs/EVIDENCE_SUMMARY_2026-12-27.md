@@ -256,7 +256,7 @@ errors=0；剩余失败为 real_c_mod3_before_test 漏 test-evidence 2/3。首�
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 378 passed
+./run.sh                       # 383 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 68 entries, index synced
 ```

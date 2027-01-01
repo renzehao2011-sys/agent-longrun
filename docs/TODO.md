@@ -1037,14 +1037,29 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 #### P3：可观测性/复跑体验
 
-- [ ] **V11-RUN-TOOL · 通用真实项目复跑工具**
+- [x] **V11-RUN-TOOL · 通用真实项目复跑工具** ✅ 2027-01-01
   - 把目前散落在 `acceptance/` 的完整 runtime 复跑流程整理成单命令工具（复用现有 `tools/rerun_real.py` / T15 runtime），输出 plan、成本、review、测试摘要。
   - 完成标准：dry-run 可重建工作区；真实运行需显式启用；证据默认不入离线门禁。
+  - 进度（2027-01-01）：新增 `tools/run_real_project.py`：`git archive`
+    快照重建全新工作区，支持 task/gates、overlay 目录和 `SRC=DEST` 文件覆盖；
+    默认 dry-run 并打印精确 `t15_cli.py` 命令，只有显式 `--real` 才调用真实
+    T15 runtime；运行后调用 `run_summary` 输出 plan/cost/review/test 摘要并写
+    摘要 JSON 与 CLI log。已用真实 agent-longrun `d70e62a` 快照做 dry-run
+    重建验证；真实模型默认不触发、证据不进离线门禁。测试
+    `tests/test_run_real_project.py` 3 条。
   - 规模：M。依赖：无。
-- [ ] **V11-OBS-1 · 运行摘要/成本视图**
+- [x] **V11-OBS-1 · 运行摘要/成本视图** ✅ 2027-01-01
   - 基于现有 `cost.jsonl`、`plan.events`、review queue，输出每次运行的一页摘要（steps/calls/weighted tokens/verdict/failures）；不新增费用估算模型，除非有数据。
   - 参考输入：区分累计 spend 与当前上下文占用/预算比例，缺失用量记 unknown 而非 0（见 `docs/DEERFLOW_REFERENCE.md`）；另见 `V11-OBS-RECEIPT`。
   - 完成标准：CLI/工具可重复生成摘要，不改变现有状态格式。
+  - 进度（2027-01-01）：新增只读 `tools/run_summary.py`，读取 `plan.md` /
+    `plan.events.jsonl`、`cost.jsonl`/`cost.run`、`context.archive.json`、
+    `review.queue.json`/`reviews/`，输出 plan/steps/cost/context/review/tests/
+    failures/unknowns。累计 spend 与当前 archive entries/compartments 分开，
+    token 占用/上下文预算比例缺失时明确为 `unknown`（不填 0）；未指定 run_id
+    时依次用 `cost.run`、最后一条 cost entry 的 run_id。CLI 支持 `--json`；
+    不修改任何状态格式。已在 `agent-longrun-four` 与 `agent-pap-six-final`
+    证据上复算（28/57 calls 等）。测试 `tests/test_run_summary.py` 2 条。
   - 规模：S–M。依赖：无。
 
 #### 后置/可选（不在本轮默认接入）
@@ -1179,13 +1194,22 @@ pitfall: 这是构造的真实项目任务，任务文本要求每轮只问一�
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2 不改；真实模型实验不入离线门禁；不把本次两轮当成总体自然触发率。
 -->
 
+<!-- handoff
+step: v11-run-tool-obs1-2027-01-01
+progress: 新增 tools/run_real_project.py：git archive 快照→新工作区，task/gates/overlay/SRC=DEST 文件覆盖，默认 dry-run 打印 t15_cli 命令，显式 --real 才调用真实 T15 runtime；运行后写 plan/cost/review/test 摘要 JSON 与 CLI log。新增只读 tools/run_summary.py：读 plan.md、plan.events、cost.jsonl/cost.run、context.archive、review.queue/reviews，输出 plan/steps/cost/context/review/tests/failures/unknowns；累计 spend 与当前上下文 entries/compartments 分开，token 占用/上下文预算比例缺失记 unknown；CLI 支持 --json。已用真实 agent-longrun d70e62a 做 dry-run 重建；在 agent-longrun-four/agent-pap-six-final 证据上复算摘要。新增 tests/test_run_summary.py 2 条、tests/test_run_real_project.py 3 条；离线门禁 383 passed。V11-RUN-TOOL 与 V11-OBS-1 完成。
+decision: 新工具默认 dry-run，必须 --real 才调用模型；摘要只读现有状态，不新增费用估算模型，不把缺失用量填 0；不把 acceptance 证据接入离线门禁。
+why: 用统一工具替代散落的 acceptance 复跑脚本，并让运行结果有稳定的一页摘要；--real 显式开关和 dry-run 工作区重建满足安全与可复现要求；unknown 保留数据缺口。
+pitfall: 新工具只在临时目录做 dry-run，未做新的真实模型运行；summary 的 context token 占用/预算比例仍是 unknown，不能把 entries/compartments 当 token 用量；run_id 缺失时依次用 cost.run/最后 entry，需避免多 run cost.jsonl 误读；离线测试用 monkeypatch 验证真实调用开关，不代表真实模型；不改 accepted A/B/C/T20 expected。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型/长任务不进入离线门禁；新工具输出不进 acceptance 夹具。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**378 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**383 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1215,6 +1239,10 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
   真实 planner gap 自然触发第 2 轮 questioner；A1/A2 保留、最终 T1 refs
   A1/A2、executor 完成、19 tests passed。证据
   `acceptance/t9-natural-2027-01-01/`。
+- V11-RUN-TOOL / V11-OBS-1（2027-01-01）：新增 `tools/run_real_project.py`
+  （dry-run 重建快照工作区、`--real` 显式调用 T15 runtime）与只读
+  `tools/run_summary.py`（plan/steps/cost/context/review/tests/failures，
+  未知用量记 unknown）；测试 5 条。
 - T15 真实长任务稳定性修复（2026-12-30）：截断预算重试/半截响应不执行、
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务

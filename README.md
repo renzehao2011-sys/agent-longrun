@@ -22,7 +22,7 @@
 | 项目 | 状态 |
 |---|---|
 | 发布 | **v1.0**，2027-01-01，tag `v1.0` 指向 `c52edd9` |
-| 离线门禁 | **378 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
+| 离线门禁 | **383 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
 | 真实项目验收 | **T15/官方 R2 通过**：agent-longrun `d70e62a` 4/4 done、4/4 O4 PROCEED、41 tests；agent-pap `eb61947` 经审查驱动返工后 6/6 done、最新 O4 全 PROCEED、54 tests；用户 2027-01-01 确认 |
 | 审查基线 | **T20 21-case** 基线收口：auto 62/63、model 61/63；假阳性 0/36、action 63/63 |
 | 默认执行栈 | `core/` 自有核心，`executor_role` / text、reviewer `auto`、planner/reviewer `json_object`、historian `8/2`、`max_turns=12` |
@@ -30,7 +30,7 @@
 
 > [!NOTE]
 > v1.0 的结论来自仓库中已固定、可复核的真实模型证据。真实模型实验不进入
-> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 378 passed）。
+> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 383 passed）。
 
 ## 为什么做这个
 
@@ -135,7 +135,7 @@ T7 上下文栈贯穿执行阶段：观察结果写入 ContextArchive，按 pres
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # 离线测试，不调用真实模型；当前 378 passed
+./run.sh                    # 离线测试，不调用真实模型；当前 383 passed
 ```
 
 离线门禁只覆盖代码测试与文档链接检查，不会调用真实模型、QFP 或长任务。
@@ -149,6 +149,25 @@ python3 tools/rerun_real.py --dry-run
 # 真实调用；环境文件里提供 AGENT_LONGRUN_BASE_URL / AGENT_LONGRUN_API_KEY
 # （兼容旧名 PAP_BASE_URL / PAP_API_KEY）
 python3 tools/rerun_real.py --tasks a b c --env-file /root/.config/pap/.env
+```
+
+通用项目复跑（快照工作区重建 + 冻结测试覆盖）：
+
+```bash
+# 默认 dry-run：只重建工作区并打印命令，不调用模型
+python3 tools/run_real_project.py \
+  --workspace /tmp/run --source-repo /root/workspace/pap-longrun \
+  --snapshot d70e62a \
+  --task-file acceptance/t15-fullruntime-2026-12-31/agent-longrun-four/task.txt \
+  --gates acceptance/t15-fullruntime-2026-12-31/agent-longrun-four/gates.yaml \
+  --copy-file tests/test_core_worker.py=tests/test_core_worker.py \
+  --path core/worker.py --max-steps 8
+
+# 在上一命令末尾显式加 --real 才会真实调用模型
+
+# 任一次运行/证据目录的一页摘要
+python3 tools/run_summary.py acceptance/t15-fullruntime-2026-12-31/agent-longrun-four
+python3 tools/run_summary.py /tmp/run --json
 ```
 
 `t15_runtime.load_env_file()` 默认读取 `/root/.config/pap/.env`，也可用

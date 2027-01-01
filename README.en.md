@@ -23,7 +23,7 @@
 | Item | Status |
 |---|---|
 | Release | **v1.0**, 2027-01-01, tag `v1.0` -> `c52edd9` |
-| Offline gate | **378 passed** (`./run.sh`, no real model calls; includes document-link checks) |
+| Offline gate | **383 passed** (`./run.sh`, no real model calls; includes document-link checks) |
 | Real-project acceptance | **T15 / official R2 accepted**: agent-longrun `d70e62a` 4/4 done, 4/4 O4 PROCEED, 41 tests; agent-pap `eb61947` 6/6 done after review-driven rework, latest O4 all PROCEED, 54 tests; user-confirmed 2027-01-01 |
 | Review baseline | **T20 21-case** baseline closed: auto 62/63, model 61/63; false positives 0/36, action 63/63 |
 | Default stack | self-owned `core/`, `executor_role` / text, reviewer `auto`, planner/reviewer `json_object`, historian `8/2`, `max_turns=12` |
@@ -32,7 +32,7 @@
 > [!NOTE]
 > v1.0 results come from fixed, reviewable real-model evidence in this repository.
 > Real-model experiments are not part of the offline gate; the offline gate runs only
-> this repository’s tests and document-link checks (currently 378 passed).
+> this repository’s tests and document-link checks (currently 383 passed).
 
 ## Why This Project
 
@@ -138,7 +138,7 @@ Full index: [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-1
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # offline tests, no real model calls; currently 378 passed
+./run.sh                    # offline tests, no real model calls; currently 383 passed
 ```
 
 The offline gate covers code tests and document-link checks only; it does not call a real model, QFP, or long tasks.
@@ -152,6 +152,25 @@ python3 tools/rerun_real.py --dry-run
 # Real call; provide AGENT_LONGRUN_BASE_URL / AGENT_LONGRUN_API_KEY
 # in the env file (legacy PAP_BASE_URL / PAP_API_KEY is also accepted)
 python3 tools/rerun_real.py --tasks a b c --env-file /root/.config/pap/.env
+```
+
+Generic project rerun (snapshot workspace rebuild + frozen-test overlays):
+
+```bash
+# dry-run is the default: rebuild the workspace and print the command only
+python3 tools/run_real_project.py \
+  --workspace /tmp/run --source-repo /root/workspace/pap-longrun \
+  --snapshot d70e62a \
+  --task-file acceptance/t15-fullruntime-2026-12-31/agent-longrun-four/task.txt \
+  --gates acceptance/t15-fullruntime-2026-12-31/agent-longrun-four/gates.yaml \
+  --copy-file tests/test_core_worker.py=tests/test_core_worker.py \
+  --path core/worker.py --max-steps 8
+
+# add --real to the previous command for an explicit real-model run
+
+# one-page summary for a run or evidence directory
+python3 tools/run_summary.py acceptance/t15-fullruntime-2026-12-31/agent-longrun-four
+python3 tools/run_summary.py /tmp/run --json
 ```
 
 `t15_runtime.load_env_file()` reads `/root/.config/pap/.env` by default; override it
