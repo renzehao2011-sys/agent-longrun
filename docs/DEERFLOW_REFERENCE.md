@@ -131,6 +131,9 @@ DeerFlow 的 subagent 验收支持 `file:<path> json-valid`、
 “证据不足”作为显式状态进入 O4/T20 口径；先做少量通用判据，不替代 pytest/人工
 验收，也不改 accepted 夹具。
 
+本仓已按此启发实现 `file_criteria.py`、gate 可选 `file_criteria` 字段、CLI
+与 `docs/FILE_CRITERIA.md`；仍是离线/确定性检查。
+
 ### 2.8 HITL 工具审批：按操作授权，而不是永久授权
 
 DeerFlow 的审批有 `Ask` / `Auto` / `Full`：`Auto` 会先做一次独立的、无工具

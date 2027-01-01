@@ -928,11 +928,22 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 #### 参考功能候选（DeerFlow 2.0，2027-01-01 记录，未排期）
 
-- [ ] **V11-ACCEPT-FILE-CRITERIA · 声明式文件验收判据**
+- [x] **V11-ACCEPT-FILE-CRITERIA · 声明式文件验收判据** ✅ 2027-01-01
   - 评估 DeerFlow 的 `file:... json-valid` / `json-keys` / `markdown-headings`
     一类文件判据，统一返回 `holds` / `does not hold` / `UNVERIFIED`；先用于
     T15 gates/`done_when` 或 T20 证据，证据不足必须显式 `UNVERIFIED`。
   - 先设计 + 离线验证；不改 accepted 夹具、不替代 pytest/人工验收。
+  - 进度（2027-01-01）：新增 `file_criteria.py`，支持
+    `file:<path> json-valid` / `json-keys:[...]` /
+    `markdown-headings:[...]`，统一返回 `holds` / `does not hold` /
+    `UNVERIFIED`；文件缺失、超 1,000,000 字节、非法 UTF-8、读取失败、路径越界
+    或判据语法错误均为 `UNVERIFIED`；内容不合法才是 `does not hold`。gate
+    可选 `file_criteria` 字段接入 `gate_adapter`（在隔离副本上评估；命令通过
+    但判据未验证时 gate status 为 `unverified`），不改无该字段 gate 的默认
+    行为。新增 `tools/check_file_criteria.py` CLI 与
+    `docs/FILE_CRITERIA.md`；离线测试
+    `tests/test_file_criteria.py` 5 条。未改 accepted 夹具，不替代
+    pytest/人工验收。
 - [x] **V11-OBS-RECEIPT · run delivery receipt 与工作区变更摘要** ✅ 2027-01-01
   - 为每次 run 生成终态回执（状态、done 任务、gates、reviews、变更文件、
     cost、缺失用量），终态前持久化、崩溃恢复幂等回填；增加 workspace 文件
@@ -1225,13 +1236,22 @@ pitfall: driver 手动 run_step 路径不会写回执，需要 tools/run_receipt
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；回执写入不改变现有 plan/cost/review 格式。
 -->
 
+<!-- handoff
+step: v11-accept-file-criteria-2027-01-01
+progress: 新增 file_criteria.py：file:<path> json-valid / json-keys / markdown-headings，统一 holds / does not hold / UNVERIFIED；缺失、超 1MB、非法 UTF-8、读取失败、越界/越界 symlink、语法错均 UNVERIFIED；内容不合规才 does not hold。gate_adapter 增加可选 file_criteria（隔离副本评估；命令通过但 UNVERIFIED 时 gate status=unverified），不改无该字段 gate 行为；tools/check_file_criteria.py CLI 与 docs/FILE_CRITERIA.md；tests/test_file_criteria.py 5 条。离线门禁 392 passed。未改 accepted 夹具、不替代 pytest/人工。
+decision: 文件判据作为确定性三值检查接入可选 gate 字段；证据不足不给 pass；不改变现有 gate 默认路径；先设计+离线验证，不集成模型 evaluator。
+why: 文件大小/路径边界/UTF-8/JSON/Markdown 检查是确定性的，能把“证据不足”显式带入 O3/O4/T20；可选字段可向后兼容。
+pitfall: 文件判据不是完成判定权威，不能替代 pytest/人工验收；file_criteria 空列表的 gate 仍走原逻辑；当前不支持嵌套 JSON key/任意路径通配；parser 对路径空格与 YAML 语法有限制；gate 结果新增字段可能进入 reviewer JSON，但默认空元组；不改 accepted A/B/C。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；文件判据不得替代 pytest/人工验收。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**387 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**392 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1269,6 +1289,9 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
   driver `run` 返回前持久化；`source.history/final.patch` 变更摘要、trace_id
   与缺失用量；真实 --real 复跑 4/4 done、20 calls、weighted 4,359,509，
   回执 completed；证据 `acceptance/v11-run-tool-real-2027-01-01/`。
+- V11-ACCEPT-FILE-CRITERIA（2027-01-01）：`file_criteria.py` 三值判据与
+  `gate_adapter` 可选 `file_criteria` 接线；未验证/证据不足显式 UNVERIFIED；
+  CLI `tools/check_file_criteria.py` 与设计文档；离线测试 5 条。
 - T15 真实长任务稳定性修复（2026-12-30）：截断预算重试/半截响应不执行、
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务

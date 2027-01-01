@@ -20,6 +20,13 @@ from typing import Any, Mapping, Sequence
 
 import yaml
 
+from file_criteria import (
+    DOES_NOT_HOLD as FILE_DOES_NOT_HOLD,
+    UNVERIFIED as FILE_UNVERIFIED,
+    combine_verdicts,
+    evaluate_all,
+)
+
 LAYERS = ("step", "milestone", "irreversible")
 
 
@@ -37,6 +44,7 @@ class Gate:
     criteria: str = "exit 0"
     pass_exit_codes: tuple[int, ...] = (0,)
     timeout_s: float = 600.0
+    file_criteria: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -60,6 +68,7 @@ class GateResult:
     stdout_tail: str
     stderr_tail: str
     error: str = ""
+    file_criteria: tuple[Mapping[str, Any], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -105,6 +114,12 @@ def load_manifest(path: str | pathlib.Path) -> GateManifest:
         timeout = float(raw.get("timeout_s", 600.0))
         if timeout <= 0:
             raise GateManifestError(f"{name}.timeout_s 必须 > 0")
+        file_criteria = raw.get("file_criteria") or []
+        if (not isinstance(file_criteria, (list, tuple))
+                or any(not isinstance(item, str) or not item.strip()
+                       for item in file_criteria)):
+            raise GateManifestError(
+                f"{name}.file_criteria 必须是非空字符串列表")
         gates.append(Gate(
             name=name,
             command=tuple(command),
@@ -114,6 +129,7 @@ def load_manifest(path: str | pathlib.Path) -> GateManifest:
             criteria=str(raw.get("criteria", "exit 0")),
             pass_exit_codes=tuple(pass_codes),
             timeout_s=timeout,
+            file_criteria=tuple(str(item) for item in file_criteria),
         ))
     return GateManifest(gates=tuple(gates))
 
@@ -180,6 +196,7 @@ def run_gate(gate: Gate, root: str | pathlib.Path, *,
     passed = False
     work_root = root
     tempdir = None
+    file_results: tuple[Mapping[str, Any], ...] = ()
     try:
         if isolate:
             tempdir = tempfile.TemporaryDirectory(prefix="pap-gate-")
@@ -189,21 +206,46 @@ def run_gate(gate: Gate, root: str | pathlib.Path, *,
                 ignore=shutil.ignore_patterns(
                     ".git", "__pycache__", ".pytest_cache"),
             )
-        proc = subprocess.run(
-            list(gate.command), cwd=work_root,
-            capture_output=True, text=True, timeout=gate.timeout_s,
-            env=os.environ.copy(),
-        )
-        exit_code = proc.returncode
-        stdout, stderr = proc.stdout, proc.stderr
-        passed = exit_code in gate.pass_exit_codes
-        status = "pass" if passed else "fail"
+        try:
+            proc = subprocess.run(
+                list(gate.command), cwd=work_root,
+                capture_output=True, text=True, timeout=gate.timeout_s,
+                env=os.environ.copy(),
+            )
+            exit_code = proc.returncode
+            stdout, stderr = proc.stdout, proc.stderr
+            passed = exit_code in gate.pass_exit_codes
+            status = "pass" if passed else "fail"
+        except FileNotFoundError as exc:
+            status, error = "missing", str(exc)
+        except subprocess.TimeoutExpired as exc:
+            status, error = "timeout", f"timeout after {gate.timeout_s}s"
+            stdout, stderr = exc.stdout, exc.stderr
+        if gate.file_criteria:
+            file_results = tuple(evaluate_all(
+                work_root, gate.file_criteria))
+            verdict = combine_verdicts(list(file_results))
+            if verdict == FILE_DOES_NOT_HOLD:
+                passed = False
+                if status == "pass":
+                    status = "fail"
+                error = (error + "; " if error else "") + (
+                    "file criteria does not hold")
+            elif verdict == FILE_UNVERIFIED:
+                passed = False
+                if status == "pass":
+                    status = "unverified"
+                error = (error + "; " if error else "") + (
+                    "file criteria UNVERIFIED")
     except FileNotFoundError as exc:
+        passed = False
         status, error = "missing", str(exc)
     except subprocess.TimeoutExpired as exc:
+        passed = False
         status, error = "timeout", f"timeout after {gate.timeout_s}s"
         stdout, stderr = exc.stdout, exc.stderr
     except Exception as exc:  # crash / isolated copy failure
+        passed = False
         status, error = "error", str(exc)
     finally:
         if tempdir is not None:
@@ -215,6 +257,7 @@ def run_gate(gate: Gate, root: str | pathlib.Path, *,
         passed=passed, status=status, exit_code=exit_code,
         elapsed_ms=elapsed_ms, commit=commit, env=env,
         stdout_tail=_tail(stdout), stderr_tail=_tail(stderr), error=error,
+        file_criteria=file_results,
     )
 
 
