@@ -1,0 +1,41 @@
+{
+  "mode": "controlled independent-process reviewer; no real model calls",
+  "direct_process": {
+    "verdict": "PROCEED",
+    "reviewer": {
+      "model": "stub-independent",
+      "session": "independent-process:32552",
+      "readonly": true
+    },
+    "model_calls": 1,
+    "workspace_unchanged": true,
+    "reviews_archive_created_by_adapter": false
+  },
+  "worker_tool_loop": {
+    "verdict": "PROCEED",
+    "model_calls": 2,
+    "workspace_unchanged": true,
+    "marker_in_original": false,
+    "pytest_cache_in_original": false,
+    "reviews_archive_created_by_adapter": false
+  },
+  "path_escape": {
+    "verdict": "PROCEED",
+    "model_calls": 2,
+    "secret_in_prompts": false,
+    "path_escape_error_in_prompts": true
+  },
+  "fail_closed": {
+    "raised": true,
+    "error": "IndependentReviewerError: ToolReviewerError: tool reviewer 在 6 轮内未通过校验：reviewer.readonly 必须是 true",
+    "workspace_unchanged": true
+  },
+  "runtime_cost": {
+    "verdict": "PROCEED",
+    "model_calls": 1,
+    "reviewer_component_calls": 1,
+    "reviewer_tokens_in": 40,
+    "reviewer_tokens_out": 16,
+    "reviewer_errors": 0
+  }
+}

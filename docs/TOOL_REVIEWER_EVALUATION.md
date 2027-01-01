@@ -169,3 +169,12 @@ python3 review_qfp.py --suite tool --repeats 3 --reviewer auto
 python3 -m pytest tests/test_tool_reviewer_adapter.py -q
 python3 -m pytest tests -q
 ```
+
+## 独立进程模式（V11-O4-INDEP，2027-01-01）
+
+原工具型 reviewer 仍在同一进程内运行。此后新增的实验性
+`reviewer_kind="independent"` 使用独立子进程、审查根目录快照、只读工具和
+父进程代理模型调用，见
+[`INDEPENDENT_O4_REVIEWER.md`](./INDEPENDENT_O4_REVIEWER.md)。默认仍是
+`auto`；T20 21-case 三模式真实对比与两条真实项目复核尚未完成，不能把本
+节旧的进程内评估结论外推到独立进程模式。

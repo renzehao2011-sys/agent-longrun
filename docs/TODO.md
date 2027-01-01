@@ -889,7 +889,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 #### P1-B：独立 O4 reviewer（v1.1 核心方向）
 
-- [ ] **V11-O4-INDEP · 真实工具型/独立进程只读 reviewer**
+- [ ] **V11-O4-INDEP · 真实工具型/独立进程只读 reviewer**（进行中 2027-01-01）
   - 设计独立的只读 reviewer 接口：独立上下文/进程、只读读取代码与证据、禁止写；输出仍遵守 `checkpoint-review-v1`（findings / preserve / assumption_check / verdict）。
   - 区分为可选的 `reviewer_kind`（先实验性），默认 `auto` 不变；故障必须 fail-closed。
   - 在 T20 21-case 上对比 model / auto / 独立 reviewer 的完整匹配、假阳性、成本；在两条真实项目上做受控复核。
@@ -898,6 +898,13 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   - 参考输入（2027-01-01）：可借 DeerFlow 2.0 的 isolated context、只读工具
     allowlist/denylist、结构化报告、evidence receipts 与 fail-closed；详见
     `docs/DEERFLOW_REFERENCE.md`。仍先做接口/协议设计，不直接引入其依赖。
+  - 进度（2027-01-01）：已实现 `independent_reviewer.py`（独立子进程、审查根
+    目录快照、只读工具、父进程代理模型调用与成本记账、报告双校验、harness
+    身份覆盖、失败/超时 fail-closed、凭据不传入 worker）；T15 runtime/CLI、
+    QFP、rerun_real 支持 `reviewer_kind="independent"`，默认 `auto` 不变。
+    新增测试与受控证据 `acceptance/v11-o4-indep-2027-01-01/`（stub，无真实
+    模型）。T20 21-case 三模式真实对比与两条真实项目受控复核待跑，暂不宣称
+    完成或切换默认。
 
 #### 参考实现调研（2027-01-01）
 
@@ -996,13 +1003,22 @@ pitfall: DeerFlow 的 goal evaluator 是模型评估，不能当本仓完成判�
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不引入 deer-flow 依赖；不宣称参考笔记已落地为机制。
 -->
 
+<!-- handoff
+step: v11-o4-indep-2027-01-01
+progress: 实现独立进程只读 O4 reviewer：independent_reviewer.py（父进程对 review root 做快照，子进程 --worker 只拿到快照；模型调用经 JSON 行协议由父进程代理，成本仍记父进程账本；worker 仅 list/read/search/隔离副本 run_check，路径越界拒绝；worker 环境去掉 PAP_*/AGENT_LONGRUN_* 凭据；协议错误、模型代理失败、子进程异常、超时都 fail-closed，父进程再次 validate_review_report 并覆盖 reviewer.model/session/readonly）。runtime/CLI/QFP/rerun_real 新增 reviewer_kind/--reviewer independent，默认 auto 不变。新增 tests/test_independent_reviewer.py、runtime/QFP/CLI 测试和受控证据 acceptance/v11-o4-indep-2027-01-01/（stub，无真实模型）；./run.sh 368 passed + 208 links/33 files。T20 21-case 三模式真实对比与两条真实项目受控复核尚未跑，V11-O4-INDEP 仍为进行中。
+decision: 用“独立子进程 + root 快照 + 父进程代理模型调用”实现独立只读 reviewer；默认 auto 不改；父进程双重校验协议并覆盖 reviewer 身份；不把 worker 自报或进程内工具限制当 OS 沙箱保证。
+why: 现有 model/tool/auto 都在同一进程，不能证明独立上下文/进程与只读边界；代理模型调用让凭据和成本留在父进程，快照+只读工具让 worker 看不到原目录且无写工具；fail-closed 与身份覆盖符合 O4 审计要求。
+pitfall: 子进程不是 OS 沙箱，worker 运行同用户可信代码；模型调用在父进程执行，子进程超时不能中断已经阻塞的模型调用；T20/真实项目对比还没运行，不能宣称质量/成本更优；默认 auto 不变；受控证据不是真实模型验收。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；用户确认前不切换默认 reviewer。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**357 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**368 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；

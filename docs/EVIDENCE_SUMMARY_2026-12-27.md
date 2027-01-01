@@ -189,7 +189,7 @@ DecisionGate 在配置 progress 验收时传入 milestone_done / budget_exhauste
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 357 passed
+./run.sh                       # 368 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 68 entries, index synced
 ```

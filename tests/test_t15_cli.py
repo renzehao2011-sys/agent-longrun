@@ -94,6 +94,25 @@ def test_cli_forwards_explicit_run_id(monkeypatch, tmp_path):
     assert captured["run_id"] == "run-custom"
 
 
+def test_cli_forwards_independent_reviewer(monkeypatch, tmp_path):
+    runtime = FakeRuntime()
+    captured = {}
+
+    def fake_build(*args, **kwargs):
+        captured.update(kwargs)
+        return runtime
+
+    monkeypatch.setattr(t15_cli, "build_t15_runtime", fake_build)
+    monkeypatch.setattr(t15_cli, "load_manifest", lambda path: None)
+    monkeypatch.setattr(t15_cli, "load_env_file", lambda path=None: None)
+    code = t15_cli.main([
+        "fix task", "--root", str(tmp_path), "--manifest", "m.yaml",
+        "--yes", "--reviewer", "independent",
+    ])
+    assert code == 0
+    assert captured["reviewer_kind"] == "independent"
+
+
 def test_cli_forwards_explicit_allow_paths(monkeypatch, tmp_path):
     runtime = FakeRuntime()
     captured = {}

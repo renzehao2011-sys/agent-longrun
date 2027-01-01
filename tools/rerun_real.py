@@ -104,7 +104,8 @@ def main(argv=None) -> int:
     parser.add_argument("--model", default="deepseek-flash")
     parser.add_argument("--slot", default="v_lean")
     parser.add_argument(
-        "--reviewer", choices=("model", "tool", "auto"), default="auto")
+        "--reviewer", choices=("model", "tool", "auto", "independent"),
+        default="auto")
     parser.add_argument(
         "--review-mode", choices=("every_step", "milestone"),
         default="milestone",

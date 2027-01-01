@@ -27,6 +27,7 @@ from plan_state import PlanStore
 from planner_adapter import make_initial_planner, make_short_planner
 from reviewer_adapter import make_model_reviewer
 from tool_reviewer_adapter import make_auto_reviewer, make_tool_model_reviewer
+from independent_reviewer import make_independent_reviewer
 from t15_driver import T15Driver
 
 QUESTIONER_MAX_ATTEMPTS = 4
@@ -145,7 +146,8 @@ def build_t15_runtime(
         base_call(initial_name), ledger, "questioner", initial_name, context)
     executor_call = tracked_call(
         base_call(executor_name), ledger, "executor", executor_name, context)
-    reviewer_format = None if reviewer_kind == "tool" else json_object
+    reviewer_format = (
+        None if reviewer_kind in ("tool", "independent") else json_object)
     reviewer_call = tracked_call(
         base_call(reviewer_name, response_format=reviewer_format),
         ledger, "reviewer", reviewer_name, context)
@@ -175,6 +177,9 @@ def build_t15_runtime(
             call=reviewer_call, model=reviewer_name)
     elif reviewer_kind == "auto":
         reviewer = make_auto_reviewer(
+            call=reviewer_call, model=reviewer_name)
+    elif reviewer_kind == "independent":
+        reviewer = make_independent_reviewer(
             call=reviewer_call, model=reviewer_name)
     else:
         raise ValueError(f"unknown reviewer_kind: {reviewer_kind!r}")

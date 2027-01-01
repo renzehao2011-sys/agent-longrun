@@ -20,6 +20,13 @@
   （类型化 blocker/续跑控制、sub-agent 委派与 isolated/snapshot 上下文、证据
   receipt、上下文回查、安全信任边界、累计消耗 vs 当前占用），不引入
   LangGraph/deer-flow 依赖，不把模型 evaluator 当完成判定权威。
+- V11-O4-INDEP 独立进程只读 reviewer 机制（2027-01-01）：新增
+  `independent_reviewer.py`（父进程审查根目录快照、子进程 worker、JSON 行
+  协议代理模型调用、父进程成本记账、只读工具/隔离 pytest、凭据不传入 worker、
+  失败/超时/非法报告 fail-closed）；T15 runtime/CLI、QFP、rerun_real 支持
+  `reviewer_kind="independent"`，默认仍为 `auto`。新增测试与受控证据
+  `acceptance/v11-o4-indep-2027-01-01/`，`./run.sh` 当前 **368 passed**。
+  T20 21-case 三模式真实对比与两条真实项目复核仍待跑，暂不切换默认。
 
 ## [v1.0] - 2027-01-01
 

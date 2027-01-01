@@ -51,7 +51,7 @@ def _repo(tmp_path):
         encoding="utf-8")
 
 
-@pytest.mark.parametrize("reviewer_kind", ("model", "tool"))
+@pytest.mark.parametrize("reviewer_kind", ("model", "tool", "independent"))
 def test_runtime_runs_prepare_step_with_stub_models(tmp_path, reviewer_kind):
     _repo(tmp_path)
     envelope_text = build_response(

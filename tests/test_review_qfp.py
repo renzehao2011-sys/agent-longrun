@@ -347,3 +347,27 @@ def test_qfp_reviewer_can_use_tool_mode(tmp_path):
     assert result.findings == frozenset() and result.action == "PROCEED"
     assert turns["n"] == 2
     assert len(ledger.entries()) == 2
+
+
+def test_qfp_reviewer_can_use_independent_mode(tmp_path):
+    case = next(item for item in build_cases() if item.id == "qfp_clean")
+    ledger = CostLedger(
+        tmp_path, filename="qfp-cost.jsonl", run_id="qfp-independent")
+    calls = {"n": 0}
+
+    def call(system, user, budget):
+        calls["n"] += 1
+        return {
+            "text": json.dumps(REPORT, ensure_ascii=False),
+            "tokens_in": 30, "tokens_out": 12,
+        }
+
+    reviewer = make_qfp_reviewer(
+        call=call, ledger=ledger, reviewer="independent")
+    result = make_model_judge(reviewer)(case)
+    assert result.findings == frozenset() and result.action == "PROCEED"
+    assert calls["n"] == 1
+    entries = ledger.entries()
+    assert len(entries) == 1
+    assert entries[0]["component"] == "qfp_reviewer"
+    assert entries[0]["phase"] == "qfp"
