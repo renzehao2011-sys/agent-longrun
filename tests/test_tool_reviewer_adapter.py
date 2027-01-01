@@ -180,6 +180,32 @@ def test_tool_reviewer_is_fail_closed_on_invalid_report(tmp_path):
         reviewer(_request(root))
 
 
+def test_tool_reviewer_forces_final_report_after_tool_turns(tmp_path):
+    root = tmp_path / "root"
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "a.py").write_text(
+        "def f():\n    return 2\n", encoding="utf-8")
+    systems = []
+    turns = {"n": 0}
+
+    def call(system, user, budget):
+        systems.append(system)
+        turns["n"] += 1
+        if turns["n"] <= 2:
+            return {
+                "text": '<tool_call>{"name":"read_file","arguments":'
+                        '{"path":"src/a.py"}}</tool_call>'}
+        return {"text": json.dumps(REPORT, ensure_ascii=False)}
+
+    reviewer = make_tool_model_reviewer(call=call, max_turns=2)
+    out = reviewer(_request(root))
+    assert out["verdict"] == "PROCEED"
+    assert turns["n"] == 3
+    assert "<tool_call>" in systems[0]
+    assert "<tool_call>" not in systems[-1]
+    assert "不要再调用工具" in systems[-1] or "只输出" in systems[-1]
+
+
 def test_tool_reviewer_retries_truncated_output_with_larger_budget(tmp_path):
     root = tmp_path / "root"
     (root / "src").mkdir(parents=True)

@@ -182,5 +182,6 @@ python3 -m pytest tests -q
 2027-01-01 补充：工具型循环增加了 `finish_reason=length` 时的 token 预算
 升级重试（2500→8000→…上限 16000）；首次 independent 21-case 运行因未处理
 截断在第 6 轮 fail-closed，重跑后完整匹配 61/63、假阳性 0/36、action
-63/63（112 calls）。两条真实项目复核中 independent 仍在 6 轮限制内失败，
+63/63（112 calls）。两条真实项目复核首次在 6 轮限制内 fail-closed；加入
+工具轮次用尽后的无工具最终报告机会后重跑，auto/independent 均通过，
 详见 `acceptance/v11-o4-indep-recheck-2027-01-01/`；默认仍为 `auto`。

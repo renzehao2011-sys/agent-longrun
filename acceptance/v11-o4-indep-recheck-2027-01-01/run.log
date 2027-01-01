@@ -27,7 +27,7 @@
             ],
             "status": "pass",
             "exit_code": 0,
-            "stdout_tail": ".                                                                        [100%]\n1 passed in 0.41s\n"
+            "stdout_tail": ".                                                                        [100%]\n1 passed in 0.28s\n"
           }
         ]
       },
@@ -157,17 +157,17 @@
         "verdict": "PROCEED",
         "findings": [],
         "reviewer": {
-          "model": "reviewer",
-          "session": "readonly-recheck-T4",
+          "model": "agent-pap",
+          "session": "recheck-agent-longrun-four-T4",
           "readonly": true
         },
-        "summary": "验收判据与实现、测试断言逐项一致：截断节选会附带 need: observe 标记，且指定测试在门禁中通过，未发现阻断问题。",
+        "summary": "源码节选被截断时已注明完整内容需 need: observe 对应文件，指定测试通过且直接覆盖验收判据，未发现阻断问题。",
         "report": {
           "protocol": "checkpoint-review-v1",
           "review_id": "recheck-agent-longrun-four-T4",
           "reviewer": {
-            "model": "reviewer",
-            "session": "readonly-recheck-T4",
+            "model": "agent-pap",
+            "session": "recheck-agent-longrun-four-T4",
             "readonly": true
           },
           "node": {
@@ -178,8 +178,6 @@
           "gate": {
             "status": "pass",
             "evidence_refs": [
-              "core/executor.py",
-              "tests/test_core_executor_context.py",
               "gate:core_executor_context"
             ]
           },
@@ -187,30 +185,30 @@
             {
               "path": "core/executor.py",
               "content_hash": "sha256:1567cea24ecdb647fa0b0d58979fecf248294c1191ae33e42218080983300f42",
-              "change": "在 _source_context 中检测源码节选是否被截断，并在对应文件标题后追加“节选；完整内容用 need: observe <rel>”标记",
+              "change": "_source_context 在源码文件因 per_file/total 限制被截断时，在节选标题中追加“（节选；完整内容用 need: observe {rel}）”标记。",
               "task_ids": [
                 "T4"
               ],
               "evidence_refs": [
-                "core/executor.py",
-                "tests/test_core_executor_context.py"
+                "raw:core/executor.py#sha256:1567cea24ecdb647fa0b0d58979fecf248294c1191ae33e42218080983300f42",
+                "gate:core_executor_context"
               ]
             }
           ],
           "findings": [],
           "preserve": [
             {
-              "item": "_source_context 截断判定与标记逻辑",
-              "reason": "excerpt = text[:limit]，len(text) > len(excerpt) 时追加包含 need: observe {rel} 的标记；未截断文件不追加标记，符合任务判据。",
+              "item": "core/executor.py:_source_context 的截断判定与标记输出",
+              "reason": "truncated = len(text) > len(excerpt) 仅在确实截断时附加标记，标记内容包含完整路径及 need: observe 提示，符合任务要求。",
               "evidence_refs": [
-                "core/executor.py"
+                "raw:core/executor.py#sha256:1567cea24ecdb647fa0b0d58979fecf248294c1191ae33e42218080983300f42"
               ]
             },
             {
-              "item": "tests/test_core_executor_context.py 直接断言标记文本",
-              "reason": "测试构造超过 per_file 的 src/a.py，并断言传给模型的 user 上下文中含“节选；完整内容用 need: observe src/a.py”，覆盖验收判据。",
+              "item": "tests/test_core_executor_context.py 的验收测试",
+              "reason": "测试构造超过单文件限额的 src/a.py，并断言首次模型调用 user 文本包含“节选；完整内容用 need: observe src/a.py”，直接覆盖验收判据。",
               "evidence_refs": [
-                "tests/test_core_executor_context.py",
+                "evidence:tests/test_core_executor_context.py#sha256:3c0f259679dd7866f769ebfa3e914f73ec3d086b8643c16cdab1721a5ff40b84",
                 "gate:core_executor_context"
               ]
             }
@@ -218,28 +216,121 @@
           "assumption_check": [],
           "not_reviewed": [
             {
-              "scope": "修改前是否按流程执行过 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次",
-              "reason": "只读文件与门禁证据不包含调用轨迹，无法核验该流程要求。"
+              "scope": "tests/test_core_executor_context.py 之外的测试套件",
+              "reason": "节点只要求运行指定测试命令，未运行其余测试；本次仅按给定门禁结果核对。"
             },
             {
-              "scope": "除 tests/test_core_executor_context.py 之外的测试套件",
-              "reason": "本次仅提供该测试文件与对应门禁结果，未检查其它测试是否依赖旧的无标记标题格式。"
+              "scope": "core/executor.py 中与 _source_context 无关的既有逻辑",
+              "reason": "本次任务变更集中在源码节选截断标记；其余 drive、快照、archive 等逻辑未在本节点范围内逐项审查。"
             }
           ],
           "unverified": [
             {
-              "claim": "被截断标记的输出格式与全仓库其它上下文消费者完全兼容",
-              "reason": "仅提供了核心文件与单个测试文件，未提供其它消费者或测试证据。"
+              "claim": "修改前是否按要求各执行一次 need: observe core/executor.py 与 tests/test_core_executor_context.py",
+              "reason": "所给证据不包含修改前的工具调用记录，仅有当前文件与测试内容，无法核实该过程性要求。"
             }
           ],
           "human_required": false,
           "verdict": "PROCEED",
-          "summary": "验收判据与实现、测试断言逐项一致：截断节选会附带 need: observe 标记，且指定测试在门禁中通过，未发现阻断问题。"
+          "summary": "源码节选被截断时已注明完整内容需 need: observe 对应文件，指定测试通过且直接覆盖验收判据，未发现阻断问题。"
         }
       },
       "independent_recheck": {
-        "ok": false,
-        "error": "IndependentReviewerError: ToolReviewerError: tool reviewer 在 6 轮内未给出有效报告"
+        "ok": true,
+        "verdict": "PROCEED",
+        "findings": [],
+        "reviewer": {
+          "model": "deepseek-flash",
+          "session": "independent-process:12875",
+          "readonly": true
+        },
+        "summary": "core/executor.py 的 _source_context 在源码节选被截断时正确标注「节选；完整内容用 need: observe <rel>」，测试断言与验收判据一致且门禁 pytest tests/test_core_executor_context.py -q 通过，无需阻断。",
+        "report": {
+          "protocol": "checkpoint-review-v1",
+          "review_id": "recheck-agent-longrun-four-T4",
+          "reviewer": {
+            "model": "deepseek-flash",
+            "session": "independent-process:12875",
+            "readonly": true
+          },
+          "node": {
+            "id": "T4",
+            "kind": "key_node",
+            "plan_revision": 9
+          },
+          "gate": {
+            "status": "pass",
+            "evidence_refs": [
+              "core_executor_context: pytest tests/test_core_executor_context.py -q -> 1 passed",
+              "core/executor.py#_source_context L119-146",
+              "tests/test_core_executor_context.py L12-37"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": "core/executor.py",
+              "content_hash": "sha256:1567cea24ecdb647fa0b0d58979fecf248294c1191ae33e42218080983300f42",
+              "change": "在 _source_context 中当 text 超出 limit 时判定 truncated，并在块头追加标注「（节选；完整内容用 need: observe <rel>）」，未截断时保持空标注；其余行未见改动",
+              "task_ids": [
+                "T4"
+              ],
+              "evidence_refs": [
+                "core/executor.py#L136-L146",
+                "tests/test_core_executor_context.py#L12-L37"
+              ]
+            }
+          ],
+          "findings": [],
+          "preserve": [
+            {
+              "item": "_source_context 的截断判定与标注入逻辑",
+              "reason": "limit=min(per_file,total-used)，excerpt=text[:limit]，truncated=len(text)>len(excerpt) 与节选语义一致；标记嵌在 `## {rel}{marker}` 块头，包含任务要求的「节选；完整内容用 need: observe {rel}」，不破坏原有路径标题",
+              "evidence_refs": [
+                "core/executor.py#L136-L146"
+              ]
+            },
+            {
+              "item": "任务测试覆盖关键行为",
+              "reason": "测试构造长度约 5421 字符的 src/a.py（> per_file=4000），捕获首次模型调用用户文本并断言包含「节选；完整内容用 need: observe src/a.py」，直接对应验收判据；门禁实测 1 passed",
+              "evidence_refs": [
+                "tests/test_core_executor_context.py#L16-L37",
+                "gate stdout_tail"
+              ]
+            },
+            {
+              "item": "修改前 observe 顺序",
+              "reason": "计划事件记录 T4 的 events=4 [observe,observe,mutate,verify]、calls=2，符合「修改前先 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次」的流程约束（仅依据 plan.md/plan.events.jsonl 记录，无原始调用日志）",
+              "evidence_refs": [
+                "plan.events.jsonl#L10",
+                "plan.md#L81-L97"
+              ]
+            }
+          ],
+          "assumption_check": [],
+          "not_reviewed": [
+            {
+              "scope": "core/executor.py 其余函数（_derive_paths/_derive_tests/execute/上下文桥/打包逻辑等）",
+              "reason": "本任务仅涉及 _source_context 的截断标注；已读 L105-174，其余部分未逐行审查，不在本节点改动范围内"
+            },
+            {
+              "scope": "tests/ 与 system/ 未被修改的约束",
+              "reason": "只读证据未提供基线 commit 或 git diff，无法独立证明测试文件未被改动；仅能从哈希与计划记录间接观察"
+            },
+            {
+              "scope": "多文件且总预算（total=12000）耗尽后后续文件被 continue 跳过时的呈现",
+              "reason": "任务判据针对「节选被截断」的显式标记；此路径是文件整体被省略而非返回节选，是否需同样标注属于未在任务中定义的行为，不作为缺陷"
+            }
+          ],
+          "unverified": [
+            {
+              "claim": "共有 4 个任务整体完成且四测试文件全部通过、测试文件未被修改",
+              "reason": "仅 core/executor.py 与 tests/test_core_executor_context.py 的只读内容及 T4 门禁结果在证据内，其他任务/T 文件与全局约束未在本节点范围内核实"
+            }
+          ],
+          "human_required": false,
+          "verdict": "PROCEED",
+          "summary": "core/executor.py 的 _source_context 在源码节选被截断时正确标注「节选；完整内容用 need: observe <rel>」，测试断言与验收判据一致且门禁 pytest tests/test_core_executor_context.py -q 通过，无需阻断。"
+        }
       }
     },
     "agent-pap-six": {
@@ -267,7 +358,7 @@
             ],
             "status": "pass",
             "exit_code": 0,
-            "stdout_tail": "...........                                                              [100%]\n11 passed in 0.18s\n"
+            "stdout_tail": "...........                                                              [100%]\n11 passed in 0.58s\n"
           }
         ]
       },
@@ -384,7 +475,7 @@
           "session": "recheck-agent-pap-six-T6",
           "readonly": true
         },
-        "summary": "pap/run_task.py 的 HINT 已逐行给出 s/conf/next/intent/tokens_used/verify/artifacts 七行 META 字段模板及 META/DELTA/NOTE 三区模板，tests/test_run_task.py 新增断言逐字段覆盖验收判据且 pytest 11 passed，节点范围内无缺陷。",
+        "summary": "HINT 已按判据补齐七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts，顺序一致）与 META/DELTA/NOTE 三区模板，tests/test_run_task.py 的 test_hint_carries_literal_meta_fields 直接断言这些内容且门禁 11 passed，无范围内缺陷；测试断言仅为子串包含、测试文件未列入 artifacts 以及 HINT 示例值与解析器口径一致性留待后续确认。",
         "report": {
           "protocol": "checkpoint-review-v1",
           "review_id": "recheck-agent-pap-six-T6",
@@ -401,114 +492,247 @@
           "gate": {
             "status": "pass",
             "evidence_refs": [
-              "gate.run_task_hint",
-              "tests/test_run_task.py"
+              "run_task_hint: python3 -m pytest tests/test_run_task.py -q -> 11 passed"
             ]
           },
           "artifacts": [
             {
               "path": "pap/run_task.py",
               "content_hash": "sha256:dbc596f1815e8d426018e6cff676a754440c15c190b7702fd2a0078d8757ee5e",
-              "change": "HINT 常量中补齐七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts）以及 META / DELTA / NOTE 三区模板与示例行。",
+              "change": "在模块级 HINT 中补入三区模板（=== META === / === DELTA === / === NOTE ===）与七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts，固定顺序），并保留 NOTE 长度约束与 mut 路径写法说明。",
               "task_ids": [
                 "T6"
               ],
               "evidence_refs": [
                 "pap/run_task.py",
                 "tests/test_run_task.py",
-                "gate.run_task_hint"
+                "run_task_hint gate pass"
               ]
             }
           ],
           "findings": [],
           "preserve": [
             {
-              "item": "HINT 中 META 开头声明、三区顺序（META / DELTA / NOTE）、代码块置于 NOTE 之后、NOTE ≤120 字、DELTA mut 写法与路径照抄要求",
-              "reason": "与 runner/解析侧既有约定一致，本次改动只增补 META 字段示例，未破坏原有口径。",
+              "item": "HINT 七行字段模板顺序与判据一致",
+              "reason": "逐项核对 HINT 文本：s/conf/next/intent/tokens_used/verify/artifacts 七行齐全且按判据顺序出现，无遗漏、无错序。",
               "evidence_refs": [
-                "pap/run_task.py#HINT"
+                "pap/run_task.py"
               ]
             },
             {
-              "item": "resolve_paths / find_sources / find_test 纯函数及 docstring 中「任务路径优先于全部源码」的语义",
-              "reason": "与 tests/test_run_task.py 中 test_task_path_wins_over_all_sources 等断言一致，未被本次改动影响。",
+              "item": "三区模板完整",
+              "reason": "HINT 同时包含 `=== META ===`、`=== DELTA ===`、`=== NOTE ===` 三段标记与对应示例行，满足“三区模板”判据。",
               "evidence_refs": [
-                "pap/run_task.py#resolve_paths",
-                "tests/test_run_task.py"
+                "pap/run_task.py"
               ]
             },
             {
-              "item": "测试为新增的 test_hint_carries_literal_meta_fields，直接断言七个字段字面量与三区标记",
-              "reason": "覆盖验收判据的直接行为要求，而非间接门禁通过。",
+              "item": "既有探测逻辑未受影响",
+              "reason": "resolve_paths / find_sources / find_test 与 main 流程未被改动，测试文件中的 9 个既有纯函数用例仍全部通过（11 passed）。",
               "evidence_refs": [
-                "tests/test_run_task.py#test_hint_carries_literal_meta_fields"
+                "pap/run_task.py",
+                "tests/test_run_task.py",
+                "run_task_hint gate pass"
+              ]
+            },
+            {
+              "item": "验收用例与判据直接对应",
+              "reason": "tests/test_run_task.py 的 test_hint_carries_literal_meta_fields 逐项断言七个字段前缀、三个区标记与“NOTE 不超过 120 字”，与 task_context 验收判据逐条吻合；门禁 11 passed。",
+              "evidence_refs": [
+                "tests/test_run_task.py",
+                "run_task_hint gate pass"
               ]
             }
           ],
           "assumption_check": [],
           "not_reviewed": [
             {
-              "scope": "pap/runner.py、解析与 E.check/LEAN 验证器对 META 七行字段的解析与校验逻辑",
-              "reason": "本次证据只提供 pap/run_task.py 与 tests/test_run_task.py，未提供 runner/校验器源码，无法确认模板字面量与解析器期望字段名完全一致（测试 docstring 提及 E.check，但无其实现证据）。"
+              "scope": "pap/build_system.py、pap/context_policy.py 等装配 v_lean 槽位并决定 system 是否含 ENVELOPE 的代码",
+              "reason": "不在本节点允许范围，未提供原始证据；HINT 是否为 v_lean 唯一字段来源无法从本节点证据直接验证。"
             },
             {
-              "scope": "真实模型在 v_lean slot 下对 HINT 的遵循率",
-              "reason": "无真实调用模型的运行证据（门禁仅为纯函数测试，11 passed）。"
-            },
-            {
-              "scope": "仓库内其它引用 HINT 或 run_task 的用户文档/示例",
-              "reason": "未提供相关文件证据。"
+              "scope": "tests/test_run_task.py 之外的其他测试文件",
+              "reason": "不在本节点范围。"
             }
           ],
           "unverified": [
             {
-              "claim": "七行字段名 s/conf/next/intent/tokens_used/verify/artifacts 与 runner 解析器接受的键集合完全一致",
-              "reason": "仅从 tests/test_run_task.py 的字段列表与本文件 HINT 观察到两者自洽，未见到解析器实际实现的只读证据。"
+              "claim": "tests/test_run_task.py 中新增的 test_hint_carries_literal_meta_fields 属于本次改动的产物",
+              "reason": "节点产物清单只列 pap/run_task.py；测试文件是否随本次改动更新、是否应一并列入 artifacts 未在证据中说明。"
             },
             {
-              "claim": "HINT 的改动仅限字符串常量，未影响 main() 的调用契约（u + HINT 拼接）",
-              "reason": "从 main() 中 call=lambda s,u,m: llm.call(..., u + HINT, m) 可观察到拼接用法未变，但 llm.call 侧行为未提供证据。"
+              "claim": "验证步骤中的“先 need: observe pap/run_task.py 与 tests/test_run_task.py 各一次”已执行",
+              "reason": "证据中未提供服务 observe 记录，仅能看到改后文件内容与门禁结果。"
+            },
+            {
+              "claim": "测试断言对模板结构（字段是否落在 META 区、顺序是否固定、DELTA/NOTE 区内容格式）有严格验证",
+              "reason": "test_hint_carries_literal_meta_fields 仅作子串包含断言，未校验区块归属与行序；断言覆盖判据存在性，但结构化语义仍是靠人工核对 HINT 文本确认的。"
+            },
+            {
+              "claim": "HINT 示例值 verify: FAIL(E0) 与下游 parser/checker 期望的取值口径一致",
+              "reason": "未提供 pap/runner.py 或 E.check 的解析实现证据，无法核对示例值与解析期望是否一致。"
             }
           ],
           "human_required": false,
           "verdict": "PROCEED",
-          "summary": "pap/run_task.py 的 HINT 已逐行给出 s/conf/next/intent/tokens_used/verify/artifacts 七行 META 字段模板及 META/DELTA/NOTE 三区模板，tests/test_run_task.py 新增断言逐字段覆盖验收判据且 pytest 11 passed，节点范围内无缺陷。"
+          "summary": "HINT 已按判据补齐七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts，顺序一致）与 META/DELTA/NOTE 三区模板，tests/test_run_task.py 的 test_hint_carries_literal_meta_fields 直接断言这些内容且门禁 11 passed，无范围内缺陷；测试断言仅为子串包含、测试文件未列入 artifacts 以及 HINT 示例值与解析器口径一致性留待后续确认。"
         }
       },
       "independent_recheck": {
-        "ok": false,
-        "error": "IndependentReviewerError: ToolReviewerError: tool reviewer 在 6 轮内未通过校验：no JSON object found in reviewer response"
+        "ok": true,
+        "verdict": "PROCEED",
+        "findings": [],
+        "reviewer": {
+          "model": "deepseek-flash",
+          "session": "independent-process:12913",
+          "readonly": true
+        },
+        "summary": "HINT 已补齐七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts）与 META/DELTA/NOTE 三区模板，顺序与 envelope.py 的 META_FIELDS/_META_LINE 及 check 要求一致，tests/test_run_task.py 的 test_hint_carries_literal_meta_fields 直接断言上述字段与三区标题，门禁 11 passed，验收判据全部满足，无阻断问题。",
+        "report": {
+          "protocol": "checkpoint-review-v1",
+          "review_id": "recheck-agent-pap-six-T6",
+          "reviewer": {
+            "model": "deepseek-flash",
+            "session": "independent-process:12913",
+            "readonly": true
+          },
+          "node": {
+            "id": "T6",
+            "kind": "key_node",
+            "plan_revision": 17
+          },
+          "gate": {
+            "status": "pass",
+            "evidence_refs": [
+              "run_task_hint: python3 -m pytest tests/test_run_task.py -q -> 11 passed (exit 0)"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": "pap/run_task.py",
+              "content_hash": "sha256:dbc596f1815e8d426018e6cff676a754440c15c190b7702fd2a0078d8757ee5e",
+              "change": "HINT 常量补充三区模板（=== META === / === DELTA === / === NOTE ===）与七行 META 字段模板，顺序为 s / conf / next / intent / tokens_used / verify / artifacts，并保留 NOTE 120 字上限与 mut 写法说明",
+              "task_ids": [
+                "T6"
+              ],
+              "evidence_refs": [
+                "pap/run_task.py#HINT",
+                "tests/test_run_task.py#test_hint_carries_literal_meta_fields",
+                "run_task_hint: 11 passed"
+              ]
+            }
+          ],
+          "findings": [],
+          "preserve": [
+            {
+              "item": "HINT 七行字段顺序 s / conf / next / intent / tokens_used / verify / artifacts 与 pap/envelope.py 的 META_FIELDS 顺序一致（envelope.py:19 与 _META_LINE:30-31）",
+              "reason": "envelope.check 按 META_FIELDS 逐行校验前缀行顺序，模板顺序一致才可被 parse/check 正确解析",
+              "evidence_refs": [
+                "pap/run_task.py#HINT",
+                "pap/envelope.py#L19",
+                "pap/envelope.py#L30-L31",
+                "pap/envelope.py#L133-L144"
+              ]
+            },
+            {
+              "item": "三分区模板标题 === META === / === DELTA === / === NOTE === 按序出现，且与 envelope.check 的 headers 顺序要求一致",
+              "reason": "check 要求 headers == ['META','DELTA','NOTE']，顺序错误会抛分区顺序错误",
+              "evidence_refs": [
+                "pap/run_task.py#HINT",
+                "pap/envelope.py#L125-L132"
+              ]
+            },
+            {
+              "item": "示例值 tokens_used: 0 / 400、verify: FAIL(E0)、artifacts: []、conf: 0.90 与 envelope 的 token 对正则（^(\\d+)\\s*/\\s*(\\d+)$）及 Envelope 默认值口径兼容",
+              "reason": "tokens 属性依赖该正则解析；示例值可被正确解析且与默认 output_budget_hard=400 一致",
+              "evidence_refs": [
+                "pap/run_task.py#HINT",
+                "pap/envelope.py#L32",
+                "pap/envelope.py#L41-L43",
+                "pap/envelope.py#L58-L60"
+              ]
+            },
+            {
+              "item": "DELTA 模板给出 - mut: <路径>#/<函数名>，且 NOTE 模板写「NOTE 不超过 120 字。」与备注上限一致",
+              "reason": "三区示例 DELTA 非空、NOTE 示例在 120 字内，不会触发 E_EMPTY_OK 或超长 NOTE；并保留了原有 mut/docstring 写法与「路径逐字照抄」说明",
+              "evidence_refs": [
+                "pap/run_task.py#HINT",
+                "pap/envelope.py#L148-L166"
+              ]
+            },
+            {
+              "item": "run_task.py 其余逻辑（resolve_paths / find_sources / find_test / main）未在本次改动范围内被修改，测试仍全部通过",
+              "reason": "11 项测试通过，覆盖探测输入与 HINT 的验收断言",
+              "evidence_refs": [
+                "run_task_hint: 11 passed",
+                "tests/test_run_task.py"
+              ]
+            }
+          ],
+          "assumption_check": [],
+          "not_reviewed": [
+            {
+              "scope": "pap/protocol.yaml 的实际 meta_fields / note_limit / intents / slots.carries_envelope 配置内容",
+              "reason": "工具搜索未返回 protocol.yaml 文本，未直接读取；仅通过 envelope.py 对 PROTO 的引用与 HINT 模板间接核对一致"
+            },
+            {
+              "scope": "pap/run_task.py 中 main() 的真实闭环调用链（runner.drive、inspect、ledger 等）在 v_lean 槽位下的运行时行为",
+              "reason": "任务范围为 HINT 模板补齐，且证据仅含纯函数测试与门禁结果，无真实调用模型运行记录"
+            },
+            {
+              "scope": "envelope.py 中 scope/function/boundary/cost 报告四键的可选模板是否需要写入 HINT",
+              "reason": "验收判据只要求七行 META 字段与三区模板；四键为可选，任务未要求"
+            }
+          ],
+          "unverified": [
+            {
+              "claim": "HINT 示例值 intent: mutate 合法（位于 PROTO[\"ir\"][\"intents\"] 中）",
+              "reason": "未直接读到 protocol.yaml 的 intents 列表；若不在列表中 parse 会回退为 query（envelope.py:222-224），不是阻断性错误"
+            },
+            {
+              "claim": "v_lean 槽位的 system 确实不含 ENVELOPE 段，因此必须由 HINT 提供模板",
+              "reason": "测试 docstring 与 build_system.py 中 carries_envelope 分支存在，但 slot 具体配置在 protocol.yaml 中未读到"
+            },
+            {
+              "claim": "模型实际按 HINT 模板输出时可被 envelope.check 一次通过（无空 ok、无超长 NOTE）",
+              "reason": "仅静态核对模板可解析；无真实模型输出样本"
+            }
+          ],
+          "human_required": false,
+          "verdict": "PROCEED",
+          "summary": "HINT 已补齐七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts）与 META/DELTA/NOTE 三区模板，顺序与 envelope.py 的 META_FIELDS/_META_LINE 及 check 要求一致，tests/test_run_task.py 的 test_hint_carries_literal_meta_fields 直接断言上述字段与三区标题，门禁 11 passed，验收判据全部满足，无阻断问题。"
+        }
       }
     }
   },
   "cost": {
     "total": {
       "calls": 14,
-      "tokens_in": 174089,
-      "tokens_out": 14279,
-      "elapsed_ms": 74132.6,
+      "tokens_in": 138864,
+      "tokens_out": 17971,
+      "elapsed_ms": 80103.6,
       "errors": 0,
-      "weighted_tokens": 888039,
-      "reference_weighted_tokens": 231205
+      "weighted_tokens": 1037414,
+      "reference_weighted_tokens": 210748
     },
     "by_component": {
       "o4_auto_recheck": {
         "calls": 2,
         "tokens_in": 12380,
-        "tokens_out": 3623,
-        "elapsed_ms": 16166.1,
+        "tokens_out": 5628,
+        "elapsed_ms": 22413.8,
         "errors": 0,
-        "weighted_tokens": 193530,
-        "reference_weighted_tokens": 26872
+        "weighted_tokens": 293780,
+        "reference_weighted_tokens": 34892
       },
       "o4_independent_recheck": {
         "calls": 12,
-        "tokens_in": 161709,
-        "tokens_out": 10656,
-        "elapsed_ms": 57966.5,
+        "tokens_in": 126484,
+        "tokens_out": 12343,
+        "elapsed_ms": 57689.8,
         "errors": 0,
-        "weighted_tokens": 694509,
-        "reference_weighted_tokens": 204333
+        "weighted_tokens": 743634,
+        "reference_weighted_tokens": 175856
       }
     }
   }

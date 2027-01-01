@@ -49,8 +49,9 @@ def test_v11_o4_independent_recheck_evidence():
         (item["category"], item["severity"])
         for item in longrun["archived_auto_review"]["findings"]
     ] == [("correctness", "minor")]
-    assert longrun["independent_recheck"]["ok"] is False
-    assert "ToolReviewerError" in longrun["independent_recheck"]["error"]
+    assert longrun["independent_recheck"]["ok"] is True
+    assert longrun["independent_recheck"]["verdict"] == "PROCEED"
+    assert longrun["independent_recheck"]["findings"] == []
 
     pap = data["projects"]["agent-pap-six"]
     assert pap["node_id"] == "T6"
@@ -61,14 +62,25 @@ def test_v11_o4_independent_recheck_evidence():
     assert pap["auto_recheck"]["findings"] == []
     assert pap["archived_auto_review"]["verdict"] == "PROCEED"
     assert pap["archived_auto_review"]["findings"] == []
-    assert pap["independent_recheck"]["ok"] is False
-    assert "no JSON object found" in pap["independent_recheck"]["error"]
+    assert pap["independent_recheck"]["ok"] is True
+    assert pap["independent_recheck"]["verdict"] == "PROCEED"
+    assert pap["independent_recheck"]["findings"] == []
 
     total = data["cost"]["total"]
     assert total["calls"] == 14
-    assert total["tokens_in"] == 174089
-    assert total["tokens_out"] == 14279
+    assert total["tokens_in"] == 138864
+    assert total["tokens_out"] == 17971
     assert total["errors"] == 0
     by_component = data["cost"]["by_component"]
     assert by_component["o4_auto_recheck"]["calls"] == 2
     assert by_component["o4_independent_recheck"]["calls"] == 12
+
+    attempt1 = json.loads(
+        (PACKET / "attempt1-max-turns" / "result.json").read_text(
+            encoding="utf-8"))
+    for name in ("agent-longrun-four", "agent-pap-six"):
+        assert attempt1["projects"][name]["independent_recheck"]["ok"] is False
+        assert "ToolReviewerError" in attempt1["projects"][name][
+            "independent_recheck"]["error"]
+    assert attempt1["cost"]["total"]["tokens_in"] == 174089
+    assert attempt1["cost"]["total"]["tokens_out"] == 14279

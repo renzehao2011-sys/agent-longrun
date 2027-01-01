@@ -1,8 +1,8 @@
 # 独立进程只读 O4 reviewer（V11-O4-INDEP，2027-01-01）
 
-> 状态：**实验性 opt-in，仍在进行中**。默认 `reviewer_kind` 仍是 `auto`；
-> T20 21-case 真实对比已记录，但两条真实项目复核暴露工具循环轮次不足，
-> 暂不切换默认。
+> 状态：**实验性 opt-in，机制已完成**。默认 `reviewer_kind` 仍是 `auto`；
+> T20 21-case 与两条真实项目受控复核已记录，但切换默认仍需另立证据
+> 和用户确认。
 
 ## 目标
 
@@ -38,6 +38,11 @@
 （2500→8000→…上限 16000），避免把截断输出当成普通校验失败；该修复同时
 覆盖进程内 `tool` 模式和独立进程模式。
 
+工具轮次用尽后，reviewer 还会获得一次**无工具的最终报告机会**：使用
+`REVIEWER_SYSTEM`、原始 prompt 和已收集的工具/校验记录，只允许输出
+checkpoint-review-v1 JSON；最终仍走同一协议校验，失败则 fail-closed。这修复了
+两条真实项目上“6 轮内一直在调工具/最后无 JSON”的问题。
+
 ## 接入
 
 ```bash
@@ -72,15 +77,18 @@ build_t15_runtime(..., reviewer_kind="independent")
   现场保留在 `attempt1-truncation/`。
 - 两条真实项目受控复核：
   [auto/independent 复核](../acceptance/v11-o4-indep-recheck-2027-01-01/README.md)：
-  auto 在两个最终节点都 PROCEED；independent 两个节点都在默认 6 轮内
-  fail-closed（一个有报告循环未结束，一个最后无 JSON），工作区未被修改。
+  首次运行 independent 两个节点都在默认 6 轮内 fail-closed（工作区未改，
+  现场保留在 `attempt1-max-turns/`）；加入工具轮次用尽后的最终报告机会后
+  重跑，auto 与 independent 在 T4/T6 都 PROCEED、0 findings，
+  门禁通过、工作区 hash 不变。
 
-## 仍未完成
+## 仍未做
 
-- 两条真实项目上 independent 仍失败：需要调轮次/工具预算或增加安全
-  fallback 后重新复核；当前不能把 T20 的 61/63 外推到真实项目；
-- T20 的 21-case 对比已有，但 independent 在真实项目上失败、默认切换证据
-  不足；T20 基线本身保持已收口口径，不按模型输出改 expected；
+- 默认切换：independent 仍是 opt-in；T20 的 61/63 低于 auto 基线 62/63，
+  没有足够证据替换默认 `auto`。
+- T20 evidence 在“强制最终报告”fallback 之前收集；该 fallback 只在工具
+  轮次用尽后触发，本次 63 trials 未走到该路径，因此未重跑；真实项目复核使用
+  了含 fallback 的版本，两侧边界已分别记录。
 - 在证据充分且用户确认前，不切换默认 reviewer。
 
 ## 安全边界

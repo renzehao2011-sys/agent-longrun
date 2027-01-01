@@ -53,4 +53,9 @@ finish_reason=length 在轮次内按 2500→8000→…（上限 16000）提升�
   保留为 known variance，不按模型输出改 expected，不删 case。
 - 成本比 auto 高（112 vs 74 calls，tokens_in 446252 vs 256739），耗时相近。
   独立进程模式继续 opt-in，默认仍为 `auto`。
-- 本证据是 T20 语料对比；两条真实项目的受控复核和默认切换仍未完成。
+- 本证据是 T20 语料对比；两条真实项目受控复核已见
+  [`v11-o4-indep-recheck-2027-01-01`](../v11-o4-indep-recheck-2027-01-01/README.md)
+  （修复强制最终报告后 auto/independent 均通过）。默认切换仍未做。
+- 本 T20 运行在“工具轮次用尽后强制最终报告”的 fallback 之前完成；该 fallback
+  只在工具轮次用尽后触发，本次 63 trials 未走到该路径，因此结果未重跑；
+  真实项目复核则使用了含该修复的版本。

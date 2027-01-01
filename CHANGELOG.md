@@ -30,9 +30,11 @@
   首次完整运行因 `finish_reason=length` 截断 fail-closed，修复 tool reviewer
   预算重试后重跑（失败现场保留在 `acceptance/t20-21case-indep-2027-01-01/attempt1-truncation/`）。
   两条真实项目复核（`acceptance/v11-o4-indep-recheck-2027-01-01/`）：auto
-  两个最终节点都 PROCEED；independent 两个节点都在默认 6 轮内 fail-closed，
-  工作区未改。因此仍不标记完成、不切换默认。`./run.sh` 当前
-  **371 passed**。
+  两个最终节点都 PROCEED；independent 首次两个节点都在默认 6 轮内 fail-closed，
+  修 tool reviewer 增加“轮次用尽后一次无工具最终报告机会”后重跑，auto 与
+  independent 在两个节点都 PROCEED、0 findings（失败现场保留在
+  `attempt1-max-turns/`）。V11-O4-INDEP 机制完成，但默认仍为 `auto`，切换需
+  另立证据/用户确认。`./run.sh` 当前 **372 passed**。
 
 ## [v1.0] - 2027-01-01
 

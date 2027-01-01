@@ -574,11 +574,32 @@ def make_tool_model_reviewer(
                     "上一次输出未通过校验：\n" + str(exc)
                     + "\n输出节选：\n" + text[:2000])
                 prompt = _tool_prompt(base_prompt, transcript)
-        if last_error is not None:
+        # The tool phase is bounded. Give the model one final, tool-free
+        # attempt to turn the collected evidence into a protocol report.
+        transcript.append(
+            "工具轮次已用尽；不要再调用工具。请基于上面的原始证据与工具"
+            "记录，只输出一个完整的 checkpoint-review-v1 JSON 对象。")
+        final_prompt = (
+            base_prompt
+            + "\n\n# 已有工具/校验记录\n"
+            + "\n\n".join(transcript)
+            + "\n\n请只输出最终 checkpoint-review-v1 JSON 对象，"
+            "不要再调用工具。"
+        )
+        out = fn(REVIEWER_SYSTEM, final_prompt, budget)
+        text = out.get("text", "") if isinstance(out, dict) else str(out)
+        try:
+            report = _json_object(text)
+            if request.review_id:
+                report = dict(report)
+                report["review_id"] = request.review_id
+            validate_review_report(report, gate_passed=request.gate.passed)
+            return report
+        except (ReviewerOutputError, ReviewValidationError) as exc:
+            detail = last_error if last_error is not None else exc
             raise ToolReviewerError(
-                f"tool reviewer 在 {max_turns} 轮内未通过校验：{last_error}")
-        raise ToolReviewerError(
-            f"tool reviewer 在 {max_turns} 轮内未给出有效报告")
+                f"tool reviewer 在 {max_turns} 轮工具后最终校验失败：{detail}"
+            ) from exc
 
     return reviewer
 

@@ -889,7 +889,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 #### P1-B：独立 O4 reviewer（v1.1 核心方向）
 
-- [ ] **V11-O4-INDEP · 真实工具型/独立进程只读 reviewer**（进行中 2027-01-01）
+- [x] **V11-O4-INDEP · 真实工具型/独立进程只读 reviewer** ✅ 2027-01-01
   - 设计独立的只读 reviewer 接口：独立上下文/进程、只读读取代码与证据、禁止写；输出仍遵守 `checkpoint-review-v1`（findings / preserve / assumption_check / verdict）。
   - 区分为可选的 `reviewer_kind`（先实验性），默认 `auto` 不变；故障必须 fail-closed。
   - 在 T20 21-case 上对比 model / auto / 独立 reviewer 的完整匹配、假阳性、成本；在两条真实项目上做受控复核。
@@ -897,7 +897,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   - 规模：L。依赖：V11-T15-R6/R7 的触发语义、CI 护栏。
   - 参考输入（2027-01-01）：可借 DeerFlow 2.0 的 isolated context、只读工具
     allowlist/denylist、结构化报告、evidence receipts 与 fail-closed；详见
-    `docs/DEERFLOW_REFERENCE.md`。仍先做接口/协议设计，不直接引入其依赖。
+    `docs/DEERFLOW_REFERENCE.md`。实现时未引入其依赖。
   - 进度（2027-01-01）：已实现 `independent_reviewer.py`（独立子进程、审查根
     目录快照、只读工具、父进程代理模型调用与成本记账、报告双校验、harness
     身份覆盖、失败/超时 fail-closed、凭据不传入 worker）；T15 runtime/CLI、
@@ -907,10 +907,13 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
     0/36、action 63/63、112 calls/446252/148997、errors=0；首次因
     `finish_reason=length` 截断 fail-closed，修复 tool reviewer 预算重试后
     重跑，失败现场在 `acceptance/t20-21case-indep-2027-01-01/attempt1-truncation/`。
-    两条真实项目复核：auto 在两个最终节点都 PROCEED；independent 两个节点
-    均在默认 6 轮内 fail-closed（工作区未改）。因此仍**不标记完成、不切换
-    默认**；下一步需调 independent 轮次/工具预算或安全 fallback 后重跑真实
-    项目复核。
+    两条真实项目复核（`acceptance/v11-o4-indep-recheck-2027-01-01/`）：首次
+    independent 两节点在默认 6 轮内 fail-closed；加“工具轮次用尽后一次无工具
+    最终报告机会”后重跑，auto 与 independent 在 T4/T6 都 PROCEED、0 findings，
+    门禁通过、工作区 hash 不变；成本 14 calls/138864/17971。失败现场保留在
+    `attempt1-max-turns/`。V11-O4-INDEP 机制完成；默认仍 `auto`，切换需另立
+    证据/用户确认。T20 evidence 在 forced-final fallback 前收集，63 trials
+    未走到该路径；真实项目复核使用含 fallback 的版本。
 
 #### 参考实现调研（2027-01-01）
 
@@ -922,6 +925,27 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
     T22 借类型化 blocker + 无进展熔断，但完成判定仍由 done_when/gates/O4/人工
     确认；V11-OBS-1/T7 借累计消耗与上下文占用分离、历史回查和授权新鲜度。
   - 未引入 deer-flow/LangGraph 依赖，未改门禁；调研结论不是本仓验收证据。
+
+#### 参考功能候选（DeerFlow 2.0，2027-01-01 记录，未排期）
+
+- [ ] **V11-ACCEPT-FILE-CRITERIA · 声明式文件验收判据**
+  - 评估 DeerFlow 的 `file:... json-valid` / `json-keys` / `markdown-headings`
+    一类文件判据，统一返回 `holds` / `does not hold` / `UNVERIFIED`；先用于
+    T15 gates/`done_when` 或 T20 证据，证据不足必须显式 `UNVERIFIED`。
+  - 先设计 + 离线验证；不改 accepted 夹具、不替代 pytest/人工验收。
+- [ ] **V11-OBS-RECEIPT · run delivery receipt 与工作区变更摘要**
+  - 为每次 run 生成终态回执（状态、done 任务、gates、reviews、变更文件、
+    cost、缺失用量），终态前持久化、崩溃恢复幂等回填；增加 workspace 文件
+    变更摘要和 trace id 关联，并入 V11-OBS-1/V11-RUN-TOOL。
+- [ ] **V11-T7-RECALL · ContextArchive 检索回读与生命周期边界**
+  - 给 T7 archive 增加 offset 回查/检索、user/thread/checkpoint scope、
+    unavailable/partially_expired/retention 语义；T9 把历史回答和当前授权分开。
+- [ ] **V11-T10-DURABLE · 持久批次/委派恢复语义**
+  - 并行子 agent 前先设计持久委派台账、依赖/lease、known-unknown 结果保守恢复、
+    取消清理与每 run 上限；不自动重试结果不明的副作用。
+- [ ] **V11-T22-HITL · 风险分级审批与精确操作授权**
+  - 为 T22 设计 `Ask`/`Auto`/`Full`、独立的无工具风险审查、可撤销的精确操作
+    授权、重启失效和无人值守不可等待；默认不启用，不改现有安全红线。
 
 #### P2：真实项目/长程证据缺口
 
@@ -954,14 +978,14 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   - 规模：M。依赖：无。
 - [ ] **V11-OBS-1 · 运行摘要/成本视图**
   - 基于现有 `cost.jsonl`、`plan.events`、review queue，输出每次运行的一页摘要（steps/calls/weighted tokens/verdict/failures）；不新增费用估算模型，除非有数据。
-  - 参考输入：区分累计 spend 与当前上下文占用/预算比例，缺失用量记 unknown 而非 0（见 `docs/DEERFLOW_REFERENCE.md`）。
+  - 参考输入：区分累计 spend 与当前上下文占用/预算比例，缺失用量记 unknown 而非 0（见 `docs/DEERFLOW_REFERENCE.md`）；另见 `V11-OBS-RECEIPT`。
   - 完成标准：CLI/工具可重复生成摘要，不改变现有状态格式。
   - 规模：S–M。依赖：无。
 
 #### 后置/可选（不在本轮默认接入）
 
-- [ ] **V11-T22** · 全自动长程模式（显式 opt-in）：等独立 O4、T19/T20 稳定后再做；安全/保密/不可逆硬红线保留。可参考 DeerFlow 的类型化 blocker/续跑预算/无进展熔断，但 evaluator 不能作完成判定权威。
-- [ ] **V11-T10** · 并行子 agent：最后做，等成本/并发状态安全结论。先参考 DeerFlow 的委派净收益、isolated/snapshot 上下文、工具限制、持久委派台账与 unknown outcome 恢复语义。
+- [ ] **V11-T22** · 全自动长程模式（显式 opt-in）：等独立 O4、T19/T20 稳定后再做；安全/保密/不可逆硬红线保留。可参考 DeerFlow 的类型化 blocker/续跑预算/无进展熔断，但 evaluator 不能作完成判定权威；HITL 见 `V11-T22-HITL`。
+- [ ] **V11-T10** · 并行子 agent：最后做，等成本/并发状态安全结论。先参考 DeerFlow 的委派净收益、isolated/snapshot 上下文、工具限制、持久委派台账与 unknown outcome 恢复语义；另见 `V11-T10-DURABLE`。
 - [ ] **V11-T26** · 参考信息缺失时联网搜索：默认关闭/显式配置，需来源记录。
 - [ ] **V11-OUTPUT** · `STRUCTURED-OUTPUT-AB2` 剩余、`OUTPUT-TOOL-CALLING-2`、`OUTPUT-AB-C-REPORT5`。
 - [ ] **V11-DEFERRED** · T15-F1/F2/F3、T31-b3、T31-c10 等已登记 deferred 项。
@@ -1020,11 +1044,20 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
 
 <!-- handoff
 step: v11-o4-indep-t20-recheck-2027-01-01
-progress: 完成 T20 21-case independent reviewer 真实对比与两条真实项目受控复核，并修一个截断 bug。T20：63 trials，independent 完整匹配 61/63、假阳性 0/36、action 63/63、检出 25/27、定位召回 28/30、定位精确 28/28、严重度 16/18；112 calls、446252/148997 tokens、errors=0、weighted 7,896,102；失败为 real_c_mod3_before_test r0/r1 漏 test-evidence。首次完整运行在约 106 calls 后因 tool reviewer 未处理 finish_reason=length（最后 tokens_out=5000）fail-closed；修 tool_reviewer_adapter 在 length 时提升预算 2500→8000→…上限 16000，重跑成功；失败现场 acceptance/t20-21case-indep-2027-01-01/attempt1-truncation/。真实项目复核（acceptance/v11-o4-indep-recheck-2027-01-01/）：agent-longrun T4 与 agent-pap T6，auto 都 PROCEED（T4 0 findings，T6 0 findings）；independent 两个节点都在 6 轮内 fail-closed（一个未结束工具循环，一个最后无 JSON），门禁都 pass、工作区 hash 不变；成本 14 calls/174089/14279。
-decision: independent 仍为 opt-in，默认 auto 不变；不因 T20 61/63 或真实项目 fail-closed 失败而改 expected 或删 case；真实项目复核失败作为真实证据保留，暂不把 V11-O4-INDEP 标完成。
-why: T20 61/63 达到 ≥90% 基线但低于 auto 62/63，且真实项目出工具循环轮次上限，证据不足以证明可替换默认；fail-closed 失败（没有误 PROCEED）比强行出报告更符合 O4 审计要求。
-pitfall: T20 的 61/63 不能外推到真实项目；independent 真实项目失败说明轮次/工具预算或 fallback 仍需设计；首次失败是真实 truncation bug 而非模型随机性，不能只重跑不记录；T20 已有基线不要重写/覆盖，real_c_mod3_before_test 已知方差保留；修复只影响工具 reviewer 截断路径，未改 auto/model 默认。
-constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；默认 reviewer 仍是 auto；V11-O4-INDEP 仍需真实项目复核通过后再讨论完成/默认切换。
+progress: 完成 T20 21-case independent reviewer 真实对比、两条真实项目受控复核与两个 fail-closed 修复。T20：63 trials，independent 完整匹配 61/63、假阳性 0/36、action 63/63、检出 25/27、定位召回 28/30、定位精确 28/28、严重度 16/18；112 calls、446252/148997、errors=0、weighted 7,896,102；失败为 real_c_mod3_before_test r0/r1 漏 test-evidence。首次完整运行在约 106 calls 后因 finish_reason=length 截断 fail-closed；修 tool_reviewer_adapter 在 length 时提升预算（2500→8000→…上限 16000）后重跑成功；失败现场 acceptance/t20-21case-indep-2027-01-01/attempt1-truncation/。真实项目复核（acceptance/v11-o4-indep-recheck-2027-01-01/）：T4/T6，auto 都 PROCEED；independent 首次因默认 6 轮工具轮次限制两节点 fail-closed（attempt1-max-turns/）；给 tool reviewer 增“轮次用尽后一次无工具最终报告机会”后重跑，auto 与 independent 在两节点都 PROCEED、0 findings，门禁 pass、工作区 hash 不变，成本 14 calls/138864/17971。V11-O4-INDEP 机制完成（opt-in，默认 auto）。T20 evidence 在 forced-final fallback 前收集，63 trials 未触发该路径；真实项目复核使用含 fallback 的版本。
+decision: independent 仍为 opt-in，默认 auto 不变；不因 T20 61/63 或真实项目 fail-closed 改 expected/删 case；失败现场保留为 attempt1（截断、轮次上限），修复后用重跑证据；V11-O4-INDEP 只宣称机制/对照复核完成，不切换默认。
+why: T20 61/63 达到 ≥90% 但低于 auto 62/63，真实项目复核在工具轮次用尽后通过；fail-closed 失败与成功都保留，才能证明不是靠绕过校验；默认切换需要更强证据和用户确认。
+pitfall: T20 的 61/63 不外推到其他项目；T20 evidence 未在 forced-final fallback 后重跑，只能说明 63 trials 未触发该路径；attempt1-truncation、attempt1-max-turns 都保留；真实项目复核是受控最终节点复核，不是 new T15/T20 整体验收；默认切换未做。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；默认 reviewer 仍是 auto，切换需另立证据/用户确认。
+-->
+
+<!-- handoff
+step: deerflow-extra-todo-2027-01-01
+progress: 追加记录 DeerFlow 2.0 额外功能参考到 docs/DEERFLOW_REFERENCE.md，并在 TODO 新增未排期候选 V11-ACCEPT-FILE-CRITERIA、V11-OBS-RECEIPT、V11-T7-RECALL、V11-T10-DURABLE、V11-T22-HITL；涵盖 run delivery receipt/工作区变更摘要/trace id、声明式文件验收判据与 holds/does_not_hold/UNVERIFIED、task continuity search/read 与 scope/lifecycle、HITL 风险分级与精确操作授权、持久批次未知结果恢复；并发任务/定时任务/长期记忆/Skills-MCP 仅作更远参考；未实现。
+decision: 这些只记为候选/设计输入，不改当前优先级；V11-O4-INDEP 已完成的当前下一步仍是验证其 opt-in 机制边界与后续 P2 证据。
+why: 这些机制能补 V11-OBS-1/V11-RUN-TOOL/T7/T9/T10/T22/T15/T20 的审计、回查、恢复与授权边界，但多数需要独立设计和证据；先入 TODO 防止丢失，避免无计划膨胀。
+pitfall: 候选项不是承诺、未实现/未验收；HITL 默认关闭、长期用户记忆、Skills/MCP、scheduled tasks 是可选参考，不照搬；DeerFlow 的 model evaluator 不能做本仓完成判定权威；不要把 run receipt/变更摘要写成已有。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；候选功能需另立设计/证据后再做。
 -->
 
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
@@ -1033,7 +1066,7 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**371 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**372 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1041,6 +1074,12 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
   T15-LONG-AC3 人工审查/回滚/重启验收 completed；
   T15-LONG-AC4 10 任务真实 planner 长轨迹、T24-T7-LONG2 12 任务默认窗口轨迹 completed；
   T15-LONG-AC5 真实 O4 every-step + gates + SIGKILL 恢复 completed。
+- V11-O4-INDEP（2027-01-01）：独立进程只读 reviewer 作为 opt-in 机制实现，
+  T20 21-case 真实对比 61/63、假阳性 0/36、action 63/63；两条真实项目
+  T4/T6 经修复后 auto/independent 均 PROCEED；默认仍是 `auto`。证据
+  `acceptance/v11-o4-indep-2027-01-01/`、
+  `acceptance/t20-21case-indep-2027-01-01/`、
+  `acceptance/v11-o4-indep-recheck-2027-01-01/`。
 - T15 真实长任务稳定性修复（2026-12-30）：截断预算重试/半截响应不执行、
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务

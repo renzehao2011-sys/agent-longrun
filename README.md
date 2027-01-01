@@ -5,7 +5,7 @@
 [English](./README.en.md) ｜ 简体中文
 
 ![Version](https://img.shields.io/badge/version-v1.0-2563eb)
-![Offline gate](https://img.shields.io/badge/offline%20gate-371%20passed-16a34a)
+![Offline gate](https://img.shields.io/badge/offline%20gate-372%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
 [![Notebook](https://img.shields.io/badge/notebook-v1.0%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
@@ -22,7 +22,7 @@
 | 项目 | 状态 |
 |---|---|
 | 发布 | **v1.0**，2027-01-01，tag `v1.0` 指向 `c52edd9` |
-| 离线门禁 | **371 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
+| 离线门禁 | **372 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
 | 真实项目验收 | **T15/官方 R2 通过**：agent-longrun `d70e62a` 4/4 done、4/4 O4 PROCEED、41 tests；agent-pap `eb61947` 经审查驱动返工后 6/6 done、最新 O4 全 PROCEED、54 tests；用户 2027-01-01 确认 |
 | 审查基线 | **T20 21-case** 基线收口：auto 62/63、model 61/63；假阳性 0/36、action 63/63 |
 | 默认执行栈 | `core/` 自有核心，`executor_role` / text、reviewer `auto`、planner/reviewer `json_object`、historian `8/2`、`max_turns=12` |
@@ -30,7 +30,7 @@
 
 > [!NOTE]
 > v1.0 的结论来自仓库中已固定、可复核的真实模型证据。真实模型实验不进入
-> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 371 passed）。
+> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 372 passed）。
 
 ## 为什么做这个
 
@@ -98,7 +98,7 @@ T7 上下文栈贯穿执行阶段：观察结果写入 ContextArchive，按 pres
 | **T9 需求澄清** | questioner → clarify → `REQUIREMENTS.md` / `ASK_QUEUE.md`；requirement refs 在执行前检查；short planner gaps 可再次澄清 | 真实多轮验收使用自造小仓库，多轮 planner 为受控脚本；不等于真实项目自然触发 |
 | **T15 滑动窗口规划 + driver** | 初始规划、用户确认、DAG、预算、验收判据、short replan、计划事件、崩溃恢复、人工入口 | T15-R6/R7 已处理（O4 触发收窄为 marked_done/milestone；O6 milestone/budget 已接线）；T22/T10/T26 等仍后置 |
 | **T7 上下文栈** | 观察归档、pressure/回收、historian 压缩、archive 跨 step 持久化、成本记账 | 真实阈值仍按 8/2 默认；更多真实项目/压力窗口待长期校准 |
-| **O3/O4 审查** | 任务范围门禁、检查点审查正本、findings/verdict、review queue、自动/模型 reviewer、独立进程只读 reviewer、人工入口 | 独立进程 reviewer 为实验性 opt-in；T20 21-case 对比 61/63 已记录，真实项目复核仍 fail-closed，默认切换未做 |
+| **O3/O4 审查** | 任务范围门禁、检查点审查正本、findings/verdict、review queue、自动/模型 reviewer、独立进程只读 reviewer、人工入口 | 独立进程 reviewer 为实验性 opt-in；T20 21-case 61/63 与两条真实项目复核已记录，默认切换未做 |
 | **T19 目标偏离** | 精确映射 NOW/done_when；WARN / REVISE / HUMAN；审批和 reproject | 真实项目里自然触发频率仍需长期观察 |
 | **O6 决策与人工队列** | DecisionGate、progress（step/artifact/milestone/budget）、review queue、ASK/Decision 人工处理、需求回填 | 不替代人工审批；高风险变更不自动放行 |
 | **恢复与回滚** | pre/post 源码快照、review REVERT 回滚、kill -9 后从 plan + events 恢复 | 不是完整文件系统快照；复杂合并仍需人工 |
@@ -135,7 +135,7 @@ T7 上下文栈贯穿执行阶段：观察结果写入 ContextArchive，按 pres
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # 离线测试，不调用真实模型；当前 371 passed
+./run.sh                    # 离线测试，不调用真实模型；当前 372 passed
 ```
 
 离线门禁只覆盖代码测试与文档链接检查，不会调用真实模型、QFP 或长任务。
@@ -214,7 +214,7 @@ docs/                设计、协议、证据索引、待办和历史审计
 
 - v1.0 已发布，但仍**不是通用的一键 Agent**。
 - **已确认**：T15/官方 R2 完整 runtime 两条真实项目（用户 2027-01-01 确认）、T20 21-case 基线（known variance）、T9 真实多轮、T19 三档、T24 默认 8/2 真实阈值证据。
-- **仍未宣称**：T15 后置项（T22/T10/T26 等）；O4 独立进程 reviewer 的真实项目复核通过/默认切换（T20 21-case 61/63 已记录，真实项目复核仍 fail-closed；当前 opt-in，默认 `auto`）；T24 更多真实项目、压力窗口长期校准；T20 100% 无波动。
+- **仍未宣称**：T15 后置项（T22/T10/T26 等）；O4 独立进程 reviewer 的默认切换（T20 61/63 与真实项目复核已记录，当前仍 opt-in、默认 `auto`）；T24 更多真实项目、压力窗口长期校准；T20 100% 无波动。
 - T9 目前是自造小仓库的两轮真实验收，多轮 planner 使用受控脚本，不等于真实项目长轨迹自然触发；historian 默认 8/2 有真实重复样本但仍需长期监控。
 - O4 的 auto reviewer 仍是模型/确定性预取组合，不是独立进程或完整工具型子 agent。
 - T20 的 auto/model 结果存在模型随机性；21-case 基线已收口，但不保证每次重复 100% 一致。

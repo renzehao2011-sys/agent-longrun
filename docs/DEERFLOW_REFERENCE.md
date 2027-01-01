@@ -3,7 +3,11 @@
 > 来源：[bytedance/deer-flow](https://github.com/bytedance/deer-flow) 的 main 分支
 > README、[架构概览](https://github.com/bytedance/deer-flow/blob/main/docs/ARCHITECTURE.md)、
 > [Context / Goals](https://github.com/bytedance/deer-flow/blob/main/docs/guide/context.md)、
-> [Sub-Agents](https://github.com/bytedance/deer-flow/blob/main/docs/guide/subagents.md)。
+> [Sub-Agents](https://github.com/bytedance/deer-flow/blob/main/docs/guide/subagents.md)、
+> [Task Continuity](https://github.com/bytedance/deer-flow/blob/main/docs/task-continuity.md)、
+> [Skills & Tools](https://github.com/bytedance/deer-flow/blob/main/docs/guide/skills-and-tools.md)、
+> [Observability](https://github.com/bytedance/deer-flow/blob/main/docs/guide/observability.md)、
+> [Long-Term Memory](https://github.com/bytedance/deer-flow/blob/main/docs/guide/memory.md)。
 > 本笔记只记录可参考机制和边界，不是本仓验收证据，也不引入 deer-flow 依赖。
 
 ## 1. 它是什么
@@ -93,14 +97,87 @@ DeerFlow 把 thread 数据隔离、sandbox 隔离、loopback 默认监听作为�
 输出或 executor 返回内容自行开启，必须来自受信任运行配置；T22 做全自动前先把
 这条 trust boundary 固定下来。
 
+它还拒绝客户端注入 `system`/`developer` 消息，并明确旧 checkpoint 可能继续
+保存历史上被接受的注入指令，重启不会清除，必须用新 thread 或人工清理。对本仓
+意味着：旧 REQUIREMENTS、旧审批和旧消息都不能自动算当前授权；恢复旧状态时也要
+审查其中是否夹带过期权限。
+
 ### 2.6 可观测性：累计消耗与当前占用分开
 
 DeerFlow 的界面同时给出累计 token 使用、当前上下文的 composition/window
 占用和缺失用量的 unknown 标记；检查结果和工具执行状态也保留 producer
 元数据。
 
+此外，每次 run 会记录终态 `run.delivery` receipt（包括零输出和崩溃恢复的
+run，且先于终态状态持久化，孤儿恢复做幂等回填）；每次 run 后还生成
+`workspace`/`outputs` 的变更摘要（created/modified/deleted，必要时带文本
+diff，排除 uploads 和内部临时文件）。trace id 可跨 run、subagent 和后台
+任务关联；默认 trace 可能保存完整 prompt/tool 输出，使用时要认识泄露风险。
+
 **对本仓的启发**：V11-OBS-1/T24 的成本视图应分开“累计 spend”和“当前上下文
-占用/预算比例”；缺失用量要显式记 unknown，不要填 0。
+占用/预算比例”；缺失用量要显式记 unknown，不要填 0。V11-OBS-1/V11-RUN-TOOL
+可加“终态回执 + 工作区变更摘要 + trace id”，回执在终态前写入、恢复时幂等
+回填；不要把完整 prompt 默认写进长期日志。
+
+### 2.7 文件型验收判据与三值结果
+
+DeerFlow 的 subagent 验收支持 `file:<path> json-valid`、
+`json-keys:[...]`、`markdown-headings:[...]` 等通用文件判据，统一返回
+`holds` / `does not hold` / `UNVERIFIED`；文件超限、非法 UTF-8、读取不完整
+或不在授权范围都明确 `UNVERIFIED`，而不是猜通过。文件大小、路径边界和内容
+检查是确定性的，不只靠模型口头判断。
+
+**对本仓的启发**：T15 的 gates/`done_when` 可以增加一组声明式文件判据，把
+“证据不足”作为显式状态进入 O4/T20 口径；先做少量通用判据，不替代 pytest/人工
+验收，也不改 accepted 夹具。
+
+### 2.8 HITL 工具审批：按操作授权，而不是永久授权
+
+DeerFlow 的审批有 `Ask` / `Auto` / `Full`：`Auto` 会先做一次独立的、无工具
+审查调用再决定是否要人批；审批卡支持 allow、reject、修改参数；支持可撤销的
+“精确操作”授权；root 审批可跨重启保留，但 delegated 审批会因 run 停止、
+超时或 worker 重启失效；无人值守 run 不能等待人工审批。默认 `hitl_approval`
+关闭并在启动时告警（这一点不照搬）。
+
+**对本仓的启发**：T22 可参考“风险审查与执行分离、按操作授权、可撤销、重启
+失效、无人值守 fail-closed”；不要把“用户曾同意某个工具/项目”扩大成无限
+授权，也不要让无人值守模式用等待人工替代明确 BLOCK。
+
+### 2.9 持久批次与子 agent 的恢复语义
+
+除了并发限制，DeerFlow 还提供批次 `depends_on`、完成后接续、租约和容量公平
+调度；已派发但结果未知的子任务不自动重试（conservative recovery），需要人工
+检查可能的副作用；框架归类为 provider-unavailable 的连续失败达到阈值会自动
+暂停批次，成功或其它失败类型会重置计数；取消/清理会等待子进程退出。
+
+**对本仓的启发**：T10 不能只加并发；先要持久委派台账、依赖/副作用隔离、
+lease/取消清理、unknown-outcome 的保守恢复和每次 run 的子 agent 上限。T15
+的崩溃恢复也可以借鉴“先持久化意图，再派发；结果未知不盲目重放”。
+
+### 2.10 Task continuity：搜索回查与生命周期边界
+
+DeerFlow 的 task continuity 提供最多 8 条短笔记（750 字、4 个来源引用）和
+`history_search`/`history_read`：搜索返回最多 8 条、600 字符摘录、可按
+user/assistant/tool 过滤并按最新或相关性排序；读回按原文 4000 字符分页并返回
+`next_offset`。笔记/检索文本永远是历史数据，不是新指令，也不是操作成功的
+证明；归档绑定 user/thread/checkpoint，旧 checkpoint 不能访问未来批次；
+分支不复制归档文件；存储失败保留普通压缩摘要并把历史标为 `unavailable`；
+保留上限会导致 `partially_expired`，要重新验证。
+
+**对本仓的启发**：T7 的 archive 可以增加 offset 回查、scope 绑定和明确的
+unavailable/partially_expired 语义；T9 回填要把历史回答与当前授权分开。
+
+### 2.11 可选/更远的功能参考
+
+- **Long-term memory**：按 scope/durability/authority 分类后做确定性写入门，
+  支持 project pool、修正保护、混合淘汰（confidence/confirmation/access
+  heat）、shadow 评估，不额外调用模型。将来做项目级长期记忆时参考；当前
+  任务级 REQUIREMENTS/上下文栈不迁移。
+- **Skills / MCP**：按需加载 skill、延迟发现工具、安装前做确定性 SkillScan
+  再交 LLM 审查；插件配置由 operator 控制。将来扩展工具生态时再引入。
+- **Scheduled tasks**：停止条件与任务指令分离，`max_runs`/`end_at` 保险上限，
+  unmet 与 failure 分开，连续 unmet 会暂停。适合未来 T22/无人值守自动化，
+  不是当前主线。
 
 ## 3. 不直接搬的部分
 
@@ -118,9 +195,11 @@ DeerFlow 的界面同时给出累计 token 使用、当前上下文的 compositi
 2. **T10（后置）**：把子 agent 净收益、上下文模式、委派台账、unknown outcome
    恢复语义写入设计，再实现；
 3. **T22（后置）**：借类型化 blocker + 续跑预算 + 无进展熔断，仅 opt-in，
-   不替代本仓完成判定；
-4. **V11-OBS-1 / T7**：成本与上下文占用分离、archive 回查、旧用户消息不作为
-   当前授权。
+   不替代本仓完成判定；HITL 精确操作授权和未知结果保守恢复也先设计；
+4. **V11-OBS-1 / T7 / V11-RUN-TOOL**：成本与上下文占用分离、run delivery
+   receipt/变更摘要、archive 回查、旧用户消息不作为当前授权；
+5. **T15/T20**：评估通用文件型验收判据和 `UNVERIFIED` 三值口径；
+6. **更远**：项目级长期记忆、Skills/MCP 工具生态、scheduled tasks。
 
 ## 5. 关联 TODO
 
@@ -128,5 +207,7 @@ DeerFlow 的界面同时给出累计 token 使用、当前上下文的 compositi
 - `V11-T10`：并行子 agent 的委派与恢复语义；
 - `V11-T22`：全自动续跑的类型化停止与无进展熔断；
 - `V11-OBS-1`、T7/T9：上下文占用、历史回查与授权新鲜度。
+- `V11-ACCEPT-FILE-CRITERIA`、`V11-OBS-RECEIPT`、`V11-T7-RECALL`、
+  `V11-T10-DURABLE`、`V11-T22-HITL`：2027-01-01 追加的未排期参考功能候选。
 
 以上均为调研结论和设计输入，不代表已实现或已验收。

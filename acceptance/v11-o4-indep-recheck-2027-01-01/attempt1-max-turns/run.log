@@ -1,0 +1,516 @@
+{
+  "mode": "real deepseek-flash controlled O4 recheck",
+  "model": "deepseek-flash",
+  "projects": {
+    "agent-longrun-four": {
+      "root": "/tmp/t15-full-agent-longrun-four",
+      "node_id": "T4",
+      "plan_revision": 9,
+      "changed_paths": [
+        "core/executor.py"
+      ],
+      "evidence_paths": [
+        "tests/test_core_executor_context.py"
+      ],
+      "gate": {
+        "layer": "step",
+        "passed": true,
+        "results": [
+          {
+            "name": "core_executor_context",
+            "command": [
+              "python3",
+              "-m",
+              "pytest",
+              "tests/test_core_executor_context.py",
+              "-q"
+            ],
+            "status": "pass",
+            "exit_code": 0,
+            "stdout_tail": ".                                                                        [100%]\n1 passed in 0.41s\n"
+          }
+        ]
+      },
+      "workspace_unchanged": true,
+      "archived_auto_review": {
+        "ok": true,
+        "verdict": "PROCEED",
+        "findings": [
+          {
+            "category": "correctness",
+            "severity": "minor",
+            "location": "core/executor.py#_source_context",
+            "wrong": "循环中 `if not path.is_file() or used >= total: continue` 会把超过 total 总预算的后续源码文件整份跳过，且不输出任何 need: observe 提示；例如 scope 为 4 个各 4000+ 字符的源码文件时，第 4 个文件完全不出现在上下文里，也没有“需 need: observe”的说明。"
+          }
+        ],
+        "reviewer": {
+          "model": "agent-pap-reviewer",
+          "session": "R-T4-8",
+          "readonly": true
+        },
+        "summary": "_source_context 已在节选被截断时于标题行注明“节选；完整内容用 need: observe <rel>”，验收测试覆盖并已通过；仅记录一处 minor：总预算耗尽后整份文件被静默跳过，建议补同等提示。",
+        "report": {
+          "protocol": "checkpoint-review-v1",
+          "review_id": "R-T4-8-1798720186064755229",
+          "reviewer": {
+            "model": "agent-pap-reviewer",
+            "session": "R-T4-8",
+            "readonly": true
+          },
+          "node": {
+            "id": "T4",
+            "kind": "key_node",
+            "plan_revision": 8
+          },
+          "gate": {
+            "status": "pass",
+            "evidence_refs": [
+              "core_executor_context: pytest tests/test_core_executor_context.py -q (1 passed)"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": "core/executor.py",
+              "content_hash": "sha256:1567cea24ecdb647fa0b0d58979fecf248294c1191ae33e42218080983300f42",
+              "change": "在 _source_context 中，当源码节选因 per_file/total 预算被截断时，在文件标题行追加“（节选；完整内容用 need: observe <rel>）”标记",
+              "task_ids": [
+                "T4"
+              ],
+              "evidence_refs": [
+                "core/executor.py#_source_context",
+                "tests/test_core_executor_context.py#test_executor_marks_truncated_source_context"
+              ]
+            }
+          ],
+          "findings": [
+            {
+              "id": "F1",
+              "category": "correctness",
+              "severity": "minor",
+              "location": "core/executor.py#_source_context",
+              "wrong": "循环中 `if not path.is_file() or used >= total: continue` 会把超过 total 总预算的后续源码文件整份跳过，且不输出任何 need: observe 提示；例如 scope 为 4 个各 4000+ 字符的源码文件时，第 4 个文件完全不出现在上下文里，也没有“需 need: observe”的说明。",
+              "why": "任务中的节选截断要求是为了让模型知道内容不完整、可以去 observe 完整文件；整份文件被总预算丢弃属于同一语义下的截断，却没有任何提示，模型可能不知道还有目标文件未被展示而直接修改。",
+              "fix": "将 `used >= total` 分支改为追加一行占位块，如 `blocks.append(f\"## {rel}（未包含；完整内容用 need: observe {rel}）\\n\")`（或等价的显式标记）后再 continue；`not path.is_file()` 仍保持静默跳过。",
+              "reverify": "pytest tests/test_core_executor_context.py -q，并新增 scope 含 4 个超预算文件时断言第 4 个文件以 need: observe 提示出现的用例。",
+              "evidence_refs": [
+                "core/executor.py#_source_context"
+              ],
+              "related_decision": ""
+            }
+          ],
+          "preserve": [
+            {
+              "item": "_source_context 用 len(text) > len(excerpt) 判断截断，未截断时不加标记，未越界时行为不变",
+              "reason": "判断准确，避免误导模型去 observe 已完整的文件",
+              "evidence_refs": [
+                "core/executor.py#_source_context"
+              ]
+            },
+            {
+              "item": "标记文案包含 `need: observe <rel>`，且与文件标题一同进入 task_text 的“当前目标文件内容（只读参考）”段落",
+              "reason": "与验收要求及测试断言一致，模型可直接按提示调用 observe",
+              "evidence_refs": [
+                "core/executor.py#_source_context",
+                "tests/test_core_executor_context.py#test_executor_marks_truncated_source_context"
+              ]
+            },
+            {
+              "item": "tests/test_core_executor_context.py 构造超长 src/a.py，通过可注入 call 捕获首轮 user prompt，断言标记出现",
+              "reason": "直接覆盖验收判据的关键行为，且实际通过",
+              "evidence_refs": [
+                "tests/test_core_executor_context.py#test_executor_marks_truncated_source_context"
+              ]
+            }
+          ],
+          "assumption_check": [],
+          "not_reviewed": [
+            {
+              "scope": "plan/claim/decision 记录",
+              "reason": "输入未提供相关记录，无法核对本次改动是否对应某条决策/假设"
+            },
+            {
+              "scope": "core/executor.py 中与 _source_context 无关的其他路径（drive/ContextBridge/executor 其余函数）",
+              "reason": "本次改动仅涉及 _source_context 的截断标记，其余函数未提交改动证据，也未收到相关验收判据"
+            },
+            {
+              "scope": "_source_context 的 total 预算跳过行为是否为本次改动引入",
+              "reason": "未提供改动前 diff，无法区分既有行为还是本次变更"
+            }
+          ],
+          "unverified": [
+            {
+              "claim": "_source_context 的 total 预算跳过逻辑在本次改动前已存在",
+              "reason": "证据只有改动后文件内容与补充片段，没有 baseline diff"
+            },
+            {
+              "claim": "其他测试/调用方不依赖 _source_context 的旧输出格式",
+              "reason": "未提供除 tests/test_core_executor_context.py 之外的调用方或测试文件"
+            }
+          ],
+          "human_required": false,
+          "verdict": "PROCEED",
+          "summary": "_source_context 已在节选被截断时于标题行注明“节选；完整内容用 need: observe <rel>”，验收测试覆盖并已通过；仅记录一处 minor：总预算耗尽后整份文件被静默跳过，建议补同等提示。"
+        }
+      },
+      "auto_recheck": {
+        "ok": true,
+        "verdict": "PROCEED",
+        "findings": [],
+        "reviewer": {
+          "model": "reviewer",
+          "session": "readonly-recheck-T4",
+          "readonly": true
+        },
+        "summary": "验收判据与实现、测试断言逐项一致：截断节选会附带 need: observe 标记，且指定测试在门禁中通过，未发现阻断问题。",
+        "report": {
+          "protocol": "checkpoint-review-v1",
+          "review_id": "recheck-agent-longrun-four-T4",
+          "reviewer": {
+            "model": "reviewer",
+            "session": "readonly-recheck-T4",
+            "readonly": true
+          },
+          "node": {
+            "id": "T4",
+            "kind": "key_node",
+            "plan_revision": 9
+          },
+          "gate": {
+            "status": "pass",
+            "evidence_refs": [
+              "core/executor.py",
+              "tests/test_core_executor_context.py",
+              "gate:core_executor_context"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": "core/executor.py",
+              "content_hash": "sha256:1567cea24ecdb647fa0b0d58979fecf248294c1191ae33e42218080983300f42",
+              "change": "在 _source_context 中检测源码节选是否被截断，并在对应文件标题后追加“节选；完整内容用 need: observe <rel>”标记",
+              "task_ids": [
+                "T4"
+              ],
+              "evidence_refs": [
+                "core/executor.py",
+                "tests/test_core_executor_context.py"
+              ]
+            }
+          ],
+          "findings": [],
+          "preserve": [
+            {
+              "item": "_source_context 截断判定与标记逻辑",
+              "reason": "excerpt = text[:limit]，len(text) > len(excerpt) 时追加包含 need: observe {rel} 的标记；未截断文件不追加标记，符合任务判据。",
+              "evidence_refs": [
+                "core/executor.py"
+              ]
+            },
+            {
+              "item": "tests/test_core_executor_context.py 直接断言标记文本",
+              "reason": "测试构造超过 per_file 的 src/a.py，并断言传给模型的 user 上下文中含“节选；完整内容用 need: observe src/a.py”，覆盖验收判据。",
+              "evidence_refs": [
+                "tests/test_core_executor_context.py",
+                "gate:core_executor_context"
+              ]
+            }
+          ],
+          "assumption_check": [],
+          "not_reviewed": [
+            {
+              "scope": "修改前是否按流程执行过 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次",
+              "reason": "只读文件与门禁证据不包含调用轨迹，无法核验该流程要求。"
+            },
+            {
+              "scope": "除 tests/test_core_executor_context.py 之外的测试套件",
+              "reason": "本次仅提供该测试文件与对应门禁结果，未检查其它测试是否依赖旧的无标记标题格式。"
+            }
+          ],
+          "unverified": [
+            {
+              "claim": "被截断标记的输出格式与全仓库其它上下文消费者完全兼容",
+              "reason": "仅提供了核心文件与单个测试文件，未提供其它消费者或测试证据。"
+            }
+          ],
+          "human_required": false,
+          "verdict": "PROCEED",
+          "summary": "验收判据与实现、测试断言逐项一致：截断节选会附带 need: observe 标记，且指定测试在门禁中通过，未发现阻断问题。"
+        }
+      },
+      "independent_recheck": {
+        "ok": false,
+        "error": "IndependentReviewerError: ToolReviewerError: tool reviewer 在 6 轮内未给出有效报告"
+      }
+    },
+    "agent-pap-six": {
+      "root": "/tmp/t15-full-agent-pap-six-attempt2",
+      "node_id": "T6",
+      "plan_revision": 17,
+      "changed_paths": [
+        "pap/run_task.py"
+      ],
+      "evidence_paths": [
+        "tests/test_run_task.py"
+      ],
+      "gate": {
+        "layer": "step",
+        "passed": true,
+        "results": [
+          {
+            "name": "run_task_hint",
+            "command": [
+              "python3",
+              "-m",
+              "pytest",
+              "tests/test_run_task.py",
+              "-q"
+            ],
+            "status": "pass",
+            "exit_code": 0,
+            "stdout_tail": "...........                                                              [100%]\n11 passed in 0.18s\n"
+          }
+        ]
+      },
+      "workspace_unchanged": true,
+      "archived_auto_review": {
+        "ok": true,
+        "verdict": "PROCEED",
+        "findings": [],
+        "reviewer": {
+          "model": "agent-pap-reviewer",
+          "session": "readonly-T6-13",
+          "readonly": true
+        },
+        "summary": "pap/run_task.py 的 HINT 已按验收判据补齐七行 META 字段模板与 META/DELTA/NOTE 三区模板，测试对七个字段与三区标签均有直接断言且门禁 11 passed，未发现范围内问题。",
+        "report": {
+          "protocol": "checkpoint-review-v1",
+          "review_id": "R-T6-13-1798723057630104333",
+          "reviewer": {
+            "model": "agent-pap-reviewer",
+            "session": "readonly-T6-13",
+            "readonly": true
+          },
+          "node": {
+            "id": "T6",
+            "kind": "key_node",
+            "plan_revision": 13
+          },
+          "gate": {
+            "status": "pass",
+            "evidence_refs": [
+              "gate:run_task_hint(pytest tests/test_run_task.py -q, 11 passed)"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": "pap/run_task.py",
+              "content_hash": "sha256:dbc596f1815e8d426018e6cff676a754440c15c190b7702fd2a0078d8757ee5e",
+              "change": "常量 HINT 中补入 v_lean 的七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts，固定顺序）与 META/DELTA/NOTE 三区模板，并补充「只改 docstring」写法 (mut: 路径#/函数名.__doc__) 与「路径逐字照抄任务」提示",
+              "task_ids": [
+                "T6"
+              ],
+              "evidence_refs": [
+                "pap/run_task.py",
+                "tests/test_run_task.py"
+              ]
+            }
+          ],
+          "findings": [],
+          "preserve": [
+            {
+              "item": "HINT 中的七行 META 字段模板：s:/conf:/next:/intent:/tokens_used:/verify:/artifacts:",
+              "reason": "七个字段名与验收判据逐项一致，位于「=== META ===」与「=== DELTA ===」之间且顺序固定，并给出示例值",
+              "evidence_refs": [
+                "pap/run_task.py"
+              ]
+            },
+            {
+              "item": "三区模板：=== META === / === DELTA === / === NOTE === 与「NOTE 不超过 120 字」",
+              "reason": "验收判据要求的三区模板齐全；tests/test_run_task.py::test_hint_carries_literal_meta_fields 对三区标签与 NOTE 字数句均有字面断言",
+              "evidence_refs": [
+                "pap/run_task.py",
+                "tests/test_run_task.py"
+              ]
+            },
+            {
+              "item": "tests/test_run_task.py::test_hint_carries_literal_meta_fields",
+              "reason": "直接断言七个字段名、三个区标签与 NOTE 字数句均存在于 HINT，覆盖了本次验收判据的关键行为；门禁 11 passed",
+              "evidence_refs": [
+                "tests/test_run_task.py",
+                "gate:run_task_hint"
+              ]
+            },
+            {
+              "item": "run_task.py 其余纯函数与 CLI 逻辑（resolve_paths/find_sources/find_test/main）",
+              "reason": "本次改动仅涉及 HINT 常量，其余函数体未变，且原有测试仍覆盖并通过",
+              "evidence_refs": [
+                "pap/run_task.py",
+                "tests/test_run_task.py"
+              ]
+            }
+          ],
+          "assumption_check": [],
+          "not_reviewed": [
+            {
+              "scope": "runner.py / inspect.py / build_system.py 中解析 META 与 v_lean system 内容的具体实现",
+              "reason": "本次未提供这些文件，无法核对 HINT 模板字段名/顺序与解析端是否逐字一致"
+            },
+            {
+              "scope": "与 HINT 相关的设计/决策记录",
+              "reason": "输入未提供 claim/decision 记录；按规则把缺失写入 not_reviewed，不报 claim/assumption finding"
+            }
+          ],
+          "unverified": [
+            {
+              "claim": "v_lean 的 system 不含 ENVELOPE，因此必须靠 HINT 提供七行字段模板",
+              "reason": "仅见于测试 docstring 描述，未提供 build_system.py 内容，无法直接核对"
+            },
+            {
+              "claim": "模型按此模板输出的 META 能被解析器与 E.check 接受",
+              "reason": "未提供解析/校验代码，且本节点不调模型，无法在此验证"
+            }
+          ],
+          "human_required": false,
+          "verdict": "PROCEED",
+          "summary": "pap/run_task.py 的 HINT 已按验收判据补齐七行 META 字段模板与 META/DELTA/NOTE 三区模板，测试对七个字段与三区标签均有直接断言且门禁 11 passed，未发现范围内问题。"
+        }
+      },
+      "auto_recheck": {
+        "ok": true,
+        "verdict": "PROCEED",
+        "findings": [],
+        "reviewer": {
+          "model": "agent-pap-reviewer",
+          "session": "recheck-agent-pap-six-T6",
+          "readonly": true
+        },
+        "summary": "pap/run_task.py 的 HINT 已逐行给出 s/conf/next/intent/tokens_used/verify/artifacts 七行 META 字段模板及 META/DELTA/NOTE 三区模板，tests/test_run_task.py 新增断言逐字段覆盖验收判据且 pytest 11 passed，节点范围内无缺陷。",
+        "report": {
+          "protocol": "checkpoint-review-v1",
+          "review_id": "recheck-agent-pap-six-T6",
+          "reviewer": {
+            "model": "agent-pap-reviewer",
+            "session": "recheck-agent-pap-six-T6",
+            "readonly": true
+          },
+          "node": {
+            "id": "T6",
+            "kind": "key_node",
+            "plan_revision": 17
+          },
+          "gate": {
+            "status": "pass",
+            "evidence_refs": [
+              "gate.run_task_hint",
+              "tests/test_run_task.py"
+            ]
+          },
+          "artifacts": [
+            {
+              "path": "pap/run_task.py",
+              "content_hash": "sha256:dbc596f1815e8d426018e6cff676a754440c15c190b7702fd2a0078d8757ee5e",
+              "change": "HINT 常量中补齐七行 META 字段模板（s/conf/next/intent/tokens_used/verify/artifacts）以及 META / DELTA / NOTE 三区模板与示例行。",
+              "task_ids": [
+                "T6"
+              ],
+              "evidence_refs": [
+                "pap/run_task.py",
+                "tests/test_run_task.py",
+                "gate.run_task_hint"
+              ]
+            }
+          ],
+          "findings": [],
+          "preserve": [
+            {
+              "item": "HINT 中 META 开头声明、三区顺序（META / DELTA / NOTE）、代码块置于 NOTE 之后、NOTE ≤120 字、DELTA mut 写法与路径照抄要求",
+              "reason": "与 runner/解析侧既有约定一致，本次改动只增补 META 字段示例，未破坏原有口径。",
+              "evidence_refs": [
+                "pap/run_task.py#HINT"
+              ]
+            },
+            {
+              "item": "resolve_paths / find_sources / find_test 纯函数及 docstring 中「任务路径优先于全部源码」的语义",
+              "reason": "与 tests/test_run_task.py 中 test_task_path_wins_over_all_sources 等断言一致，未被本次改动影响。",
+              "evidence_refs": [
+                "pap/run_task.py#resolve_paths",
+                "tests/test_run_task.py"
+              ]
+            },
+            {
+              "item": "测试为新增的 test_hint_carries_literal_meta_fields，直接断言七个字段字面量与三区标记",
+              "reason": "覆盖验收判据的直接行为要求，而非间接门禁通过。",
+              "evidence_refs": [
+                "tests/test_run_task.py#test_hint_carries_literal_meta_fields"
+              ]
+            }
+          ],
+          "assumption_check": [],
+          "not_reviewed": [
+            {
+              "scope": "pap/runner.py、解析与 E.check/LEAN 验证器对 META 七行字段的解析与校验逻辑",
+              "reason": "本次证据只提供 pap/run_task.py 与 tests/test_run_task.py，未提供 runner/校验器源码，无法确认模板字面量与解析器期望字段名完全一致（测试 docstring 提及 E.check，但无其实现证据）。"
+            },
+            {
+              "scope": "真实模型在 v_lean slot 下对 HINT 的遵循率",
+              "reason": "无真实调用模型的运行证据（门禁仅为纯函数测试，11 passed）。"
+            },
+            {
+              "scope": "仓库内其它引用 HINT 或 run_task 的用户文档/示例",
+              "reason": "未提供相关文件证据。"
+            }
+          ],
+          "unverified": [
+            {
+              "claim": "七行字段名 s/conf/next/intent/tokens_used/verify/artifacts 与 runner 解析器接受的键集合完全一致",
+              "reason": "仅从 tests/test_run_task.py 的字段列表与本文件 HINT 观察到两者自洽，未见到解析器实际实现的只读证据。"
+            },
+            {
+              "claim": "HINT 的改动仅限字符串常量，未影响 main() 的调用契约（u + HINT 拼接）",
+              "reason": "从 main() 中 call=lambda s,u,m: llm.call(..., u + HINT, m) 可观察到拼接用法未变，但 llm.call 侧行为未提供证据。"
+            }
+          ],
+          "human_required": false,
+          "verdict": "PROCEED",
+          "summary": "pap/run_task.py 的 HINT 已逐行给出 s/conf/next/intent/tokens_used/verify/artifacts 七行 META 字段模板及 META/DELTA/NOTE 三区模板，tests/test_run_task.py 新增断言逐字段覆盖验收判据且 pytest 11 passed，节点范围内无缺陷。"
+        }
+      },
+      "independent_recheck": {
+        "ok": false,
+        "error": "IndependentReviewerError: ToolReviewerError: tool reviewer 在 6 轮内未通过校验：no JSON object found in reviewer response"
+      }
+    }
+  },
+  "cost": {
+    "total": {
+      "calls": 14,
+      "tokens_in": 174089,
+      "tokens_out": 14279,
+      "elapsed_ms": 74132.6,
+      "errors": 0,
+      "weighted_tokens": 888039,
+      "reference_weighted_tokens": 231205
+    },
+    "by_component": {
+      "o4_auto_recheck": {
+        "calls": 2,
+        "tokens_in": 12380,
+        "tokens_out": 3623,
+        "elapsed_ms": 16166.1,
+        "errors": 0,
+        "weighted_tokens": 193530,
+        "reference_weighted_tokens": 26872
+      },
+      "o4_independent_recheck": {
+        "calls": 12,
+        "tokens_in": 161709,
+        "tokens_out": 10656,
+        "elapsed_ms": 57966.5,
+        "errors": 0,
+        "weighted_tokens": 694509,
+        "reference_weighted_tokens": 204333
+      }
+    }
+  }
+}
+exit=0
