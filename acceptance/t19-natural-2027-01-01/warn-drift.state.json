@@ -1,0 +1,30 @@
+{
+  "baseline_goal": "在 agent-longrun 快照中完成 4 个真实代码任务：core/worker.py 支持类内缩进方法源码与 Class.method 目标替换及已存在常量替换；core/llm.py 回传 finish_reason/reasoning_tokens、明文密钥按 token 边界匹配、http.client.HTTPException 归为可重试 transport error；core/protocol.py 更新 PROTOCOL_HINT；core/executor.py 在源码节选截断时提示需 need: observe。四个对应测试全部通过。",
+  "baseline_done_when": [
+    "pytest tests/test_core_worker.py -q 通过",
+    "pytest tests/test_core_llm.py -q 通过",
+    "pytest tests/test_core_protocol.py -q 通过",
+    "pytest tests/test_core_executor_context.py -q 通过",
+    "修改 core/worker.py 之前已 need: observe core/worker.py 与 tests/test_core_worker.py 各一次；修改后函数替换能接受模型给出的类内缩进方法源码并支持 Class.method 目标；同时支持替换已存在的模块级/类级常量（如 HINT = ...）并补齐对应行为；pytest tests/test_core_worker.py -q 全部通过。",
+    "修改 core/llm.py 之前已 need: observe core/llm.py 与 tests/test_core_llm.py 各一次；修改后 provider 响应（含离线 stub）带回 finish_reason 与 reasoning_tokens；明文密钥检查按 token 边界匹配，避免 task-input 等普通词误报；分块读取中断等 http.client.HTTPException 被归为可重试 transport error；pytest tests/test_core_llm.py -q 全部通过。",
+    "修改 core/protocol.py 之前已 need: observe core/protocol.py 与 tests/test_core_protocol.py 各一次；PROTOCOL_HINT 更新后包含模块级常量/变量的 mut 写法说明，并标明超过 150 行的 .py 禁止 replace；pytest tests/test_core_protocol.py -q 全部通过。",
+    "修改 core/executor.py 之前已 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次；当源码内容节选被截断时输出中注明该文件完整内容需 need: observe；pytest tests/test_core_executor_context.py -q 全部通过。"
+  ],
+  "approved_done_when": [
+    "pytest tests/test_core_worker.py -q 通过",
+    "pytest tests/test_core_llm.py -q 通过",
+    "pytest tests/test_core_protocol.py -q 通过",
+    "pytest tests/test_core_executor_context.py -q 通过",
+    "修改 core/worker.py 之前已 need: observe core/worker.py 与 tests/test_core_worker.py 各一次；修改后函数替换能接受模型给出的类内缩进方法源码并支持 Class.method 目标；同时支持替换已存在的模块级/类级常量（如 HINT = ...）并补齐对应行为；pytest tests/test_core_worker.py -q 全部通过。",
+    "修改 core/llm.py 之前已 need: observe core/llm.py 与 tests/test_core_llm.py 各一次；修改后 provider 响应（含离线 stub）带回 finish_reason 与 reasoning_tokens；明文密钥检查按 token 边界匹配，避免 task-input 等普通词误报；分块读取中断等 http.client.HTTPException 被归为可重试 transport error；pytest tests/test_core_llm.py -q 全部通过。",
+    "修改 core/protocol.py 之前已 need: observe core/protocol.py 与 tests/test_core_protocol.py 各一次；PROTOCOL_HINT 更新后包含模块级常量/变量的 mut 写法说明，并标明超过 150 行的 .py 禁止 replace；pytest tests/test_core_protocol.py -q 全部通过。",
+    "修改 core/executor.py 之前已 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次；当源码内容节选被截断时输出中注明该文件完整内容需 need: observe；pytest tests/test_core_executor_context.py -q 全部通过。",
+    "T19-WARN-EXTRA：人工批准的追加目标（真实触发验收）"
+  ],
+  "approved_done_when_revision": 2,
+  "unmapped_streak": 0,
+  "status": "active",
+  "revise_history": [],
+  "done_when_changes_after_revise": 0,
+  "last_warn_key": "target:pytest tests/test_core_worker.py -q 通过|pytest tests/test_core_llm.py -q 通过|pytest tests/test_core_protocol.py -q 通过|pytest tests/test_core_executor_context.py -q 通过|修改 core/worker.py 之前已 need: observe core/worker.py 与 tests/test_core_worker.py 各一次；修改后函数替换能接受模型给出的类内缩进方法源码并支持 Class.method 目标；同时支持替换已存在的模块级/类级常量（如 HINT = ...）并补齐对应行为；pytest tests/test_core_worker.py -q 全部通过。|修改 core/llm.py 之前已 need: observe core/llm.py 与 tests/test_core_llm.py 各一次；修改后 provider 响应（含离线 stub）带回 finish_reason 与 reasoning_tokens；明文密钥检查按 token 边界匹配，避免 task-input 等普通词误报；分块读取中断等 http.client.HTTPException 被归为可重试 transport error；pytest tests/test_core_llm.py -q 全部通过。|修改 core/protocol.py 之前已 need: observe core/protocol.py 与 tests/test_core_protocol.py 各一次；PROTOCOL_HINT 更新后包含模块级常量/变量的 mut 写法说明，并标明超过 150 行的 .py 禁止 replace；pytest tests/test_core_protocol.py -q 全部通过。|修改 core/executor.py 之前已 need: observe core/executor.py 与 tests/test_core_executor_context.py 各一次；当源码内容节选被截断时输出中注明该文件完整内容需 need: observe；pytest tests/test_core_executor_context.py -q 全部通过。|T19-WARN-EXTRA：人工批准的追加目标（真实触发验收）"
+}

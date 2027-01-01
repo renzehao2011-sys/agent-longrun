@@ -34,7 +34,7 @@
   修 tool reviewer 增加“轮次用尽后一次无工具最终报告机会”后重跑，auto 与
   independent 在两个节点都 PROCEED、0 findings（失败现场保留在
   `attempt1-max-turns/`）。V11-O4-INDEP 机制完成，但默认仍为 `auto`，切换需
-  另立证据/用户确认。`./run.sh` 当前 **376 passed**。
+  另立证据/用户确认。`./run.sh` 当前 **377 passed**。
 - T24 agent-pap 6 任务补 8/2 vs 4/2 第 2 次重复采样（2027-01-01）：两组均
   6/6 done；8/2 两次 22/18 calls、weighted 3,906,796/2,704,396，4/2 两次
   27/22 calls、weighted 6,262,086/3,274,773，8/2 仍更低成本；n=2 仍小，
@@ -53,6 +53,13 @@
   在 T5 因 `E_EMPTY_DELTA` 失败，32/4 在 T6 因 `E_OBSERVE_LOOP` 失败；
   每阈值 n=1，默认 8/2 不改。V11-T24-REAL2 完成并记录前置失败现场，证据
   `acceptance/t24-real-newtasks-2027-01-01/`。
+- T19 真实 runtime 触发链（2027-01-01）：agent-longrun 4 任务、真实
+  questioner/planner/executor + gates（reviewer 关闭）；人工构造
+  WARN→REVISE→HUMAN→reproject→恢复完整链，4/4 done、41 tests passed、19 calls、
+  tokens 274406/111886、weighted 5,868,706、errors=0。构造链事件 3 WARN、
+  1 REVISE、1 HUMAN、1 reproject；自然 fullruntime 中
+  `agent-pap-six-final` 另有 1 个真实 WARN（人工 now 为空，设置 now=T3 恢复；
+  不是误报）。证据 `acceptance/t19-natural-2027-01-01/`。
 
 ## [v1.0] - 2027-01-01
 

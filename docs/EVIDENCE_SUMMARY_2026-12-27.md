@@ -186,9 +186,22 @@ V11-T24-REAL2 按“新独立任务集 + 压力/长轨迹 + 阈值对照”标�
 
 2026-12-31 T19 目标偏离三档验收：真实 T15Driver/PlanStore/GoalDriftMonitor
 下 WARN 继续、连续 3 步未映射 REVISE 阻断并恢复、两次审批 done_when 变更
-HUMAN 停机并 reproject 均通过；真实 full runtime 两条轨迹 0 drift 误报。
+HUMAN 停机并 reproject 均通过；指定的两条真实 full runtime 轨迹
+`agent-longrun-four`、`agent-pap-six` 均为 0 drift 事件。
 证据：
 [acceptance/t19-goal-drift-2026-12-31/](../acceptance/t19-goal-drift-2026-12-31/README.md)。
+
+2027-01-01 T19 真实 runtime 触发链：agent-longrun 4 任务，真实
+questioner/planner/executor + 真实 O3 gates（reviewer 关闭）。人工 plan
+写盘/审批构造 WARN→REVISE→HUMAN→reproject→恢复，4/4 done、41 tests passed、
+19 calls、tokens 274406/111886、weighted 5,868,706、errors=0；构造事件为
+3 `drift.warn`、1 `drift.revise_required`、1 `drift.revise`、1
+`drift.human_required`、1 `drift.reproject`。自然 fullruntime 中
+`agent-longrun-four` 与 `agent-pap-six` 各 0 个 drift 事件，
+`agent-pap-six-final` 有 1 个真实 `drift.warn`（人工编辑 now 为空，人工设回
+now=T3 后恢复，不是误报）；自然 REVISE/HUMAN 为 0，样本很小。完整链是构造
+触发 + 真实模型执行，不是自然三档随机触发。证据：
+[acceptance/t19-natural-2027-01-01/](../acceptance/t19-natural-2027-01-01/README.md)。
 
 T15 恢复边界修复：唯一 active 任务但 `now` 为空时，T15Driver/T19 自动接续；
 source history 只保留实际改动路径，避免后续无关改动造成的 rollback 假冲突。
@@ -234,7 +247,7 @@ errors=0；剩余失败为 real_c_mod3_before_test 漏 test-evidence 2/3。首�
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 376 passed
+./run.sh                       # 377 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 68 entries, index synced
 ```

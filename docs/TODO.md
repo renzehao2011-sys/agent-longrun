@@ -989,10 +989,26 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   - 检查 `REQUIREMENTS.md`/`ASK_QUEUE.md`、A1/A2 不覆盖、任务 `requirement_refs` 和执行结果一致。
   - 完成标准：真实项目/真实任务的 T9 多轮证据；若自然触发率低，记录原因，不强行制造。
   - 规模：M。依赖：无。
-- [ ] **V11-T19-NATURAL · T19 真实项目目标偏离触发**
+- [x] **V11-T19-NATURAL · T19 真实项目目标偏离触发** ✅ 2027-01-01
   - 在真实 runtime 中构造/等待 WARN、REVISE、HUMAN 的真实触发，验证审批、返工、reproject 和恢复。
   - 记录真实触发频率和误报/漏报；继续保留真实 full runtime 0 drift 基线。
   - 完成标准：至少一条真实触发链的完整证据；不把确定性 stub 验收替代真实观察。
+  - 进度（2027-01-01）：真实 questioner/planner/executor + 真实 O3 gates、
+    reviewer 关闭的 agent-longrun 4 任务 fullruntime；人工通过 plan 写盘、
+    审批、`submit_revise`、`reproject` 构造目标偏离。WARN（审批追加目标后
+    T1 继续）→ REVISE（未批准 done_when 编辑，连续 3 步未映射，T4 前阻断）→
+    HUMAN（REVISE 后两次审批变更，`submit_revise` 被拒）→ reproject →
+    真实处理剩余 T4 并恢复；4/4 done、41 tests passed、19 calls、
+    tokens 274406/111886、weighted 5,868,706、errors=0。事件计数：
+    `drift.warn` 3（1 次目标变更 + 2 次未映射）、`drift.revise_required` 1、
+    `drift.revise` 1、`drift.human_required` 1、`drift.reproject` 1；构造链
+    未观察到漏触发。自然 fullruntime 三条终态轨迹中
+    `agent-longrun-four`、`agent-pap-six` 各 0 个 drift 事件；
+    `agent-pap-six-final` 有 1 个真实 `drift.warn`（人工编辑后 now 为空，
+    人工设回 now=T3 恢复，属真实未映射不是误报）；自然 REVISE/HUMAN 为 0，
+    样本很小，不能估计总体频率。完整链是构造触发 + 真实模型执行，不是自然
+    三档随机触发；reviewer 关闭是隔离变量。证据
+    `acceptance/t19-natural-2027-01-01/`。
   - 规模：M。依赖：T15-R6/R7 的触发语义。
 - [x] **V11-T20-INDEP · T20 独立 holdout / reviewer 对比** ✅ 2027-01-01
   - 只增加由人工确认标签的新 holdout；不按模型输出改 expected，不把 R2 T2 重新塞回主 corpus。
@@ -1132,13 +1148,22 @@ pitfall: 8/4/16/4 在 T5 失败、32/4 在 T6 失败，可能混入模型波动�
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2 不改；真实模型实验不入离线门禁；T24 长期校准仍可另立任务，不由此单次结果改阈值。
 -->
 
+<!-- handoff
+step: v11-t19-natural-2027-01-01
+progress: 真实 questioner/planner/executor + 真实 O3 gates、reviewer 关闭的 agent-longrun 4 任务 fullruntime；人工 plan 写盘/审批构造 WARN→REVISE→HUMAN→reproject→恢复。4/4 done、41 tests passed、19 calls、tokens 274406/111886、weighted 5,868,706、errors=0；构造事件 3 WARN（1 目标变更+2 未映射）、1 REVISE、1 HUMAN、1 reproject，均按预期无漏触发。自然 fullruntime：agent-longrun-four、agent-pap-six 0 drift；agent-pap-six-final 1 个真实 WARN（人工编辑 now 为空，设回 now=T3 恢复，真实未映射非误报）；自然 REVISE/HUMAN 为 0，样本小。证据 acceptance/t19-natural-2027-01-01/。
+decision: 完成 V11-T19-NATURAL：构造真实 runtime 三档完整链并恢复；reviewer 关闭以隔离变量；不把构造链包装成自然三档随机触发；保留 0 drift 基线和真实 agent-pap-six-final WARN。
+why: 真实模型 questioner/planner/executor 与 gates 参与，人工只做 plan 变更/审批/重立项，非确定性 stub；T19 事件可审计且恢复后 41 tests passed。
+pitfall: 完整 WARN/REVISE/HUMAN 链是人工构造触发，不是自然频率；自然样本只有 3 条终态轨迹、1 个 WARN、0 REVISE/HUMAN，不足估计误报/漏报率；reviewer 关闭；需要后续更长真实轨迹与 HITL 样本；不改 accepted A/B/C/T20 expected。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2 不改；真实模型实验不入离线门禁；T19-NATURAL 完成不宣称 T19 长期自然频率已证明。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**376 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**377 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1156,6 +1181,14 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
   auto/model/independent 的 21-case 多轮波动报告；expected/主 corpus 不改，
   默认 reviewer 仍 `auto`。证据 `acceptance/t20-21case-indep-2027-01-01/`、
   `docs/T20_CHECKPOINT_QFP.md`。
+- V11-T24-REAL2（2027-01-01）：补 agent-pap 6 任务 8/2 vs 4/2 重复、新阈值
+  8/4/16/4/32/4，以及 agent-longrun 新 6 任务集与 24 archive entry 压力轨迹；
+  默认 historian 8/2 不改。证据 `acceptance/t24-*2027-01-01/`。
+- V11-T19-NATURAL（2027-01-01）：真实 fullruntime（real questioner/planner/
+  executor + gates，reviewer off）构造 WARN→REVISE→HUMAN→reproject→恢复完整
+  链；4/4 done、41 tests passed；构造链 3 WARN/1 REVISE/1 HUMAN；自然
+  `agent-pap-six-final` 另有 1 个真实 WARN。证据
+  `acceptance/t19-natural-2027-01-01/`。
 - T15 真实长任务稳定性修复（2026-12-30）：截断预算重试/半截响应不执行、
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务
