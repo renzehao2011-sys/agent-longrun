@@ -958,8 +958,19 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
     两组均 6/6 done、pytest 0、errors=0；8/2 run2 18 calls / weighted 2,704,396，
     4/2 run2 22 calls / weighted 3,274,773；两次样本合并均值 8/2 20.0 calls /
     3,305,596、4/2 24.5 calls / 4,768,429.5，方向仍是 8/2 更低成本、两组都
-    完成。默认 8/2 不动。仍缺新的真实项目/独立任务集、压力窗口，以及
-    agent-pap 的 2/1、16/4 重复；本项保持进行中。
+    完成。
+  - 新阈值探索（用户 2027-01-01 要求，不再只重复旧阈值）：agent-pap 6 任务
+    补 8/4、16/4、32/4 各 1 次，均 6/6；8/4 23 calls / weighted 3,690,005
+    （2 次 compaction/2 historian），16/4 15 calls / 2,709,349（0/0），32/4
+    22 calls / 4,258,853（0/0）；本快照 16/4、32/4 未达到 min_entries=16，
+    实际都未压缩。agent-longrun 4 任务补 8/4、32/4 各 1 次，均 4/4；8/4
+    12 calls / 2,467,111（1 次 compaction），32/4 14 calls / 3,809,648
+    （0/0）；既有 8/2 3/3、均值 weighted 3,889,098，16/4 既有 2/3（1 次
+    `E_OUTPUT_TRUNCATED`）。所有新阈值仍是每项目 n=1，默认 8/2 不动；
+    V11-T24-REAL2 仍缺新真实项目/独立任务集、压力窗口、新阈值重复和
+    agent-pap 2/1；保持进行中。证据
+    `acceptance/t24-agent-pap-thresholds-2027-01-01/`、
+    `acceptance/t24-real-thresholds-2027-01-01/`。
   - 规模：M–L（真实模型成本）。依赖：无（长期监控）。
 - [ ] **V11-T9-NATURAL · T9 真实项目自然触发**
   - 构造有真实歧义的任务，尽量使用真实 questioner 提问与真实 planner（不靠受控 gap 才进入第二轮），验证两轮以上或执行期再次澄清。
@@ -1091,13 +1102,22 @@ pitfall: 同一快照重复，不是新项目/新任务集；模型随机性仍�
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2 不改，T24-REAL2 仍未完成。
 -->
 
+<!-- handoff
+step: v11-t24-new-thresholds-2027-01-01
+progress: 按用户要求探索新 historian 阈值 8/4、16/4、32/4，对比 8/2。agent-pap 6 任务：8/4 6/6、23 calls/weighted 3,690,005、2 compaction/2 historian；16/4 6/6、15/2,709,349、0/0；32/4 6/6、22/4,258,853、0/0。agent-longrun 4 任务：8/4 4/4、12/2,467,111、1/1；32/4 4/4、14/3,809,648、0/0；既有 8/2 3/3 均值 3,889,098，16/4 既有 2/3（一次 E_OUTPUT_TRUNCATED）。两个快照上 16/4 与 32/4 都未达到 min_entries（archive 8/12 条），实际都未压缩；新阈值每个项目 n=1，模型波动大，不能据此改默认。默认 historian 8/2 保持；证据 acceptance/t24-agent-pap-thresholds-2027-01-01/、acceptance/t24-real-thresholds-2027-01-01/。V11-T24-REAL2 仍缺新真实项目/压力窗口、重复和 agent-pap 2/1，保持进行中。
+decision: 只做新阈值探索，不因单次更低成本改默认；16/4 在 agent-pap 偏低但在 agent-longrun 既有 2/3，需更多重复；8/4 两项目都完成但 n=1；32/4 两项目均无压缩、成本不低；8/2 保持。
+why: 用户明确要求不要只重复已测阈值；新阈值能暴露 keep_entries=4 下的压缩行为与模型波动；但每个新阈值 n=1，远不足以改默认。
+pitfall: 16/4 与 32/4 在这两个小任务集上 archive 条目不足 16，压缩路径不可区分；8/4 agent-pap 触发 2 次 compaction 而 agent-longrun 1 次，成本方向不一致；16/4 有一次历史失败不能忽略；真实模型实验不入离线门禁；不改 accepted A/B/C/T20 expected。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 8/2 不改；V11-T24-REAL2 仍需新真实项目/压力窗口与重复。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**373 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**375 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；

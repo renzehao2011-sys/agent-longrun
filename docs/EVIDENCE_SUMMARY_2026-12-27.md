@@ -161,6 +161,18 @@ calls、weighted 6,262,086/3,274,773（均值 4,768,429.5）；8/2 两次都更�
 成本，默认 8/2 保持不变。证据：
 [acceptance/t24-agent-pap-threshold-repeat-2027-01-01/](../acceptance/t24-agent-pap-threshold-repeat-2027-01-01/README.md)。
 
+2027-01-01 T24 新阈值探索（8/4、16/4、32/4 vs 8/2）：
+- agent-pap 6 任务：8/4 6/6、weighted 3,690,005；16/4 6/6、2,709,349；
+  32/4 6/6、4,258,853；8/2 既有 2 次均值 3,305,596。16/4、32/4 在该快照
+  未达到 min_entries=16，均 0 compaction/0 historian；8/4 触发 2 次 compaction。
+- agent-longrun 4 任务：8/4 4/4、2,467,111（1 compaction）；32/4 4/4、
+  3,809,648（0 compaction）；既有 8/2 3/3 均值 3,889,098，16/4 既有 2/3
+  （一次截断失败）。16/4、32/4 在该快照也未触发压缩。
+- 新阈值每项目 n=1，结果不足以改默认 historian 8/2；仍需新真实项目/压力窗口
+  与更多重复。证据：
+  [acceptance/t24-agent-pap-thresholds-2027-01-01/](../acceptance/t24-agent-pap-thresholds-2027-01-01/README.md)、
+  [acceptance/t24-real-thresholds-2027-01-01/](../acceptance/t24-real-thresholds-2027-01-01/README.md)。
+
 2026-12-31 T19 目标偏离三档验收：真实 T15Driver/PlanStore/GoalDriftMonitor
 下 WARN 继续、连续 3 步未映射 REVISE 阻断并恢复、两次审批 done_when 变更
 HUMAN 停机并 reproject 均通过；真实 full runtime 两条轨迹 0 drift 误报。
@@ -211,7 +223,7 @@ errors=0；剩余失败为 real_c_mod3_before_test 漏 test-evidence 2/3。首�
 
 ```bash
 cd /root/workspace/pap-longrun
-./run.sh                       # 373 passed
+./run.sh                       # 375 passed
 cd /root/workspace/error-dataset
 ./run.sh                       # 68 entries, index synced
 ```

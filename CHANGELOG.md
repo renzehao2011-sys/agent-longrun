@@ -34,12 +34,18 @@
   修 tool reviewer 增加“轮次用尽后一次无工具最终报告机会”后重跑，auto 与
   independent 在两个节点都 PROCEED、0 findings（失败现场保留在
   `attempt1-max-turns/`）。V11-O4-INDEP 机制完成，但默认仍为 `auto`，切换需
-  另立证据/用户确认。`./run.sh` 当前 **373 passed**。
+  另立证据/用户确认。`./run.sh` 当前 **375 passed**。
 - T24 agent-pap 6 任务补 8/2 vs 4/2 第 2 次重复采样（2027-01-01）：两组均
   6/6 done；8/2 两次 22/18 calls、weighted 3,906,796/2,704,396，4/2 两次
   27/22 calls、weighted 6,262,086/3,274,773，8/2 仍更低成本；n=2 仍小，
   V11-T24-REAL2 继续跟进，默认 historian 8/2 不改。证据
   `acceptance/t24-agent-pap-threshold-repeat-2027-01-01/`。
+- T24 新阈值探索（2027-01-01）：agent-pap 6 任务补 8/4、16/4、32/4 各 1 次
+  （均 6/6；8/4 触发 2 次 compaction，16/4/32/4 未达 min_entries=16 均 0
+  compaction）；agent-longrun 4 任务补 8/4、32/4 各 1 次（均 4/4；8/4 1 次
+  compaction、32/4 0 次）。新阈值每项目 n=1，默认 historian 8/2 保持；
+  证据 `acceptance/t24-agent-pap-thresholds-2027-01-01/`、
+  `acceptance/t24-real-thresholds-2027-01-01/`。
 
 ## [v1.0] - 2027-01-01
 

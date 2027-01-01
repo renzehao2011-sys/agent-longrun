@@ -22,7 +22,7 @@
 | 项目 | 状态 |
 |---|---|
 | 发布 | **v1.0**，2027-01-01，tag `v1.0` 指向 `c52edd9` |
-| 离线门禁 | **373 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
+| 离线门禁 | **375 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
 | 真实项目验收 | **T15/官方 R2 通过**：agent-longrun `d70e62a` 4/4 done、4/4 O4 PROCEED、41 tests；agent-pap `eb61947` 经审查驱动返工后 6/6 done、最新 O4 全 PROCEED、54 tests；用户 2027-01-01 确认 |
 | 审查基线 | **T20 21-case** 基线收口：auto 62/63、model 61/63；假阳性 0/36、action 63/63 |
 | 默认执行栈 | `core/` 自有核心，`executor_role` / text、reviewer `auto`、planner/reviewer `json_object`、historian `8/2`、`max_turns=12` |
@@ -30,7 +30,7 @@
 
 > [!NOTE]
 > v1.0 的结论来自仓库中已固定、可复核的真实模型证据。真实模型实验不进入
-> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 373 passed）。
+> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 375 passed）。
 
 ## 为什么做这个
 
@@ -135,7 +135,7 @@ T7 上下文栈贯穿执行阶段：观察结果写入 ContextArchive，按 pres
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # 离线测试，不调用真实模型；当前 373 passed
+./run.sh                    # 离线测试，不调用真实模型；当前 375 passed
 ```
 
 离线门禁只覆盖代码测试与文档链接检查，不会调用真实模型、QFP 或长任务。
