@@ -964,10 +964,16 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   - 记录真实触发频率和误报/漏报；继续保留真实 full runtime 0 drift 基线。
   - 完成标准：至少一条真实触发链的完整证据；不把确定性 stub 验收替代真实观察。
   - 规模：M。依赖：T15-R6/R7 的触发语义。
-- [ ] **V11-T20-INDEP · T20 独立 holdout / reviewer 对比**
+- [x] **V11-T20-INDEP · T20 独立 holdout / reviewer 对比** ✅ 2027-01-01
   - 只增加由人工确认标签的新 holdout；不按模型输出改 expected，不把 R2 T2 重新塞回主 corpus。
   - 可结合 V11-O4-INDEP 对比独立 reviewer 与 auto/model；记录 known variance，而不是追求单次 100%。
   - 完成标准：新增语料有独立来源/人工标签，或形成多轮波动报告。
+  - 进度（2027-01-01）：未新增 holdout（没有独立来源且经人工确认的新标签；
+    R2 T2 保持移出）；用 independent 21-case ×3 repeats 与 auto/model 基线
+    形成多轮波动报告：完整匹配 auto 62/63、model 61/63、independent 61/63；
+    假阳性均 0/36、action 均 63/63；known variance 保留。默认 reviewer 仍
+    `auto`，expected/主 corpus 不改；证据
+    `acceptance/t20-21case-indep-2027-01-01/`、`docs/T20_CHECKPOINT_QFP.md`。
   - 规模：M。依赖：独立 reviewer 可选。
 
 #### P3：可观测性/复跑体验
@@ -1060,6 +1066,15 @@ pitfall: 候选项不是承诺、未实现/未验收；HITL 默认关闭、长�
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；候选功能需另立设计/证据后再做。
 -->
 
+<!-- handoff
+step: v11-t20-indep-2027-01-01
+progress: 完成 V11-T20-INDEP 多轮波动报告：不新增 holdout（没有独立来源且经人工确认的新标签；R2 T2 继续保持移出）；用 independent 21-case×3 repeats（63 trials）与 2026-12-31 auto/model 基线并列：完整匹配 auto 62/63、model 61/63、independent 61/63；假阳性均 0/36、action 均 63/63；known variance 保留（auto C-before 漏 test-evidence 1 次；model R2 T1 漏 correctness + protocol severity 1 次；independent C-before 漏 test-evidence 2 次）。证据 acceptance/t20-21case-indep-2027-01-01/、docs/T20_CHECKPOINT_QFP.md；默认 reviewer 仍 auto，expected/主 corpus 未改。
+decision: 不为了凑新 holdout 改标签；使用现有多轮对比报告完成该项；T20 基线已收口口径不变。
+why: TODO 明确“新增人工确认语料或形成多轮波动报告”二选一；现有 21-case 标签已人工确认，independent 3 repeats 与 auto/model 基线足以记录 known variance；新 holdout 需独立来源/人工确认，当前没有。
+pitfall: independent 61/63 不能当 100% 或默认替换；known variance 保留；T20 evidence 在 forced-final fallback 前收集但 63 trials 未触发该路径；此报告是现有语料多轮对比，不是新 holdout，也不是 T15 整体验收。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；默认 reviewer 仍 auto；不把 R2 T2 塞回主 corpus。
+-->
+
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
@@ -1080,6 +1095,10 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
   `acceptance/v11-o4-indep-2027-01-01/`、
   `acceptance/t20-21case-indep-2027-01-01/`、
   `acceptance/v11-o4-indep-recheck-2027-01-01/`。
+- V11-T20-INDEP（2027-01-01）：未新增 holdout（R2 T2 保持移出），形成
+  auto/model/independent 的 21-case 多轮波动报告；expected/主 corpus 不改，
+  默认 reviewer 仍 `auto`。证据 `acceptance/t20-21case-indep-2027-01-01/`、
+  `docs/T20_CHECKPOINT_QFP.md`。
 - T15 真实长任务稳定性修复（2026-12-30）：截断预算重试/半截响应不执行、
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务

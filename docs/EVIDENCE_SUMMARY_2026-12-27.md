@@ -184,6 +184,11 @@ errors=0；剩余失败为 real_c_mod3_before_test 漏 test-evidence 2/3。首�
 重跑，auto 与 independent 均 PROCEED、0 findings（工作区未改）；证据：
 [acceptance/v11-o4-indep-recheck-2027-01-01/](../acceptance/v11-o4-indep-recheck-2027-01-01/README.md)。
 
+2027-01-01 V11-T20-INDEP 收口：不新增 holdout（没有新的独立来源/人工确认
+标签，R2 T2 保持移出），形成 auto/model/independent 的 21-case 多轮波动
+报告；expected 与主 corpus 未改，默认 reviewer 仍 `auto`。详见
+[docs/T20_CHECKPOINT_QFP.md](./T20_CHECKPOINT_QFP.md)。
+
 ## 仍未覆盖 / 不要误读
 
 - **不宣称** T19/T20 超过既有验收口径的整体通过、T15 整体长程验收、T24 阈值校准完成；

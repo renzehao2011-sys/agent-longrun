@@ -283,3 +283,28 @@ auto 74 calls（tokens 256739/150104，weighted 7,761,939），model 69 calls
 （假阳性 0、action 100%、完整匹配 ≥90%）收口：auto/model 均达标，剩余
 失败作为 known variance；不宣称 100%，不再扩题，不按模型当前输出改
 expected；T15/R2 正式人工验收仍单独挂 TODO。
+
+## 2027-01-01 V11-T20-INDEP：多轮波动报告（不新增 holdout）
+
+本轮**没有新增 holdout**：手上没有独立来源且经人工确认的新标签，R2 T2 继续
+保持在主 corpus 之外；也不按模型当前输出回填 expected。按 V11-T20-INDEP 的
+“或形成多轮波动报告”口径，用 V11-O4-INDEP 在现有 21-case × 3 repeats 的
+independent 结果与 2026-12-31 的 auto/model 基线合并记录：
+
+| reviewer | 完整匹配 | 假阳性 | action | 检出 | 定位召回 | 定位精确 | 严重度 | calls | tokens_in/out |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| auto（2026-12-31） | 62/63 | 0/36 | 63/63 | 26/27 | 29/30 | 29/29 | 17/18 | 74 | 256739/150104 |
+| model（2026-12-31） | 61/63 | 0/36 | 63/63 | 26/27 | 29/30 | 29/29 | 16/18 | 69 | 233975/134460 |
+| independent（2027-01-01） | 61/63 | 0/36 | 63/63 | 25/27 | 28/30 | 28/28 | 16/18 | 112 | 446252/148997 |
+
+known variance 保留：
+- auto 漏 `real_c_mod3_before_test` 的 `test-evidence` 1 次；
+- model 漏 `real_agent_pap_r2_t1_select_tools` 的 `correctness` 1 次，
+  `real_protocol_fenced_header_parser` 的 severity 报成 major/minor 1 次；
+- independent 漏 `real_c_mod3_before_test` 的 `test-evidence` 2 次。
+
+判断：independent 达到现有基线线（假阳性 0、action 100%、完整匹配 ≥90%），
+但完整匹配低于 auto，且成本更高；它仍是 opt-in，默认 reviewer 保持 `auto`。
+T20 主 corpus、expected 和 R2 T2 均不改。证据：
+`acceptance/t20-21case-indep-2027-01-01/`、
+`acceptance/t20-21case-2026-12-31/`。
