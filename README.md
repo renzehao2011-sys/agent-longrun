@@ -247,6 +247,7 @@ docs/                设计、协议、证据索引、待办和历史审计
 | [docs/TODO.md](./docs/TODO.md) | 待办、决策记录与交接 |
 | [docs/TTL_D13_DECISION.md](./docs/TTL_D13_DECISION.md) | D13/TTL 决策 |
 | [docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md) | 发布前离线门禁、版本、tag 与证据复核 |
+| [docs/DEERFLOW_REFERENCE.md](./docs/DEERFLOW_REFERENCE.md) | DeerFlow 2.0 参考笔记（机制借鉴与边界） |
 
 ## License
 

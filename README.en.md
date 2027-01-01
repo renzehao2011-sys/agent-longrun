@@ -250,6 +250,7 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 | [docs/TODO.md](./docs/TODO.md) | TODO, decisions, and handoff notes |
 | [docs/TTL_D13_DECISION.md](./docs/TTL_D13_DECISION.md) | D13/TTL decision |
 | [docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md) | pre-release checks for offline gate, version, tags, and evidence |
+| [docs/DEERFLOW_REFERENCE.md](./docs/DEERFLOW_REFERENCE.md) | DeerFlow 2.0 reference notes (mechanisms and boundaries) |
 
 ## License
 

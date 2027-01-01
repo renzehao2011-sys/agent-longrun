@@ -16,6 +16,10 @@
   不重复打包、不消费 `pending_not_due`。新增 driver/checkpoint 集成测试与
   受控证据 `acceptance/v11-t15-r6-r7-2027-01-01/`。`./run.sh` 当前
   **357 passed**（含文档链接检查与 R6/R7 测试）。
+- 记录 DeerFlow 2.0 参考笔记 `docs/DEERFLOW_REFERENCE.md`：只借机制
+  （类型化 blocker/续跑控制、sub-agent 委派与 isolated/snapshot 上下文、证据
+  receipt、上下文回查、安全信任边界、累计消耗 vs 当前占用），不引入
+  LangGraph/deer-flow 依赖，不把模型 evaluator 当完成判定权威。
 
 ## [v1.0] - 2027-01-01
 

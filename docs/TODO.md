@@ -895,6 +895,20 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   - 在 T20 21-case 上对比 model / auto / 独立 reviewer 的完整匹配、假阳性、成本；在两条真实项目上做受控复核。
   - 完成标准：独立 reviewer 不能写工作区；协议校验和成本记账完整；对比证据入 `acceptance/`；默认切换需另立证据和用户确认。
   - 规模：L。依赖：V11-T15-R6/R7 的触发语义、CI 护栏。
+  - 参考输入（2027-01-01）：可借 DeerFlow 2.0 的 isolated context、只读工具
+    allowlist/denylist、结构化报告、evidence receipts 与 fail-closed；详见
+    `docs/DEERFLOW_REFERENCE.md`。仍先做接口/协议设计，不直接引入其依赖。
+
+#### 参考实现调研（2027-01-01）
+
+- [x] **REF-DEERFLOW-1 · DeerFlow 2.0 参考笔记** ✅ 2027-01-01
+  - 查看官方仓库 README、架构概览、Context/Goals、Sub-Agents 文档；记录可借鉴
+    机制、边界和与 TODO 的对应关系：`docs/DEERFLOW_REFERENCE.md`。
+  - 结论：只借机制不搬架构；V11-O4-INDEP 优先借独立上下文/只读工具/结构化
+    报告/receipt；T10 借委派净收益/上下文模式/委派台账/unknown outcome；
+    T22 借类型化 blocker + 无进展熔断，但完成判定仍由 done_when/gates/O4/人工
+    确认；V11-OBS-1/T7 借累计消耗与上下文占用分离、历史回查和授权新鲜度。
+  - 未引入 deer-flow/LangGraph 依赖，未改门禁；调研结论不是本仓验收证据。
 
 #### P2：真实项目/长程证据缺口
 
@@ -927,13 +941,14 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   - 规模：M。依赖：无。
 - [ ] **V11-OBS-1 · 运行摘要/成本视图**
   - 基于现有 `cost.jsonl`、`plan.events`、review queue，输出每次运行的一页摘要（steps/calls/weighted tokens/verdict/failures）；不新增费用估算模型，除非有数据。
+  - 参考输入：区分累计 spend 与当前上下文占用/预算比例，缺失用量记 unknown 而非 0（见 `docs/DEERFLOW_REFERENCE.md`）。
   - 完成标准：CLI/工具可重复生成摘要，不改变现有状态格式。
   - 规模：S–M。依赖：无。
 
 #### 后置/可选（不在本轮默认接入）
 
-- [ ] **V11-T22** · 全自动长程模式（显式 opt-in）：等独立 O4、T19/T20 稳定后再做；安全/保密/不可逆硬红线保留。
-- [ ] **V11-T10** · 并行子 agent：最后做，等成本/并发状态安全结论。
+- [ ] **V11-T22** · 全自动长程模式（显式 opt-in）：等独立 O4、T19/T20 稳定后再做；安全/保密/不可逆硬红线保留。可参考 DeerFlow 的类型化 blocker/续跑预算/无进展熔断，但 evaluator 不能作完成判定权威。
+- [ ] **V11-T10** · 并行子 agent：最后做，等成本/并发状态安全结论。先参考 DeerFlow 的委派净收益、isolated/snapshot 上下文、工具限制、持久委派台账与 unknown outcome 恢复语义。
 - [ ] **V11-T26** · 参考信息缺失时联网搜索：默认关闭/显式配置，需来源记录。
 - [ ] **V11-OUTPUT** · `STRUCTURED-OUTPUT-AB2` 剩余、`OUTPUT-TOOL-CALLING-2`、`OUTPUT-AB-C-REPORT5`。
 - [ ] **V11-DEFERRED** · T15-F1/F2/F3、T31-b3、T31-c10 等已登记 deferred 项。
@@ -970,6 +985,15 @@ decision: R6 采用缩小声明，不为 T15 补不存在的 commit/merge/error-
 why: 错误集 ERR-036 要求每个声明 trigger 可达或删除；T15 没有 git commit/merge 或 error promotion 事件，硬接会造新状态；O6 明确把 milestone/budget 列为 progress 条件，接在已有 progress 验收机制上语义一致且不增加默认成本。
 pitfall: R6 删除的 trigger 名称仍出现在历史 TODO/handoff 与 error-dataset ERR-036 原文中（历史记录不追改；ERR-036 未更新权威错误集）；R7 默认 runtime 未配置 decision_reviewer/进度阈值，因此默认真实运行不触发这些 progress 验收（这是避免回归的有意行为，不是不可达）；budget_exhausted 只在某步后观察到耗尽时触发，prepare 前已耗尽会在 run_step 开头直接返回且不产生 progress 包；受控证据不是真实模型验收。
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不碰 agent-pap/concurrency.json；独立 O4 reviewer 仍未做（V11-O4-INDEP 下一项）。
+-->
+
+<!-- handoff
+step: deerflow-reference-2027-01-01
+progress: 调研 DeerFlow 2.0 官方仓库 README/架构/Context/Sub-Agents 文档，记录 docs/DEERFLOW_REFERENCE.md；TODO 新增 REF-DEERFLOW-1，并在 V11-O4-INDEP/T10/T22/OBS-1 条目挂参考输入；README/README.en/Notebook 文档入口已加链接；未引入 deer-flow/LangGraph 依赖，未改代码/门禁。
+decision: 只借机制不搬产品架构；独立 O4 优先借 isolated context + 只读工具 allowlist/denylist + 结构化报告 + evidence receipts；T22 只借 typed blocker/无进展熔断/续跑预算，done_when/gates/O4/人工确认仍是完成判定权威；T10 先登记委派净收益/上下文模式/委派台账/unknown outcome 设计输入。
+why: DeerFlow 2.0 是通用 super-agent harness，本仓缺的是审查独立性、长程续跑可审计和上下文/成本观测；其 isolated/snapshot 上下文、工具限制、receipts、授权新鲜度和信任边界可直接映射到 V11-O4-INDEP/T7/T9/T10/T22/OBS-1。
+pitfall: DeerFlow 的 goal evaluator 是模型评估，不能当本仓完成判定或验收证据；其 LangGraph/DB/前端/IM/定时任务/MCP 产品面不直接移植；DeerFlow 2.0 与 1.x 代码不共用，引用时注明版本；参考笔记是设计输入，不是已实现项。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；不引入 deer-flow 依赖；不宣称参考笔记已落地为机制。
 -->
 
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
