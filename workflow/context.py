@@ -41,10 +41,6 @@ class ContextEntry:
     state: str = "live"                 # live | dropped | compacted
     key: str = ""                       # 路径 / claim id 等，供策略匹配
     pinned: bool = False                # 重要信息：不回收（仍可 compact）
-    user: str = ""
-    thread: str = ""
-    checkpoint: str = ""
-    retention_expired: bool = False
 
 
 @dataclass
@@ -56,9 +52,6 @@ class Compartment:
     created: int = 0
     facts: tuple[tuple[str, str], ...] = ()
     events: tuple[str, ...] = ()
-    user: str = ""
-    thread: str = ""
-    checkpoint: str = ""
 
 
 @dataclass(frozen=True)
@@ -100,7 +93,6 @@ class SearchHit:
     kind: str
     score: int
     snippet: str
-    authority: str = "history"
 
 
 @dataclass(frozen=True)
@@ -109,23 +101,6 @@ class SearchResult:
     hits: tuple[SearchHit, ...]
     omitted: tuple[str, ...]
     total: int
-    status: str = "ok"                  # ok | partially_expired
-    authority: str = "history"
-
-
-@dataclass(frozen=True)
-class RecallResult:
-    """Offset-based history read with explicit lifecycle status."""
-
-    pointer: str
-    status: str                         # ok | unavailable | partially_expired
-    text: str
-    offset: int
-    next_offset: int | None
-    total_chars: int
-    expired_entries: tuple[int, ...] = ()
-    authority: str = "history"
-    reason: str = ""
 
 
 def observation_levels(pointer: str, src: str) -> ObservationLevels:
@@ -184,30 +159,14 @@ def _snippet(text: str, terms: list[str], width: int = 120) -> str:
     return ("…" if start > 0 else "") + body + ("…" if end < len(text) else "")
 
 
-def _scope_matches(meta, user: str | None, thread: str | None,
-                   checkpoint: str | None) -> bool:
-    if user is not None and meta.user != user:
-        return False
-    if thread is not None and meta.thread != thread:
-        return False
-    if checkpoint is not None and meta.checkpoint != checkpoint:
-        return False
-    return True
-
-
 class ContextArchive:
     """只追加的原文 + 指针（E=条目，C=compartment）。
 
     所有回收/压缩都只改渲染；原文永远留在库里，按 id 可精确取回。
     """
 
-    def __init__(self, *, protected_tokens: int = DEFAULT_PROTECTED_TOKENS,
-                 retention_limit: int | None = None):
+    def __init__(self, *, protected_tokens: int = DEFAULT_PROTECTED_TOKENS):
         self.protected_tokens = max(0, int(protected_tokens))
-        self.retention_limit = (
-            None if retention_limit is None else int(retention_limit))
-        if self.retention_limit is not None and self.retention_limit < 0:
-            raise ValueError("retention_limit must be >= 0")
         self._entries: dict[int, ContextEntry] = {}
         self._compartments: dict[int, Compartment] = {}
         self._pending_reclaim: set[int] = set()
@@ -215,30 +174,15 @@ class ContextArchive:
         self._next_compartment = 1
 
     # ---- entries ---------------------------------------------------------
-    def add(self, kind: str, raw: str, *, importance: int = 0, key: str = "",
-            user: str = "", thread: str = "", checkpoint: str = "") -> int:
+    def add(self, kind: str, raw: str, *, importance: int = 0, key: str = "") -> int:
         if not isinstance(raw, str):
             raise TypeError("raw 必须是 str")
         eid = self._next_entry
         self._next_entry += 1
         self._entries[eid] = ContextEntry(
             id=eid, kind=kind, raw=raw, tokens=estimate_tokens(raw),
-            importance=int(importance), key=str(key),
-            user=str(user), thread=str(thread), checkpoint=str(checkpoint))
-        self._expire_over_limit()
+            importance=int(importance), key=str(key))
         return eid
-
-    def _expire_over_limit(self) -> None:
-        """Mark oldest retained entries expired when a retention cap is set."""
-        if self.retention_limit is None:
-            return
-        retained = sorted(
-            (entry for entry in self._entries.values()
-             if not entry.retention_expired),
-            key=lambda entry: entry.id,
-        )
-        for entry in retained[:max(0, len(retained) - self.retention_limit)]:
-            entry.retention_expired = True
 
     def pointer(self, eid: int) -> str:
         return f"§E{eid}§"
@@ -267,10 +211,8 @@ class ContextArchive:
         return "\n\n".join(parts)
 
     def add_observation(self, src: str, *, importance: int = 0,
-                        key: str = "", user: str = "", thread: str = "",
-                        checkpoint: str = "") -> ObservationLevels:
-        eid = self.add("observation", src, importance=importance, key=key,
-                       user=user, thread=thread, checkpoint=checkpoint)
+                        key: str = "") -> ObservationLevels:
+        eid = self.add("observation", src, importance=importance, key=key)
         return observation_levels(self.pointer(eid), src)
 
     def pin(self, refs) -> list[int]:
@@ -334,8 +276,6 @@ class ContextArchive:
                 continue
             seen.add(eid)
             e = self._entries[eid]
-            if e.retention_expired:
-                continue
             if e.state == "live" or e.id in force:
                 picked.append(e)
         if not picked:
@@ -372,13 +312,9 @@ class ContextArchive:
         """
         budget = self.protected_tokens if budget_tokens is None else max(0, int(budget_tokens))
         min_count = max(1, int(min_count))
-        out: set[int] = {
-            e.id for e in self._entries.values()
-            if e.pinned and not e.retention_expired
-        }
+        out: set[int] = {e.id for e in self._entries.values() if e.pinned}
         live = sorted((e for e in self._entries.values()
-                       if e.state == "live" and not e.pinned
-                       and not e.retention_expired),
+                       if e.state == "live" and not e.pinned),
                       key=lambda e: e.id, reverse=True)
         used = 0
         for i, entry in enumerate(live):
@@ -477,21 +413,13 @@ class ContextArchive:
         for t in TIERS:
             if not isinstance(tiers.get(t), str) or not tiers[t].strip():
                 raise ValueError(f"compartment 缺 {t} 摘要")
-        covered_entries = [self._entries[eid] for eid in ids]
-
-        def common_scope(attr: str) -> str:
-            values = {getattr(entry, attr) for entry in covered_entries}
-            return next(iter(values)) if len(values) == 1 else ""
-
         cid = self._next_compartment
         self._next_compartment += 1
         self._compartments[cid] = Compartment(
             id=cid, covered=ids, tiers=dict(tiers),
             importance=int(importance), created=int(created),
             facts=tuple((str(k), str(v)) for k, v in facts),
-            events=tuple(str(x) for x in events),
-            user=common_scope("user"), thread=common_scope("thread"),
-            checkpoint=common_scope("checkpoint"))
+            events=tuple(str(x) for x in events))
         for eid in ids:
             self._entries[eid].state = "compacted"
             self._pending_reclaim.discard(eid)
@@ -501,36 +429,20 @@ class ContextArchive:
         return [self._compartments[k] for k in sorted(self._compartments)]
 
     def search(self, query: str, *, limit: int = 8,
-               budget_tokens: int = 2000,
-               user: str | None = None, thread: str | None = None,
-               checkpoint: str | None = None) -> SearchResult:
+               budget_tokens: int = 2000) -> SearchResult:
         """短词/关键词检索（不向量、不依赖宿主 FTS）；结果只给 snippet 指针。"""
         terms = search_terms(query)
         if not terms:
             raise ValueError("search query 至少要有可检索词")
         raw: list[tuple[int, str, str, str]] = []
-        partially_expired = False
         for entry in self.entries():
-            if not _scope_matches(entry, user, thread, checkpoint):
-                continue
             hay = f"{entry.key}\n{entry.kind}\n{entry.raw}"
             score = _score(hay, terms)
             if score:
-                if entry.retention_expired:
-                    partially_expired = True
-                    continue
                 raw.append((score, self.pointer(entry.id), "entry",
                             _snippet(hay, terms)))
         for comp in self.compartments():
-            if not _scope_matches(comp, user, thread, checkpoint):
-                continue
-            if any(self._entries.get(eid) is None
-                   or self._entries[eid].retention_expired
-                   for eid in comp.covered):
-                partially_expired = True
-            keys = " ".join(
-                self._entries[eid].key for eid in comp.covered
-                if eid in self._entries)
+            keys = " ".join(self._entries[eid].key for eid in comp.covered)
             hay = "\n".join(list(comp.tiers.values()) + [keys,
                 *[f"{k} {v}" for k, v in comp.facts], *comp.events])
             score = _score(hay, terms)
@@ -549,110 +461,23 @@ class ContextArchive:
                 used += cost
             else:
                 omitted.append(pointer)
-        return SearchResult(
-            query, tuple(hits), tuple(omitted), len(raw),
-            status="partially_expired" if partially_expired else "ok",
-            authority="history")
-
-    def recall(self, ref, *, offset: int = 0, limit: int = 4000,
-               user: str | None = None, thread: str | None = None,
-               checkpoint: str | None = None) -> RecallResult:
-        """Read archived history with offset paging and lifecycle status.
-
-        Archive content is always historical (``authority="history"``); it is
-        not current user authorization.  Missing/out-of-scope/expired raw
-        content returns ``unavailable``; a compartment with only some covered
-        entries expired returns ``partially_expired`` with retained content.
-        """
-        offset = max(0, int(offset))
-        limit = max(1, int(limit))
-        try:
-            kind, ident = _parse_ref(ref)
-        except (TypeError, ValueError) as exc:
-            return RecallResult(
-                str(ref), "unavailable", "", offset, None, 0,
-                reason=str(exc))
-        expired: tuple[int, ...] = ()
-        if kind == "E":
-            entry = self._entries.get(ident)
-            if entry is None:
-                return RecallResult(
-                    str(ref), "unavailable", "", offset, None, 0,
-                    reason="entry is unavailable")
-            if not _scope_matches(entry, user, thread, checkpoint):
-                return RecallResult(
-                    str(ref), "unavailable", "", offset, None, 0,
-                    reason="scope mismatch")
-            if entry.retention_expired:
-                return RecallResult(
-                    str(ref), "unavailable", "", offset, None, 0,
-                    expired_entries=(entry.id,),
-                    reason="retention expired")
-            status = "ok"
-            raw = entry.raw
-        else:
-            comp = self._compartments.get(ident)
-            if comp is None:
-                return RecallResult(
-                    str(ref), "unavailable", "", offset, None, 0,
-                    reason="compartment is unavailable")
-            if not _scope_matches(comp, user, thread, checkpoint):
-                return RecallResult(
-                    str(ref), "unavailable", "", offset, None, 0,
-                    reason="scope mismatch")
-            covered = [
-                self._entries[eid] for eid in comp.covered
-                if eid in self._entries
-            ]
-            expired = tuple(
-                entry.id for entry in covered if entry.retention_expired)
-            retained = [
-                entry for entry in covered
-                if not entry.retention_expired
-                and _scope_matches(entry, user, thread, checkpoint)
-            ]
-            if not retained:
-                return RecallResult(
-                    str(ref), "unavailable", "", offset, None, 0,
-                    expired_entries=expired,
-                    reason="all covered entries expired or unavailable")
-            raw = "\n\n".join(
-                f"§E{entry.id}§ {entry.kind}\n{entry.raw}"
-                for entry in retained)
-            status = "partially_expired" if expired else "ok"
-        total = len(raw)
-        text = raw[offset:offset + limit]
-        next_offset = (
-            offset + len(text) if offset + len(text) < total else None)
-        return RecallResult(
-            str(ref), status, text, offset, next_offset, total,
-            expired_entries=expired, authority="history")
-
-    def read(self, ref, **kwargs) -> RecallResult:
-        """Alias for :meth:`recall`."""
-        return self.recall(ref, **kwargs)
+        return SearchResult(query, tuple(hits), tuple(omitted), len(raw))
 
     # ---- serialization ---------------------------------------------------
     def to_dict(self) -> dict:
         return {
             "schema_version": SCHEMA_VERSION,
             "protected_tokens": self.protected_tokens,
-            "retention_limit": self.retention_limit,
             "entries": [{
                 "id": e.id, "kind": e.kind, "raw": e.raw,
                 "importance": e.importance, "state": e.state,
                 "key": e.key, "pinned": e.pinned,
-                "user": e.user, "thread": e.thread,
-                "checkpoint": e.checkpoint,
-                "retention_expired": e.retention_expired,
             } for e in self.entries()],
             "compartments": [{
                 "id": c.id, "covered": list(c.covered), "tiers": dict(c.tiers),
                 "importance": c.importance, "created": c.created,
                 "facts": [[k, v] for k, v in c.facts],
                 "events": list(c.events),
-                "user": c.user, "thread": c.thread,
-                "checkpoint": c.checkpoint,
             } for c in self.compartments()],
             "pending_reclaim": sorted(self._pending_reclaim),
         }
@@ -663,10 +488,7 @@ class ContextArchive:
         if version != SCHEMA_VERSION:
             raise ValueError(
                 f"不支持的 context schema_version={version!r}（当前 {SCHEMA_VERSION}）")
-        out = cls(
-            protected_tokens=int(data.get("protected_tokens", DEFAULT_PROTECTED_TOKENS)),
-            retention_limit=data.get("retention_limit"),
-        )
+        out = cls(protected_tokens=int(data.get("protected_tokens", DEFAULT_PROTECTED_TOKENS)))
         for row in data.get("entries", []):
             eid = int(row["id"])
             raw = str(row["raw"])
@@ -676,11 +498,7 @@ class ContextArchive:
                 importance=int(row.get("importance", 0)),
                 state=str(row.get("state", "live")),
                 key=str(row.get("key", "")),
-                pinned=bool(row.get("pinned", False)),
-                user=str(row.get("user", "")),
-                thread=str(row.get("thread", "")),
-                checkpoint=str(row.get("checkpoint", "")),
-                retention_expired=bool(row.get("retention_expired", False)))
+                pinned=bool(row.get("pinned", False)))
             out._next_entry = max(out._next_entry, eid + 1)
         for row in data.get("compartments", []):
             cid = int(row["id"])
@@ -690,16 +508,12 @@ class ContextArchive:
                 importance=int(row.get("importance", 50)),
                 created=int(row.get("created", 0)),
                 facts=tuple((str(k), str(v)) for k, v in row.get("facts", [])),
-                events=tuple(str(x) for x in row.get("events", [])),
-                user=str(row.get("user", "")),
-                thread=str(row.get("thread", "")),
-                checkpoint=str(row.get("checkpoint", "")))
+                events=tuple(str(x) for x in row.get("events", [])))
             out._next_compartment = max(out._next_compartment, cid + 1)
         for eid in data.get("pending_reclaim", []):
             eid = int(eid)
             if eid in out._entries and out._entries[eid].state == "live":
                 out._pending_reclaim.add(eid)
-        out._expire_over_limit()
         return out
 
     def save(self, path: str | pathlib.Path) -> None:

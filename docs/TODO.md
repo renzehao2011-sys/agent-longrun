@@ -534,6 +534,15 @@ pitfall: v1.0 不是 100% 无波动；T24 长期校准仍有剩余；T20 有 kno
 constraint: 不改 accepted A/B/C；不移动已有 tag；真实模型实验不入离线门禁；后续改动另开提交/版本。
 -->
 
+<!-- handoff
+step: v1.1-release-2027-01-01
+progress: 用户决定 v1.1 只发核心优化、不纳入后续候选实验；已把文件判据/T7 recall/T22-HITL 保存在本地 wip/deerflow-candidates-2027-01-01 分支，在 main 上 revert a766714/12557dc/59d4490，恢复核心状态并更新 README/README.en/Notebook/CHANGELOG/发布清单到 v1.1；离线门禁 387 passed，准备创建 annotated tag v1.1 并推送 main+tag。
+decision: v1.1 只包含 T15-R6/R7、独立只读 O4 reviewer（opt-in）、P2 真实证据、P3 运行工具/摘要/OBS-RECEIPT 等核心优化；不包含文件判据/T7 archive 扩展/T22 HITL 候选；候选提交保留在 wip 分支，不用 force-push 改写公开历史。
+why: 用户要求不成熟候选先不推、先发核心优化 v1.1；revert 保持历史透明且不破坏已有 tag；核心版本与 tag/README/CHANGELOG 一致。
+pitfall: 候选提交仍在 main 历史中（已 revert，不在 v1.1 tree）；wip 分支是本地分支，未推送；后续恢复候选需重新评估/合并，不可把 v1.1 说成包含这些候选；不要移动 v1.0/v1.1 tag。
+constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；真实模型实验不入离线门禁；v1.1 不包含后续候选实验。
+-->
+
 ## 依赖顺序
 
 ```
@@ -827,6 +836,7 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | **REL-V0.9.5** | v0.9.5 发布 | ✅ 2026-12-30 | T15 真实长任务稳定性修复、agent-pap 6 任务与 agent-longrun 4 任务真实长轨迹、T24 真实阈值采样；离线门禁 333 passed；tag `v0.9.5` 指向 `e20fc17`。 |
 | **REL-V0.9.6** | v0.9.6 发布 | ✅ 2026-12-30 | reviewer 截断预算重试、T20 R2 候选与 QFP auto/model 复核、T20 候选标签口径与待选项记录；离线门禁 336 passed；tag `v0.9.6` 指向 `2f1e57e`。 |
 | **REL-V1.0** | v1.0 发布 | ✅ 2027-01-01 | T15/官方 R2 用户确认通过；T20 21-case 基线收口；T9/T19/T24 证据、T15 恢复边界修复纳入；离线门禁 350 passed；tag `v1.0` 指向发布提交。 |
+| **REL-V1.1** | v1.1 发布 | ✅ 2027-01-01 | 只发核心优化：T15-R6/R7、独立只读 O4 reviewer（opt-in）、T24/T9/T19 真实证据、运行工具/摘要/OBS-RECEIPT；候选文件判据/T7 recall/T22-HITL 回退并保存在 wip 分支；离线门禁 387 passed；tag `v1.1`。 |
 | **ERR-PAP-RESIDUAL** | agent-pap 中 ERR-019/020/021 的旧结论残留 | ✅ 2026-12-27 | agent-pap commit `2f6f4b1`：README/README.en/PARAM_SENSITIVITY/pap/llm.py 已清理旧结论并同步门禁 19、测试 496、金标 26；`MAX_BAD_RETRY` 仍待 D17 重测（已记入 ERR-020）。 |
 
 ### 当前未完成（精简，2027-01-01）
@@ -928,22 +938,11 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 
 #### 参考功能候选（DeerFlow 2.0，2027-01-01 记录，未排期）
 
-- [x] **V11-ACCEPT-FILE-CRITERIA · 声明式文件验收判据** ✅ 2027-01-01
+- [ ] **V11-ACCEPT-FILE-CRITERIA · 声明式文件验收判据**
   - 评估 DeerFlow 的 `file:... json-valid` / `json-keys` / `markdown-headings`
     一类文件判据，统一返回 `holds` / `does not hold` / `UNVERIFIED`；先用于
     T15 gates/`done_when` 或 T20 证据，证据不足必须显式 `UNVERIFIED`。
   - 先设计 + 离线验证；不改 accepted 夹具、不替代 pytest/人工验收。
-  - 进度（2027-01-01）：新增 `file_criteria.py`，支持
-    `file:<path> json-valid` / `json-keys:[...]` /
-    `markdown-headings:[...]`，统一返回 `holds` / `does not hold` /
-    `UNVERIFIED`；文件缺失、超 1,000,000 字节、非法 UTF-8、读取失败、路径越界
-    或判据语法错误均为 `UNVERIFIED`；内容不合法才是 `does not hold`。gate
-    可选 `file_criteria` 字段接入 `gate_adapter`（在隔离副本上评估；命令通过
-    但判据未验证时 gate status 为 `unverified`），不改无该字段 gate 的默认
-    行为。新增 `tools/check_file_criteria.py` CLI 与
-    `docs/FILE_CRITERIA.md`；离线测试
-    `tests/test_file_criteria.py` 5 条。未改 accepted 夹具，不替代
-    pytest/人工验收。
 - [x] **V11-OBS-RECEIPT · run delivery receipt 与工作区变更摘要** ✅ 2027-01-01
   - 为每次 run 生成终态回执（状态、done 任务、gates、reviews、变更文件、
     cost、缺失用量），终态前持久化、崩溃恢复幂等回填；增加 workspace 文件
@@ -961,35 +960,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
     completed、trace_id `run-1798815970459989634`、changed files 4、
     missing_usage 空；reviewer none 所以 review 无 verdict。新增
     `tests/test_run_receipt.py` 3 条与端到端证据守卫 1 条。
-- [x] **V11-T7-RECALL · ContextArchive 检索回读与生命周期边界** ✅ 2027-01-01
+- [ ] **V11-T7-RECALL · ContextArchive 检索回读与生命周期边界**
   - 给 T7 archive 增加 offset 回查/检索、user/thread/checkpoint scope、
     unavailable/partially_expired/retention 语义；T9 把历史回答和当前授权分开。
-  - 进度（2027-01-01）：`ContextArchive` 增加 `RecallResult`/`recall`/
-    `read`（offset/limit/next_offset/total_chars），条目和 compartment 的
-    user/thread/checkpoint scope；`search` 支持 scope 过滤并返回
-    `partially_expired`；`retention_limit` 可选上限会把最旧条目标成
-    `retention_expired`，recall 返回 unavailable/partially_expired，
-    select_window/protected_ids 不再选过期条目。archive 结果 `authority`
-    固定 `history`；`workflow.requirements.current_authorization` 只读当前
-    REQUIREMENTS，标记 `authority="current"`，历史回答不并入当前授权。新增
-    `docs/T7_RECALL.md` 与 `tests/test_context_recall.py` 4 条；schema 仍为 1
-    （新字段可选，旧 archive 可读），不改 accepted 夹具。
 - [ ] **V11-T10-DURABLE · 持久批次/委派恢复语义**
   - 并行子 agent 前先设计持久委派台账、依赖/lease、known-unknown 结果保守恢复、
     取消清理与每 run 上限；不自动重试结果不明的副作用。
-- [x] **V11-T22-HITL · 风险分级审批与精确操作授权** ✅ 2027-01-01
+- [ ] **V11-T22-HITL · 风险分级审批与精确操作授权**
   - 为 T22 设计 `Ask`/`Auto`/`Full`、独立的无工具风险审查、可撤销的精确操作
     授权、重启失效和无人值守不可等待；默认不启用，不改现有安全红线。
-  - 进度（2027-01-01）：新增 `hitl.py`：模式 `off`（默认）/`ask`/`auto`/`full`，
-    R0–R3 确定性风险分类（R3 硬红线含秘密/外部/不可逆/越界/未知，永不自动
-    通过）；`auto` 对 R1 调独立无工具风险审查，`full` 对 R1/R2 调审查，R2
-    在 `ask/auto` 仍需人工；`unattended` 需要人工时立即 blocked。授权绑定
-    `run_id+epoch+operation_hash`、一次性、TTL；支持 approve/reject/revoke/
-    amend；新 gate 轮换 epoch 使旧 pending/approved 全部失效；状态在
-    `<root>/hitl/`（run/state/journal，脱敏+截断+文件锁）。新增
-    `hitl_risk_reviewer.py` 严格 JSON 无工具审查、`t15_human.py hitl-*` CLI、
-    `human_queue` 展示、`docs/T22_HITL.md` 与 `tests/test_hitl.py` 9 条。本轮
-    不接当前 T15 executor、不做 T22 全自动状态机；默认 off 不创建状态。
 
 #### P2：真实项目/长程证据缺口
 
@@ -1256,40 +1235,13 @@ pitfall: driver 手动 run_step 路径不会写回执，需要 tools/run_receipt
 constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；回执写入不改变现有 plan/cost/review 格式。
 -->
 
-<!-- handoff
-step: v11-accept-file-criteria-2027-01-01
-progress: 新增 file_criteria.py：file:<path> json-valid / json-keys / markdown-headings，统一 holds / does not hold / UNVERIFIED；缺失、超 1MB、非法 UTF-8、读取失败、越界/越界 symlink、语法错均 UNVERIFIED；内容不合规才 does not hold。gate_adapter 增加可选 file_criteria（隔离副本评估；命令通过但 UNVERIFIED 时 gate status=unverified），不改无该字段 gate 行为；tools/check_file_criteria.py CLI 与 docs/FILE_CRITERIA.md；tests/test_file_criteria.py 5 条。离线门禁 392 passed。未改 accepted 夹具、不替代 pytest/人工。
-decision: 文件判据作为确定性三值检查接入可选 gate 字段；证据不足不给 pass；不改变现有 gate 默认路径；先设计+离线验证，不集成模型 evaluator。
-why: 文件大小/路径边界/UTF-8/JSON/Markdown 检查是确定性的，能把“证据不足”显式带入 O3/O4/T20；可选字段可向后兼容。
-pitfall: 文件判据不是完成判定权威，不能替代 pytest/人工验收；file_criteria 空列表的 gate 仍走原逻辑；当前不支持嵌套 JSON key/任意路径通配；parser 对路径空格与 YAML 语法有限制；gate 结果新增字段可能进入 reviewer JSON，但默认空元组；不改 accepted A/B/C。
-constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；文件判据不得替代 pytest/人工验收。
--->
-
-<!-- handoff
-step: v11-t7-recall-2027-01-01
-progress: ContextArchive 增加 RecallResult/recall/read（offset/limit/next_offset/total_chars）、条目/compartment 的 user/thread/checkpoint scope、search scope 过滤与 partially_expired 状态、可选 retention_limit（最旧条目标 retention_expired，recall unavailable/partially_expired，select_window/protected_ids 跳过）。archive 结果 authority 固定 history；workflow.requirements.current_authorization 只读当前 REQUIREMENTS 标记 authority=current，历史回答不并入当前授权。新增 docs/T7_RECALL.md 与 tests/test_context_recall.py 4 条；schema 仍 1（新字段可选，旧 archive 可读）；离线门禁 396 passed。
-decision: 历史回读走 offset + lifecycle 状态，scope 只做过滤不是认证；retention 过期保留原文审计但阻止回读；T9 当前授权只从 REQUIREMENTS 取，archive 永远标记 history。
-why: 满足 offset 回查、user/thread/checkpoint 绑定和 unavailable/partially_expired 语义；与旧 archive 兼容；防止把旧回答当新指令/当前授权。
-pitfall: 过期条目 raw 仍留档（审计用），bypass 需审计；scope 字段只是过滤，不是身份认证；search 对部分过期 compartment 仍可返回摘要并标 partially_expired；recall 对旧 archive 无 scope 字段条目使用空 scope；retention_limit 只有设置后才生效；不改 accepted A/B/C。
-constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；T9 不把 archive history 当当前授权。
--->
-
-<!-- handoff
-step: v11-t22-hitl-2027-01-01
-progress: 新增 hitl.py：默认 off、ask/auto/full；R0 只读、R1 可回滚写、R2 本地 verify 命令、R3 硬红线（秘密/外部/不可逆/越界/未知），R3 永不自动通过。独立无工具风险审查 hitl_risk_reviewer.py（严格 hitl-risk-review-v1 JSON，非法/空/异常 fail-closed，可挂 cost ledger）；auto 对 R1、full 对 R1/R2 自动审查，R2 在 ask/auto 仍需人工；unattended 需要人工立即 blocked。授权绑定 run_id+epoch+operation_hash，一次性、TTL、approve/reject/revoke/amend；新 gate 轮换 epoch 使旧 pending/approved 失效；状态在 hitl/（run/state/journal，脱敏、截断、文件锁）。扩展 t15_human.py hitl-* 与 human_queue 展示；docs/T22_HITL.md；tests/test_hitl.py 9 条；离线门禁 405 passed。本轮未改 T15 executor、未做 T22 全自动状态机。
-decision: 按已确认的 3 个默认执行：Full 仍强制独立风险审查且 R3 永不通过；重启轮换 epoch 使全部旧授权失效；先做可复用 HITL 内核+CLI+离线测试，T22 全自动接线放后续；默认 off 不创建 HITL 状态。
-why: 把风险审查与执行分离、按精确操作/一次性/TTL/epoch 授权，既能支持未来 T22 无人值守，也不改变现有 T15 默认安全路径。
-pitfall: 当前没有任何 T15/T22 runtime 调用 HitlGate，所以不是端到端操作审批验收；R1/R2/R3 分类只覆盖 file read/write/command verify 三类，未知工具默认 R3；风险审查是独立模型调用但未在真实模型下做质量/误判评估；hitl 状态含脱敏参数但审计 journal 仍可能含操作摘要；CLI 修改参数只生成新 pending，不自动执行；R3 不是人类可覆盖项。
-constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不移动已有 tag；不碰 agent-pap/concurrency.json；默认 historian 8/2、reviewer auto 不改；真实模型实验不入离线门禁；默认 HITL off，不改现有 T15 executor 路径；不把 HITL 审查当完成判定权威。
--->
-
 仍后置、不在当前主线：T19 整体验收、T15 整体长程验收、T24 长期阈值校准
 剩余（更多真实项目/压力窗口）、T15-F1/F2/F3、T31-b3、T31-c10；需要真实
 项目/人工确认。
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**405 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**387 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1327,16 +1279,6 @@ constraint: 不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不
   driver `run` 返回前持久化；`source.history/final.patch` 变更摘要、trace_id
   与缺失用量；真实 --real 复跑 4/4 done、20 calls、weighted 4,359,509，
   回执 completed；证据 `acceptance/v11-run-tool-real-2027-01-01/`。
-- V11-ACCEPT-FILE-CRITERIA（2027-01-01）：`file_criteria.py` 三值判据与
-  `gate_adapter` 可选 `file_criteria` 接线；未验证/证据不足显式 UNVERIFIED；
-  CLI `tools/check_file_criteria.py` 与设计文档；离线测试 5 条。
-- V11-T7-RECALL（2027-01-01）：`ContextArchive.recall/read` offset 分页、
-  scope 过滤、可选 retention_limit、unavailable/partially_expired；T9
-  `current_authorization` 与 archive history 分离；测试 4 条。
-- V11-T22-HITL（2027-01-01）：HITL 内核（off/ask/auto/full、R0–R3、
-  精确哈希+epoch 一次性授权、approve/reject/revoke/amend、TTL、重启失效、
-  无人值守快速阻断）、无工具风险审查适配器、`t15_human.py hitl-*` CLI 与
-  文档；默认 off，未接 T15 executor/T22 全自动；测试 9 条。
 - T15 真实长任务稳定性修复（2026-12-30）：截断预算重试/半截响应不执行、
   方法/常量编辑、协议解析容错、观察提示与 `max_turns=12`、密钥边界/传输
   重试；agent-pap 6 任务、agent-longrun 4 任务真实轨迹完成；T24 真实 4 任务

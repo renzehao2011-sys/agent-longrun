@@ -4,11 +4,11 @@
 
 [English](./README.en.md) ｜ 简体中文
 
-![Version](https://img.shields.io/badge/version-v1.0-2563eb)
+![Version](https://img.shields.io/badge/version-v1.1-2563eb)
 ![Offline gate](https://img.shields.io/badge/offline%20gate-372%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
-[![Notebook](https://img.shields.io/badge/notebook-v1.0%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
+[![Notebook](https://img.shields.io/badge/notebook-v1.1%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
 
 > **agent-longrun** 是一个面向长程软件任务的 Agent 工程实验项目：先把需求和
 > 验收判据问清楚，再生成可恢复的计划，在受限工作区里执行，经过门禁和检查点
@@ -17,20 +17,21 @@
 > 它不把“一次回答写得像代码”当作完成；**可追溯的计划状态、执行结果、审查
 > 记录和成本** 与代码本身同等重要。
 
-## v1.0 速览
+## v1.1 速览
 
 | 项目 | 状态 |
 |---|---|
-| 发布 | **v1.0**，2027-01-01，tag `v1.0` 指向 `c52edd9` |
-| 离线门禁 | **405 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
+| 发布 | **v1.1**，2027-01-01，tag `v1.1` |
+| 离线门禁 | **387 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
+| 本版范围 | 核心优化：T15-R6/R7、独立 O4 reviewer（opt-in）、P2 真实证据补齐、运行工具/摘要/OBS-RECEIPT；后续候选实验不纳入本版 |
 | 真实项目验收 | **T15/官方 R2 通过**：agent-longrun `d70e62a` 4/4 done、4/4 O4 PROCEED、41 tests；agent-pap `eb61947` 经审查驱动返工后 6/6 done、最新 O4 全 PROCEED、54 tests；用户 2027-01-01 确认 |
 | 审查基线 | **T20 21-case** 基线收口：auto 62/63、model 61/63；假阳性 0/36、action 63/63 |
 | 默认执行栈 | `core/` 自有核心，`executor_role` / text、reviewer `auto`、planner/reviewer `json_object`、historian `8/2`、`max_turns=12` |
 | 当前定位 | **不是通用的一键 Agent**；已知边界见[边界与未宣称](#边界与未宣称) |
 
 > [!NOTE]
-> v1.0 的结论来自仓库中已固定、可复核的真实模型证据。真实模型实验不进入
-> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 405 passed）。
+> v1.1 的结论来自仓库中已固定、可复核的真实模型证据。真实模型实验不进入
+> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 387 passed）。
 
 ## 为什么做这个
 
@@ -104,7 +105,10 @@ T7 上下文栈贯穿执行阶段：观察结果写入 ContextArchive，按 pres
 | **恢复与回滚** | pre/post 源码快照、review REVERT 回滚、kill -9 后从 plan + events 恢复 | 不是完整文件系统快照；复杂合并仍需人工 |
 | **成本与证据** | `cost.jsonl` 按 component/stage 记账；真实模型证据和离线门禁分离 | 真实模型结果不进入离线门禁 |
 
-## v1.0 重点结果
+## v1.1 重点结果
+
+v1.1 在 v1.0 基础上补齐 T15-R6/R7、独立只读 O4 reviewer（opt-in）、
+T24/T9/T19 真实证据和运行工具/摘要/回执；默认执行栈未变。
 
 | 验证 | 结果 | 证据 |
 |---|---|---|
@@ -114,6 +118,10 @@ T7 上下文栈贯穿执行阶段：观察结果写入 ContextArchive，按 pres
 | **T19 三档** | WARN 继续、连续 3 步未映射 REVISE 阻断并恢复、REVISE 后两次审批变更 HUMAN 停机并 reproject；真实 full runtime 两条轨迹 0 drift 误报 | [t19-goal-drift](./acceptance/t19-goal-drift-2026-12-31/README.md) |
 | **T24 阈值重复采样** | agent-longrun 4 任务四阈值各 3 次：8/2 3/3 且均值成本最低；4/2 3/3 更贵；16/4、2/1 各 2/3 有失败；agent-pap 6 任务 8/2 vs 4/2 均 6/6、8/2 成本更低 | [t24-real-repeats](./acceptance/t24-real-repeats-2026-12-31/README.md) / [agent-pap threshold](./acceptance/t24-agent-pap-threshold-2026-12-31/README.md) |
 | **T15 恢复边界修复** | 唯一 active 任务缺 `now` 时自动接续；source history 只记录实际 changed paths，避免后续无关文件导致 rollback 假冲突 | 4 条回归测试；`core/executor.py`、`t15_driver.py`、`goal_drift.py` |
+| **T15-R6/R7** | O4 触发收窄为 `marked_done` / `milestone`；DecisionGate 的 milestone/budget trigger 已接线；受控证据入仓 | [v11-t15-r6-r7](./acceptance/v11-t15-r6-r7-2027-01-01/README.md) |
+| **独立只读 O4 reviewer（opt-in）** | 独立进程、快照隔离、无凭据、失败/超时/非法报告 fail-closed；T20 21-case 61/63、假阳性 0/36；两条真实项目复核 auto/independent 均 PROCEED，默认仍 `auto` | [v11-o4-indep](./acceptance/v11-o4-indep-2027-01-01/README.md) / [recheck](./acceptance/v11-o4-indep-recheck-2027-01-01/README.md) |
+| **P2 真实证据补齐** | T24 新真实任务集与阈值压力轨迹；T9 真实项目自然两轮；T19 WARN→REVISE→HUMAN→reproject 触发链 | [T24](./acceptance/t24-real-newtasks-2027-01-01/README.md) / [T9](./acceptance/t9-natural-2027-01-01/README.md) / [T19](./acceptance/t19-natural-2027-01-01/README.md) |
+| **运行工具与回执** | `run_real_project` 默认 dry-run、显式 `--real`；`run_summary` 汇总 plan/cost/review/tests；`run.receipt.json` 记录终态/变更/trace；真实复跑 agent-longrun 4/4 done、20 calls、weighted 4,359,509 | [v11-run-tool-real](./acceptance/v11-run-tool-real-2027-01-01/README.md) |
 
 ## 更多验证与证据
 
@@ -135,7 +143,7 @@ T7 上下文栈贯穿执行阶段：观察结果写入 ContextArchive，按 pres
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # 离线测试，不调用真实模型；当前 405 passed
+./run.sh                    # 离线测试，不调用真实模型；当前 387 passed
 ```
 
 离线门禁只覆盖代码测试与文档链接检查，不会调用真实模型、QFP 或长任务。
@@ -172,15 +180,6 @@ python3 tools/run_summary.py /tmp/run --json
 # 真实运行结束会写 run.receipt.json；也可幂等回填
 python3 tools/run_receipt.py /tmp/run --json
 ```
-
-文件型验收判据（`holds` / `does not hold` / `UNVERIFIED`）见
-[docs/FILE_CRITERIA.md](docs/FILE_CRITERIA.md)。
-
-T7 历史回查、scope 与 retention 语义见
-[docs/T7_RECALL.md](docs/T7_RECALL.md)。
-
-HITL 模式、风险审查与精确操作授权见
-[docs/T22_HITL.md](docs/T22_HITL.md)。
 
 `t15_runtime.load_env_file()` 默认读取 `/root/.config/pap/.env`，也可用
 `AGENT_LONGRUN_ENV_FILE` / `PAP_ENV_FILE` 指定。单任务入口和参数：
@@ -243,7 +242,8 @@ docs/                设计、协议、证据索引、待办和历史审计
 
 ## 边界与未宣称
 
-- v1.0 已发布，但仍**不是通用的一键 Agent**。
+- v1.1 已发布，但仍**不是通用的一键 Agent**。
+- v1.1 是核心优化版本；后续实验性文件判据、T7 archive 扩展、T22 HITL 候选不纳入本版。
 - **已确认**：T15/官方 R2 完整 runtime 两条真实项目（用户 2027-01-01 确认）、T20 21-case 基线（known variance）、T9 真实多轮、T19 三档、T24 默认 8/2 真实阈值证据。
 - **仍未宣称**：T15 后置项（T22/T10/T26 等）；O4 独立进程 reviewer 的默认切换（T20 61/63 与真实项目复核已记录，当前仍 opt-in、默认 `auto`）；T24 更多真实项目、压力窗口长期校准；T20 100% 无波动。
 - T9 目前是自造小仓库的两轮真实验收，多轮 planner 使用受控脚本，不等于真实项目长轨迹自然触发；historian 默认 8/2 有真实重复样本但仍需长期监控。
@@ -255,7 +255,7 @@ docs/                设计、协议、证据索引、待办和历史审计
 
 ## 版本与相关仓库
 
-- 当前版本：**v1.0**（2027-01-01，tag `v1.0`），完整发行历史见 [CHANGELOG.md](./CHANGELOG.md)。
+- 当前版本：**v1.1**（2027-01-01，tag `v1.1`），完整发行历史见 [CHANGELOG.md](./CHANGELOG.md)。
 - 本仓：`core/`、`workflow/` 与长程工作流编排。
 - [agent-pap](https://github.com/renzehao2011-sys/agent-pap)：历史协议核心/优化研究，已冻结为外部参考，不是本仓运行时依赖。
 - [error-dataset](https://github.com/renzehao2011-sys/error-dataset)：错误档案原文；合并需独立审查 + 人工审批。
@@ -264,7 +264,7 @@ docs/                设计、协议、证据索引、待办和历史审计
 
 | 文档 | 内容 |
 |---|---|
-| [CHANGELOG.md](./CHANGELOG.md) | v0.9–v1.0 发行说明 |
+| [CHANGELOG.md](./CHANGELOG.md) | v0.9–v1.1 发行说明 |
 | [notebooks/agent-longrun-v1-overview.ipynb](./notebooks/agent-longrun-v1-overview.ipynb) | 项目介绍 Notebook（GitHub 直接渲染，只读） |
 | [docs/DESIGN.md](./docs/DESIGN.md) | 工作流设计 |
 | [docs/T31D_CORE.md](./docs/T31D_CORE.md) | 自有核心设计 |

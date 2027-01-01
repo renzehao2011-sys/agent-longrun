@@ -1,6 +1,10 @@
 # 变更记录
 
-## [Unreleased]
+## [v1.1] - 2027-01-01
+
+主题：**核心优化与证据补齐**——工程护栏、T15-R6/R7、独立只读 O4
+reviewer（opt-in）、T24/T9/T19 真实证据、运行工具/摘要/OBS-RECEIPT。
+后续候选实验（实验性文件判据、T7 archive 扩展、T22 HITL）不纳入本版。
 
 - 工程护栏：新增 `.github/workflows/ci.yml`（Python 3.12、安装
   `requirements.txt`、运行离线 `./run.sh`，push/PR 触发）；新增
@@ -8,7 +12,7 @@
   README.en.md、CHANGELOG、docs、notebooks 的相对链接与本地标题锚点）；
   新增 `docs/RELEASE_CHECKLIST.md`。push 后 GitHub Actions 首次失败暴露
   两个 evidence manifest 依赖未入库 `app.db`，已修复（`a240483`），Actions
-  随后通过；未发布新 tag，v1.0 tag 不移动。
+  随后通过；当时未发布新 tag，v1.0 tag 不移动。
 - 完成 T15-R6/R7（2027-01-01）：O4 触发范围收窄为 `marked_done` /
   `milestone`，删除 commit/merge/changed_goal/changed_deps/failures/budget/
   error/irreversible 等无 T15 事件的 trigger 声明；DecisionGate
@@ -34,7 +38,7 @@
   修 tool reviewer 增加“轮次用尽后一次无工具最终报告机会”后重跑，auto 与
   independent 在两个节点都 PROCEED、0 findings（失败现场保留在
   `attempt1-max-turns/`）。V11-O4-INDEP 机制完成，但默认仍为 `auto`，切换需
-  另立证据/用户确认。`./run.sh` 当前 **405 passed**。
+  另立证据/用户确认。`./run.sh` 当前 **387 passed**。
 - T24 agent-pap 6 任务补 8/2 vs 4/2 第 2 次重复采样（2027-01-01）：两组均
   6/6 done；8/2 两次 22/18 calls、weighted 3,906,796/2,704,396，4/2 两次
   27/22 calls、weighted 6,262,086/3,274,773，8/2 仍更低成本；n=2 仍小，
@@ -77,20 +81,9 @@
   `run_summary`/`run_real_project` 已并入回执。真实 `--real` 复跑
   agent-longrun 4 任务成功（4/4 done、20 calls、weighted 4,359,509，回执
   completed）；证据 `acceptance/v11-run-tool-real-2027-01-01/`。
-- V11-ACCEPT-FILE-CRITERIA（2027-01-01）：新增 `file_criteria.py` 支持
-  `json-valid` / `json-keys` / `markdown-headings`，统一
-  `holds`/`does not hold`/`UNVERIFIED`；gate_adapter 增加可选
-  `file_criteria` 接线，未知/证据不足不得当 pass；新增 CLI 与
-  `docs/FILE_CRITERIA.md`。未改 accepted 夹具、不替代 pytest/人工验收。
-- V11-T7-RECALL（2027-01-01）：`ContextArchive.recall/read` 增加 offset
-  分页、user/thread/checkpoint scope、可选 `retention_limit`、
-  `unavailable`/`partially_expired` 与 history authority；T9
-  `requirements.current_authorization` 只取当前 REQUIREMENTS。新增
-  `docs/T7_RECALL.md` 与 4 条测试；不改 accepted 夹具。
-- V11-T22-HITL（2027-01-01）：新增默认 off 的 HITL 操作审批内核
-  （ask/auto/full、R0–R3、无工具风险审查、精确哈希+epoch 授权、一次性/TTL/
-  撤销/重启失效、无人值守快速阻断）、`t15_human.py hitl-*` CLI 与文档；
-  当前未接入 T15 executor/T22 全自动，测试 9 条。
+
+发布状态：离线门禁 **387 passed**；tag `v1.1`；T15 后置项和后续候选实验
+不在本版范围。
 
 ## [v1.0] - 2027-01-01
 

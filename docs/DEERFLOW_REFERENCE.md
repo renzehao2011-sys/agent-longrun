@@ -131,9 +131,6 @@ DeerFlow 的 subagent 验收支持 `file:<path> json-valid`、
 “证据不足”作为显式状态进入 O4/T20 口径；先做少量通用判据，不替代 pytest/人工
 验收，也不改 accepted 夹具。
 
-本仓已按此启发实现 `file_criteria.py`、gate 可选 `file_criteria` 字段、CLI
-与 `docs/FILE_CRITERIA.md`；仍是离线/确定性检查。
-
 ### 2.8 HITL 工具审批：按操作授权，而不是永久授权
 
 DeerFlow 的审批有 `Ask` / `Auto` / `Full`：`Auto` 会先做一次独立的、无工具
@@ -145,11 +142,6 @@ DeerFlow 的审批有 `Ask` / `Auto` / `Full`：`Auto` 会先做一次独立的�
 **对本仓的启发**：T22 可参考“风险审查与执行分离、按操作授权、可撤销、重启
 失效、无人值守 fail-closed”；不要把“用户曾同意某个工具/项目”扩大成无限
 授权，也不要让无人值守模式用等待人工替代明确 BLOCK。
-
-本仓已实现 `hitl.py`（Ask/Auto/Full、R0–R3、精确哈希+epoch 授权、撤销/过期、
-重启失效、无人值守快速阻断）、`hitl_risk_reviewer.py` 无工具风险审查、
-`t15_human.py hitl-*` CLI 与 `docs/T22_HITL.md`；默认 off，尚未接入当前 T15
-executor 或 T22 全自动状态机。
 
 ### 2.9 持久批次与子 agent 的恢复语义
 
@@ -174,11 +166,6 @@ user/assistant/tool 过滤并按最新或相关性排序；读回按原文 4000 
 
 **对本仓的启发**：T7 的 archive 可以增加 offset 回查、scope 绑定和明确的
 unavailable/partially_expired 语义；T9 回填要把历史回答与当前授权分开。
-
-本仓已按此启发实现 `ContextArchive.recall/read`（offset + next_offset）、
-user/thread/checkpoint scope、可选 `retention_limit`、`unavailable`/
-`partially_expired` 状态，以及 `requirements.current_authorization` 的
-current 授权口径；详见 `docs/T7_RECALL.md`。
 
 ### 2.11 可选/更远的功能参考
 

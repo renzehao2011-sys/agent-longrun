@@ -4,11 +4,11 @@
 
 [简体中文](./README.md) ｜ English
 
-![Version](https://img.shields.io/badge/version-v1.0-2563eb)
+![Version](https://img.shields.io/badge/version-v1.1-2563eb)
 ![Offline gate](https://img.shields.io/badge/offline%20gate-372%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
-[![Notebook](https://img.shields.io/badge/notebook-v1.0%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
+[![Notebook](https://img.shields.io/badge/notebook-v1.1%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
 
 > **agent-longrun** is an experimental engineering project for long-horizon software tasks:
 > clarify requirements and acceptance criteria first, build a recoverable plan, execute in a
@@ -18,21 +18,22 @@
 > It does not treat “looks like code in one answer” as completion. **Traceable plan state,
 > execution results, review records, and cost** matter as much as the code itself.
 
-## v1.0 at a Glance
+## v1.1 at a Glance
 
 | Item | Status |
 |---|---|
-| Release | **v1.0**, 2027-01-01, tag `v1.0` -> `c52edd9` |
-| Offline gate | **405 passed** (`./run.sh`, no real model calls; includes document-link checks) |
+| Release | **v1.1**, 2027-01-01, tag `v1.1` |
+| Offline gate | **387 passed** (`./run.sh`, no real model calls; includes document-link checks) |
+| Scope | Core optimizations: T15-R6/R7, opt-in independent O4 reviewer, P2 real evidence, run tools/summary/OBS-RECEIPT; later candidate experiments are not part of this release |
 | Real-project acceptance | **T15 / official R2 accepted**: agent-longrun `d70e62a` 4/4 done, 4/4 O4 PROCEED, 41 tests; agent-pap `eb61947` 6/6 done after review-driven rework, latest O4 all PROCEED, 54 tests; user-confirmed 2027-01-01 |
 | Review baseline | **T20 21-case** baseline closed: auto 62/63, model 61/63; false positives 0/36, action 63/63 |
 | Default stack | self-owned `core/`, `executor_role` / text, reviewer `auto`, planner/reviewer `json_object`, historian `8/2`, `max_turns=12` |
 | Positioning | **not a general one-click agent**; see [Boundaries and non-claims](#boundaries-and-non-claims) |
 
 > [!NOTE]
-> v1.0 results come from fixed, reviewable real-model evidence in this repository.
+> v1.1 results come from fixed, reviewable real-model evidence in this repository.
 > Real-model experiments are not part of the offline gate; the offline gate runs only
-> this repository’s tests and document-link checks (currently 405 passed).
+> this repository’s tests and document-link checks (currently 387 passed).
 
 ## Why This Project
 
@@ -106,7 +107,11 @@ T7 spans the execution phase: observations enter ContextArchive, pressure reclai
 | **Recovery & rollback** | pre/post source snapshots, review REVERT rollback, recovery from plan + events after kill -9 | Not a full filesystem snapshot; complex merges still need humans |
 | **Cost & evidence** | `cost.jsonl` by component/stage; real-model evidence separated from the offline gate | Real-model results do not enter the offline gate |
 
-## v1.0 Highlights
+## v1.1 Highlights
+
+v1.1 adds T15-R6/R7 wiring, an opt-in independent read-only O4 reviewer,
+fresh T24/T9/T19 real evidence, run tools/summary, and run receipts on top of
+v1.0. Default runtime settings are unchanged.
 
 | Validation | Result | Evidence |
 |---|---|---|
@@ -116,6 +121,10 @@ T7 spans the execution phase: observations enter ContextArchive, pressure reclai
 | **T19 three levels** | WARN continues; 3 unmapped steps block at REVISE then recover; two approved done_when changes after REVISE enter HUMAN and reproject; real full-runtime runs had 0 drift false positives | [t19-goal-drift](./acceptance/t19-goal-drift-2026-12-31/README.md) |
 | **T24 threshold repeats** | agent-longrun 4 tasks, four thresholds × 3: 8/2 3/3 and lowest mean cost; 4/2 3/3 but costlier; 16/4 and 2/1 each 2/3; agent-pap 6 tasks both 6/6 for 8/2 vs 4/2, 8/2 cheaper | [t24-real-repeats](./acceptance/t24-real-repeats-2026-12-31/README.md) / [agent-pap threshold](./acceptance/t24-agent-pap-threshold-2026-12-31/README.md) |
 | **T15 recovery edge fixes** | unique active task without `now` now resumes automatically; source history records only actually changed paths, avoiding false rollback conflicts from unrelated later changes | 4 regression tests; `core/executor.py`, `t15_driver.py`, `goal_drift.py` |
+| **T15-R6/R7** | O4 triggers narrowed to `marked_done` / `milestone`; DecisionGate milestone/budget triggers wired; controlled evidence checked in | [v11-t15-r6-r7](./acceptance/v11-t15-r6-r7-2027-01-01/README.md) |
+| **Independent read-only O4 reviewer (opt-in)** | Separate process, snapshot isolation, no credentials, fail-closed on errors/timeouts/invalid reports; T20 21-case 61/63, false positives 0/36; two real-project rechecks PROCEED, default remains `auto` | [v11-o4-indep](./acceptance/v11-o4-indep-2027-01-01/README.md) / [recheck](./acceptance/v11-o4-indep-recheck-2027-01-01/README.md) |
+| **P2 real evidence** | T24 new real task set and threshold traces; T9 natural two-round clarification; T19 WARN→REVISE→HUMAN→reproject chain | [T24](./acceptance/t24-real-newtasks-2027-01-01/README.md) / [T9](./acceptance/t9-natural-2027-01-01/README.md) / [T19](./acceptance/t19-natural-2027-01-01/README.md) |
+| **Run tools and receipts** | `run_real_project` default dry-run, explicit `--real`; `run_summary`; `run.receipt.json` with terminal status/changes/trace; real rerun 4/4 done, 20 calls, weighted 4,359,509 | [v11-run-tool-real](./acceptance/v11-run-tool-real-2027-01-01/README.md) |
 
 ## More Verification and Evidence
 
@@ -138,7 +147,7 @@ Full index: [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-1
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # offline tests, no real model calls; currently 405 passed
+./run.sh                    # offline tests, no real model calls; currently 387 passed
 ```
 
 The offline gate covers code tests and document-link checks only; it does not call a real model, QFP, or long tasks.
@@ -175,9 +184,6 @@ python3 tools/run_summary.py /tmp/run --json
 # real runs write run.receipt.json; backfill is idempotent
 python3 tools/run_receipt.py /tmp/run --json
 ```
-
-Declarative file acceptance criteria (`holds` / `does not hold` / `UNVERIFIED`)
-are documented in [docs/FILE_CRITERIA.md](docs/FILE_CRITERIA.md).
 
 `t15_runtime.load_env_file()` reads `/root/.config/pap/.env` by default; override it
 with `AGENT_LONGRUN_ENV_FILE` / `PAP_ENV_FILE`. For single-task options:
@@ -240,7 +246,8 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 
 ## Boundaries and Non-Claims
 
-- v1.0 is released, but it is still **not a general one-click agent**.
+- v1.1 is released, but it is still **not a general one-click agent**.
+- v1.1 is a core-optimization release; later experimental file criteria, T7 archive extensions, and T22 HITL candidates are not included.
 - **Confirmed**: T15/official R2 full-runtime results on two real projects (user-confirmed 2027-01-01), T20 21-case baseline (known variance), T9 real multi-round, T19 three levels, T24 default 8/2 real-threshold evidence.
 - **Not yet claimed**: other T15 deferred items (T22/T10/T26, etc.); default switch for the opt-in independent-process O4 reviewer (T20 61/63 and two real-project rechecks recorded; `auto` remains default); broader real-project/pressure-window long-term calibration for T24; T20 100% stability.
 - T9 is currently a two-round real acceptance on a small synthetic repo with scripted multi-round planner(s); it is not a naturally triggered real-project trajectory. Historian default 8/2 has real repeat samples but still needs long-term monitoring.
@@ -252,7 +259,7 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 
 ## Version and Related Repositories
 
-- Current version: **v1.0** (2027-01-01, tag `v1.0`); full release history: [CHANGELOG.md](./CHANGELOG.md).
+- Current version: **v1.1** (2027-01-01, tag `v1.1`); full release history: [CHANGELOG.md](./CHANGELOG.md).
 - This repo: `core/`, `workflow/`, and long-horizon orchestration.
 - [agent-pap](https://github.com/renzehao2011-sys/agent-pap): historical protocol core/optimization research, frozen as external reference and not a runtime dependency.
 - [error-dataset](https://github.com/renzehao2011-sys/error-dataset): source error records; merges require independent review and human approval.
@@ -261,7 +268,7 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 
 | Document | Contents |
 |---|---|
-| [CHANGELOG.md](./CHANGELOG.md) | release notes for v0.9 through v1.0 |
+| [CHANGELOG.md](./CHANGELOG.md) | release notes for v0.9 through v1.1 |
 | [notebooks/agent-longrun-v1-overview.ipynb](./notebooks/agent-longrun-v1-overview.ipynb) | project overview Notebook (read-only, rendered by GitHub) |
 | [docs/DESIGN.md](./docs/DESIGN.md) | workflow design |
 | [docs/T31D_CORE.md](./docs/T31D_CORE.md) | own-core design |

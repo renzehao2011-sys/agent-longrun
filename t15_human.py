@@ -14,11 +14,6 @@
         [--goal "新目标"] [--done-when "判据1" --done-when "判据2"]
     python3 t15_human.py drift-reproject --root /path/to/repo \
         --reason "人工重新立项说明"
-    python3 t15_human.py hitl-list --root /path/to/repo
-    python3 t15_human.py hitl-approve --root /path/to/repo \
-        --id HITL-... --reason "已人工核对"
-    python3 t15_human.py hitl-revoke --root /path/to/repo \
-        --id HITL-... --reason "收回授权"
 """
 from __future__ import annotations
 
@@ -28,7 +23,6 @@ import pathlib
 import sys
 
 from gate_adapter import GateManifest
-from hitl import HitlError, HitlGate, HitlStore
 from human_queue import collect_human_items, render_human_items
 from plan_state import PlanStore
 from requirement_backfill import answer_assumed_requirement
@@ -83,76 +77,7 @@ def main(argv=None) -> int:
     reproject.add_argument("--root", required=True)
     reproject.add_argument("--reason", required=True)
 
-    hitl_list = sub.add_parser("hitl-list")
-    hitl_list.add_argument("--root", required=True)
-    hitl_list.add_argument("--json", action="store_true")
-
-    for name in ("hitl-approve", "hitl-reject", "hitl-revoke"):
-        child = sub.add_parser(name)
-        child.add_argument("--root", required=True)
-        child.add_argument("--id", required=True)
-        child.add_argument("--reason", default="")
-
-    hitl_modify = sub.add_parser("hitl-modify")
-    hitl_modify.add_argument("--root", required=True)
-    hitl_modify.add_argument("--id", required=True)
-    hitl_modify.add_argument("--params-json", default=None)
-    hitl_modify.add_argument("--scope-json", default=None)
-    hitl_modify.add_argument("--reason", default="")
-
     args = parser.parse_args(argv)
-    if args.command == "hitl-list":
-        store = HitlStore(args.root)
-        records = store.list_requests()
-        if args.json:
-            print(json.dumps(records, ensure_ascii=False, indent=2))
-        else:
-            for record in records:
-                print(
-                    f"{record.get('id')} [{record.get('status')}] "
-                    f"risk={record.get('risk')} kind={record.get('kind')} "
-                    f"params={record.get('params')} "
-                    f"reason={record.get('risk_reason', '')}")
-        return 0
-    if args.command in ("hitl-approve", "hitl-reject", "hitl-revoke"):
-        store = HitlStore(args.root)
-        try:
-            if args.command == "hitl-approve":
-                record = store.approve(
-                    args.id, actor="user", reason=args.reason)
-            elif args.command == "hitl-reject":
-                record = store.reject(
-                    args.id, actor="user", reason=args.reason)
-            else:
-                record = store.revoke(
-                    args.id, actor="user", reason=args.reason)
-        except HitlError as exc:
-            print(f"hitl action failed: {exc}", file=sys.stderr)
-            return 2
-        print(f"hitl {record.get('status')}: {record.get('id')}")
-        return 0
-    if args.command == "hitl-modify":
-        if args.params_json is None and args.scope_json is None:
-            parser.error("hitl-modify needs --params-json or --scope-json")
-        try:
-            params = (json.loads(args.params_json)
-                      if args.params_json is not None else None)
-            scope = (json.loads(args.scope_json)
-                     if args.scope_json is not None else None)
-            if params is not None and not isinstance(params, dict):
-                parser.error("--params-json must be a JSON object")
-            if scope is not None and not isinstance(scope, dict):
-                parser.error("--scope-json must be a JSON object")
-            gate = HitlGate.attach(args.root)
-            record = gate.amend(
-                args.id, params=params, scope=scope, reason=args.reason)
-        except (HitlError, json.JSONDecodeError) as exc:
-            print(f"hitl modify failed: {exc}", file=sys.stderr)
-            return 2
-        print(
-            f"hitl amended: {record.get('id')} "
-            f"status={record.get('status')} risk={record.get('risk')}")
-        return 0
     if args.command == "list":
         items = collect_human_items(args.root)
         if args.json:

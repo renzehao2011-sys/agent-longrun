@@ -6,7 +6,6 @@ import re
 from dataclasses import asdict, dataclass
 
 from decision_store import DecisionStore
-from hitl import HitlStore
 from review_queue import ReviewQueue
 
 
@@ -45,21 +44,6 @@ def _ask_items(root: pathlib.Path) -> tuple[HumanItem, ...]:
     return tuple(items)
 
 
-def _hitl_items(root: pathlib.Path) -> tuple[HumanItem, ...]:
-    store = HitlStore(root)
-    if not store.exists:
-        return ()
-    items = []
-    for record in store.pending_requests():
-        items.append(HumanItem(
-            kind="hitl", id=str(record.get("id")), title=(
-                f"{record.get('kind', '')} {record.get('risk', '')}".strip()),
-            status="pending",
-            detail=str(record.get("risk_reason", "")),
-        ))
-    return tuple(items)
-
-
 def collect_human_items(root: str | pathlib.Path) -> tuple[HumanItem, ...]:
     root_path = pathlib.Path(root)
     items: list[HumanItem] = []
@@ -84,7 +68,6 @@ def collect_human_items(root: str | pathlib.Path) -> tuple[HumanItem, ...]:
                 task_id="",
             ))
     items.extend(_ask_items(root_path))
-    items.extend(_hitl_items(root_path))
     return tuple(items)
 
 
@@ -94,8 +77,7 @@ def render_human_items(items: tuple[HumanItem, ...]) -> str:
     lines = []
     for kind, label in (("review", "Reviews"),
                         ("decision", "Decisions"),
-                        ("ask", "ASK_QUEUE"),
-                        ("hitl", "HITL approvals")):
+                        ("ask", "ASK_QUEUE")):
         group = [item for item in items if item.kind == kind]
         if not group:
             continue
