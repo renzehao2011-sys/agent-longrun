@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import pathlib
 import re
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from core import llm as core_llm
 from core.json_protocol import (
@@ -205,6 +205,7 @@ def make_step_executor(
     protocol_mode: str = "text",
     response_format: dict[str, Any] | None = None,
     protocol_hint: str | None = None,
+    authorize: Callable[[str, Mapping[str, Any]], None] | None = None,
 ) -> Callable[[StepRequest], StepOutcome]:
     """Build the own T15 executor.
 
@@ -281,7 +282,8 @@ def make_step_executor(
             task_text += f"\n\n当前目标文件内容（只读参考）：\n{context}"
 
         pre = _snapshot(root, writable)
-        worker = Worker(root, writable, deny_patterns=deny)
+        worker = Worker(
+            root, writable, deny_patterns=deny, authorize=authorize)
         archive_path = (
             pathlib.Path(context_archive_path)
             if context_archive_path is not None

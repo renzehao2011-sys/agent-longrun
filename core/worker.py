@@ -16,6 +16,7 @@ import subprocess
 import sys
 import textwrap
 from dataclasses import dataclass, field
+from typing import Any, Callable, Mapping
 
 import yaml
 
@@ -194,6 +195,7 @@ class Worker:
         anchor_min_lines: int = ANCHOR_MIN_LINES,
         max_detail_bytes: int = MAX_DETAIL_BYTES,
         big_file_lines: int = BIG_FILE_LINES,
+        authorize: Callable[[str, Mapping[str, Any]], None] | None = None,
     ) -> None:
         self.root = pathlib.Path(root).resolve()
         self.writable_patterns = tuple(str(p).replace("\\", "/") for p in writable_patterns)
@@ -201,6 +203,7 @@ class Worker:
         self.anchor_min_lines = anchor_min_lines
         self.max_detail_bytes = max_detail_bytes
         self.big_file_lines = big_file_lines
+        self.authorize = authorize
 
     # ── path checks ─────────────────────────────────────────────
 
@@ -219,6 +222,8 @@ class Worker:
         rel = self.rel(path)
         if not any(fnmatch.fnmatch(rel, pattern) for pattern in self.writable_patterns):
             raise PermissionError(f"{rel} 不在可写范围")
+        if self.authorize is not None:
+            self.authorize("file.write", {"path": rel})
         return rel
 
     # ── observe ─────────────────────────────────────────────────
@@ -545,9 +550,13 @@ class Worker:
         paths = [normalize_rel(path) for path in test_paths]
         if not paths:
             raise ValueError("verify 没有测试文件")
+        command = [
+            sys.executable, "-m", "pytest", *paths, "-q", "--no-header"]
+        if self.authorize is not None:
+            self.authorize("command.verify", {"command": list(command)})
         try:
             result = subprocess.run(
-                [sys.executable, "-m", "pytest", *paths, "-q", "--no-header"],
+                command,
                 cwd=self.root,
                 capture_output=True,
                 text=True,

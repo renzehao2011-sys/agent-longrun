@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-GATE-2` HITL 执行前切片（2027-01-02，wip 分支）：
+  `Worker`/`make_step_executor` 增加 authorize 回调，在 `file.write` 与
+  `command.verify` 副作用前调用；runtime 构造 `HitlGate(mode="off")`
+  预检，默认允许本地可逆写/测试、阻止 R3 硬红线；`hitl_shadow` 后置影子
+  记录保持独立；新增 Worker 写入/verify 未授权不产生副作用测试，
+  `./run.sh` 当前 **496 passed**。ask/auto/full 审批流程与不可逆来源统一
+  仍待后续。
 - 规划 P2 `PLAN-GATE-2` O4 部分（2027-01-02，wip 分支）：
   `checkpoint_review.ReviewTriggerInput` 恢复真实的 `irreversible` 触发
   （来源为开放 `reversibility=irreversible` 的 DecisionRecord）；driver 在

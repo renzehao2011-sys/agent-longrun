@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**494 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**496 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1541,7 +1541,11 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   （layer=irreversible、node_kind=irreversible_decision、
   trigger=irreversible），非 PROCEED 返回 review_blocked；T22 启用时
   跳过 driver O4 由 T22 独立 reviewer 去重；新增 O4 不可逆审查测试。
-  **仍缺**：HITL 执行前真实操作触发与不可逆来源统一。
+  **补**：`Worker`/`make_step_executor` 增加 authorize 回调；runtime 构造
+  执行前 `HitlGate(mode="off")`，在 `file.write` 与 `command.verify`
+  副作用前调用 `require`，默认 off 允许本地可逆写/测试、阻止 R3 硬红线；
+  worker 单测覆盖授权失败不写/不跑测试。**仍缺**：ask/auto/full 审批流程、
+  交互式人工批准与不可逆来源统一仍未接。
 - `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
   prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给
   compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；
@@ -1621,6 +1625,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-gate2-hitl-precheck-2027-01-02
+progress: 继续补齐 GATE-2 的 HITL 执行前第一切片：Worker 增加 authorize 回调并在 file.write/command.verify 副作用前调用；make_step_executor 透传 authorize；runtime 构造 HitlGate(mode="off")，默认允许本地可逆写/测试、阻止 R3 硬红线（denylist/未知命令/外部副作用等），hitl_shadow 后置影子记录保持独立；新增 Worker 写入/verify 未授权不产生副作用测试；./run.sh 496 passed（无真实模型）。
+decision: 执行前先接 off 模式的硬红线预检，不默认打开 ask/auto/full（避免没有交互/审批答案时把所有操作卡死）；不改变 hitl_shadow 语义；实际审批模式/交互与不可逆来源统一留后续；authorize 由 runtime 通过 HitlGate.require 代理，主进程 fail-closed。
+why: 让 HITL 从“后置 shadow 观察”推进到真实副作用前校验，默认安全且不破坏现有写/测试；保留既有 hitl_shadow 与 op 日志/证据契约。
+pitfall: 仍是 off 模式预检，只阻止 R3；ask/auto/full 审批与人工答案未接；不可逆判断仍靠 DecisionRecord/T22/O4 与 HITL R3 各自保护，尚未统一来源；authorize 在 Worker 层，不覆盖 core 之外的外部工具；测试离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
 
 <!-- handoff
 step: planning-p2-gate2-o4-irreversible-2027-01-02

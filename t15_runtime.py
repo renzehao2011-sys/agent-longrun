@@ -24,7 +24,7 @@ from core.system import DEFAULT_EXECUTOR_SLOT
 from cost_ledger import CostContext, CostLedger, tracked_call
 from decision_reviewer import make_model_decision_reviewer
 from gate_adapter import GateManifest
-from hitl import HitlGate, HitlPolicy
+from hitl import HitlGate, HitlPolicy, OperationRequest
 from plan_state import PlanStore
 from planner_adapter import make_initial_planner, make_short_planner
 from reviewer_adapter import make_model_reviewer
@@ -154,6 +154,19 @@ def build_t15_runtime(
     historian_name = historian_model or executor_name
     ledger = cost_ledger or CostLedger(root_path, run_id=run_id)
     context = CostContext()
+    execution_gate = HitlGate(
+        root_path, mode="off",
+        run_id=getattr(ledger, "run_id", run_id))
+
+    def authorize_operation(kind: str, params: Any) -> None:
+        outcome = execution_gate.require(OperationRequest(
+            kind=kind, params=dict(params), actor="executor",
+            run_id=execution_gate.run_id,
+            side_effect="local", reversible=True,
+        ))
+        if not outcome.allowed:
+            raise PermissionError(
+                f"HITL {outcome.risk} {outcome.status}: {outcome.reason}")
 
     def base_call(model_name, *, response_format=None):
         if call is not None:
@@ -208,7 +221,8 @@ def build_t15_runtime(
         historian_call=historian_call,
         historian_min_entries=historian_min_entries,
         historian_keep_entries=historian_keep_entries,
-        max_turns=max_turns)
+        max_turns=max_turns,
+        authorize=authorize_operation)
     if not use_reviewer:
         reviewer = None
     elif reviewer_kind == "model":

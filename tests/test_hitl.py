@@ -25,6 +25,7 @@ from human_queue import collect_human_items
 from plan_state import Plan, PlanStore, Task
 from t15_driver import StepOutcome, T15Driver
 from t15_runtime import build_t15_runtime
+from core.worker import Worker
 
 
 def _write(path="src/a.py"):
@@ -84,6 +85,41 @@ def test_risk_classification_fails_closed(tmp_path):
         tmp_path, _verify(("bash", "-c", "rm -rf .")), policy)[0] == "R3"
     assert classify_operation(
         tmp_path, _read(".env"), policy)[0] == "R3"
+
+
+def test_worker_authorize_blocks_write_before_side_effect(tmp_path):
+    path = tmp_path / "src" / "a.py"
+    path.parent.mkdir()
+    path.write_text("old\n", encoding="utf-8")
+    calls = []
+
+    def authorize(kind, params):
+        calls.append((kind, dict(params)))
+        raise PermissionError("HITL blocked")
+
+    worker = Worker(tmp_path, ["src/**"], authorize=authorize)
+    with pytest.raises(PermissionError, match="HITL blocked"):
+        worker.act("src/a.py", "new\n")
+    assert path.read_text(encoding="utf-8") == "old\n"
+    assert calls[0][0] == "file.write"
+    assert calls[0][1]["path"] == "src/a.py"
+
+
+def test_worker_authorize_blocks_verify_before_subprocess(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_a.py").write_text(
+        "def test_ok():\n    assert True\n", encoding="utf-8")
+    calls = []
+
+    def authorize(kind, params):
+        calls.append((kind, dict(params)))
+        raise PermissionError("HITL blocked")
+
+    worker = Worker(tmp_path, ["src/**"], authorize=authorize)
+    with pytest.raises(PermissionError, match="HITL blocked"):
+        worker.verify(["tests/test_a.py"])
+    assert calls[0][0] == "command.verify"
+    assert "pytest" in calls[0][1]["command"]
 
 
 def test_off_mode_is_noop_and_blocks_hard_redlines(tmp_path):
