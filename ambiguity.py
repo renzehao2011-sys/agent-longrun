@@ -6,6 +6,7 @@ classification and priority table lives in docs/AMBIGUITY_DECISION_MAP.md.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Mapping
 
@@ -94,6 +95,10 @@ AMBIGUITY_KINDS = (
     "boundary", "acceptance", "priority",
 )
 CHOICES = ("auto", "independent_reviewer", "human")
+GAP_CATEGORIES = (
+    "requirement", "goal", "path", "state", "boundary",
+    "acceptance", "priority", "other", "unspecified",
+)
 CONDITION_BY_KIND = {
     "goal": "ambiguity",
     "path": "ambiguity",
@@ -103,6 +108,44 @@ CONDITION_BY_KIND = {
     "acceptance": "ambiguity",
     "priority": "ambiguity",
 }
+
+
+@dataclass(frozen=True)
+class StructuredGap:
+    """A typed planning/clarification gap bound to a task/key node/acceptance."""
+
+    text: str
+    category: str = "unspecified"
+    key_node_ref: str = ""
+    acceptance: str = ""
+    task_id: str = ""
+    source: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.text.strip():
+            raise ValueError("structured gap text 不能为空")
+        if self.category not in GAP_CATEGORIES:
+            raise ValueError(
+                f"unknown gap category: {self.category!r}")
+        if self.key_node_ref and (
+                len(self.key_node_ref) > 64
+                or not re.fullmatch(r"[\w.-]+", self.key_node_ref)):
+            raise ValueError(
+                f"invalid gap key_node_ref: {self.key_node_ref!r}")
+        if self.task_id and (
+                len(self.task_id) > 64
+                or not re.fullmatch(r"[\w.-]+", self.task_id)):
+            raise ValueError(f"invalid gap task_id: {self.task_id!r}")
+
+    def to_dict(self) -> dict:
+        return {
+            "text": self.text,
+            "category": self.category,
+            "key_node_ref": self.key_node_ref,
+            "acceptance": self.acceptance,
+            "task_id": self.task_id,
+            "source": self.source,
+        }
 
 
 @dataclass(frozen=True)

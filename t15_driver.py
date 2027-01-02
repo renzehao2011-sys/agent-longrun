@@ -25,6 +25,7 @@ from ask_queue import (
     mark_resolution,
 )
 from ambiguity import (
+    StructuredGap,
     prepare_reason_type,
     replan_reason_type,
     run_reason_type,
@@ -120,6 +121,7 @@ class StepRecord:
     decisions: Mapping[str, str] | None = None
     reason: str = ""
     reason_type: str = ""
+    gap_details: tuple[StructuredGap, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.reason_type:
@@ -163,6 +165,7 @@ class ShortPlan:
     gaps: tuple[str, ...] = ()
     key_node_id: str = ""
     decisions: tuple[DecisionRecord, ...] = ()
+    gap_details: tuple[StructuredGap, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -172,6 +175,7 @@ class ReplanOutcome:
     gaps: tuple[str, ...] = ()
     reason: str = ""
     reason_type: str = ""
+    gap_details: tuple[StructuredGap, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.reason_type:
@@ -1554,6 +1558,14 @@ class T15Driver:
                 return StepRecord(
                     "needs_clarification", plan, task.id,
                     reason=clarify_reason,
+                    gap_details=(StructuredGap(
+                        text=clarify_reason,
+                        category="requirement",
+                        key_node_ref=task.key_node_id,
+                        acceptance=task.done_when,
+                        task_id=task.id,
+                        source="task_requirement",
+                    ),),
                 )
         active_plan = self._activate(plan, task)
         if active_plan != plan:
@@ -2305,13 +2317,15 @@ class T15Driver:
             base_reason = "short planner reported gaps: " + "; ".join(last_gaps)
             if round_no >= self._clarify_rounds:
                 return ReplanOutcome(
-                    "needs_clarification", plan, last_gaps, base_reason)
+                    "needs_clarification", plan, last_gaps, base_reason,
+                    gap_details=tuple(short.gap_details or ()))
             ok, clarify_reason = self._clarify_short_plan_gaps(
                 plan, last_gaps, round_no)
             if not ok:
                 return ReplanOutcome(
                     "needs_clarification", plan, last_gaps,
                     f"{base_reason}; clarify: {clarify_reason}",
+                    gap_details=tuple(short.gap_details or ()),
                 )
         assert short is not None
         if not short.tasks:

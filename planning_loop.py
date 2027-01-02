@@ -21,7 +21,7 @@ import pathlib
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Sequence
 
-from ambiguity import planning_reason_type
+from ambiguity import StructuredGap, planning_reason_type
 from decision_gate import DecisionRecord
 from plan_state import KeyNode, Task
 
@@ -49,6 +49,7 @@ class PlanDraft:
     blocked: tuple[str, ...] = ()
     parked: tuple[str, ...] = ()
     decisions: tuple[DecisionRecord, ...] = ()
+    gap_details: tuple[StructuredGap, ...] = ()
     tasks: tuple[Task, ...] = ()
 
 
@@ -124,6 +125,10 @@ def _draft_context(draft: PlanDraft) -> dict[str, Any]:
             for task in draft.tasks
         ],
         "gaps": list(draft.gaps),
+        "gap_details": [
+            gap.to_dict()
+            for gap in (getattr(draft, "gap_details", ()) or ())
+        ],
         "plan": draft.plan,
     }
 

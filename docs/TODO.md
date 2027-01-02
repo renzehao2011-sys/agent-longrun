@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**485 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**487 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1568,7 +1568,17 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   questioner/initial planner prompt 展示该上下文；新增元数据/去重/上下文
   测试；`./run.sh` → **485 passed**。**仍缺**：总提问预算、问题类别与
   T22/执行期 typed gap 的路由闭环（ASK-2）。
-- 仍未做（P2）：`PLAN-ASK-2`、HITL 执行前接线、
+- `PLAN-ASK-2`（部分完成）：新增 `StructuredGap`
+  （text/category/key_node_ref/acceptance/task_id/source）；`PlanDraft`/
+  `ShortPlan` 增加 `gap_details`，initial/short planner schema/prompt/解析
+  支持 `gap_details`（无 gaps 时由 details 文本派生 gaps）；planning context
+  带 `gap_details`；执行期 `needs_clarification` StepRecord 附带当前
+  task/key_node/done_when 绑定的 gap，T22 handoff 展示结构化缺口；
+  `ReplanOutcome.gap_details` 在 short gaps/澄清失败时保留；新增解析/上下文/
+  交接测试；`./run.sh` → **487 passed**。**仍缺**：总提问预算、gap 类型到
+  T22 auto decision 的按类型动作、short-plan gap 在 RunResult/T22 的完整
+  传递。
+- 仍未做（P2）：`PLAN-ASK-2` 剩余、HITL 执行前接线、
   `core.executor` 决策生产端、不可逆 O4/HITL 统一。
 
 ### 复核修正（按当前代码再核对）
@@ -1597,6 +1607,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-ask2-2027-01-02
+progress: 继续 P2，落地 PLAN-ASK-2 的结构化 gap 部分：ambiguity.py 增加 StructuredGap（text/category/key_node_ref/acceptance/task_id/source，校验类别与绑定 id）；PlanDraft/ShortPlan 增 gap_details；initial/short planner schema/prompt/解析支持 gap_details（缺少 gaps 文本时由 details 派生）；planning context 带 gap_details；driver 执行期 needs_clarification 返回带 task/key_node/acceptance 的结构化 gap；T22 handoff 展示结构化缺口；ReplanOutcome.gap_details 保留 short gaps/澄清失败；新增 planner gap 解析/T22 handoff/执行期 gap 测试；./run.sh 487 passed（无真实模型）。
+decision: ASK-2 先固定结构化 gap 数据形状并接入初始/中规划上下文、执行期 needs_clarification 与 T22 交接；保留旧 gaps 字符串兼容；不因 gap 类别新增未验证的自动动作，T22 仍按既有 stop/action 表工作，gap 类别先作为审查/路由元数据。
+why: 把“缺什么、影响哪个任务/关键节点/验收”显式结构化，减少文本 reason 依赖；为后续按 gap 类型路由 T22/自动决策提供基础，同时不破坏旧 planner/测试。
+pitfall: T22 auto decision 目前仍未按 gap category 分支（只展示和记录）；short-plan gap 在 RunResult 层仍未完整传递到 T22 handoff；总提问预算仍未实现；StructuredGap 的 key_node_ref/task_id 只做格式校验，不检查是否真实存在；所有测试离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；WINDOW-1 3/40/12000 prompt 上限按用户要求保留，后续真实实验再校准。
+-->
 
 <!-- handoff
 step: planning-p2-ask1-2027-01-02

@@ -136,6 +136,9 @@ def test_missing_requirement_anchor_blocks_execution(tmp_path):
     record = driver.run_step()
     assert record.status == "needs_clarification"
     assert "A9" in record.reason
+    gap = record.gap_details[0]
+    assert gap.category == "requirement"
+    assert gap.task_id == "T1"
     assert seen == []
 
 

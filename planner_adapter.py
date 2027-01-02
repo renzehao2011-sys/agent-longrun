@@ -13,6 +13,7 @@ from dataclasses import replace
 from typing import Any, Callable, Mapping, Sequence
 
 from core.llm import call as llm_call
+from ambiguity import StructuredGap
 from decision_gate import DecisionRecord, decision_from_dict
 from plan_state import KEY_NODE_STATUSES, KeyNode, Task
 from planning_loop import PlanDraft
@@ -66,6 +67,7 @@ INITIAL_SCHEMA = """{
   }],
   "current_key_node": "K1",
   "gaps": ["如果缺信息列缺口；没有则 []"],
+  "gap_details": [],
   "decisions": [],
   "plan": "给用户确认的计划说明"
 }"""
@@ -85,6 +87,7 @@ SHORT_SCHEMA = """{
   "blocked": [],
   "parked": [],
   "gaps": [],
+  "gap_details": [],
   "decisions": []
 }"""
 
@@ -136,6 +139,33 @@ def _decisions(raw: Any) -> tuple[DecisionRecord, ...]:
         seen.add(record.id)
         out.append(record)
     return tuple(out)
+
+
+def _gap_details(raw_details: Any, raw_gaps: Any) -> tuple[
+        tuple[str, ...], tuple[StructuredGap, ...]]:
+    gaps = tuple(str(item) for item in (raw_gaps or ()))
+    if raw_details is None:
+        return gaps, ()
+    if not isinstance(raw_details, list):
+        raise PlannerOutputError("gap_details must be a list")
+    details: list[StructuredGap] = []
+    for item in raw_details:
+        if not isinstance(item, Mapping):
+            raise PlannerOutputError("gap_detail must be an object")
+        try:
+            details.append(StructuredGap(
+                text=str(item.get("text", "")),
+                category=str(item.get("category", "unspecified") or "unspecified"),
+                key_node_ref=str(item.get("key_node_ref", "") or ""),
+                acceptance=str(item.get("acceptance", "") or ""),
+                task_id=str(item.get("task_id", "") or ""),
+                source=str(item.get("source", "") or ""),
+            ))
+        except ValueError as exc:
+            raise PlannerOutputError(str(exc)) from exc
+    if not gaps and details:
+        gaps = tuple(detail.text for detail in details)
+    return gaps, tuple(details)
 
 
 def _default_call(model: str) -> Callable[..., dict]:
@@ -278,6 +308,8 @@ def build_initial_prompt(task: str, root: str | pathlib.Path, *,
         "文件内容已经提供；不要因为“执行时需要再读取确认”而写 gaps——"
         "这种情况用读取任务覆盖即可。gaps 只放会影响验收目标/范围/用户决策、"
         "且仓库文件无法回答的信息。"
+        "缺少信息时优先把 gaps 写成同一事实的文本，并可用 gap_details 数组"
+        "提供 text/category/key_node_ref/acceptance/task_id 绑定。"
     )
 
 
@@ -363,7 +395,8 @@ def build_short_prompt(request: ShortPlanRequest) -> str:
         "输出 DecisionRecord 数组（格式同 Task 协议；没有就 []）；依赖决策的"
         "任务在 assumes 填 D<n>。"
         "如果已完成任务的证据已经覆盖当前目标、没有下一大步骤，"
-        "必须返回 tasks=[]；缺信息写 gaps。"
+        "必须返回 tasks=[]；缺信息写 gaps，并可用 gap_details 数组提供"
+        " text/category/key_node_ref/acceptance/task_id 绑定。"
     )
 
 
@@ -383,9 +416,11 @@ def parse_initial_plan(text: str) -> PlanDraft:
             raw.get("current_key_node"))
         budget = _initial_budget(raw.get("budget"), tasks)
         next_ids = _next_ids(raw.get("next"))
+        gaps, gap_details = _gap_details(
+            raw.get("gap_details"), raw.get("gaps"))
         return PlanDraft(
             plan=str(raw.get("plan", "")),
-            gaps=tuple(str(item) for item in (raw.get("gaps") or ())),
+            gaps=gaps,
             framework=str(raw.get("framework", "")),
             key_nodes=display_nodes,
             key_node_specs=node_specs,
@@ -402,6 +437,7 @@ def parse_initial_plan(text: str) -> PlanDraft:
             parked=tuple(str(item) for item in (raw.get("parked") or ())),
             tasks=tasks,
             decisions=_decisions(raw.get("decisions")),
+            gap_details=gap_details,
         )
     except (TypeError, ValueError) as exc:
         raise PlannerOutputError(str(exc)) from exc
@@ -545,6 +581,8 @@ def parse_short_plan(text: str,
         tasks = tuple(
             _normalize_done_when(task, done_when)
             for task in _tasks(raw.get("tasks") or []))
+        gaps, gap_details = _gap_details(
+            raw.get("gap_details"), raw.get("gaps"))
         return ShortPlan(
             tasks=tasks,
             big_step=str(raw.get("big_step", "")),
@@ -552,9 +590,10 @@ def parse_short_plan(text: str,
             next=_next_ids(raw.get("next")),
             blocked=tuple(str(item) for item in (raw.get("blocked") or ())),
             parked=tuple(str(item) for item in (raw.get("parked") or ())),
-            gaps=tuple(str(item) for item in (raw.get("gaps") or ())),
+            gaps=gaps,
             key_node_id=str(raw.get("key_node_id", "") or "").strip(),
             decisions=_decisions(raw.get("decisions")),
+            gap_details=gap_details,
         )
     except (TypeError, ValueError) as exc:
         raise PlannerOutputError(str(exc)) from exc

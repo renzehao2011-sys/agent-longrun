@@ -6,13 +6,14 @@ import json
 import pytest
 
 import t15_cli
+from ambiguity import StructuredGap
 from cost_ledger import CostContext, CostLedger
 from decision_gate import DecisionRecord, Option, ReworkEstimate
 from gate_adapter import GateManifest
 from goal_drift import DriftPolicy, GoalDriftMonitor
 from plan_state import Plan, PlanStore, Task
 from runtime_log import RuntimeLog
-from t15_driver import StepOutcome, T15Driver
+from t15_driver import StepOutcome, StepRecord, T15Driver
 from t15_runtime import build_t15_runtime
 from t22_fullauto import (
     DECISION_PROTOCOL,
@@ -229,6 +230,30 @@ def test_handoff_includes_structured_ambiguity_views(tmp_path):
     assert "歧义路由" in content
     assert "route=review" in content
     assert "ambiguity-subagent-v1" in content
+
+
+def test_handoff_shows_structured_gap_details(tmp_path):
+    store, saved = _seed(
+        tmp_path, goal="finish",
+        tasks=(Task("T1", title="wire api", status="pending",
+                    verify="pytest tests/test_a.py", done_when="D1"),))
+    driver = _driver(tmp_path, store)
+    record = StepRecord(
+        "needs_clarification", saved, reason="missing answer",
+        gap_details=(StructuredGap(
+            text="API 版本未确认",
+            category="acceptance",
+            key_node_ref="K1",
+            acceptance="D1",
+            task_id="T1",
+        ),),
+    )
+    document = MarkdownHandoffBuilder(tmp_path).build(
+        driver, cycle_id="T22-gap", status="needs_clarification",
+        reason="missing answer", plan=saved, record=record)
+    assert "结构化缺口" in document.content
+    assert "API 版本未确认" in document.content
+    assert "key_node_ref=K1" in document.content
 
 
 def test_independent_auto_reviewer_runs_in_child_and_attests_no_tools(tmp_path):

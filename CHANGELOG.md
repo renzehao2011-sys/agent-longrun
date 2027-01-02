@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-ASK-2`（部分完成，2027-01-02，wip 分支）：新增
+  `StructuredGap`（text/category/key_node_ref/acceptance/task_id/source），
+  `PlanDraft`/`ShortPlan` 增加 `gap_details`，initial/short planner
+  schema/prompt/解析支持 gap_details（无 gaps 文本时由 details 派生）；
+  planning context 带 gap_details；执行期 needs_clarification 附
+  task/key_node/acceptance 绑定 gap；T22 handoff 展示结构化缺口；
+  ReplanOutcome 保留 short gaps 的 gap_details；新增解析/交接/执行期测试，
+  `./run.sh` 当前 **487 passed**。总提问预算与 gap 类型到 T22 auto decision
+  的按类型动作仍待后续。
 - 规划 P2 `PLAN-ASK-1`（部分完成，2027-01-02，wip 分支）：问题元数据
   `category`/`key_node_ref` 校验并写入 REQUIREMENTS/ASK_QUEUE；field 单字段
   名约束；同轮/已有问题规范化去重并复用 A 编号；initial planning 向

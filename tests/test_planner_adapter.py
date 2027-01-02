@@ -262,6 +262,35 @@ def test_initial_prompt_includes_structured_context(tmp_path):
     assert '"id": "T1"' in prompt
 
 
+def test_planner_parses_structured_gap_details():
+    payload = {
+        "plan": "P", "plan_id": "P1", "goal": "g",
+        "done_when": ["D1"], "framework": "F",
+        "tasks": [{
+            "id": "T1", "title": "t", "done_when": "D1",
+        }],
+        "gap_details": [{
+            "text": "验收是否要求负数？",
+            "category": "acceptance",
+            "key_node_ref": "K1",
+            "acceptance": "D1",
+            "task_id": "T1",
+        }],
+    }
+    draft = parse_initial_plan(json.dumps(payload))
+    assert draft.gaps == ("验收是否要求负数？",)
+    gap = draft.gap_details[0]
+    assert gap.category == "acceptance"
+    assert gap.key_node_ref == "K1"
+    assert gap.acceptance == "D1"
+    short = parse_short_plan(json.dumps({
+        "tasks": [], "gaps": [],
+        "gap_details": [{"text": "缺验收", "category": "acceptance"}],
+    }))
+    assert short.gaps == ("缺验收",)
+    assert short.gap_details[0].category == "acceptance"
+
+
 def test_short_planner_retries_one_bad_json(tmp_path):
     calls = []
     request = ShortPlanRequest(

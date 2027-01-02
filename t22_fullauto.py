@@ -421,6 +421,17 @@ class MarkdownHandoffBuilder:
         else:
             lines.append("- 关键节点：legacy（plan 未持久化 key_nodes）")
         lines.append(f"- 当前停止状态：`{status}`；原因：{_clip(reason, 800)}")
+        gap_details = getattr(record, "gap_details", ()) or ()
+        if gap_details:
+            lines.append("- 结构化缺口：")
+            for gap in gap_details:
+                lines.append(
+                    "  - " + _clip(
+                        str(getattr(gap, "text", gap)), 400)
+                    + f"；category={getattr(gap, 'category', '')}"
+                    + f"；key_node_ref={getattr(gap, 'key_node_ref', '')}"
+                    + f"；acceptance={getattr(gap, 'acceptance', '')}"
+                    + f"；task_id={getattr(gap, 'task_id', '')}")
         drift = _read_json(pathlib.Path(driver.root) / "drift.state.json")
         if isinstance(drift, Mapping):
             lines.append(
