@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import tempfile
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
@@ -45,6 +46,7 @@ class Task:
     requirement_refs: tuple[str, ...] = ()
     done_when: str = ""
     key_node_id: str = ""
+    assumes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -174,6 +176,12 @@ def validate_plan(plan: Plan) -> Plan:
                 f"{task.id}: 没有 key_nodes 时 key_node_id 必须为空")
         if task.status == "done" and not task.evidence:
             raise PlanValidationError(f"{task.id}: done 必须有 evidence")
+        if len(set(task.assumes)) != len(task.assumes):
+            raise PlanValidationError(f"{task.id}: assumes 不能重复")
+        for ref in task.assumes:
+            if not isinstance(ref, str) or not re.fullmatch(r"D\d+", ref):
+                raise PlanValidationError(
+                    f"{task.id}: assumes 必须是 D<n> 决策 id：{ref!r}")
         tasks[task.id] = task
 
     for task in plan.tasks:
@@ -227,14 +235,14 @@ def render_plan(plan: Plan) -> str:
     yaml_text = yaml.safe_dump(
         front, allow_unicode=True, sort_keys=False, default_flow_style=False)
     rows = [
-        "| id | status | parent | hard_deps | soft_deps | verify | evidence | requirement_refs | done_when | title | key_node |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
+        "| id | status | parent | hard_deps | soft_deps | verify | evidence | requirement_refs | done_when | title | key_node | assumes |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for task in plan.tasks:
         rows.append("| " + " | ".join(_cell(value) for value in (
             task.id, task.status, task.parent, task.hard_deps, task.soft_deps,
             task.verify, task.evidence, task.requirement_refs,
-            task.done_when, task.title, task.key_node_id,
+            task.done_when, task.title, task.key_node_id, task.assumes,
         )) + " |")
     body = "\n".join(rows)
     if plan.key_nodes:
@@ -285,6 +293,7 @@ def parse_plan(text: str) -> Plan:
                 requirement_refs=_tuple(item.get("requirement_refs")),
                 done_when=item.get("done_when", ""),
                 key_node_id=str(item.get("key_node_id", "") or ""),
+                assumes=_tuple(item.get("assumes")),
             )
             for item in (front.get("tasks") or ())
         )

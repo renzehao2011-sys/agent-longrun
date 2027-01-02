@@ -1,0 +1,200 @@
+"""PLAN-DECISION-1: planner decisions, assumes, runtime guard and basis."""
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+
+import pytest
+
+from decision_gate import (
+    BasisRef,
+    DecisionRecord,
+    Option,
+)
+from decision_rework import apply_decision_rework
+from gate_adapter import GateManifest
+from plan_state import Plan, PlanStore, Task
+from planner_adapter import PlannerOutputError, parse_initial_plan
+from planning_loop import PlanDraft
+from t15_driver import StepOutcome, T15Driver
+
+
+@dataclass
+class FakeClarify:
+    ok: bool = True
+    ir: dict = field(default_factory=lambda: {
+        "ambiguity": [], "requirements": {}})
+    reason: str = ""
+    asked: tuple[str, ...] = ()
+    reused: tuple[str, ...] = ()
+    assumed: tuple[str, ...] = ()
+    missing: tuple[str, ...] = ()
+
+
+def _decision(**overrides):
+    data = dict(
+        id="D1",
+        title="选择实现路径",
+        question="走 A 还是 B？",
+        options=(Option("A", "路径 A"), Option("B", "路径 B")),
+        recommendation="A",
+        impact="high",
+        mode="blocking",
+        reversibility="local",
+    )
+    data.update(overrides)
+    return DecisionRecord(**data)
+
+
+def _draft(decision=None, assumes=("D1",)):
+    return PlanDraft(
+        plan="P1", plan_id="P1", goal="g",
+        done_when=("D1",), framework="F", budget={"rounds": 2},
+        tasks=(Task("T1", status="pending", done_when="D1",
+                    verify="pytest -q", assumes=tuple(assumes)),),
+        decisions=(decision,) if decision is not None else (),
+    )
+
+
+def _prepare(driver, draft):
+    return driver.prepare(
+        "g",
+        questioner=lambda task, root, *, plan="", gaps=None: [],
+        clarifier=lambda *args, **kwargs: FakeClarify(),
+        planner=lambda task, root, *, plan, gaps, round_no, clarification: draft,
+        confirm=lambda draft: True,
+    )
+
+
+def test_planner_parses_decisions_and_assumes():
+    payload = {
+        "plan": "P", "plan_id": "P1", "goal": "g",
+        "done_when": ["D1"], "framework": "F",
+        "tasks": [{
+            "id": "T1", "title": "t", "done_when": "D1",
+            "assumes": ["D1"],
+        }],
+        "decisions": [{
+            "id": "D1", "title": "选 A/B", "question": "哪个？",
+            "options": [
+                {"id": "A", "summary": "A"}, {"id": "B", "summary": "B"},
+            ],
+            "recommendation": "A", "mode": "batchable",
+        }],
+    }
+    draft = parse_initial_plan(json.dumps(payload))
+    assert draft.tasks[0].assumes == ("D1",)
+    assert draft.decisions[0].id == "D1"
+    with pytest.raises(PlannerOutputError, match="assumes 必须是 D<n>"):
+        parse_initial_plan(json.dumps({
+            **payload,
+            "tasks": [{"id": "T1", "done_when": "D1", "assumes": ["A1"]}],
+        }))
+
+
+def test_prepare_persists_planner_decisions_and_assumes(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        decision_reviewer=lambda package: {"D1": "A"},
+    )
+    assert _prepare(driver, _draft(_decision())).status == "ready"
+    plan = store.load()
+    assert plan.tasks[0].assumes == ("D1",)
+    assert [record.id for record in driver.decision_queue.records] == ["D1"]
+    decisions_data = json.loads(
+        (tmp_path / "decisions.json").read_text(encoding="utf-8"))
+    assert decisions_data["decisions"][0]["id"] == "D1"
+    assert any(event.kind == "decision.proposed"
+               for event in store.events())
+    record = driver.run_step()
+    assert record.status == "ok"
+    stored = driver.decision_queue.records[0]
+    assert stored.status == "confirmed"
+    assert stored.resolution_source == "decision_reviewer"
+    assert any(event.kind == "decision.reviewed"
+               and event.actor == "decision_reviewer"
+               for event in store.events())
+
+
+def test_decision_reviewer_blocks_irreversible_before_call(tmp_path):
+    store = PlanStore(tmp_path)
+    called = []
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        decision_reviewer=lambda package: called.append(package) or {"D1": "A"},
+    )
+    assert _prepare(
+        driver,
+        _draft(_decision(reversibility="irreversible")),
+    ).status == "ready"
+    record = driver.run_step()
+    assert record.status == "decision_review_needed"
+    assert "irreversible" in record.reason
+    assert not called
+    assert driver.decision_queue.records[0].status == "tentative"
+
+
+def test_decision_reviewer_override_triggers_rework(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        decision_reviewer=lambda package: {"D1": "B"},
+    )
+    assert _prepare(driver, _draft(_decision())).status == "ready"
+    record = driver.run_step()
+    assert record.status == "rework_required"
+    assert store.load().tasks[0].status == "pending"
+    assert any(event.kind == "decision.rework"
+               for event in store.events())
+
+
+def test_task_assumes_drives_decision_rework():
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1",),
+        tasks=(
+            Task("T1", status="done", done_when="D1",
+                 evidence=("ev",), assumes=("D1",)),
+            Task("T2", status="pending", hard_deps=("T1",),
+                 done_when="D1"),
+        ),
+    )
+    decision = _decision(affected=())
+    outcome = apply_decision_rework(plan, decision, "B")
+    assert set(outcome.affected_tasks) == {"T1", "T2"}
+    assert all(task.status == "pending" for task in outcome.plan.tasks)
+
+
+def test_basis_recompute_observes_code_snapshots(tmp_path):
+    (tmp_path / "src").mkdir()
+    path = tmp_path / "src" / "a.py"
+    path.write_text("x = 1\n", encoding="utf-8")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1",),
+        tasks=(Task("T1", status="done", done_when="D1",
+                    evidence=("ev",)),),
+    )
+    store = PlanStore(tmp_path)
+    store.save(plan, actor="seed")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    driver.decision_queue.add(_decision(
+        mode="batchable", impact="low",
+        confidence_basis=(
+            BasisRef("code", "src/a.py",
+                     snapshot=f"sha256:{digest}"),),
+    ))
+    changed = driver.refresh_decision_basis()
+    assert changed == (("D1", "intact"),)
+    path.write_text("x = 2\n", encoding="utf-8")
+    changed = driver.refresh_decision_basis()
+    assert changed == (("D1", "weakened"),)
+    assert any(event.kind == "decision.basis_recomputed"
+               for event in store.events())

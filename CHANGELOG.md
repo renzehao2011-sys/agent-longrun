@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-DECISION-1`（部分完成，2027-01-02，wip 分支，未推送、未发布）：
+  initial/short planner JSON 支持顶层 `decisions`（DecisionRecord 数组）并在
+  prepare/replan 入 `DecisionQueue`/`decisions.json`；`Task.assumes` 持久化并
+  接入 decision rework；driver 在 run_step/replan 前用
+  `compute_basis_status` 重算 snapshot/decision 引用 basis；新增
+  `decision_reviewer.py` no-tool 模型 reviewer；runtime/CLI 增加
+  decision reviewer model、batch size、step/artifact 阈值参数（默认 off 保守）；
+  任何 decision reviewer 遇到 irreversible 决策拒绝自动解决并返回
+  decision_review_needed/progress_review_needed；新增
+  `tests/test_decision_production.py` 6 条及 runtime/CLI 各 1 条；`./run.sh`
+  当前 **468 passed**。`core.executor` text 协议决策生产端仍未接。
 - 规划 P2 `PLAN-AMBIG-1`（2027-01-02，wip 分支，未推送、未发布）：新增
   `ambiguity.py` 与 `docs/AMBIGUITY_DECISION_MAP.md`，统一 A<n> 需求澄清、
   短规划 gaps、D<n> DecisionRecord、T19 drift、T22 停止恢复、HITL、O4、

@@ -37,7 +37,11 @@ from checkpoint_review import (
 )
 from cost_ledger import CostContext, CostLedger
 from dag_scheduler import readiness, validate_dag
-from decision_gate import DecisionQueue, DecisionRecord
+from decision_gate import (
+    DecisionQueue,
+    DecisionRecord,
+    compute_basis_status,
+)
 from decision_rework import apply_decision_rework, apply_requirement_rework
 from decision_store import DecisionStore
 from gate_adapter import GateManifest, LayerResult, run_layer
@@ -158,6 +162,7 @@ class ShortPlan:
     parked: tuple[str, ...] = ()
     gaps: tuple[str, ...] = ()
     key_node_id: str = ""
+    decisions: tuple[DecisionRecord, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -212,6 +217,7 @@ class T15Driver:
         reviewer: Callable[..., Mapping[str, Any]] | None = None,
         short_planner: Callable[[ShortPlanRequest], ShortPlan] | None = None,
         decision_queue: DecisionQueue | None = None,
+        decision_batch_size: int = 3,
         decision_reviewer: Callable[..., Mapping[str, str]] | None = None,
         decision_step_limit: int | None = None,
         decision_artifact_limit: int | None = None,
@@ -234,6 +240,8 @@ class T15Driver:
                 "review_mode must be auto/every_step/milestone/key_node")
         if not 0 < cost_warn_ratio <= 1:
             raise ValueError("cost_warn_ratio must be in (0, 1]")
+        if decision_batch_size < 1:
+            raise ValueError("decision_batch_size must be >= 1")
         self.root = pathlib.Path(root)
         self.store = store
         self.manifest = manifest
@@ -264,7 +272,8 @@ class T15Driver:
         self._max_questions: int | None = None
         self._conn: Any = None
         self._clarify_rounds = 2
-        self.decision_queue = decision_queue or DecisionQueue()
+        self.decision_queue = decision_queue or DecisionQueue(
+            batch_size=decision_batch_size)
         self.decision_reviewer = decision_reviewer
         self.decision_step_limit = decision_step_limit
         self.decision_artifact_limit = decision_artifact_limit
@@ -322,6 +331,103 @@ class T15Driver:
             progress_steps=self.progress_steps_base,
             progress_artifacts=self.progress_artifacts_base,
         )
+
+    def _add_planner_decisions(self, decisions, *, source: str
+                               ) -> tuple[str, ...]:
+        existing = {record.id for record in self.decision_queue.records}
+        added: list[str] = []
+        skipped: list[str] = []
+        for decision in decisions or ():
+            if decision.id in existing:
+                skipped.append(decision.id)
+                continue
+            self.decision_queue.add(decision)
+            existing.add(decision.id)
+            added.append(decision.id)
+        if added:
+            self._persist_decisions()
+            self.store.append_event(
+                "decision.proposed", actor=source,
+                data={"ids": added, "origin": source})
+            self.operation_log.record(
+                "decision.proposed",
+                zh=f"规划器提出决策 {added}（来源 {source}）。",
+                en=f"Planner proposed decisions {added} (origin {source}).",
+            )
+        if skipped:
+            self.operation_log.record(
+                "decision.duplicate_skipped",
+                zh=f"规划器重复提出已有决策，已跳过：{skipped}。",
+                en=f"Planner repeated existing decisions; skipped: {skipped}.",
+            )
+        return tuple(added)
+
+    def _observe_basis_ref(self, ref, plan: Plan) -> str:
+        if not ref.checkable:
+            return "unknown"
+        if ref.kind == "decision":
+            decision = next(
+                (item for item in self.decision_queue.records
+                 if item.id == ref.ref), None)
+            if decision is None:
+                return "unknown"
+            if decision.status in ("overridden", "stale"):
+                return "invalidated"
+            if decision.status == "confirmed":
+                return "intact"
+            return "unknown"
+        if ref.kind in ("requirement", "code", "test", "artifact"):
+            if not ref.snapshot.startswith("sha256:"):
+                return "unknown"
+            rel = ref.ref.split("#", 1)[0]
+            try:
+                base = self.root.resolve()
+                path = (self.root / rel).resolve()
+                path.relative_to(base)
+                digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            except (OSError, ValueError):
+                return "unknown"
+            return (
+                "intact" if ref.snapshot == f"sha256:{digest}"
+                else "weakened")
+        return "unknown"
+
+    def _basis_observations(self, plan: Plan) -> dict[str, str]:
+        observations: dict[str, str] = {}
+        for decision in self.decision_queue.records:
+            for ref in decision.confidence_basis:
+                observations.setdefault(
+                    ref.ref, self._observe_basis_ref(ref, plan))
+        return observations
+
+    def refresh_decision_basis(self,
+                               observations: Mapping[str, str] | None = None
+                               ) -> tuple[tuple[str, str], ...]:
+        if observations is None:
+            if not self.store.exists():
+                return ()
+            observations = self._basis_observations(self.store.load())
+        changed: list[tuple[str, str]] = []
+        for decision in self.decision_queue.records:
+            status = compute_basis_status(
+                decision.confidence_basis, dict(observations))
+            if status != decision.basis_status:
+                self.decision_queue.set_basis_status(decision.id, status)
+                changed.append((decision.id, status))
+        if changed:
+            self._persist_decisions()
+            self.store.append_event(
+                "decision.basis_recomputed", actor="driver",
+                data={"changed": [
+                    {"decision_id": decision_id, "basis_status": status}
+                    for decision_id, status in changed
+                ]})
+            self.operation_log.record(
+                "decision.basis_recomputed",
+                zh=f"决策依据状态重算：{dict(changed)}。",
+                en=f"Recomputed decision basis status: {dict(changed)}.",
+            )
+        return tuple(changed)
 
     def _pending_review_path(self) -> pathlib.Path:
         return self.root / self.REVIEW_PENDING
@@ -832,6 +938,9 @@ class T15Driver:
             rollback_zh="初始计划，无需回滚；若要重做，删除 plan.md 后重新 prepare。",
             rollback_en="Initial plan; no rollback needed. To redo, delete plan.md and prepare again.",
         )
+        self._add_planner_decisions(
+            getattr(draft, "decisions", ()), source="initial_planner")
+        self.refresh_decision_basis(self._basis_observations(saved))
         return PrepareOutcome("ready", saved, planning)
 
     @staticmethod
@@ -1329,6 +1438,7 @@ class T15Driver:
         plan = self.store.load()
         round_no = self.decision_steps + 1
         self._set_cost_context("step", "", plan.revision)
+        self.refresh_decision_basis()
         pending = self._read_pending_review(plan)
         if pending is not None:
             self._set_cost_context("step", pending[0].id, plan.revision)
@@ -1863,19 +1973,44 @@ class T15Driver:
                     )
             else:
                 package = self.decision_queue.package(trigger)
+                irreversible = [
+                    decision.id for decision in package.decisions
+                    if decision.reversibility == "irreversible"
+                ]
+                if irreversible:
+                    self.operation_log.record(
+                        "decision.irreversible_blocked",
+                        zh=f"决策包含不可逆项，拒绝 decision_reviewer 自动解决：{irreversible}。",
+                        en=f"Decision package contains irreversible items; refusing automatic resolution: {irreversible}.",
+                        rollback_zh=self._rollback_hint(plan.revision)[0],
+                        rollback_en=self._rollback_hint(plan.revision)[1],
+                    )
+                    self._persist_decisions()
+                    status = (
+                        "progress_review_needed"
+                        if trigger.kind == "progress"
+                        else "decision_review_needed")
+                    return StepRecord(
+                        status, saved, task.id, gate=gate,
+                        review=review.report if review is not None else None,
+                        reason=(
+                            trigger.reason
+                            + "; irreversible decisions need human: "
+                            + ", ".join(irreversible)),
+                    )
                 answers = dict(self.decision_reviewer(package) or {})
                 decision_answers = {}
                 overrides = []
                 for decision in package.decisions:
                     choice = answers.get(decision.id, decision.recommendation)
                     self.decision_queue.resolve(
-                        decision.id, choice, source="user")
+                        decision.id, choice, source="decision_reviewer")
                     decision_answers[decision.id] = choice
                     if choice != decision.recommendation:
                         overrides.append((decision, choice))
                 event_kind = ("decision.progress_reviewed"
                               if trigger.kind == "progress" else "decision.reviewed")
-                self.store.append_event(event_kind, actor="user", data={
+                self.store.append_event(event_kind, actor="decision_reviewer", data={
                     "trigger": trigger.kind,
                     "reason": trigger.reason,
                     "answers": decision_answers,
@@ -2044,6 +2179,7 @@ class T15Driver:
             raise DriverError("没有 plan.md")
         plan = self.store.load()
         self._set_cost_context("replan", "", plan.revision)
+        self.refresh_decision_basis()
         if any(task.status == "active" for task in plan.tasks):
             raise DriverError("有 active 任务时不能 short replan")
         unfinished = [task.id for task in plan.tasks
@@ -2179,6 +2315,9 @@ class T15Driver:
         validate_dag(updated)
         saved = self.store.save(
             updated, actor="driver", note=f"short replan: {reason}")
+        self._add_planner_decisions(
+            short.decisions, source="short_planner")
+        self.refresh_decision_basis(self._basis_observations(saved))
         self.operation_log.record(
             "plan.replan",
             zh=f"短程重规划完成：新大步骤 {updated.big_step or '未命名'}，新任务 {[t.id for t in short_tasks]}；plan revision {saved.revision}。",

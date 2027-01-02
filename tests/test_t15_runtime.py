@@ -150,6 +150,23 @@ def test_runtime_uses_explicit_run_id_without_cost_run_marker(tmp_path):
     assert not (tmp_path / "cost.run").exists()
 
 
+def test_runtime_wires_decision_reviewer_and_thresholds(tmp_path):
+    _repo(tmp_path)
+    runtime = build_t15_runtime(
+        tmp_path, manifest=GateManifest(gates=()),
+        call=lambda *args, **kwargs: {"text": "{}"},
+        decision_reviewer_model="stub-decision",
+        decision_batch_size=2,
+        decision_step_limit=3,
+        decision_artifact_limit=4,
+    )
+    driver = runtime.driver
+    assert driver.decision_reviewer is not None
+    assert driver.decision_queue.batch_size == 2
+    assert driver.decision_step_limit == 3
+    assert driver.decision_artifact_limit == 4
+
+
 def test_runtime_records_explicit_allow_paths(tmp_path):
     _repo(tmp_path)
     runtime = build_t15_runtime(

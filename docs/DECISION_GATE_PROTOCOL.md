@@ -102,6 +102,32 @@ step/artifact 进度阈值时，把当前任务窗口全部完成传为 `milesto
 `budget_exhausted`，不重复触发。未配置 progress 验收时这两个事件不单独
 打断默认运行。progress 包仍不消费 `pending_not_due`。
 
+### 2.4 生产端与 runtime 配置（2027-01-02）
+
+- initial / short planner 的 JSON 输出支持顶层 `decisions`
+  （`DecisionRecord` 数组）；`T15Driver.prepare` / `replan` 会把它们加入
+  `DecisionQueue`，写入 `decisions.json` 并记录 `decision.proposed`。
+  任务支持 `assumes: ["D<n>"]`，保存在 plan front matter；`decision_rework`
+  会把 `assumes` 指向该决策的任务及其下游纳入返工。
+- driver 在 `run_step`/`replan` 前用 `compute_basis_status` 重算 basis：
+  当前支持 `requirement`/`code`/`test`/`artifact` 的 `sha256:...` 文件
+  snapshot（匹配 intact、变化 weakened、不能解析 unknown）、`decision`
+  引用（overridden/stale → invalidated、confirmed → intact）；
+  `checkable=false` 始终 unknown。重算变化记录
+  `decision.basis_recomputed` 事件。
+- `t15_runtime` / CLI 暴露：`decision_reviewer_model`（CLI
+  `--decision-reviewer off|model`、`--decision-reviewer-model`）、
+  `decision_batch_size`（`--decision-batch-size`，默认 3）、
+  `decision_step_limit`、`decision_artifact_limit`。默认 reviewer off、
+  阈值不配置，保持保守行为。
+- 任何 `decision_reviewer`（包括 CLI model reviewer）遇到
+  `reversibility=irreversible` 的决策包都会拒绝自动解决，返回
+  `decision_review_needed`/`progress_review_needed` 交人工/T22 处置。
+- 仍未接线：`core.executor` 的 text 协议目前不产出 `DecisionRecord`；
+  生产端当前以 initial/short planner 为准，executor 侧仍可由测试注入
+  `StepOutcome.decisions`。`basis` observer 对 requirement 锚点/测试结果
+  仅支持 snapshot hash，尚未解析语义锚点。
+
 ## 5. 验收包
 
 一个验收包至少包含：

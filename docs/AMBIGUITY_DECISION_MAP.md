@@ -24,7 +24,7 @@
 |---|---|---|---|---|---|---|
 | **A<n> 需求锚点** | questioner / clarifier | 初始规划或任务缺少需求引用、回答不具体、或用户未确认规划框架 | 写 `REQUIREMENTS.md` / claims；必要时返回 `needs_clarification`；T22 可 `assume_requirements` | 用户回答；`allow_assume` 需显式启用并记录 | `REQUIREMENTS.md`、`ASK_QUEUE.md`、planning rounds | 先于执行；T22 接管 `needs_clarification` |
 | **短规划 gaps / 中规划缺口** | short planner / `replan` | `ShortPlan.gaps`、澄清轮次耗尽；关键节点下 short planner 返回空任务或任务不属于当前节点 | `needs_clarification`（`reason_type=midplan_clarification`）或拒绝提案；不静默改验收 | 澄清回答；不改变 `plan.done_when` | `replan.clarified` 事件、`REQUIREMENTS.md` | 在关键节点中规划边界触发；T22 可接管 |
-| **D<n> DecisionRecord** | executor / planner（待 `PLAN-DECISION-1` 生产接线） | 影响方案/范围的选择；`mode=batchable/blocking/assumption`，`reversibility=local/module/irreversible` | `DecisionQueue` 批量/阻塞/假设；触发 `decision_review_needed` 或 `progress_review_needed`；否决触发 rework | 人工或独立 decision reviewer；**irreversible 不得自动解决** | `decisions.json` / `ASK_QUEUE.md`、`decision.rework` 事件 | 任务完成后；不可逆项与 HITL/GATE-2 对齐 |
+| **D<n> DecisionRecord** | initial/short planner（已接）；executor（待） | 影响方案/范围的选择；`mode=batchable/blocking/assumption`，`reversibility=local/module/irreversible` | `DecisionQueue` 批量/阻塞/假设；触发 `decision_review_needed` 或 `progress_review_needed`；否决触发 rework；任务 `assumes` 可追溯 | 人工或独立 decision reviewer；**irreversible 不得自动解决** | `decisions.json` / `ASK_QUEUE.md`、`decision.rework` 事件 | 任务完成后；不可逆项与 HITL/GATE-2 对齐 |
 | **T19 目标偏离 WARN / REVISE / HUMAN** | `GoalDriftMonitor` | 新任务 `done_when` 未命中 approved 集合、连续偏移或阈值；在 `run_step` 开头检查 | WARN 记录后继续；REVISE → `revise_required`；HUMAN → `human_reproject_required`；T22 可 `revise`/`reproject` | REVISE 可自动记录；HUMAN 必须人工重新立项/审批 | `drift.state.json`、`drift.*` 事件 | 早于 idle/预算/执行；不恢复已移除的 O4 不可达 trigger |
 | **T22 停点恢复** | `T22FullAuto` | 仅接管 5 个 stop：`needs_clarification`、`revise_required`、`human_reproject_required`、`decision_review_needed`、`progress_review_needed` | 交接文档 → 独立无工具 reviewer → 主进程校验 → 既有 PlanStore/approval/DecisionQueue 接口；`stop` 兜底 | 只允许动作表；不能解决 irreversible 决策；预算/无进展/轮次熔断 | `t22_auto/journal.jsonl`、`t22_auto/reviews/`、`t22_auto/handoff/` | 控制器，不是新增歧义来源；记录 `reason_type` |
 | **HITL R0–R3** | `HitlGate` / `OperationRequest` | 执行前操作风险：R0 只读、R1 本地可逆、R2 本机操作、R3 硬红线（密钥、外部/未知副作用、不可逆、越界、畸形操作） | R3 必须阻断（不可自动批准）；当前 T15 仅 opt-in `hitl_shadow`，执行前接线仍是待做 | R1/R2 按 mode（shadow/ask/auto/full）；R3 永远人工/阻断 | `hitl/` journal、operation log | 执行前最早边界；与 GATE-2 的不可逆层去重，不能互相静默覆盖 |
@@ -84,8 +84,9 @@
 
 ## 5. 待做边界
 
-- `PLAN-DECISION-1`：把 DecisionRecord 生产端、`decision_reviewer` 和
-  `assumes` 接进 runtime/CLI；此前 D 类只在测试/验收注入。
+- `PLAN-DECISION-1`（部分完成，2027-01-02）：initial/short planner 已能产出
+  DecisionRecord，`assumes`/basis 重算/CLI 配置已接；`core.executor` 仍未
+  产出决策记录，需后续补执行器协议端。
 - `PLAN-GATE-2`：在执行前不可逆动作真实来源建立后，接 irreversible 层与
   O4/人工，避免再造不可达 trigger。
 - `PLAN-ASK-1/2`：把 A<n> 问题/回答与关键节点/验收结构化绑定，减少文本

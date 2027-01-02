@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Sequence
 
 from ambiguity import planning_reason_type
+from decision_gate import DecisionRecord
 from plan_state import KeyNode, Task
 
 PLANNING_LOOP_VERSION = "t15-planning-v1"
@@ -46,6 +47,7 @@ class PlanDraft:
     next: tuple[str, ...] = ()
     blocked: tuple[str, ...] = ()
     parked: tuple[str, ...] = ()
+    decisions: tuple[DecisionRecord, ...] = ()
     tasks: tuple[Task, ...] = ()
 
 

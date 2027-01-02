@@ -11,7 +11,7 @@ import importlib
 import os
 import pathlib
 from dataclasses import dataclass
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from core import llm as core_llm
 from core.context_bridge import (
@@ -22,6 +22,7 @@ from core.context_bridge import (
 from core.executor import make_step_executor
 from core.system import DEFAULT_EXECUTOR_SLOT
 from cost_ledger import CostContext, CostLedger, tracked_call
+from decision_reviewer import make_model_decision_reviewer
 from gate_adapter import GateManifest
 from hitl import HitlGate, HitlPolicy
 from plan_state import PlanStore
@@ -119,6 +120,11 @@ def build_t15_runtime(
     full_auto_config: FullAutoConfig | None = None,
     auto_reviewer_model: str | None = None,
     auto_reviewer: Callable[..., Any] | None = None,
+    decision_reviewer: Callable[..., Mapping[str, str]] | None = None,
+    decision_reviewer_model: str | None = None,
+    decision_batch_size: int = 3,
+    decision_step_limit: int | None = None,
+    decision_artifact_limit: int | None = None,
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
     clarify_mod = importlib.import_module("workflow.clarify")
@@ -126,6 +132,12 @@ def build_t15_runtime(
     store_mod = importlib.import_module("workflow.store")
     if conn is None:
         conn = store_mod.connect(root_path / "app.db")
+    if decision_batch_size < 1:
+        raise ValueError("decision_batch_size must be >= 1")
+    if decision_step_limit is not None and decision_step_limit < 1:
+        raise ValueError("decision_step_limit must be >= 1")
+    if decision_artifact_limit is not None and decision_artifact_limit < 1:
+        raise ValueError("decision_artifact_limit must be >= 1")
     initial_name = initial_model or model
     short_name = short_model or model
     executor_name = executor_model or model
@@ -160,6 +172,12 @@ def build_t15_runtime(
     reviewer_call = tracked_call(
         base_call(reviewer_name, response_format=reviewer_format),
         ledger, "reviewer", reviewer_name, context)
+    if decision_reviewer is None and decision_reviewer_model:
+        decision_call = tracked_call(
+            base_call(decision_reviewer_model, response_format=json_object),
+            ledger, "decision_reviewer", decision_reviewer_model, context)
+        decision_reviewer = make_model_decision_reviewer(
+            call=decision_call, model=decision_reviewer_model)
     historian_call = tracked_call(
         base_call(historian_name), ledger, "historian", historian_name, context)
 
@@ -243,6 +261,10 @@ def build_t15_runtime(
         hitl_shadow=shadow_gate,
         full_auto=full_auto_controller,
         runtime_log=runtime_log,
+        decision_batch_size=decision_batch_size,
+        decision_reviewer=decision_reviewer,
+        decision_step_limit=decision_step_limit,
+        decision_artifact_limit=decision_artifact_limit,
     )
     if allow_paths:
         driver.store.append_event(

@@ -90,6 +90,13 @@ def main(argv=None) -> int:
                         help="allow explicit function signature changes in this run")
     parser.add_argument("--hitl-shadow", action="store_true",
                         help="record HITL operation shadow requests (never blocks)")
+    parser.add_argument(
+        "--decision-reviewer", choices=("off", "model"), default="off",
+        help="O6 decision reviewer: off (default) or independent model")
+    parser.add_argument("--decision-reviewer-model", default=None)
+    parser.add_argument("--decision-batch-size", type=int, default=3)
+    parser.add_argument("--decision-step-limit", type=int, default=None)
+    parser.add_argument("--decision-artifact-limit", type=int, default=None)
     parser.add_argument("--full-auto", action="store_true",
                         help="opt-in T22 minimal controlled full-auto recovery "
                              "(requires --run or --max-steps)")
@@ -113,6 +120,12 @@ def main(argv=None) -> int:
     for name in ("full_auto_max_cycles", "full_auto_max_review_rounds",
                  "full_auto_max_stall", "full_auto_max_reviewer_tokens"):
         if getattr(args, name) < 1:
+            parser.error(f"--{name.replace('_', '-')} 必须 >= 1")
+    if args.decision_batch_size < 1:
+        parser.error("--decision-batch-size 必须 >= 1")
+    for name in ("decision_step_limit", "decision_artifact_limit"):
+        value = getattr(args, name)
+        if value is not None and value < 1:
             parser.error(f"--{name.replace('_', '-')} 必须 >= 1")
 
     load_env_file(args.env_file)
@@ -141,6 +154,12 @@ def main(argv=None) -> int:
         full_auto=args.full_auto,
         full_auto_config=auto_config,
         auto_reviewer_model=args.full_auto_reviewer_model,
+        decision_reviewer_model=(
+            (args.decision_reviewer_model or args.model)
+            if args.decision_reviewer == "model" else None),
+        decision_batch_size=args.decision_batch_size,
+        decision_step_limit=args.decision_step_limit,
+        decision_artifact_limit=args.decision_artifact_limit,
     )
     prepare_kwargs = {}
     if args.headless:

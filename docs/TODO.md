@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**460 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**468 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1498,8 +1498,21 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `PlanningResult` 增加稳定 `reason_type`，T22 交接与 journal 记录该字段；
   新增 `tests/test_ambiguity_map.py` 3 条与 T22 交接断言；`./run.sh` →
   **460 passed**。
+- `PLAN-DECISION-1`（部分完成）：initial/short planner 支持顶层 `decisions`
+  产出并在 prepare/replan 入 `DecisionQueue`/`decisions.json`
+  （`decision.proposed`）；`Task.assumes` 持久化并接入 decision rework；
+  driver 在 `run_step`/`replan` 前用 `compute_basis_status` 重算
+  code/artifact/requirement/test 的 sha256 snapshot 与 decision 引用，记录
+  `decision.basis_recomputed`；runtime/CLI 增加
+  `decision_reviewer_model`/`decision_batch_size`/step/artifact 阈值参数，
+  CLI `--decision-reviewer off|model` 默认 off；decision reviewer 遇到
+  irreversible 决策拒绝自动解决。新增 `tests/test_decision_production.py`
+  6 条、runtime/CLI 各 1 条，`./run.sh` → **468 passed**。
+  **仍缺**：`core.executor` text 协议尚不产出 DecisionRecord（当前生产端为
+  planner，executor 侧仍靠注入）；basis observer 仅支持 snapshot hash，
+  未解析 requirement 锚点/测试语义。
 - 仍未做（P2）：`PLAN-GATE-2` irreversible 层接线、`PLAN-ASK-1/2`、
-  `PLAN-WINDOW-1/2`、`PLAN-DECISION-1`、HITL 执行前接线。
+  `PLAN-WINDOW-1/2`、HITL 执行前接线、`core.executor` 决策生产端。
 
 ### 复核修正（按当前代码再核对）
 
@@ -1526,6 +1539,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-GATE-2 | PLAN-GATE-1、PLAN-AMBIG-1（后续 PLAN-DECISION-1） | irreversible 层与不可逆红线统一接线 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-decision1-2027-01-02
+progress: 按用户要求继续 P2，落地 PLAN-DECISION-1 的主要闭环（部分完成）：initial/short planner schema/prompt/解析支持顶层 decisions（DecisionRecord 数组，含 options/recommendation/basis 等），PlanDraft/ShortPlan 带 decisions，prepare/replan 入 DecisionQueue、写 decisions.json 并记录 decision.proposed；Task 新增 assumes: (D<n>,) 并持久化/渲染，decision_rework 将 assumes 指向的任务及下游纳入返工；driver 在 run_step/replan 前用 compute_basis_status 重算 basis（code/artifact/requirement/test 的 sha256 snapshot、decision 引用状态、checkable=false unknown），变化记录 decision.basis_recomputed；新增 decision_reviewer.py（no-tool 模型 reviewer，严格 JSON 答案校验），runtime/CLI 暴露 decision_reviewer_model、decision_batch_size、decision_step_limit/artifact_limit，CLI --decision-reviewer off|model（默认 off，均保守）；任何 decision_reviewer 对包内 irreversible 决策拒绝自动解决并返回 decision_review_needed/progress_review_needed；决策自动来源记录 source=decision_reviewer 而非 user。新增 tests/test_decision_production.py 6 条、runtime/CLI 各 1 条，小测试 46 passed，完整 ./run.sh 468 passed（无真实模型）。仍未接 core.executor text 协议决策生产端；basis 仅 snapshot hash；main/v1.1 tag 未动。
+decision: DECISION-1 先打通“planner 产出→队列/落盘→runtime/CLI 配置→独立 reviewer→不可逆保护→改选 rework→assumes 追溯→basis 重算”的可用闭环；默认 review off/阈值关闭，保持保守；CLI model reviewer 仅对非不可逆决策给选项建议，不可逆仍交人工/T22；source 标明 decision_reviewer，区别于 user；未强行改 core.executor text 协议，以免破坏既有执行器输出契约。
+why: 让 O6 决策在真实初始/中规划中产生并可从 plan 任务假设追溯，同时给 runtime/CLI 一个可控入口；basis 重算和不可逆拦截补上审计与安全边界，为后续 GATE-2 提供真实事件来源。
+pitfall: 当前 executor 仍不产出 DecisionRecord（只 planner 生产），真实执行器侧的决策还需后续协议扩展；model decision reviewer 解析/重试并记录回退，但仍是离线 stub 验证，未真实模型验收；basis observer 仅支持 snapshot hash，requirement 锚点/测试语义未解析；自动决策来源变更可能影响旧日志对比；任务 assumes 只校验 D<n> 格式，不校验决策 id 是否在队列；不可逆保护依赖 DecisionRecord.reversibility，尚未统一到 HITL/GATE-2 的执行前层。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；真实模型实验不进入离线门禁；后续 GATE-2 需要真实不可逆动作来源且与 HITL/T22 去重，不能恢复无事件 trigger；不改默认 historian 8/2、reviewer auto。
+-->
 
 <!-- handoff
 step: planning-p2-ambig1-2027-01-02

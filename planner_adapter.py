@@ -13,6 +13,7 @@ from dataclasses import replace
 from typing import Any, Callable, Mapping, Sequence
 
 from core.llm import call as llm_call
+from decision_gate import DecisionRecord, decision_from_dict
 from plan_state import KEY_NODE_STATUSES, KeyNode, Task
 from planning_loop import PlanDraft
 from t15_driver import ShortPlan, ShortPlanRequest
@@ -52,7 +53,8 @@ INITIAL_SCHEMA = """{
     "id": "T1", "title": "任务说明", "status": "pending",
     "parent": "", "hard_deps": [], "soft_deps": [],
     "verify": "要跑的验收", "evidence": [],
-    "requirement_refs": [], "done_when": "D1", "key_node_id": "K1"
+    "requirement_refs": [], "done_when": "D1", "key_node_id": "K1",
+    "assumes": []
   }],
   "framework": "规划框架",
   "key_nodes": [{
@@ -61,6 +63,7 @@ INITIAL_SCHEMA = """{
   }],
   "current_key_node": "K1",
   "gaps": ["如果缺信息列缺口；没有则 []"],
+  "decisions": [],
   "plan": "给用户确认的计划说明"
 }"""
 
@@ -69,7 +72,8 @@ SHORT_SCHEMA = """{
     "id": "T3", "title": "下一大步骤任务", "status": "pending",
     "parent": "", "hard_deps": [], "soft_deps": [],
     "verify": "要跑的验收", "evidence": [],
-    "requirement_refs": [], "done_when": "D1", "key_node_id": ""
+    "requirement_refs": [], "done_when": "D1", "key_node_id": "",
+    "assumes": []
   }],
   "key_node_id": "",
   "big_step": "新大步骤",
@@ -77,7 +81,8 @@ SHORT_SCHEMA = """{
   "next": [],
   "blocked": [],
   "parked": [],
-  "gaps": []
+  "gaps": [],
+  "decisions": []
 }"""
 
 
@@ -86,6 +91,7 @@ class PlannerOutputError(ValueError):
 
 
 _ANCHOR_RE = re.compile(r"^A\d+$")
+_DECISION_RE = re.compile(r"^D\d+$")
 
 
 def _requirement_refs(raw: Any) -> tuple[str, ...]:
@@ -94,6 +100,38 @@ def _requirement_refs(raw: Any) -> tuple[str, ...]:
         value = str(item).strip().lstrip("#")
         if _ANCHOR_RE.match(value) and value not in out:
             out.append(value)
+    return tuple(out)
+
+
+def _decision_refs(raw: Any) -> tuple[str, ...]:
+    out: list[str] = []
+    for item in raw or ():
+        value = str(item).strip()
+        if not _DECISION_RE.match(value):
+            raise PlannerOutputError(f"assumes 必须是 D<n>：{value!r}")
+        if value not in out:
+            out.append(value)
+    return tuple(out)
+
+
+def _decisions(raw: Any) -> tuple[DecisionRecord, ...]:
+    if raw is None:
+        return ()
+    if not isinstance(raw, list):
+        raise PlannerOutputError("decisions must be a list")
+    out: list[DecisionRecord] = []
+    seen: set[str] = set()
+    for item in raw:
+        if not isinstance(item, Mapping):
+            raise PlannerOutputError("decision must be an object")
+        try:
+            record = decision_from_dict(item)
+        except (KeyError, TypeError, ValueError) as exc:
+            raise PlannerOutputError(f"invalid decision: {exc}") from exc
+        if record.id in seen:
+            raise PlannerOutputError(f"decision id 重复：{record.id}")
+        seen.add(record.id)
+        out.append(record)
     return tuple(out)
 
 
@@ -138,6 +176,7 @@ def _task(raw: Mapping[str, Any]) -> Task:
             requirement_refs=_requirement_refs(raw.get("requirement_refs")),
             done_when=str(raw.get("done_when", "")),
             key_node_id=str(raw.get("key_node_id", "") or "").strip(),
+            assumes=_decision_refs(raw.get("assumes")),
         )
     except KeyError as exc:
         raise PlannerOutputError(f"task missing {exc.args[0]}") from exc
@@ -220,6 +259,10 @@ def build_initial_prompt(task: str, root: str | pathlib.Path, *,
         "每个关键节点至少一条验收判据；plan.done_when 必须全部被关键节点覆盖；"
         "每个 task 必须写 key_node_id，且 task.done_when 属于该关键节点；"
         "current_key_node 指向当前关键节点。"
+        "如果存在需要用户取舍但可先按推荐推进的决策，在顶层 decisions 输出"
+        " DecisionRecord 数组（id/title/question/options>=2/recommendation，"
+        "以及可选 confidence/confidence_basis/impact/reversibility/affected/"
+        "mode/rework/assumption）；依赖某个决策的任务在 assumes 填 D<n>。"
         "文件内容已经提供；不要因为“执行时需要再读取确认”而写 gaps——"
         "这种情况用读取任务覆盖即可。gaps 只放会影响验收目标/范围/用户决策、"
         "且仓库文件无法回答的信息。"
@@ -264,6 +307,9 @@ def build_short_prompt(request: ShortPlanRequest) -> str:
         "如果当前 plan 有 key_nodes，顶层 key_node_id 填写 current_key_node，"
         "big_step 由关键节点派生（不要另起独立大步骤），新任务的 done_when "
         "必须覆盖当前关键节点尚未覆盖的判据。"
+        "如果中规划产生需要用户取舍但可先按推荐推进的决策，在顶层 decisions "
+        "输出 DecisionRecord 数组（格式同 Task 协议；没有就 []）；依赖决策的"
+        "任务在 assumes 填 D<n>。"
         "如果已完成任务的证据已经覆盖当前目标、没有下一大步骤，"
         "必须返回 tasks=[]；缺信息写 gaps。"
     )
@@ -303,6 +349,7 @@ def parse_initial_plan(text: str) -> PlanDraft:
             blocked=tuple(str(item) for item in (raw.get("blocked") or ())),
             parked=tuple(str(item) for item in (raw.get("parked") or ())),
             tasks=tasks,
+            decisions=_decisions(raw.get("decisions")),
         )
     except (TypeError, ValueError) as exc:
         raise PlannerOutputError(str(exc)) from exc
@@ -455,6 +502,7 @@ def parse_short_plan(text: str,
             parked=tuple(str(item) for item in (raw.get("parked") or ())),
             gaps=tuple(str(item) for item in (raw.get("gaps") or ())),
             key_node_id=str(raw.get("key_node_id", "") or "").strip(),
+            decisions=_decisions(raw.get("decisions")),
         )
     except (TypeError, ValueError) as exc:
         raise PlannerOutputError(str(exc)) from exc

@@ -160,3 +160,29 @@ def test_cli_rejects_global_test_conflicting_with_task_verify(
     ])
     assert code == 2
     assert "冲突" in capsys.readouterr().out
+
+
+def test_cli_forwards_decision_config(monkeypatch, tmp_path):
+    runtime = FakeRuntime()
+    captured = {}
+
+    def fake_build(*args, **kwargs):
+        captured.update(kwargs)
+        return runtime
+
+    monkeypatch.setattr(t15_cli, "build_t15_runtime", fake_build)
+    monkeypatch.setattr(t15_cli, "load_manifest", lambda path: None)
+    monkeypatch.setattr(t15_cli, "load_env_file", lambda path=None: None)
+    code = t15_cli.main([
+        "fix task", "--root", str(tmp_path), "--manifest", "m.yaml",
+        "--yes", "--decision-reviewer", "model",
+        "--decision-reviewer-model", "decision-stub",
+        "--decision-batch-size", "2",
+        "--decision-step-limit", "4",
+        "--decision-artifact-limit", "5",
+    ])
+    assert code == 0
+    assert captured["decision_reviewer_model"] == "decision-stub"
+    assert captured["decision_batch_size"] == 2
+    assert captured["decision_step_limit"] == 4
+    assert captured["decision_artifact_limit"] == 5
