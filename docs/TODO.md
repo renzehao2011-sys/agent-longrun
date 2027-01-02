@@ -867,13 +867,13 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | P4（已收口） | `T20` 主 corpus 扩充/冻结 | ✅ 2027-01-01 | 已冻结为 21-case；不加入 6 clean/新真实 diff；不按模型当前输出改 expected。 |
 | P5 | 可选/后置 | — | `STRUCTURED-OUTPUT-AB2` 剩余（正式 json_schema）、`OUTPUT-TOOL-CALLING-2`、报告层 `OUTPUT-AB-C-REPORT5`、T22/T10/T26 等不做默认接入。 |
 
-### 发布门禁（2027-01-02 登记，待实现：REL-GATE-1）
+### 发布门禁（2027-01-02 已实现：REL-GATE-1）
 
 > 用户要求新增发布门禁：每次发布至少检查下列 7 项。状态必须区分
 > `done` / `not_run` / `blocked`；**`not_run` 不等于通过**，未运行/未覆盖
-> 必须记录原因与证据缺口，不能默认按 pass 计入。现有
-> [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) 是手工清单，尚不是独立的
-> 发布门禁实现。
+> 必须记录原因与证据缺口，不能默认按 pass 计入。已实现 `release_gate.py`
+> 与 [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) 结构化检查段；发布者
+> 仍需填写 7 项证据 manifest，工具不会伪造证据或自动推送。
 
 | # | 检查项 | 要求 | 实现时的验收/证据 |
 |---|---|---|---|
@@ -885,12 +885,30 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | 6 | **文档** | 版本说明、变更记录、迁移说明更新 | CHANGELOG、README/版本说明、迁移/兼容性说明、证据入口一致 |
 | 7 | **发布状态** | 区分 `done`、`not_run`、`blocked` | 每项独立状态 + 原因/证据引用；总体发布状态由各项推导，`not_run`/`blocked` 不得伪装成通过 |
 
-**实现要求（REL-GATE-1，未开始）**
+**实现要求与落地（REL-GATE-1，已完成）**
 
 - 做成每次发布必须运行的门禁（先补齐 `RELEASE_CHECKLIST.md` 的结构化检查，再考虑工具/CI 接入）；输出机器可读结果，至少包含每项 `status`、`reason`、`evidence` 与总体结论。
 - `not_run` 必须显式记录“未运行的原因/缺少的证据”，不能被任何汇总逻辑默认为 `pass`；`blocked` 必须记录阻塞条件；总体不能在存在未处理的强制项 `not_run`/`blocked` 时报告通过。
 - 保留现有发布护栏：tag 不移动、真实模型实验不进入离线门禁、发布推送需用户确认；不改变当前 wip 功能代码。
 - 依赖：现有 [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) 与 CI/离线门禁；优先级：下次发布前必须完成（不阻塞当前 P2 开发）；测试需覆盖 done/not_run/blocked 三种状态及“未运行不得通过”的反向用例。
+- **已落地（2027-01-02）**：新增 `release_gate.py` 与
+  `release_gate.template.json`；校验 7 个 item 的
+  `done`/`not_run`/`blocked` 状态、非空 reason、evidence 列表（done 必须
+  evidence）、缺项/重复/未知状态 fail closed；总体 `blocked > not_run > done`，
+  `passed` 仅当全部 done；CLI 输出 JSON，exit 0/1/2；新增
+  `tests/test_release_gate.py` 6 条（含 template 为 not_run 的不通过反向
+  用例）；[RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) 增加结构化发布门禁
+  段；`./run.sh` → **511 passed**。未把该门禁接入 `run.sh`/CI，发布推送仍需
+  用户确认。
+
+<!-- handoff
+step: release-gate-impl-2027-01-02
+progress: 按发布前要求实现 REL-GATE-1：新增 release_gate.py 与 release_gate.template.json，校验 7 项（feature_completeness/core_path/regression_tests/architecture_consistency/error_dataset/documentation/release_status）；每项必须 status 为 done/not_run/blocked、reason 非空、evidence 为列表且 done 必须有 evidence；缺项/重复/未知状态报错；总体 blocked > not_run > done，passed 仅当全部 done；CLI 输出机器可读 JSON，exit 0/1/2；新增 tests/test_release_gate.py 6 条（全 done、not_run 不通过、blocked 优先、缺证据/缺项/非法状态、CLI 退出码、template 为 not_run）；RELEASE_CHECKLIST.md 增加结构化段；./run.sh 511 passed（无真实模型）。
+decision: 发布门禁先做成独立、无副作用的 CLI 评估器，不接入 run.sh/CI，也不自动填证据或推送；7 项全部为强制项，done 必须有 evidence，not_run/blocked 必须写 reason；模板默认全 not_run，避免空白清单被误读成通过；不移动 tag/main。
+why: 落实用户要求的发布前统一最低检查口径，阻止未运行/阻塞项伪装通过，同时不改变开发期离线门禁与当前 wip 功能代码。
+pitfall: 发布者需手动准备 manifest 并保证 evidence 真实；门禁未接 CI/发布脚本，未强制执行 git/tag 检查（仍在 RELEASE_CHECKLIST 手工护栏中）；test/结构化模板需随版本实际填写，不能复制 done 而不跑检查；真实模型证据仍不进入离线门禁。
+constraint: 不移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；真实模型实验不进入离线门禁；发布推送仍需用户确认；不改默认 historian 8/2、reviewer auto、3/40/12000 prompt 上限。
+-->
 
 <!-- handoff
 step: release-gate-todo-2027-01-02

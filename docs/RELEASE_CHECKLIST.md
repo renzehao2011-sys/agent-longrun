@@ -48,3 +48,11 @@
 - 不移动/重建已有 tag；不把真实模型实验加入离线门禁；不改 accepted A/B/C 夹具；不按模型输出改 T20 expected。
 - 不提交或改动 `/root/workspace/agent-pap/concurrency.json` 等无关脏文件。
 - 不把“计划/待做”写成“已完成”；未验证项保留明确边界。
+
+## 7. 机器可读发布门禁（REL-GATE-1）
+
+- [ ] 复制 [release_gate.template.json](../release_gate.template.json)，按本版本真实证据填写 `version` 与 7 项。
+- [ ] 7 项 ID 必须齐全：`feature_completeness`、`core_path`、`regression_tests`、`architecture_consistency`、`error_dataset`、`documentation`、`release_status`。
+- [ ] 每项写 `status`（`done` / `not_run` / `blocked`）、非空 `reason`、`evidence` 列表；`done` 至少有 1 条证据，未运行/阻塞写明原因与缺口。
+- [ ] 运行 `python3 release_gate.py --manifest <release-gate.json>`；只有 exit 0 且 `overall == "done"`、`passed == true` 才可继续发布。
+- [ ] `not_run` 不等于通过；存在强制项 `not_run`/`blocked` 时不得发布；工具输出 JSON 附入发布证据。

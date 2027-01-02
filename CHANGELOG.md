@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- 发布门禁 `REL-GATE-1`（2027-01-02，wip 分支）：新增
+  `release_gate.py` 与 `release_gate.template.json`；校验 7 个强制项
+  （功能完整性/核心链路/回归测试/架构一致性/错误集/文档/发布状态），
+  每项显式 `done`/`not_run`/`blocked`、reason、evidence；done 必须有
+  evidence，缺项/重复/未知状态 fail closed；总体 blocked > not_run > done，
+  `passed` 仅全部 done；CLI 输出 JSON/exit 0/1/2；新增 6 条测试；
+  RELEASE_CHECKLIST 增加结构化段，`./run.sh` 当前 **511 passed**。
+  未接入 run.sh/CI，发布推送仍需用户确认。
 - 规划 P2 `PLAN-DECISION-1` test basis 语义（2027-01-02，wip 分支）：
   `_observe_basis_ref` 对 `kind=test` 支持 `snapshot=pass` 时读取已完成任务
   evidence 的 `verify:PASS/FAIL` 与 `tests:` 列表，PASS→intact、
