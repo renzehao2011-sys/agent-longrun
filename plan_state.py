@@ -346,6 +346,7 @@ def project_window(plan: Plan, *, max_next: int = 2) -> dict[str, Any]:
         queue.extend((*task.hard_deps, *task.soft_deps))
     data = _plan_dict(plan)
     data["tasks"] = [_task_dict(task_map[task_id]) for task_id in selected]
+    data["window_task_ids"] = list(selected)
     data["next"] = list(plan.next[:max_next])
     data.pop("revision", None)
     return data

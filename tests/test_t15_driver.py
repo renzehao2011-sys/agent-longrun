@@ -656,6 +656,34 @@ def test_short_replan_preserves_done_and_adds_next_tasks(tmp_path):
     assert updated.big_step == "S2" and updated.now == "T2"
 
 
+def test_replan_records_window_projection_and_rejects_unanswered_requirements(
+    tmp_path,
+):
+    store = PlanStore(tmp_path)
+    plan = Plan(
+        plan_id="P1", goal="目标", done_when=("D1", "D2"),
+        tasks=(Task("T1", status="done", done_when="D1",
+                    evidence=("ev",)),),
+    )
+    store.save(plan, actor="seed")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=lambda request: ShortPlan(
+            tasks=(Task("T2", status="pending", done_when="D2",
+                        verify="pytest -q", requirement_refs=("A1",)),),
+            now="T2",
+        ),
+    )
+    outcome = driver.replan(reason="test")
+    assert outcome.status == "needs_clarification"
+    assert "未回答需求" in outcome.reason
+    assert any(event.kind == "window.projected"
+               for event in store.events())
+    assert any(event.kind == "replan.requirements_missing"
+               for event in store.events())
+
+
 def test_short_replan_gaps_do_not_save(tmp_path):
     store = PlanStore(tmp_path)
     plan = Plan(

@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-WINDOW-1`（2027-01-02，wip 分支）：`project_window` 增加
+  `window_task_ids`；short planner prompt 按窗口投影，窗口内保留最近 3 条
+  evidence，窗口外给 compact 摘要（最多 40 个任务），requirements 限 12000
+  字符；replan 记录 `window.projected` 事件；新任务校验 id 非空/不重复、
+  依赖走 DAG、验收购 T19/key node 校验、`requirement_refs` 必须存在且
+  已答；新增窗口摘要/裁限/需求校验测试，`./run.sh` 当前 **477 passed**。
+  WINDOW-2 重规划审批/递归上限仍待后续。
 - 规划 P2 接线（2027-01-02，wip 分支）：`ambiguity_from_decision` 将
   DecisionRecord 投影为统一歧义记录；T22 交接展示 open decisions 的 gate
   路由与 subagent_view，`resolve_decisions` 增加 route=human 守卫；

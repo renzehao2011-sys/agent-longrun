@@ -2233,11 +2233,27 @@ class T15Driver:
             raise DriverError(
                 "replan 只允许在任务窗口全部 done 后调用；未完成任务："
                 + ", ".join(unfinished))
+        window = project_window(plan)
+        self.store.append_event(
+            "window.projected", actor="driver",
+            data={
+                "reason": reason,
+                "now": plan.now,
+                "next": list(window.get("next") or ()),
+                "window_task_ids": [
+                    str(item.get("id"))
+                    for item in (window.get("tasks") or ())
+                    if isinstance(item, Mapping) and item.get("id")
+                ],
+                "total_tasks": len(plan.tasks),
+                "current_key_node": plan.current_key_node,
+            },
+        )
         short = None
         last_gaps: tuple[str, ...] = ()
         for round_no in range(1, self._clarify_rounds + 1):
             short = self.short_planner(ShortPlanRequest(
-                root=self.root, plan=plan, window=project_window(plan),
+                root=self.root, plan=plan, window=window,
                 reason=reason, requirements_text=self._requirements_text(),
             ))
             if not short.gaps:
@@ -2315,6 +2331,11 @@ class T15Driver:
                     + ", ".join(missing))
         done = tuple(task for task in plan.tasks if task.status == "done")
         done_ids = {task.id for task in done}
+        new_task_ids = [task.id for task in short_tasks]
+        if any(not task_id.strip() for task_id in new_task_ids):
+            raise DriverError("short plan task id 不能为空")
+        if len(set(new_task_ids)) != len(new_task_ids):
+            raise DriverError("short plan task id 不能重复")
         new_ids = {task.id for task in short_tasks}
         if done_ids & new_ids:
             raise DriverError("short plan 与已完成任务 id 冲突")
@@ -2339,6 +2360,22 @@ class T15Driver:
                 rollback_en=self._rollback_hint(plan.revision)[1],
             )
             return ReplanOutcome("revise_required", plan, (), message)
+        req_text = self._requirements_text()
+        missing_refs: list[str] = []
+        for task in short_tasks:
+            for ref in task.requirement_refs:
+                data = (
+                    t9_requirements.fields(req_text, ref)
+                    if req_text else None)
+                if data is None or not str(data.get("answer") or "").strip():
+                    missing_refs.append(f"{task.id}:{ref}")
+        if missing_refs:
+            self.store.append_event(
+                "replan.requirements_missing", actor="driver",
+                data={"missing": missing_refs})
+            return ReplanOutcome(
+                "needs_clarification", plan, (),
+                "short plan 引用了未回答需求：" + ", ".join(missing_refs))
         big_step = (
             self._key_node_label(current_node)
             if plan.key_nodes and current_node is not None

@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**475 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**477 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1537,7 +1537,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   且不标记 done，通过后仍走人工/T22 且不自动 resolve；新增
   `test_irreversible_decision_runs_irreversible_gate_before_save`。
   **仍缺**：O4/独立审查闭环、HITL 执行前真实操作触发与不可逆来源统一。
-- 仍未做（P2）：`PLAN-ASK-1/2`、`PLAN-WINDOW-1/2`、HITL 执行前接线、
+- `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
+  prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给
+  compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；
+  `replan` 记录 `window.projected` 事件（now/next/window_task_ids/
+  total_tasks/current_key_node）；新任务校验 id 非空/不重复、依赖走
+  `validate_dag`、验收走 T19 已批准集合与关键节点覆盖、`requirement_refs`
+  必须存在且已答（失败 `replan.requirements_missing`）；新增窗口摘要/
+  裁限/需求校验测试；`./run.sh` → **477 passed**。
+- 仍未做（P2）：`PLAN-ASK-1/2`、`PLAN-WINDOW-2`、HITL 执行前接线、
   `core.executor` 决策生产端、不可逆 O4/HITL 统一。
 
 ### 复核修正（按当前代码再核对）
@@ -1566,6 +1574,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-window1-2027-01-02
+progress: 继续 P2，实现 PLAN-WINDOW-1：plan_state.project_window 增加 window_task_ids；short planner prompt 按窗口投影列任务，窗口内仅保留最近 3 条 evidence，窗口外只给 compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；replan 记录 window.projected 事件（now/next/window_task_ids/total_tasks/current_key_node）；新任务校验 id 非空/不重复、依赖仍走 validate_dag、验收购 T19 approved 与关键节点覆盖、requirement_refs 必须存在且已答（失败 replan.requirements_missing）；新增 tests/test_plan_state.py 断言、tests/test_planner_adapter.py 窗口摘要/裁限、tests/test_t15_driver.py 窗口事件/未回答需求拒绝；./run.sh 477 passed（无真实模型）。
+decision: WINDOW-1 先收紧 short planner 输入与窗口边界：窗口内保留近期证据用于决策，窗口外只保留 id/status/evidence 数量摘要，避免历史无限增长；通过 window.projected 事件留审计；不改变 project_window 的 now/next/blocked/parked/deps 语义，不新增审批/限流（留 WINDOW-2）。
+why: 让中规划在长任务上看到足够的窗口上下文而不被全部历史 evidence 撑爆，同时拒绝引用未回答问题或非法任务 id 的提案，降低后续 replan 漂移与无效执行。
+pitfall: prompt 仍包含完整 window JSON（selected tasks 的 field 较多）与 key_nodes；窗口外任务只给摘要可能让 planner 不了解旧证据细节（有意限制）；title/verify 未新增硬校验（仍需后续 WINDOW-2/planner 校验）；window.projected 事件会改变旧事件流文本；所有测试离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；真实模型实验不进入离线门禁；不改变窗口 now/next/blocked/parked/deps 语义；后续 WINDOW-2 负责重规划审批/递归上限。
+-->
 
 <!-- handoff
 step: planning-p2-ambig2-t22-gate2-2027-01-02

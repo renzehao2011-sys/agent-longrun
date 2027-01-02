@@ -19,6 +19,9 @@ from planning_loop import PlanDraft
 from t15_driver import ShortPlan, ShortPlanRequest
 
 PLANNER_MAX_ATTEMPTS = 4
+MAX_SHORT_EVIDENCE_ITEMS = 3
+MAX_SHORT_HISTORY = 40
+MAX_SHORT_REQUIREMENTS_CHARS = 12000
 
 PLANNER_SYSTEM = (
     "你是 agent-pap 长程 T15 的 planner。\n"
@@ -270,12 +273,46 @@ def build_initial_prompt(task: str, root: str | pathlib.Path, *,
 
 
 def build_short_prompt(request: ShortPlanRequest) -> str:
-    window = json.dumps(dict(request.window), ensure_ascii=False, indent=2)
+    window_payload = dict(request.window)
+    window = json.dumps(window_payload, ensure_ascii=False, indent=2)
+    window_ids = tuple(
+        str(item) for item in (window_payload.get("window_task_ids") or ())
+    )
+    if not window_ids:
+        window_ids = tuple(
+            str(item.get("id")) for item in (window_payload.get("tasks") or ())
+            if isinstance(item, Mapping) and item.get("id")
+        )
+    if not window_ids:
+        window_ids = tuple(task.id for task in request.plan.tasks)
+    window_set = set(window_ids)
+    window_tasks = [
+        task for task in request.plan.tasks if task.id in window_set]
+    other_tasks = [
+        task for task in request.plan.tasks if task.id not in window_set]
+
+    def task_line(task: Task, *, full: bool) -> str:
+        evidence = list(task.evidence)
+        if full:
+            tail = evidence[-MAX_SHORT_EVIDENCE_ITEMS:]
+            return (
+                f"- {task.id} [{task.status}] done_when={task.done_when!r} "
+                f"key_node={task.key_node_id} "
+                f"evidence_count={len(evidence)} evidence_tail={tail}")
+        return (
+            f"- {task.id} [{task.status}] done_when={task.done_when!r} "
+            f"key_node={task.key_node_id} evidence_count={len(evidence)}")
+
     tasks = "\n".join(
-        f"- {task.id} [{task.status}] done_when={task.done_when!r} "
-        f"key_node={task.key_node_id} evidence={list(task.evidence)}"
-        for task in request.plan.tasks
-    ) or "（无）"
+        task_line(task, full=True) for task in window_tasks) or "（无）"
+    other_lines = [
+        task_line(task, full=False)
+        for task in other_tasks[:MAX_SHORT_HISTORY]
+    ]
+    if len(other_tasks) > MAX_SHORT_HISTORY:
+        other_lines.append(
+            f"- ... 其余 {len(other_tasks) - MAX_SHORT_HISTORY} 个任务省略")
+    other = "\n".join(other_lines) or "（无）"
     key_nodes = "\n".join(
         f"- {node.id} [{node.status}] {node.title} "
         f"done_when={list(node.done_when)}"
@@ -283,10 +320,16 @@ def build_short_prompt(request: ShortPlanRequest) -> str:
     ) or "（无）"
     current = request.plan.current_key_node or "（空）"
     requirements = request.requirements_text or "（无）"
+    if len(requirements) > MAX_SHORT_REQUIREMENTS_CHARS:
+        requirements = (
+            requirements[:MAX_SHORT_REQUIREMENTS_CHARS] + "\n...[truncated]")
     return (
         f"# 为什么重规划\n{request.reason}\n\n"
         f"# 当前滚动窗口\n{window}\n\n"
-        f"# 全部任务状态与证据（已完成任务不要重复）\n{tasks}\n\n"
+        f"# 全部任务状态与证据（窗口内近期证据 + 窗口外摘要）\n"
+        f"## 窗口内任务（evidence 只保留最近 {MAX_SHORT_EVIDENCE_ITEMS} 条）\n"
+        f"{tasks}\n\n"
+        f"## 窗口外任务摘要（不包含历史 evidence 全文）\n{other}\n\n"
         f"# 关键节点（current_key_node={current}）\n{key_nodes}\n\n"
         f"# 已有 REQUIREMENTS\n{requirements}\n\n"
         f"# 输出契约\n{SHORT_SCHEMA}\n"

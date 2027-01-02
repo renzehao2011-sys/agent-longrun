@@ -16,7 +16,7 @@ from planner_adapter import (
     parse_initial_plan,
     parse_short_plan,
 )
-from plan_state import Plan, Task
+from plan_state import Plan, Task, project_window
 from t15_driver import ShortPlanRequest
 
 
@@ -129,6 +129,32 @@ def test_short_planner_prompt_shows_completed_tasks_and_exact_done_when_rule():
     assert "T1 [done]" in seen["user"]
     assert "逐字复制" in seen["user"]
     assert "tasks=[]" in seen["user"]
+
+
+def test_short_prompt_uses_window_summary_and_caps_history(tmp_path):
+    tasks = [
+        Task("T1", status="done", done_when="D1", evidence=("OLD-EVIDENCE",)),
+        Task("T2", status="done", done_when="D1", evidence=("OLD-EVIDENCE",)),
+        Task("T3", status="pending", done_when="D1",
+             evidence=("RECENT-EVIDENCE",)),
+    ]
+    tasks.extend(
+        Task(f"T{i}", status="pending", done_when="D1")
+        for i in range(4, 46)
+    )
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1",),
+        now="T3", tasks=tuple(tasks),
+    )
+    prompt = build_short_prompt(ShortPlanRequest(
+        root=tmp_path, plan=plan, window=project_window(plan),
+        reason="window_exhausted",
+    ))
+    assert "RECENT-EVIDENCE" in prompt
+    assert "OLD-EVIDENCE" not in prompt
+    assert "窗口外任务摘要" in prompt
+    assert "T1 [done]" in prompt
+    assert "其余" in prompt and "任务省略" in prompt
 
 
 def test_initial_planner_retries_one_bad_json(tmp_path):
