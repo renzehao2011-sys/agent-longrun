@@ -78,8 +78,10 @@ def main(argv=None) -> int:
     parser.add_argument("--reviewer",
                         choices=("model", "tool", "auto", "independent"),
                         default="auto")
-    parser.add_argument("--review-mode", choices=("every_step", "milestone"),
-                        default="every_step")
+    parser.add_argument(
+        "--review-mode",
+        choices=("auto", "every_step", "milestone", "key_node"),
+        default="auto")
     parser.add_argument("--path", action="append", default=None,
                         help="source path for executor (repeatable)")
     parser.add_argument("--allow-path", action="append", default=None,
@@ -200,11 +202,17 @@ def main(argv=None) -> int:
         record = runtime.run_step()
         if record.status == "idle":
             plan = runtime.driver.store.load()
-            if all(task.status == "done" for task in plan.tasks):
+            driver = getattr(runtime, "driver", None)
+            complete = all(task.status == "done" for task in plan.tasks)
+            if driver is not None and hasattr(driver, "is_plan_complete"):
+                complete = driver.is_plan_complete(plan)
+            if complete:
                 print("plan tasks complete")
                 print(f"plan: {root / 'plan.md'}")
                 print(f"log:  {root / 'run.log.md'}")
                 return 0
+            print("当前任务已完成，但仍有未完成关键节点；"
+                  "请用 --run/--max-steps 继续中规划。")
         print(
             f"step {record.task_id}: {record.status} "
             f"{record.reason}"

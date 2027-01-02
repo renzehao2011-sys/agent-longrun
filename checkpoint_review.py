@@ -32,7 +32,7 @@ class ReviewValidationError(ValueError):
 
 @dataclass(frozen=True)
 class ReviewTriggerInput:
-    """T15 当前实际接线的 O4 触发节点（marked_done / milestone）。
+    """T15 当前实际接线的 O4 触发节点（marked_done / milestone / key_node_done）。
 
     早期草稿的 commit/merge/changed_goal/changed_deps/consecutive_failures/
     budget_threshold/error_promotion/irreversible 没有对应的 T15 事件或节点，
@@ -41,6 +41,7 @@ class ReviewTriggerInput:
 
     marked_done: bool = False
     milestone_done: bool = False
+    key_node_done: bool = False
 
 
 @dataclass(frozen=True)
@@ -73,6 +74,8 @@ def review_triggers(data: ReviewTriggerInput) -> tuple[str, ...]:
         reasons.append("marked_done")
     if data.milestone_done:
         reasons.append("milestone")
+    if data.key_node_done:
+        reasons.append("key_node_done")
     return tuple(reasons)
 
 
@@ -222,6 +225,7 @@ def run_checkpoint_review(
     trigger: str = "",
     isolate: bool = True,
     observer: Callable[[str, Mapping[str, Any]], None] | None = None,
+    gate_result: LayerResult | None = None,
 ) -> ReviewOutcome:
     """Run full gate then reviewer; validate and archive the report.
 
@@ -231,12 +235,19 @@ def run_checkpoint_review(
     if layer not in LAYERS:
         raise ValueError(f"unknown gate layer: {layer!r}")
     root_path = pathlib.Path(root)
-    gate = run_layer(
-        manifest, layer, root_path,
-        changed_paths=changed_paths, isolate=isolate,
-    )
-    _notify(observer, "gate.run", gate_payload(
-        gate, source="checkpoint_review", changed_paths=changed_paths))
+    if gate_result is not None:
+        if gate_result.layer != layer:
+            raise ValueError(
+                f"provided gate_result layer {gate_result.layer!r} "
+                f"does not match review layer {layer!r}")
+        gate = gate_result
+    else:
+        gate = run_layer(
+            manifest, layer, root_path,
+            changed_paths=changed_paths, isolate=isolate,
+        )
+        _notify(observer, "gate.run", gate_payload(
+            gate, source="checkpoint_review", changed_paths=changed_paths))
     request = ReviewRequest(
         root=root_path, node_id=node_id, node_kind=node_kind,
         plan_revision=plan_revision, layer=layer, trigger=trigger,

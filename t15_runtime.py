@@ -103,7 +103,7 @@ def build_t15_runtime(
     use_reviewer: bool = True,
     reviewer_kind: str = "auto",
     paths: Sequence[str] | None = None,
-    review_mode: str = "every_step",
+    review_mode: str = "auto",
     cost_ledger: CostLedger | None = None,
     run_id: str | None = None,
     allow_paths: Sequence[str] | None = None,

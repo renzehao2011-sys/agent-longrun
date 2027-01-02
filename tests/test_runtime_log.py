@@ -84,7 +84,8 @@ def test_runtime_log_records_round_artifacts_gates_and_review(tmp_path):
     events = RuntimeLog(tmp_path).events()
     kinds = [event["event"] for event in events]
     assert "round.start" in kinds
-    assert kinds.count("gate.run") == 2
+    # every_step review reuses the driver's step gate result (no duplicate run)
+    assert kinds.count("gate.run") == 1
     assert "review.run" in kinds
     assert all(event["run_id"] == "run-rt" for event in events)
     assert all(event["round"] == 1 for event in events)
@@ -108,8 +109,7 @@ def test_runtime_log_records_round_artifacts_gates_and_review(tmp_path):
 
     gate_events = [event for event in events
                    if event["event"] == "gate.run"]
-    assert {event["source"] for event in gate_events} == {
-        "driver.step", "o4.review"}
+    assert {event["source"] for event in gate_events} == {"driver.step"}
     gate = gate_events[0]["data"]["results"][0]
     assert gate["name"] == "unit" and gate["status"] == "pass"
     assert gate["exit_code"] == 0
@@ -182,3 +182,42 @@ def test_runtime_log_can_be_disabled_and_reads_jsonl(tmp_path):
     assert events[0]["task_id"] == "T1"
     assert json.loads((tmp_path / "runtime.events.jsonl").read_text(
         encoding="utf-8").splitlines()[0])["event"] == "gate.run"
+
+
+def test_every_step_review_reuses_step_gate_result(tmp_path):
+    marker = tmp_path / "gate-runs.txt"
+    command = (
+        sys.executable, "-c",
+        f"from pathlib import Path; "
+        f"Path({str(marker)!r}).open('a').write('x')",
+    )
+    manifest = GateManifest(gates=(
+        Gate("counter", command, scope=("src/**",)),
+    ))
+    driver = _driver(
+        tmp_path, manifest=manifest,
+        reviewer=lambda request: _report(),
+        outcome=_outcome(changed=("src/a.py",)))
+    assert driver.run_step().status == "ok"
+    assert marker.read_text(encoding="utf-8") == "x"
+    events = RuntimeLog(tmp_path).events()
+    assert [event["event"] for event in events].count("gate.run") == 1
+
+
+def test_required_step_gate_without_match_is_logged_and_fails(tmp_path):
+    manifest = GateManifest(
+        gates=(Gate("full", (sys.executable, "-c", "print('ok')"),
+                    scope=("**",), step=False),),
+        step_requires_gate=True,
+    )
+    driver = _driver(
+        tmp_path, manifest=manifest,
+        reviewer=lambda request: _report(),
+        outcome=_outcome(changed=("src/a.py",)))
+    record = driver.run_step()
+    assert record.status == "gate_failed"
+    events = RuntimeLog(tmp_path).events()
+    gate = next(event for event in events if event["event"] == "gate.run")
+    assert gate["data"]["gate_count"] == 0
+    assert gate["data"]["required_missing"] is True
+    assert gate["data"]["no_matching_gates"] is True

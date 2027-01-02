@@ -186,7 +186,7 @@ class T15Driver:
         operation_log: OperationLog | None = None,
         decision_store: DecisionStore | None = None,
         headless: bool = False,
-        review_mode: str = "every_step",
+        review_mode: str = "auto",
         cost_ledger: CostLedger | None = None,
         cost_context: CostContext | None = None,
         cost_warn_ratio: float = 0.8,
@@ -196,8 +196,10 @@ class T15Driver:
         full_auto: Any | None = None,
         runtime_log: Any | None = None,
     ) -> None:
-        if review_mode not in ("every_step", "milestone"):
-            raise ValueError("review_mode must be every_step or milestone")
+        if review_mode not in ("auto", "every_step", "milestone",
+                               "key_node"):
+            raise ValueError(
+                "review_mode must be auto/every_step/milestone/key_node")
         if not 0 < cost_warn_ratio <= 1:
             raise ValueError("cost_warn_ratio must be in (0, 1]")
         self.root = pathlib.Path(root)
@@ -887,6 +889,25 @@ class T15Driver:
         raise DriverError(f"task 不存在：{task_id}")
 
     def _current_task(self, plan: Plan) -> Task | None:
+        if plan.key_nodes:
+            node_id = plan.current_key_node
+            if plan.now:
+                task = self._task(plan, plan.now)
+                if (task is not None and task.status != "done"
+                        and task.key_node_id == node_id):
+                    return task
+            active = [task for task in plan.tasks
+                      if task.status == "active"
+                      and task.key_node_id == node_id]
+            if len(active) == 1:
+                return active[0]
+            ready = readiness(plan).ready
+            by_id = {task.id: task for task in plan.tasks}
+            for task_id in ready:
+                task = by_id.get(task_id)
+                if task is not None and task.key_node_id == node_id:
+                    return task
+            return None
         if plan.now:
             task = self._task(plan, plan.now)
             if task is not None and task.status != "done":
@@ -896,6 +917,111 @@ class T15Driver:
             return active[0]
         ready = readiness(plan).ready
         return self._task(plan, ready[0]) if ready else None
+
+    def _effective_review_mode(self, plan: Plan) -> str:
+        if self.review_mode == "auto":
+            return "key_node" if plan.key_nodes else "every_step"
+        if self.review_mode == "key_node" and not plan.key_nodes:
+            return "milestone"
+        return self.review_mode
+
+    @staticmethod
+    def is_plan_complete(plan: Plan) -> bool:
+        if not all(task.status == "done" for task in plan.tasks):
+            return False
+        if not plan.key_nodes:
+            return True
+        return all(node.status == "done" for node in plan.key_nodes)
+
+    @staticmethod
+    def _current_key_node(plan: Plan):
+        if not plan.key_nodes or not plan.current_key_node:
+            return None
+        return next((node for node in plan.key_nodes
+                     if node.id == plan.current_key_node), None)
+
+    def _key_node_complete(self, plan: Plan,
+                           node_id: str | None = None) -> bool:
+        node = None
+        if node_id:
+            node = next((item for item in plan.key_nodes
+                         if item.id == node_id), None)
+        else:
+            node = self._current_key_node(plan)
+        if node is None:
+            return False
+        node_tasks = [task for task in plan.tasks
+                      if task.key_node_id == node.id]
+        if not node_tasks or any(
+                task.status != "done" for task in node_tasks):
+            return False
+        covered = {task.done_when for task in node_tasks
+                   if task.status == "done" and task.done_when}
+        return set(node.done_when) <= covered
+
+    def _key_node_changed_paths(self, plan: Plan, node,
+                                fallback: Sequence[str] = ()) -> tuple[str, ...]:
+        paths: list[str] = []
+        for task in plan.tasks:
+            if task.key_node_id != node.id:
+                continue
+            history = self._load_source_history(task.id)
+            if isinstance(history, Mapping):
+                for key in ("pre", "post"):
+                    paths.extend((history.get(key) or {}).keys())
+        if not paths:
+            paths.extend(fallback)
+        return tuple(dict.fromkeys(paths))
+
+    def _key_node_evidence_paths(self, plan: Plan, node,
+                                 changed_paths: Sequence[str] = ()) -> tuple[str, ...]:
+        out: list[str] = []
+        for task in plan.tasks:
+            if task.key_node_id != node.id:
+                continue
+            out.extend(review_evidence_paths(
+                self.root, task, changed_paths))
+        return tuple(dict.fromkeys(out))
+
+    def _refresh_now(self, plan: Plan) -> Plan:
+        ready = readiness(plan).ready
+        if plan.key_nodes:
+            by_id = {task.id: task for task in plan.tasks}
+            ready = [
+                task_id for task_id in ready
+                if by_id.get(task_id) is not None
+                and by_id[task_id].key_node_id == plan.current_key_node
+            ]
+        return replace(plan, now=ready[0] if ready else "")
+
+    def _advance_key_node(self, plan: Plan) -> tuple[Plan, str, str]:
+        node = self._current_key_node(plan)
+        if node is None:
+            return plan, "", ""
+        nodes = list(plan.key_nodes)
+        index = next(i for i, item in enumerate(nodes) if item.id == node.id)
+        nodes[index] = replace(node, status="done")
+        next_node = next(
+            (item for item in nodes[index + 1:] if item.status != "done"),
+            None)
+        if next_node is not None:
+            next_index = next(
+                i for i, item in enumerate(nodes) if item.id == next_node.id)
+            nodes[next_index] = replace(next_node, status="active")
+            next_id = next_node.id
+        else:
+            remaining = [item for item in nodes if item.status != "done"]
+            if remaining:
+                next_index = next(
+                    i for i, item in enumerate(nodes)
+                    if item.id == remaining[0].id)
+                nodes[next_index] = replace(remaining[0], status="active")
+                next_id = remaining[0].id
+            else:
+                next_id = ""
+        updated = replace(
+            plan, key_nodes=tuple(nodes), current_key_node=next_id)
+        return self._refresh_now(updated), node.id, next_id
 
     def _source_task(self) -> str:
         for event in reversed(self.store.events()):
@@ -1203,6 +1329,10 @@ class T15Driver:
             )
             return StepRecord(status, plan, reason=drift.reason)
         if all(task.status == "done" for task in plan.tasks):
+            if not self.is_plan_complete(plan):
+                return StepRecord(
+                    "idle", plan,
+                    reason="当前关键节点任务已完成，等待下一关键节点中规划")
             return StepRecord("idle", plan, reason="所有任务已完成")
         self._maybe_warn_budget(plan)
         budget_reason = self._budget_reason(plan)
@@ -1349,101 +1479,256 @@ class T15Driver:
             if item.id == task.id else item
             for item in plan.tasks
         )
-        updated = replace(plan, tasks=tasks)
-        ready = readiness(updated).ready
-        updated = replace(updated, now=ready[0] if ready else "")
+        updated = self._refresh_now(replace(plan, tasks=tasks))
         all_done = all(item.status == "done" for item in updated.tasks)
+        effective_mode = self._effective_review_mode(plan)
         review = None
-        should_review = self.reviewer is not None and (
-            self.review_mode == "every_step" or all_done)
-        if should_review:
-            milestone_done = self.review_mode == "milestone" and all_done
-            reasons = review_triggers(ReviewTriggerInput(
-                marked_done=not milestone_done,
-                milestone_done=milestone_done,
-            ))
-            review_trigger = ",".join(reasons) or "marked_done"
-            self._write_pending_review(plan, task, outcome)
-            review_layer = (
-                "step" if self.review_mode == "every_step" else "milestone")
-
-            def _review_observer(kind, payload):
-                self._runtime_event(
-                    kind, payload, round=round_no,
-                    plan_revision=plan.revision, task_id=task.id,
-                    source="o4.review",
-                )
-
-            try:
-                review = run_checkpoint_review(
-                    self.manifest, self.root,
-                    node_id=task.id,
-                    node_kind="milestone" if milestone_done else "key_node",
-                    plan_revision=plan.revision,
-                    reviewer=self.reviewer, layer=review_layer,
-                    trigger=review_trigger,
-                    changed_paths=outcome.changed_paths,
-                    task_context=(
-                        f"任务：{task.title}\n"
-                        f"验收判据：{task.done_when}\n"
-                        f"验证：{task.verify}"
-                    ),
-                    evidence_paths=review_evidence_paths(
-                        self.root, task, outcome.changed_paths),
-                    review_id=f"R-{task.id}-{plan.revision}-{time.time_ns()}",
-                    observer=_review_observer,
-                )
-            except Exception as exc:  # fail closed; never mark done on a bad review
-                self.review_queue.add_failed(
-                    task.id, plan.revision, str(exc))
+        key_node_completed = False
+        key_node_event = None
+        save_approval = None
+        node = self._current_key_node(updated) if plan.key_nodes else None
+        if (effective_mode == "key_node" and node is not None
+                and self._key_node_complete(updated)):
+            node_changed = self._key_node_changed_paths(
+                updated, node, outcome.changed_paths)
+            key_node_gate = run_layer(
+                self.manifest, "milestone", self.root,
+                changed_paths=node_changed,
+            )
+            self._runtime_event(
+                "gate.run",
+                gate_payload(
+                    key_node_gate, source="driver.key_node",
+                    changed_paths=node_changed),
+                round=round_no, plan_revision=plan.revision,
+                task_id=task.id, source="driver.key_node",
+            )
+            if not key_node_gate.passed:
                 self.operation_log.record(
-                    "step.review_failed",
-                    zh=f"任务 {task.id} 的独立审查失败：{exc}",
-                    en=f"Independent review failed for task {task.id}: {exc}",
+                    "key_node.gate_failed",
+                    zh=f"关键节点 {node.id} 全量门禁未通过；任务 {task.id} 保持 active。",
+                    en=f"Key node {node.id} full gate failed; task {task.id} remains active.",
                     rollback_zh=self._rollback_hint(plan.revision)[0],
                     rollback_en=self._rollback_hint(plan.revision)[1],
                 )
                 return StepRecord(
-                    "review_failed", plan, task.id, gate=gate,
-                    reason=f"review failed: {exc}",
+                    "gate_failed", plan, task.id, gate=key_node_gate,
+                    reason=f"key node {node.id} full gate failed",
                 )
-            self.review_queue.auto_resolve(
-                task.id, plan.revision, "review_failed",
-                "review returned a report",
-            )
-            self.operation_log.record(
-                "step.review",
-                zh=f"任务 {task.id} 的独立审查 verdict={review.report.get('verdict')}。",
-                en=f"Independent review verdict={review.report.get('verdict')} for task {task.id}.",
-                rollback_zh=self._rollback_hint(plan.revision)[0],
-                rollback_en=self._rollback_hint(plan.revision)[1],
-            )
-            if review.report.get("verdict") != "PROCEED":
-                if review.report.get("verdict") == "REVERT":
-                    rolled = self.rollback_tasks((task.id,))
+            if self.reviewer is not None:
+                self._write_pending_review(plan, task, outcome)
+
+                def _key_node_observer(kind, payload):
+                    self._runtime_event(
+                        kind, payload, round=round_no,
+                        plan_revision=plan.revision, task_id=task.id,
+                        source="o4.review",
+                    )
+
+                try:
+                    review = run_checkpoint_review(
+                        self.manifest, self.root,
+                        node_id=node.id,
+                        node_kind="key_node",
+                        plan_revision=plan.revision,
+                        reviewer=self.reviewer, layer="milestone",
+                        trigger="key_node_done",
+                        changed_paths=node_changed,
+                        task_context=(
+                            f"关键节点：{node.id} {node.title}\n"
+                            f"验收判据：{list(node.done_when)}\n"
+                            f"节点任务：{[item.id for item in updated.tasks if item.key_node_id == node.id]}\n"
+                            f"最后任务：{task.title}\n验证：{task.verify}"
+                        ),
+                        evidence_paths=self._key_node_evidence_paths(
+                            updated, node, node_changed),
+                        review_id=(
+                            f"R-{node.id}-{plan.revision}-{time.time_ns()}"),
+                        observer=_key_node_observer,
+                        gate_result=key_node_gate,
+                    )
+                except Exception as exc:
+                    self.review_queue.add_failed(
+                        task.id, plan.revision, str(exc))
                     self.operation_log.record(
-                        "source.rollback",
-                        zh=f"审查 verdict=REVERT，回滚任务 {task.id} 的源码：restored={list(rolled.restored)}，conflicts={list(rolled.conflicts)}。",
-                        en=f"Review verdict=REVERT; rolled back source for task {task.id}: restored={list(rolled.restored)}, conflicts={list(rolled.conflicts)}.",
+                        "key_node.review_failed",
+                        zh=f"关键节点 {node.id} 的独立审查失败：{exc}",
+                        en=f"Independent review failed for key node {node.id}: {exc}",
                         rollback_zh=self._rollback_hint(plan.revision)[0],
                         rollback_en=self._rollback_hint(plan.revision)[1],
                     )
-                    if not rolled.conflicts:
-                        self._pending_review_path().unlink(missing_ok=True)
-                else:
-                    self.review_queue.add_blocked(
-                        task.id, plan.revision, review.report,
-                        reason=f"review verdict: {review.report.get('verdict')}",
+                    return StepRecord(
+                        "review_failed", plan, task.id,
+                        gate=key_node_gate,
+                        reason=f"key node review failed: {exc}",
                     )
-                return StepRecord(
-                    "review_blocked", plan, task.id, gate=gate,
-                    review=review.report,
-                    reason=f"review verdict: {review.report.get('verdict')}",
+                self.review_queue.auto_resolve(
+                    task.id, plan.revision, "review_failed",
+                    "review returned a report",
                 )
+                self.operation_log.record(
+                    "key_node.review",
+                    zh=f"关键节点 {node.id} 的独立审查 verdict={review.report.get('verdict')}。",
+                    en=f"Independent review verdict={review.report.get('verdict')} for key node {node.id}.",
+                    rollback_zh=self._rollback_hint(plan.revision)[0],
+                    rollback_en=self._rollback_hint(plan.revision)[1],
+                )
+                if review.report.get("verdict") != "PROCEED":
+                    if review.report.get("verdict") == "REVERT":
+                        rolled = self.rollback_tasks((task.id,))
+                        self.operation_log.record(
+                            "source.rollback",
+                            zh=f"审查 verdict=REVERT，回滚任务 {task.id} 的源码：restored={list(rolled.restored)}，conflicts={list(rolled.conflicts)}。",
+                            en=f"Review verdict=REVERT; rolled back source for task {task.id}: restored={list(rolled.restored)}, conflicts={list(rolled.conflicts)}.",
+                            rollback_zh=self._rollback_hint(plan.revision)[0],
+                            rollback_en=self._rollback_hint(plan.revision)[1],
+                        )
+                        if not rolled.conflicts:
+                            self._pending_review_path().unlink(missing_ok=True)
+                    else:
+                        self.review_queue.add_blocked(
+                            task.id, plan.revision, review.report,
+                            reason=(
+                                "key node review verdict: "
+                                f"{review.report.get('verdict')}"),
+                        )
+                    return StepRecord(
+                        "review_blocked", plan, task.id,
+                        gate=key_node_gate, review=review.report,
+                        reason=(
+                            "key node review verdict: "
+                            f"{review.report.get('verdict')}"),
+                    )
+            approval = (
+                f"o4-review:{review.report.get('review_id')}"
+                if review is not None
+                else f"driver:key_node_done:{node.id}:{plan.revision}"
+            )
+            updated, completed_id, next_id = self._advance_key_node(updated)
+            key_node_completed = True
+            save_approval = approval
+            key_node_event = {
+                "key_node": completed_id,
+                "next_key_node": next_id,
+                "review_id": (
+                    review.report.get("review_id")
+                    if review is not None else None),
+                "approval": approval,
+            }
+            self.operation_log.record(
+                "key_node.done",
+                zh=f"关键节点 {completed_id} 已完成；下一关键节点：{next_id or '（无，全部完成）'}；审批来源：{approval}。",
+                en=f"Key node {completed_id} completed; next key node: {next_id or '(none, all done)'}; approval: {approval}.",
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
+            )
+            all_done = all(item.status == "done" for item in updated.tasks)
+        else:
+            should_review = self.reviewer is not None and (
+                effective_mode == "every_step"
+                or (effective_mode == "milestone" and all_done))
+            if should_review:
+                milestone_done = effective_mode == "milestone" and all_done
+                reasons = review_triggers(ReviewTriggerInput(
+                    marked_done=not milestone_done,
+                    milestone_done=milestone_done,
+                ))
+                review_trigger = ",".join(reasons) or "marked_done"
+                self._write_pending_review(plan, task, outcome)
+                review_layer = (
+                    "step" if effective_mode == "every_step" else "milestone")
+
+                def _review_observer(kind, payload):
+                    self._runtime_event(
+                        kind, payload, round=round_no,
+                        plan_revision=plan.revision, task_id=task.id,
+                        source="o4.review",
+                    )
+
+                try:
+                    review = run_checkpoint_review(
+                        self.manifest, self.root,
+                        node_id=task.id,
+                        node_kind=(
+                            "milestone" if milestone_done else "key_node"),
+                        plan_revision=plan.revision,
+                        reviewer=self.reviewer, layer=review_layer,
+                        trigger=review_trigger,
+                        changed_paths=outcome.changed_paths,
+                        task_context=(
+                            f"任务：{task.title}\n"
+                            f"验收判据：{task.done_when}\n"
+                            f"验证：{task.verify}"
+                        ),
+                        evidence_paths=review_evidence_paths(
+                            self.root, task, outcome.changed_paths),
+                        review_id=(
+                            f"R-{task.id}-{plan.revision}-{time.time_ns()}"),
+                        observer=_review_observer,
+                        gate_result=(
+                            gate if effective_mode == "every_step" else None),
+                    )
+                except Exception as exc:  # fail closed; never mark done on a bad review
+                    self.review_queue.add_failed(
+                        task.id, plan.revision, str(exc))
+                    self.operation_log.record(
+                        "step.review_failed",
+                        zh=f"任务 {task.id} 的独立审查失败：{exc}",
+                        en=f"Independent review failed for task {task.id}: {exc}",
+                        rollback_zh=self._rollback_hint(plan.revision)[0],
+                        rollback_en=self._rollback_hint(plan.revision)[1],
+                    )
+                    return StepRecord(
+                        "review_failed", plan, task.id, gate=gate,
+                        reason=f"review failed: {exc}",
+                    )
+                self.review_queue.auto_resolve(
+                    task.id, plan.revision, "review_failed",
+                    "review returned a report",
+                )
+                self.operation_log.record(
+                    "step.review",
+                    zh=f"任务 {task.id} 的独立审查 verdict={review.report.get('verdict')}。",
+                    en=f"Independent review verdict={review.report.get('verdict')} for task {task.id}.",
+                    rollback_zh=self._rollback_hint(plan.revision)[0],
+                    rollback_en=self._rollback_hint(plan.revision)[1],
+                )
+                if review.report.get("verdict") != "PROCEED":
+                    if review.report.get("verdict") == "REVERT":
+                        rolled = self.rollback_tasks((task.id,))
+                        self.operation_log.record(
+                            "source.rollback",
+                            zh=f"审查 verdict=REVERT，回滚任务 {task.id} 的源码：restored={list(rolled.restored)}，conflicts={list(rolled.conflicts)}。",
+                            en=f"Review verdict=REVERT; rolled back source for task {task.id}: restored={list(rolled.restored)}, conflicts={list(rolled.conflicts)}.",
+                            rollback_zh=self._rollback_hint(plan.revision)[0],
+                            rollback_en=self._rollback_hint(plan.revision)[1],
+                        )
+                        if not rolled.conflicts:
+                            self._pending_review_path().unlink(missing_ok=True)
+                    else:
+                        self.review_queue.add_blocked(
+                            task.id, plan.revision, review.report,
+                            reason=(
+                                "review verdict: "
+                                f"{review.report.get('verdict')}"),
+                        )
+                    return StepRecord(
+                        "review_blocked", plan, task.id, gate=gate,
+                        review=review.report,
+                        reason=(
+                            "review verdict: "
+                            f"{review.report.get('verdict')}"),
+                    )
         saved = self.store.save(
             updated, actor="driver",
             note=outcome.note or f"completed {task.id}",
+            approval=save_approval,
         )
+        if key_node_event is not None:
+            self.store.append_event(
+                "key_node.done", actor="driver",
+                data={**key_node_event, "plan_revision": saved.revision},
+            )
         self._pending_review_path().unlink(missing_ok=True)
         decision_answers = None
         self.decision_steps += 1
@@ -1459,7 +1744,8 @@ class T15Driver:
                 - self.progress_artifacts_base),
             artifact_limit=self.decision_artifact_limit,
             milestone_done=(
-                all_done if self._progress_acceptance_configured() else False),
+                (key_node_completed if plan.key_nodes else all_done)
+                if self._progress_acceptance_configured() else False),
             budget_exhausted=(
                 bool(self._budget_reason(updated))
                 if self._progress_acceptance_configured() else False),
@@ -1738,6 +2024,16 @@ class T15Driver:
                 )
         assert short is not None
         if not short.tasks:
+            if plan.key_nodes and not all(
+                    node.status == "done" for node in plan.key_nodes):
+                return ReplanOutcome(
+                    "needs_clarification", plan, (),
+                    "short planner returned no tasks while key nodes remain: "
+                    + ", ".join(
+                        f"{node.id}[{node.status}]"
+                        for node in plan.key_nodes
+                        if node.status != "done"),
+                )
             return ReplanOutcome(
                 "completed", plan, (), "short planner returned no more tasks")
         short_tasks = tuple(short.tasks)
@@ -1891,9 +2187,15 @@ class T15Driver:
             status = last_status
             reason = records[-1].reason
         elif all(task.status == "done" for task in plan.tasks):
-            status = "completed" if self.short_planner is None else "needs_replan"
-            if status == "needs_replan":
-                reason = "all current tasks done; short planner needed"
+            if not self.is_plan_complete(plan):
+                status = "needs_replan"
+                reason = "all tasks done; next key node needs mid-planning"
+            else:
+                status = (
+                    "completed" if self.short_planner is None
+                    else "needs_replan")
+                if status == "needs_replan":
+                    reason = "all current tasks done; short planner needed"
         elif self._budget_reason(plan):
             status = "budget_exhausted"
             reason = self._budget_reason(plan)

@@ -5,7 +5,7 @@
 [English](./README.en.md) ｜ 简体中文
 
 ![Version](https://img.shields.io/badge/version-v1.1-2563eb)
-![Offline gate](https://img.shields.io/badge/offline%20gate-448%20passed-16a34a)
+![Offline gate](https://img.shields.io/badge/offline%20gate-453%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
 [![Notebook](https://img.shields.io/badge/notebook-v1.1%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
@@ -22,7 +22,7 @@
 | 项目 | 状态 |
 |---|---|
 | 发布 | **v1.1**，2027-01-01，tag `v1.1` |
-| 离线门禁 | **448 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
+| 离线门禁 | **453 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
 | 本版范围 | 核心优化：T15-R6/R7、独立 O4 reviewer（opt-in）、P2 真实证据补齐、运行工具/摘要/OBS-RECEIPT；后续候选实验不纳入本版 |
 | 真实项目验收 | **T15/官方 R2 通过**：agent-longrun `d70e62a` 4/4 done、4/4 O4 PROCEED、41 tests；agent-pap `eb61947` 经审查驱动返工后 6/6 done、最新 O4 全 PROCEED、54 tests；用户 2027-01-01 确认 |
 | 审查基线 | **T20 21-case** 基线收口：auto 62/63、model 61/63；假阳性 0/36、action 63/63 |
@@ -31,7 +31,7 @@
 
 > [!NOTE]
 > v1.1 的结论来自仓库中已固定、可复核的真实模型证据。真实模型实验不进入
-> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 448 passed）。
+> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 453 passed）。
 
 ## 为什么做这个
 
@@ -143,7 +143,7 @@ T24/T9/T19 真实证据和运行工具/摘要/回执；默认执行栈未变。
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # 离线测试，不调用真实模型；当前 448 passed
+./run.sh                    # 离线测试，不调用真实模型；当前 453 passed
 ```
 
 离线门禁只覆盖代码测试与文档链接检查，不会调用真实模型、QFP 或长任务。
@@ -245,7 +245,7 @@ docs/                设计、协议、证据索引、待办和历史审计
 - v1.1 已发布，但仍**不是通用的一键 Agent**。
 - v1.1 是核心优化版本；后续实验性文件判据、T7 archive 扩展、T22 HITL 候选不纳入本版。
 - 当前 wip 分支新增 T22 最小受控全自动（默认关闭，显式 opt-in）：接管 `needs_clarification` / `revise_required` / `human_reproject_required` / `decision_review_needed` / `progress_review_needed`，交接文档 → 独立无工具 reviewer → 主进程校验 → 既有 PlanStore/approval/DecisionQueue 接口；不可逆决策不允许自动解决；仅离线 stub 验证，未做执行前 HITL 接线、真实并行子 agent/T10 台账、自动改测试或真实模型验收。
-- 当前 wip 分支完成规划 P0：关键节点/验收判据持久化与校验（`KeyNode`、`current_key_node`、`Task.key_node_id`），以及默认开启的运行时统一日志 `runtime.events.jsonl`（每轮产物/门禁/审查）；关键节点全量门禁→O4 与中规划推进仍待后续。
+- 当前 wip 分支完成规划 P0/P1：关键节点/验收判据持久化与校验（`KeyNode`、`current_key_node`、`Task.key_node_id`）、默认开启的运行时统一日志 `runtime.events.jsonl`、`Gate.step` 轻量门禁子集与 `step_requires_gate`、关键节点完成触发 milestone 全量门禁→O4 并推进（`review_mode=auto/key_node`）；完整中规划推进/提问窗口/DecisionGate 生产接线仍待后续。
 - **已确认**：T15/官方 R2 完整 runtime 两条真实项目（用户 2027-01-01 确认）、T20 21-case 基线（known variance）、T9 真实多轮、T19 三档、T24 默认 8/2 真实阈值证据。
 - **仍未宣称**：T15 后置项（T22 完整范围/T10/T26 等）；O4 独立进程 reviewer 的默认切换（T20 61/63 与真实项目复核已记录，当前仍 opt-in、默认 `auto`）；T24 更多真实项目、压力窗口长期校准；T20 100% 无波动。
 - T9 目前是自造小仓库的两轮真实验收，多轮 planner 使用受控脚本，不等于真实项目长轨迹自然触发；historian 默认 8/2 有真实重复样本但仍需长期监控。
@@ -284,7 +284,7 @@ docs/                设计、协议、证据索引、待办和历史审计
 | [docs/INDEPENDENT_O4_REVIEWER.md](./docs/INDEPENDENT_O4_REVIEWER.md) | 独立进程只读 O4 reviewer 设计与边界 |
 | [docs/T22_HITL.md](./docs/T22_HITL.md) | HITL 风险分级、精确授权与影子审计 |
 | [docs/T22_FULLAUTO.md](./docs/T22_FULLAUTO.md) | T22 最小受控全自动：停点恢复、交接文档、独立无工具审查与安全熔断 |
-| [docs/KEY_NODE_PLANNING.md](./docs/KEY_NODE_PLANNING.md) | 关键节点与中规划统一设计及 P0 实现记录 |
+| [docs/KEY_NODE_PLANNING.md](./docs/KEY_NODE_PLANNING.md) | 关键节点与中规划统一设计及 P0/P1 实现记录 |
 
 ## License
 

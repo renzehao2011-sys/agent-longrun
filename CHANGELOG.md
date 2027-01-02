@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+- 规划 P1（2027-01-02，wip 分支，未推送、未发布）：`Gate.step` 将重门禁
+  排除在 step 轻量子集之外、`GateManifest.step_requires_gate` 支持 step
+  空匹配失败（`LayerResult.required_missing`，默认仍允许但 runtime log 显式
+  记录 `no_matching_gates`）；`every_step` 审查通过 `gate_result` 复用
+  driver step 门禁不再重复执行。`review_mode` 新增 `auto`/`key_node`（默认
+  `auto`：有 key_nodes 用 key_node，否则保持 legacy every_step）；关键节点
+  任务全 done 且 done_when 覆盖后跑 milestone 全量门禁 → O4
+  （`trigger=key_node_done`，新增真实 trigger），`PROCEED` 后标记节点 done、
+  激活下一节点并推进 `current_key_node`（protected `key_nodes` 变更带
+  `o4-review:<id>` 或 driver 审批来源）；progress `milestone_done` 跟随
+  关键节点完成；`is_plan_complete` 防止关键节点未完成误报完成。测试新增/
+  更新 `tests/test_gate_adapter.py`、`tests/test_runtime_log.py`、
+  `tests/test_key_nodes.py`、checkpoint review 触发断言；`./run.sh` 当前
+  **453 passed**。完整中规划推进/提问窗口/DecisionGate 生产接线仍待后续。
 - 规划 P0（2027-01-02，wip 分支，未推送、未发布）：新增 `runtime_log.py` /
   `runtime.events.jsonl` 默认开启的运行时统一日志（每轮 `round.start`、
   `artifact.delta`、`gate.run`、`review.run`；driver/O4/T22 reviewer 交叉

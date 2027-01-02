@@ -117,6 +117,9 @@ def gate_payload(layer_result: Any, *, source: str = "",
         "requires_review": bool(
             getattr(layer_result, "requires_review", False)),
         "passed": bool(getattr(layer_result, "passed", False)),
+        "required_missing": bool(
+            getattr(layer_result, "required_missing", False)),
+        "no_matching_gates": len(results) == 0,
         "gate_count": len(results),
         "results": results,
         "changed_paths": list(changed_paths),

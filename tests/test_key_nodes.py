@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import json
+import sys
 from dataclasses import dataclass, field
 
 import pytest
 
-from gate_adapter import GateManifest
+from gate_adapter import Gate, GateManifest
 from plan_state import (
     ApprovalRequired,
     KeyNode,
@@ -238,3 +239,122 @@ def test_replan_binds_short_plan_tasks_to_current_key_node(tmp_path):
     assert saved.current_key_node == "K1"
     assert saved.key_nodes == plan.key_nodes
 
+
+def _review_report(request):
+    return {
+        "protocol": "checkpoint-review-v1",
+        "review_id": request.review_id,
+        "reviewer": {"model": "stub-reviewer", "session": "s1",
+                     "readonly": True},
+        "node": {
+            "id": request.node_id, "kind": request.node_kind,
+            "plan_revision": request.plan_revision,
+        },
+        "gate": {"status": "pass", "evidence_refs": ["gate:1"]},
+        "artifacts": [
+            {"path": "src/a.py", "content_hash": "sha256:x"}],
+        "findings": [],
+        "preserve": [],
+        "assumption_check": [],
+        "not_reviewed": [],
+        "unverified": [],
+        "human_required": False,
+        "verdict": "PROCEED",
+        "summary": "key node ok",
+    }
+
+
+def test_key_node_mode_runs_full_gate_and_o4_then_advances(tmp_path):
+    store = PlanStore(tmp_path)
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1", "D2"),
+        budget={"rounds": 4},
+        tasks=(
+            Task("T1", title="t1", status="pending", verify="pytest -q",
+                 done_when="D1", key_node_id="K1"),
+            Task("T2", title="t2", status="pending", verify="pytest -q",
+                 done_when="D2", key_node_id="K2"),
+        ),
+        key_nodes=(
+            KeyNode("K1", title="node one", done_when=("D1",),
+                    status="active"),
+            KeyNode("K2", title="node two", done_when=("D2",)),
+        ),
+        current_key_node="K1",
+    )
+    store.save(plan, actor="seed")
+    manifest = GateManifest(gates=(
+        Gate("light", (sys.executable, "-c", "print('light')"),
+             scope=("src/**",), step=True),
+        Gate("full", (sys.executable, "-c", "print('full')"),
+             scope=("**",), step=False),
+    ))
+    requests = []
+
+    def reviewer(request):
+        requests.append(request)
+        return _review_report(request)
+
+    driver = T15Driver(
+        tmp_path, store, manifest,
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",),
+            changed_paths=("src/a.py",),
+        ),
+        reviewer=reviewer,
+    )
+    result = driver.run(max_steps=2)
+    assert result.status == "completed"
+    assert [record.status for record in result.steps] == ["ok", "ok"]
+    assert [
+        (request.node_id, request.node_kind, request.layer,
+         request.trigger)
+        for request in requests
+    ] == [
+        ("K1", "key_node", "milestone", "key_node_done"),
+        ("K2", "key_node", "milestone", "key_node_done"),
+    ]
+    final = store.load()
+    assert [node.status for node in final.key_nodes] == ["done", "done"]
+    assert final.current_key_node == ""
+    assert driver.is_plan_complete(final)
+    updates = [
+        event for event in store.events()
+        if event.kind == "plan.updated"
+        and "key_nodes" in (event.data.get("changed") or ())
+    ]
+    assert updates and all(
+        str(event.data.get("approval") or "").startswith("o4-review:")
+        for event in updates
+    )
+    assert any(event.kind == "key_node.done" for event in store.events())
+    log = (tmp_path / "run.log.md").read_text(encoding="utf-8")
+    assert "关键节点 K1 已完成" in log
+    from runtime_log import RuntimeLog
+    events = RuntimeLog(tmp_path).events()
+    step_gates = [
+        event for event in events
+        if event["event"] == "gate.run"
+        and event["source"] == "driver.step"
+    ]
+    key_gates = [
+        event for event in events
+        if event["event"] == "gate.run"
+        and event["source"] == "driver.key_node"
+    ]
+    assert step_gates and all(
+        [item["name"] for item in event["data"]["results"]] == ["light"]
+        for event in step_gates
+    )
+    assert len(key_gates) == 2 and all(
+        [item["name"] for item in event["data"]["results"]]
+        == ["light", "full"]
+        for event in key_gates
+    )
+    review_events = [
+        event for event in events
+        if event["event"] == "review.run"
+    ]
+    assert len(review_events) == 2
+    assert all(event["data"]["verdict"] == "PROCEED"
+               for event in review_events)

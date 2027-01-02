@@ -1288,7 +1288,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**448 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**453 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1425,10 +1425,30 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   去重（`PLAN-GATE-1`）、关键节点中规划推进（`PLAN-NODE-4`）、明确
   `PLAN-ASK-*`/`PLAN-WINDOW-*`/`PLAN-DECISION-1`。
 
+**P1 已实现（2027-01-02）**
+
+- `PLAN-GATE-1`：`Gate.step` 可把重门禁排除在 step 轻量子集之外，
+  milestone/不可逆仍全量；`GateManifest.step_requires_gate` 支持 step
+  无匹配 gate 时 fail，默认仍允许但 `LayerResult.required_missing` /
+  runtime log `no_matching_gates` 显式记录；`every_step` 审查通过
+  `gate_result` 复用 driver step 门禁，不再重复执行；route/payload 补测试。
+- `PLAN-NODE-3`：`review_mode` 新增 `auto`/`key_node`（默认 `auto`：有
+  key_nodes 用 key_node，否则保持 legacy every_step）；关键节点任务全部
+  done 且 done_when 覆盖后跑 milestone 全量门禁 → O4（`trigger=key_node_done`，
+  `node_kind=key_node`，新增真实 trigger 字段）；`PROCEED` 后标记节点 done、
+  激活下一节点、更新 `current_key_node`，以 `approval=o4-review:<id>` 记录
+  protected `key_nodes` 变更；无 reviewer 时只跑全量门禁并按 driver 来源推进；
+  progress 的 `milestone_done` 在 key_nodes 计划中跟随关键节点完成。
+- 测试补充：`tests/test_gate_adapter.py` 2 条、`tests/test_runtime_log.py`
+  2 条、`tests/test_key_nodes.py` 1 条，checkpoint review 触发断言更新；
+  `./run.sh` → **453 passed**（无真实模型）。
+- 仍未做：`PLAN-NODE-4` 完整中规划推进、`PLAN-ASK-1/2`、
+  `PLAN-WINDOW-1/2`、`PLAN-GATE-2`、`PLAN-DECISION-1`、HITL 执行前接线。
+
 ### 复核修正（按当前代码再核对）
 
 - `core.executor` 在无净文件改动时会返回 `ok=False`（`E_NO_DIFF`），所以“step 空门禁假绿”主要发生在 manifest 没有匹配 gate、或自定义 executor 绕过核心约束的场景；不是核心默认路径。
-- `review_mode=every_step` 时 driver 先执行一次 step 层门禁，`checkpoint_review.run_checkpoint_review` 内又会为该层再跑一次同层门禁；统一日志会记录两次，后续可评估复用/去重。只有 `milestone` 审查跑全量门禁。
+- `review_mode=every_step` 时曾出现 driver step 门禁与 `run_checkpoint_review` 内部门禁重复执行；P1 已通过 `gate_result` 复用解决。key_node 模式则是 step 轻量门禁 + 关键节点 milestone 全量门禁两种不同层，都会记录。
 - R6/R7 已主动删除不可达 trigger；关键节点 O4、计划变更审查、irreversible 层接线都必须以新增真实事件/字段为前提，不能恢复旧声明。
 - T22 在 wip 分支已接管 `decision_review_needed` / `progress_review_needed` 的 opt-in 停点恢复，但 O6 的生产决策产出、runtime/CLI 参数、basis 重算与 `assumes` 追溯仍未接；停点恢复与 O6 决策生产不是同一件事。
 - 当前“step 轻量关键门禁”依赖 manifest scope 约定，不是代码强制的层级；关键节点验收/门禁语义要先补齐元数据，再改 driver/O4。
@@ -1450,6 +1470,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-GATE-2 | PLAN-GATE-1、PLAN-AMBIG-1（后续 PLAN-DECISION-1） | irreversible 层与不可逆红线统一接线 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p1-gate-key-node-review-2027-01-02
+progress: 开始并完成 P1：gate_adapter 增加 Gate.step（False 的重门禁不进入 step 子集，milestone/不可逆仍全量）、GateManifest.step_requires_gate（step 空匹配时 LayerResult.required_missing 失败，默认允许但 runtime log 记录 no_matching_gates）、LayerResult.empty/required_missing；checkpoint_review.run_checkpoint_review 增加 gate_result 复用参数，driver every_step 审查复用 driver step 门禁不再重复跑；review_triggers 增加真实可达 key_node_done；driver 增加 review_mode auto/every_step/milestone/key_node（默认 auto：有 key_nodes 用 key_node，否则保持 legacy every_step），key_node 模式在当前关键节点任务全 done 且 done_when 覆盖后跑 milestone 全量门禁→O4（node_kind=key_node、trigger=key_node_done），PROCEED 后标记节点 done、激活下一节点、更新 current_key_node，key_nodes protected 变更以 approval=o4-review:<review_id> 记录（无 reviewer 用 driver:key_node_done:<id>:<rev>），非 PROCEED/门禁失败走 review_blocked/review_failed/gate_failed；progress milestone_done 在 key_nodes 计划中跟随关键节点完成；replan 在 key_nodes 未全部完成且 short 返回空任务时返回 needs_clarification；run_step/run/CLI 使用 is_plan_complete 避免关键节点未完成误报完成；runtime/CLI 默认 review_mode=auto（CLI 增加 auto/key_node，step 循环未完成关键节点时提示用 --run/--max-steps）。新增/更新 tests/test_gate_adapter.py 2 条、tests/test_runtime_log.py 2 条、tests/test_key_nodes.py 1 条、checkpoint review 触发断言；docs/KEY_NODE_PLANNING.md、README、README.en、CHANGELOG、TODO 同步；./run.sh 453 passed（无真实模型）。
+decision: P1 只实现 step 轻量门禁分层/空匹配策略/门禁复用与关键节点全量门禁→O4→推进；Gate.step 只控制 step 子集，milestone/不可逆保持全量；step_requires_gate 默认 false 保持兼容但显式记录 no_matching_gates；auto 模式在 legacy plan 上保持 every_step，只有 key_nodes plan 启用 key_node；key node_done 作为新增真实 trigger，不恢复其他 R6/R7 删除的 trigger；key_nodes 仍是 protected，自动推进带 O4/driver 审批来源。
+why: 回应用户“关键节点跑全量门禁+子agent审查、step 跑轻量关键门禁”的设计；复用 step gate 避免 every_step 重复执行；key_node 完成边界与审批来源使关键节点成为可审计的验收/推进单位；旧 plan/review_mode 行为保持兼容，避免破坏既有证据与测试。
+pitfall: 当前只实现了关键节点完成→审查→推进，尚未把下一关键节点中规划绑定到 short planner 输出 big_step/key_node_id（PLAN-NODE-4），也未禁止未来关键节点预置未完成任务；key_node 无 reviewer 时仍会推进（记录 driver 审批来源），不是强制人类批准；O4 非 PROCEED 的 REVERT 仍只回滚当前任务源码，未整节点回滚；key_node_done 为新触发字段，历史 R6/R7 evidence 文件不改；runtime log 的 key_node gate 记录 source=driver.key_node，O4 review 记录 source=o4.review；测试均为离线 stub，无真实模型验证。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；不恢复 R6/R7 已删除的不可达 trigger；后续 P2 继续补 NODE-4/ASK/WINDOW/GATE-2/DECISION-1，不绕过关键节点与审批记录。
+-->
 
 <!-- handoff
 step: planning-p0-key-nodes-runtime-log-2027-01-02

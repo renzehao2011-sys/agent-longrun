@@ -3,7 +3,8 @@
 本文记录用户确认的语义：**关键节点是验收与审查边界，中规划的大步骤是
 关键节点下的执行计划切片；大步骤必须绑定 `key_node_id`，不能独立存在。**
 完整实现分阶段推进，见 [TODO.md](./TODO.md) 的 PLAN-NODE-* 条目。当前完成的
-是 P0：`PLAN-NODE-1`、`PLAN-NODE-2`、`OBS-RUNTIME-LOG`。
+是 P0（`PLAN-NODE-1`、`PLAN-NODE-2`、`OBS-RUNTIME-LOG`）与 P1
+（`PLAN-NODE-3`、`PLAN-GATE-1`）。
 
 ## 问题
 
@@ -56,21 +57,40 @@ initial planner 的 `key_nodes` 推荐使用对象列表：
 已有夹具和旧脚本。`t15_cli.py` 的确认界面会输出 key node → done_when →
 task 的映射。
 
-### 中规划（已落地基础绑定，完整推进仍在后续）
+### 中规划（已落地关键节点完成边界，完整推进仍在后续）
 
 - short planner prompt 现在展示关键节点/`current_key_node`，任务输出带
   `key_node_id`。
 - `T15Driver.replan` 会把 short planner 的任务绑定到关键节点：优先当前节点，
   其次唯一匹配 `done_when` 的节点；无法唯一绑定时拒绝该提案。
-- 仍待 P1/P2 实现：关键节点完成触发全量门禁 + O4、关键节点状态推进、
-  只允许下一关键节点中规划、不在中规划中改变验收判据。
+- key node 完成判定：当前节点的任务全部 done，且节点全部 `done_when` 判据
+  被该节点 done 任务覆盖；完成后进入全量门禁 → O4 审查；通过后把节点标记
+  done、激活下一节点并推进 `current_key_node`（protected 字段变更写入
+  `approval="o4-review:<review_id>"`，无 reviewer 时为
+  `driver:key_node_done:<id>:<revision>`）；仍未完成的关键节点存在时 short
+  planner 返回空任务会被拒绝为 `needs_clarification`。
+- 仍待 P2 实现：只允许下一关键节点中规划、不在中规划中改变验收判据、
+  key_node 计划下 `big_step` 与关键节点的展示/调度彻底统一。
 
-### 审查/门禁边界（待 P1）
+### 审查/门禁边界（P1 已落地）
 
-目标：普通 step 只跑轻量门禁；关键节点完成时跑 milestone 层全量门禁，再交
-独立 O4 审查，`PROCEED` 后标记关键节点 done 并允许下一关键节点中规划。
-`review_mode`、`milestone_done` 进度触发和 `OBS-RUNTIME-LOG` 都要按关键节点
-对齐；R6/R7 已删除的不可达 trigger 不能仅凭声明恢复。
+- `review_mode` 支持 `auto` / `every_step` / `milestone` / `key_node`；
+  `auto` 在 plan 有 key_nodes 时使用 `key_node`，否则保持 `every_step` 兼容。
+- 普通任务：只跑 `step` 层门禁；`Gate.step=False` 的重门禁不进入 step 子集，
+  但 milestone/全量仍会运行全部 gate；`GateManifest.step_requires_gate`
+  为 true 时，step 没有匹配 gate 会返回 `required_missing=True` 并失败，
+  默认 false 保持旧行为并显式记录 `no_matching_gates`。
+- 关键节点完成：跑 `milestone` 层全量门禁（含 `step=False` 的 gate），再交
+  独立 O4 审查（`node_kind=key_node`、`trigger=key_node_done`）；
+  `PROCEED` 才标记关键节点 done 并推进 `current_key_node`，非 PROCEED 走
+  review_blocked/review_failed 路径。无 reviewer 时仅跑全量门禁并按
+  driver 来源推进。
+- `every_step` 的 O4 直接复用 driver 的 step 门禁结果
+  （`run_checkpoint_review(..., gate_result=...)`），不再重复执行同层门禁；
+  key node 全量门禁与 step 门禁分层运行。R6/R7 已删除的不可达 trigger
+  仍未恢复，`key_node_done` 是新增的真实可达 trigger。
+- `DecisionGate` progress 的 `milestone_done` 在 key_nodes 计划里改为跟随
+  关键节点完成，而不是“当前任务列表全部 done”。
 
 ## P0 已实现配套：运行时统一日志
 
@@ -85,17 +105,17 @@ task 的映射。
 - 脱敏并限长；引用既有 `reviews/`、`source.history/`、`cost.jsonl`；
 - `tools/run_summary.py` / `run.receipt.json` 读取 `runtime_log` 统计。
 
-当前限制：`every_step` 下 driver step 门禁与 O4 内部门禁会重复执行，
-`runtime.events.jsonl` 会如实记录两次（`source=driver.step`/`o4.review`），
-后续在 `PLAN-GATE-1` 处理复用；HITL 风险审查仍由 `hitl/` 单独记录，待执行前
-接线时再统一。
+`every_step` 重复门禁已在 P1 复用解决；key_node 模式会真正产生两次不同
+层的 gate 记录（`driver.step` 轻量、`driver.key_node` 全量）。
+HITL 风险审查仍由 `hitl/` 单独记录，待执行前接线时再统一。
 
 ## 验收与后续
 
-- 新增 `tests/test_key_nodes.py`（关键节点校验、规划解析、prepare 持久化、
-  replan 绑定、T22 交接）与 `tests/test_runtime_log.py`（artifact/gate/review
-  日志、失败路径、脱敏/禁用）；
+- 新增/扩展 `tests/test_key_nodes.py`（关键节点校验、规划解析、prepare
+  持久化、replan 绑定、T22 交接、关键节点全量门禁→O4→推进）、
+  `tests/test_runtime_log.py`（artifact/gate/review 日志、失败路径、
+  脱敏/禁用、门禁复用/空匹配）、`tests/test_gate_adapter.py`（Gate.step 与
+  `step_requires_gate`）与 checkpoint review 触发测试；
 - 继续按 [TODO.md](./TODO.md) 的依赖优先级推进：
-  `PLAN-NODE-3`（关键节点全量门禁→O4）、`PLAN-GATE-1`、
-  `PLAN-NODE-4`、`PLAN-ASK-1/2`、`PLAN-WINDOW-1/2`、`PLAN-DECISION-1`。
-
+  `PLAN-NODE-4`、`PLAN-ASK-1/2`、`PLAN-WINDOW-1/2`、
+  `PLAN-GATE-2`、`PLAN-DECISION-1`。
