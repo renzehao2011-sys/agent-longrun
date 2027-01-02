@@ -288,7 +288,7 @@ class T15Driver:
         self.replan_reviewer = replan_reviewer
         self.max_replans = max_replans
         self.max_replan_streak = max_replan_streak
-        self._replan_streak = 0
+        self._replan_streak = self._load_replan_streak()
         self._budget_warned: set[tuple[int, str]] = set()
         self.short_planner = short_planner
         # T9 execution-phase clarification callbacks are populated by prepare()
@@ -2167,7 +2167,11 @@ class T15Driver:
             rollback_en=self._rollback_hint(plan.revision, outcome.changed_paths)[1],
         )
         self._persist_decisions()
-        self._replan_streak = 0
+        if self._replan_streak:
+            self._replan_streak = 0
+            self.store.append_event(
+                "replan.reset", actor="driver",
+                data={"reason": "step_ok"})
         return StepRecord(
             "ok", saved, task.id, gate=gate,
             review=review.report if review is not None else None,
@@ -2262,6 +2266,17 @@ class T15Driver:
         return sum(
             1 for event in self.store.events()
             if event.kind == "replan.applied")
+
+    def _load_replan_streak(self) -> int:
+        if not self.store.exists():
+            return 0
+        streak = 0
+        for event in self.store.events():
+            if event.kind == "replan.applied":
+                streak += 1
+            elif event.kind == "replan.reset":
+                streak = 0
+        return streak
 
     def replan(self, *, reason: str = "big_step_done") -> ReplanOutcome:
         if self.short_planner is None:
@@ -2520,6 +2535,31 @@ class T15Driver:
         self._add_planner_decisions(
             short.decisions, source="short_planner")
         self.refresh_decision_basis(self._basis_observations(saved))
+        old_task_ids = {task.id for task in plan.tasks}
+        new_task_ids = {task.id for task in short_tasks}
+        old_refs = {
+            ref for task in plan.tasks for ref in task.requirement_refs}
+        new_refs = {
+            ref for task in short_tasks for ref in task.requirement_refs}
+        scope_diff = {
+            "added_tasks": sorted(new_task_ids - old_task_ids),
+            "removed_tasks": sorted(old_task_ids - new_task_ids),
+            "big_step_changed": plan.big_step != updated.big_step,
+            "key_node_changed": (
+                plan.current_key_node != updated.current_key_node),
+            "added_requirement_refs": sorted(new_refs - old_refs),
+            "added_done_when": sorted({
+                task.done_when for task in short_tasks
+                if task.done_when
+            } - set(plan.done_when)),
+        }
+        scope_changed = bool(
+            scope_diff["added_tasks"]
+            or scope_diff["removed_tasks"]
+            or scope_diff["big_step_changed"]
+            or scope_diff["key_node_changed"]
+            or scope_diff["added_requirement_refs"]
+            or scope_diff["added_done_when"])
         self.store.append_event(
             "replan.applied", actor="driver",
             data={
@@ -2538,10 +2578,8 @@ class T15Driver:
                     if isinstance(item, Mapping) and item.get("id")
                 ],
                 "replan_count": replan_count + 1,
-                "scope_changed": (
-                    plan.big_step != updated.big_step
-                    or plan.current_key_node
-                    != updated.current_key_node),
+                "scope_changed": scope_changed,
+                "scope_diff": scope_diff,
                 "reviewed": reviewed,
             },
         )

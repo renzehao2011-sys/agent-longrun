@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-WINDOW-2` 收尾（2027-01-02，wip 分支）：新增
+  `replan_reviewer.py` no-tool 模型 reviewer（严格 approved/reason JSON）、
+  runtime `replan_reviewer_model`、CLI `--replan-reviewer off|model` 与
+  `--replan-reviewer-model`；`replan.applied` 增加 `scope_diff`（任务增减、
+  big_step/key_node 变化、新增 requirement_refs/done_when）；成功 step 写
+  `replan.reset`，重启从 plan events 恢复 `_replan_streak`；新增模型
+  reviewer/scope/跨重启等测试，`./run.sh` 当前 **493 passed**。
 - 规划 P2 ASK 收尾（2027-01-02，wip 分支）：`run_initial_planning` 增加
   `max_total_questions`（CLI `--max-total-questions`），超过总预算在 clarify
   前 blocked（`reason_type=question_budget`）；T22

@@ -28,6 +28,7 @@ from hitl import HitlGate, HitlPolicy
 from plan_state import PlanStore
 from planner_adapter import make_initial_planner, make_short_planner
 from reviewer_adapter import make_model_reviewer
+from replan_reviewer import make_model_replan_reviewer
 from tool_reviewer_adapter import make_auto_reviewer, make_tool_model_reviewer
 from independent_reviewer import make_independent_reviewer
 from t22_fullauto import FullAutoConfig, T22FullAuto
@@ -126,6 +127,7 @@ def build_t15_runtime(
     decision_step_limit: int | None = None,
     decision_artifact_limit: int | None = None,
     replan_reviewer: Callable[[Any], Any] | None = None,
+    replan_reviewer_model: str | None = None,
     max_replans: int | None = None,
     max_replan_streak: int | None = None,
 ) -> T15Runtime:
@@ -185,6 +187,12 @@ def build_t15_runtime(
             ledger, "decision_reviewer", decision_reviewer_model, context)
         decision_reviewer = make_model_decision_reviewer(
             call=decision_call, model=decision_reviewer_model)
+    if replan_reviewer is None and replan_reviewer_model:
+        replan_call = tracked_call(
+            base_call(replan_reviewer_model, response_format=json_object),
+            ledger, "replan_reviewer", replan_reviewer_model, context)
+        replan_reviewer = make_model_replan_reviewer(
+            call=replan_call, model=replan_reviewer_model)
     historian_call = tracked_call(
         base_call(historian_name), ledger, "historian", historian_name, context)
 

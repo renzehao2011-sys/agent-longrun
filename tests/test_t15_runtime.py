@@ -182,6 +182,16 @@ def test_runtime_wires_replan_reviewer_and_limits(tmp_path):
     assert driver.max_replan_streak == 3
 
 
+def test_runtime_builds_model_replan_reviewer(tmp_path):
+    _repo(tmp_path)
+    runtime = build_t15_runtime(
+        tmp_path, manifest=GateManifest(gates=()),
+        call=lambda *args, **kwargs: {"text": "{}"},
+        replan_reviewer_model="stub-replan",
+    )
+    assert runtime.driver.replan_reviewer is not None
+
+
 def test_runtime_records_explicit_allow_paths(tmp_path):
     _repo(tmp_path)
     runtime = build_t15_runtime(

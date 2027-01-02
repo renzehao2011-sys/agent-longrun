@@ -202,7 +202,10 @@ def test_cli_forwards_replan_limits(monkeypatch, tmp_path):
     code = t15_cli.main([
         "fix task", "--root", str(tmp_path), "--manifest", "m.yaml",
         "--yes", "--max-replans", "2", "--max-replan-streak", "3",
+        "--replan-reviewer", "model",
+        "--replan-reviewer-model", "replan-stub",
     ])
     assert code == 0
     assert captured["max_replans"] == 2
     assert captured["max_replan_streak"] == 3
+    assert captured["replan_reviewer_model"] == "replan-stub"

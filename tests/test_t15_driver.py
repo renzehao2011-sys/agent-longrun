@@ -731,6 +731,8 @@ def test_replan_optional_review_and_audit_events(tmp_path):
     assert applied[-1].data["new_task_ids"] == ["T2"]
     assert applied[-1].data["reviewed"] is True
     assert applied[-1].data["scope_changed"] is True
+    assert applied[-1].data["scope_diff"]["added_tasks"] == ["T2"]
+    assert applied[-1].data["scope_diff"]["big_step_changed"] is True
 
 
 def test_replan_limits_return_budget_exhausted(tmp_path):
@@ -760,6 +762,26 @@ def test_replan_limits_return_budget_exhausted(tmp_path):
     )
     driver2._replan_streak = 1
     outcome = driver2.replan(reason="test")
+    assert outcome.status == "budget_exhausted"
+    assert "连续 replan 次数上限" in outcome.reason
+
+
+def test_replan_streak_recovers_from_plan_events(tmp_path):
+    store = PlanStore(tmp_path)
+    plan = Plan(
+        plan_id="P1", goal="目标", done_when=("D1",),
+        tasks=(Task("T1", status="done", done_when="D1",
+                    evidence=("ev",)),),
+    )
+    store.save(plan, actor="seed")
+    store.append_event("replan.applied", actor="seed", data={})
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=lambda request: ShortPlan(),
+        max_replan_streak=1,
+    )
+    outcome = driver.replan(reason="test")
     assert outcome.status == "budget_exhausted"
     assert "连续 replan 次数上限" in outcome.reason
 

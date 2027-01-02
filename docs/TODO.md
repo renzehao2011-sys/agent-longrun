@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**489 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**493 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1547,7 +1547,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   裁限/需求校验测试；`./run.sh` → **477 passed**。当前 3/40/12000
   prompt 上限按用户确认保留（此前误删已恢复）；historian 8/2 未改，
   prompt 上限后续用真实实验再测再改。
-- `PLAN-WINDOW-2`（部分完成）：新增可选 `replan_reviewer`（收到
+- `PLAN-WINDOW-2`（完成）：新增可选 `replan_reviewer`（收到
   `ReplanReviewRequest`，支持 bool 或 approved/proceed/verdict 对象；拒绝/
   异常不保存并返回 needs_clarification）；新增 `max_replans`/
   `max_replan_streak` 配置（默认 None，超限返回 budget_exhausted）；每次
@@ -1555,9 +1555,14 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   key_node、window_task_ids、replan_count、scope_changed、reviewed）和
   `replan.reviewed`/`replan.rejected`；runtime/CLI 暴露两个上限参数；
   成功 step 重置连续计数；新增 review/audit/limit/runtime/CLI 测试；
-  `./run.sh` → **481 passed**。**仍缺**：replan reviewer 仅 runtime
-  callable（无 CLI/模型 builder）、scope 大改未有更强审批策略、
-  streak 仅内存计数未跨重启。
+  `./run.sh` → **481 passed**。**补**：新增 `replan_reviewer.py`
+  （no-tool 模型 reviewer）、runtime `replan_reviewer_model`、CLI
+  `--replan-reviewer off|model`/`--replan-reviewer-model`；
+  `replan.applied` 增加 `scope_diff`（added/removed tasks、big_step/
+  key_node 变化、added refs/done_when）；成功 step 写 `replan.reset`，
+  重启从 events 恢复 streak；新增模型 reviewer/scope/跨重启测试；
+  `./run.sh` → **493 passed**。无已知阻塞项，后续可按真实数据增强
+  scope 大改审批策略。
 - `PLAN-ASK-1`（部分完成）：`Question` 增加 `category` 与
   `key_node_ref`（默认 unspecified；category 限定 goal/path/state/
   boundary/acceptance/priority/requirement/other/unspecified）；field
@@ -1582,7 +1587,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   禁止 apply，只能 stop；`_run_impl` 把 replan gap_details 包装成
   StepRecord 交给 T22，`RunResult` 增加 gap_details；`./run.sh` → **489
   passed**。**仍缺**：其他 gap 类别的差异化动作、问题预算精确化。
-- 仍未做（P2）：`PLAN-ASK-2` 剩余、`PLAN-WINDOW-2` 剩余、HITL 执行前接线、
+- 仍未做（P2）：`PLAN-ASK-2` 剩余、HITL 执行前接线、
   `core.executor` 决策生产端、不可逆 O4/HITL 统一。
 
 ### 复核修正（按当前代码再核对）
@@ -1611,6 +1616,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-window2-complete-2027-01-02
+progress: 按计划收尾 WINDOW-2：新增 replan_reviewer.py（no-tool 模型 reviewer，严格 approved/reason JSON）；runtime 增加 replan_reviewer_model；CLI 增加 --replan-reviewer off|model 与 --replan-reviewer-model；replan.applied 增加 scope_diff（added/removed tasks、big_step/key_node 变化、added requirement_refs/done_when）；成功 step 写 replan.reset，T15Driver 初始化从 plan events 恢复 _replan_streak，跨重启连续上限可用；新增模型 reviewer/scope diff/跨重启 streak/runtime/CLI 测试；./run.sh 493 passed（无真实模型）。
+decision: WINDOW-2 以“可选独立 replan reviewer + 显式上限配置 + 审计 scope_diff + 事件恢复 streak”完成；reviewer 模型结果仅给 approved/reason，主进程仍负责 gate/计划校验；默认 off/None 保持旧行为；不新增未验证默认阈值。
+why: 补齐之前标记的 WINDOW-2 剩余项，让中规划审查/递归熔断/scope 变更在真实 CLI 可用且跨重启可审计，同时保持默认保守。
+pitfall: scope_diff 为结构化任务/字段差异，不等于全语义 scope diff；replan reviewer 只有 approve/reject + reason，无更细审批策略；模型 reviewer 仍离线 stub 验证；WINDOW-1 prompt 上限 3/40/12000 按用户要求保留，historian 8/2 未改；replan.reset 会新增 plan 事件但只在有 streak 时写。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；后续 ASK-2/GATE-2/DECISION-1 继续，发布前做 REL-GATE-1。
+-->
 
 <!-- handoff
 step: planning-p2-ask-remaining-2027-01-02

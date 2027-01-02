@@ -99,6 +99,10 @@ def main(argv=None) -> int:
     parser.add_argument("--decision-batch-size", type=int, default=3)
     parser.add_argument("--decision-step-limit", type=int, default=None)
     parser.add_argument("--decision-artifact-limit", type=int, default=None)
+    parser.add_argument(
+        "--replan-reviewer", choices=("off", "model"), default="off",
+        help="optional independent model review of short replans")
+    parser.add_argument("--replan-reviewer-model", default=None)
     parser.add_argument("--max-replans", type=int, default=None)
     parser.add_argument("--max-replan-streak", type=int, default=None)
     parser.add_argument("--full-auto", action="store_true",
@@ -168,6 +172,9 @@ def main(argv=None) -> int:
         decision_batch_size=args.decision_batch_size,
         decision_step_limit=args.decision_step_limit,
         decision_artifact_limit=args.decision_artifact_limit,
+        replan_reviewer_model=(
+            (args.replan_reviewer_model or args.model)
+            if args.replan_reviewer == "model" else None),
         max_replans=args.max_replans,
         max_replan_streak=args.max_replan_streak,
     )
