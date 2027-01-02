@@ -167,6 +167,21 @@ def test_runtime_wires_decision_reviewer_and_thresholds(tmp_path):
     assert driver.decision_artifact_limit == 4
 
 
+def test_runtime_wires_replan_reviewer_and_limits(tmp_path):
+    _repo(tmp_path)
+    runtime = build_t15_runtime(
+        tmp_path, manifest=GateManifest(gates=()),
+        call=lambda *args, **kwargs: {"text": "{}"},
+        replan_reviewer=lambda request: True,
+        max_replans=2,
+        max_replan_streak=3,
+    )
+    driver = runtime.driver
+    assert driver.replan_reviewer is not None
+    assert driver.max_replans == 2
+    assert driver.max_replan_streak == 3
+
+
 def test_runtime_records_explicit_allow_paths(tmp_path):
     _repo(tmp_path)
     runtime = build_t15_runtime(

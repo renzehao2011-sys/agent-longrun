@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-WINDOW-2`（部分完成，2027-01-02，wip 分支）：可按配置传
+  `replan_reviewer`（拒绝/异常不保存，返回 needs_clarification）；新增
+  `max_replans`/`max_replan_streak`（默认 None，超限
+  `budget_exhausted`）并在 runtime/CLI 暴露上限；replan 写
+  `replan.applied` 审计事件（big_step/next/task ids/key_node/
+  window_task_ids/replan_count/scope_changed/reviewed）与 reviewed/rejected
+  事件；成功 step 重置连续计数。另按用户确认恢复 WINDOW-1 的 prompt
+  3/40/12000 上限（此前误删已 revert）；historian 8/2 未改，prompt 上限
+  后续再测再改。新增 review/audit/limit/runtime/CLI 测试，`./run.sh` 当前
+  **481 passed**。
 - 规划 P2 `PLAN-WINDOW-1`（2027-01-02，wip 分支）：`project_window` 增加
   `window_task_ids`；short planner prompt 按窗口投影，窗口内保留最近 3 条
   evidence，窗口外给 compact 摘要（最多 40 个任务），requirements 限 12000

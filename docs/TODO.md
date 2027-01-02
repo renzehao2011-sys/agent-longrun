@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**477 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**481 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1544,8 +1544,21 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   total_tasks/current_key_node）；新任务校验 id 非空/不重复、依赖走
   `validate_dag`、验收走 T19 已批准集合与关键节点覆盖、`requirement_refs`
   必须存在且已答（失败 `replan.requirements_missing`）；新增窗口摘要/
-  裁限/需求校验测试；`./run.sh` → **477 passed**。
-- 仍未做（P2）：`PLAN-ASK-1/2`、`PLAN-WINDOW-2`、HITL 执行前接线、
+  裁限/需求校验测试；`./run.sh` → **477 passed**。当前 3/40/12000
+  prompt 上限按用户确认保留（此前误删已恢复）；historian 8/2 未改，
+  prompt 上限后续用真实实验再测再改。
+- `PLAN-WINDOW-2`（部分完成）：新增可选 `replan_reviewer`（收到
+  `ReplanReviewRequest`，支持 bool 或 approved/proceed/verdict 对象；拒绝/
+  异常不保存并返回 needs_clarification）；新增 `max_replans`/
+  `max_replan_streak` 配置（默认 None，超限返回 budget_exhausted）；每次
+  replan 写 `replan.applied` 审计事件（old/new big_step、next、task ids、
+  key_node、window_task_ids、replan_count、scope_changed、reviewed）和
+  `replan.reviewed`/`replan.rejected`；runtime/CLI 暴露两个上限参数；
+  成功 step 重置连续计数；新增 review/audit/limit/runtime/CLI 测试；
+  `./run.sh` → **481 passed**。**仍缺**：replan reviewer 仅 runtime
+  callable（无 CLI/模型 builder）、scope 大改未有更强审批策略、
+  streak 仅内存计数未跨重启。
+- 仍未做（P2）：`PLAN-ASK-1/2`、HITL 执行前接线、
   `core.executor` 决策生产端、不可逆 O4/HITL 统一。
 
 ### 复核修正（按当前代码再核对）
@@ -1574,6 +1587,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-window2-2027-01-02
+progress: 误回滚已纠正：用户说明应恢复被删的 WINDOW-1 prompt 阈值而不是撤销 TODO；已 revert 7d2f31b 恢复 planner_adapter 的 evidence 3/窗口外 40/requirements 12000 与对应测试/文档，historian 8/2 仍未改。继续完成 PLAN-WINDOW-2：T15Driver 增加 ReplanReviewRequest、可选 replan_reviewer（bool 或 approved/proceed/verdict 对象，拒绝/异常不保存返回 needs_clarification）、max_replans/max_replan_streak（默认 None，超限 budget_exhausted）；replan 写 replan.applied 审计事件（old/new big_step/next/task ids/key_node/window ids/replan_count/scope_changed/reviewed）及 reviewed/rejected 事件；成功 step 重置 streak；runtime/CLI 暴露 max_replans/max_replan_streak；新增 review/audit/limit/runtime/CLI 测试；./run.sh 481 passed（无真实模型）。
+decision: 恢复 WINDOW-1 prompt 上限（不再默认删除），historian 8/2 与 prompt 层阈值分开记录；WINDOW-2 采用“可选 replan_reviewer hook + 显式配置上限”而不新增未经验证默认阈值；scope/任务变化通过 replan.applied 审计事件留痕，不把未验证审批策略设默认。
+why: 用户明确要保留被删的 prompt 阈值并继续按待办做；WINDOW-2 需要可配置审查、scope 审计与独立递归熔断，但默认保持保守且不覆盖既有行为。
+pitfall: replan_reviewer 仅 runtime callable，CLI 尚无模型 reviewer builder；scope_changed 仅比较 big_step/current_key_node，不是全量语义 scope diff；max_replan_streak 仅内存不跨重启；WINDOW-1 的 3/40/12000 仍无实验依据，按用户要求保留、后续再测再改；测试离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；以后修改 prompt 阈值需真实实验记录。
+-->
 
 <!-- handoff
 step: planning-p2-window1-2027-01-02

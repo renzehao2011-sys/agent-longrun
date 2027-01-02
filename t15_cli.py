@@ -97,6 +97,8 @@ def main(argv=None) -> int:
     parser.add_argument("--decision-batch-size", type=int, default=3)
     parser.add_argument("--decision-step-limit", type=int, default=None)
     parser.add_argument("--decision-artifact-limit", type=int, default=None)
+    parser.add_argument("--max-replans", type=int, default=None)
+    parser.add_argument("--max-replan-streak", type=int, default=None)
     parser.add_argument("--full-auto", action="store_true",
                         help="opt-in T22 minimal controlled full-auto recovery "
                              "(requires --run or --max-steps)")
@@ -123,7 +125,8 @@ def main(argv=None) -> int:
             parser.error(f"--{name.replace('_', '-')} 必须 >= 1")
     if args.decision_batch_size < 1:
         parser.error("--decision-batch-size 必须 >= 1")
-    for name in ("decision_step_limit", "decision_artifact_limit"):
+    for name in ("decision_step_limit", "decision_artifact_limit",
+                 "max_replans", "max_replan_streak"):
         value = getattr(args, name)
         if value is not None and value < 1:
             parser.error(f"--{name.replace('_', '-')} 必须 >= 1")
@@ -160,6 +163,8 @@ def main(argv=None) -> int:
         decision_batch_size=args.decision_batch_size,
         decision_step_limit=args.decision_step_limit,
         decision_artifact_limit=args.decision_artifact_limit,
+        max_replans=args.max_replans,
+        max_replan_streak=args.max_replan_streak,
     )
     prepare_kwargs = {}
     if args.headless:

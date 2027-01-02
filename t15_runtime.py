@@ -125,6 +125,9 @@ def build_t15_runtime(
     decision_batch_size: int = 3,
     decision_step_limit: int | None = None,
     decision_artifact_limit: int | None = None,
+    replan_reviewer: Callable[[Any], Any] | None = None,
+    max_replans: int | None = None,
+    max_replan_streak: int | None = None,
 ) -> T15Runtime:
     root_path = pathlib.Path(root)
     clarify_mod = importlib.import_module("workflow.clarify")
@@ -138,6 +141,10 @@ def build_t15_runtime(
         raise ValueError("decision_step_limit must be >= 1")
     if decision_artifact_limit is not None and decision_artifact_limit < 1:
         raise ValueError("decision_artifact_limit must be >= 1")
+    if max_replans is not None and max_replans < 1:
+        raise ValueError("max_replans must be >= 1")
+    if max_replan_streak is not None and max_replan_streak < 1:
+        raise ValueError("max_replan_streak must be >= 1")
     initial_name = initial_model or model
     short_name = short_model or model
     executor_name = executor_model or model
@@ -265,6 +272,9 @@ def build_t15_runtime(
         decision_reviewer=decision_reviewer,
         decision_step_limit=decision_step_limit,
         decision_artifact_limit=decision_artifact_limit,
+        replan_reviewer=replan_reviewer,
+        max_replans=max_replans,
+        max_replan_streak=max_replan_streak,
     )
     if allow_paths:
         driver.store.append_event(

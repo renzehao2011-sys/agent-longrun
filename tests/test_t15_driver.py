@@ -684,6 +684,86 @@ def test_replan_records_window_projection_and_rejects_unanswered_requirements(
                for event in store.events())
 
 
+def test_replan_optional_review_and_audit_events(tmp_path):
+    store = PlanStore(tmp_path)
+    plan = Plan(
+        plan_id="P1", goal="目标", done_when=("D1", "D2"),
+        tasks=(Task("T1", status="done", done_when="D1",
+                    evidence=("ev",)),),
+    )
+    store.save(plan, actor="seed")
+
+    def short(request):
+        return ShortPlan(
+            tasks=(Task("T2", status="pending", done_when="D2",
+                        verify="pytest -q"),),
+            big_step="S2", now="T2",
+        )
+
+    rejected = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=short,
+        replan_reviewer=lambda request: {
+            "approved": False, "reason": "scope too broad"},
+    )
+    outcome = rejected.replan(reason="test")
+    assert outcome.status == "needs_clarification"
+    assert "scope too broad" in outcome.reason
+    assert store.load().revision == 1
+    assert any(event.kind == "replan.rejected"
+               for event in store.events())
+
+    approved = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=short,
+        replan_reviewer=lambda request: {
+            "approved": True, "reason": "ok"},
+    )
+    outcome = approved.replan(reason="test")
+    assert outcome.status == "ready"
+    applied = [
+        event for event in store.events()
+        if event.kind == "replan.applied"
+    ]
+    assert applied
+    assert applied[-1].data["new_task_ids"] == ["T2"]
+    assert applied[-1].data["reviewed"] is True
+    assert applied[-1].data["scope_changed"] is True
+
+
+def test_replan_limits_return_budget_exhausted(tmp_path):
+    store = PlanStore(tmp_path)
+    plan = Plan(
+        plan_id="P1", goal="目标", done_when=("D1",),
+        tasks=(Task("T1", status="done", done_when="D1",
+                    evidence=("ev",)),),
+    )
+    store.save(plan, actor="seed")
+    store.append_event("replan.applied", actor="seed", data={})
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=lambda request: ShortPlan(),
+        max_replans=1,
+    )
+    outcome = driver.replan(reason="test")
+    assert outcome.status == "budget_exhausted"
+    assert "replan 次数上限" in outcome.reason
+
+    driver2 = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=lambda request: ShortPlan(),
+        max_replan_streak=1,
+    )
+    driver2._replan_streak = 1
+    outcome = driver2.replan(reason="test")
+    assert outcome.status == "budget_exhausted"
+    assert "连续 replan 次数上限" in outcome.reason
+
+
 def test_short_replan_gaps_do_not_save(tmp_path):
     store = PlanStore(tmp_path)
     plan = Plan(

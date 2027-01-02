@@ -186,3 +186,23 @@ def test_cli_forwards_decision_config(monkeypatch, tmp_path):
     assert captured["decision_batch_size"] == 2
     assert captured["decision_step_limit"] == 4
     assert captured["decision_artifact_limit"] == 5
+
+
+def test_cli_forwards_replan_limits(monkeypatch, tmp_path):
+    runtime = FakeRuntime()
+    captured = {}
+
+    def fake_build(*args, **kwargs):
+        captured.update(kwargs)
+        return runtime
+
+    monkeypatch.setattr(t15_cli, "build_t15_runtime", fake_build)
+    monkeypatch.setattr(t15_cli, "load_manifest", lambda path: None)
+    monkeypatch.setattr(t15_cli, "load_env_file", lambda path=None: None)
+    code = t15_cli.main([
+        "fix task", "--root", str(tmp_path), "--manifest", "m.yaml",
+        "--yes", "--max-replans", "2", "--max-replan-streak", "3",
+    ])
+    assert code == 0
+    assert captured["max_replans"] == 2
+    assert captured["max_replan_streak"] == 3

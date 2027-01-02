@@ -180,6 +180,18 @@ class ReplanOutcome:
 
 
 @dataclass(frozen=True)
+class ReplanReviewRequest:
+    root: pathlib.Path
+    plan: Plan
+    reason: str
+    window: Mapping[str, Any]
+    big_step: str
+    tasks: tuple[Task, ...]
+    key_node_id: str = ""
+    new_task_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class RollbackOutcome:
     tasks: tuple[str, ...] = ()
     restored: tuple[str, ...] = ()
@@ -233,6 +245,9 @@ class T15Driver:
         hitl_shadow: Any | None = None,
         full_auto: Any | None = None,
         runtime_log: Any | None = None,
+        replan_reviewer: Callable[[ReplanReviewRequest], Any] | None = None,
+        max_replans: int | None = None,
+        max_replan_streak: int | None = None,
     ) -> None:
         if review_mode not in ("auto", "every_step", "milestone",
                                "key_node"):
@@ -242,6 +257,10 @@ class T15Driver:
             raise ValueError("cost_warn_ratio must be in (0, 1]")
         if decision_batch_size < 1:
             raise ValueError("decision_batch_size must be >= 1")
+        if max_replans is not None and max_replans < 1:
+            raise ValueError("max_replans must be >= 1")
+        if max_replan_streak is not None and max_replan_streak < 1:
+            raise ValueError("max_replan_streak must be >= 1")
         self.root = pathlib.Path(root)
         self.store = store
         self.manifest = manifest
@@ -261,6 +280,10 @@ class T15Driver:
                 if cost_ledger is not None else None,
             )
         )
+        self.replan_reviewer = replan_reviewer
+        self.max_replans = max_replans
+        self.max_replan_streak = max_replan_streak
+        self._replan_streak = 0
         self._budget_warned: set[tuple[int, str]] = set()
         self.short_planner = short_planner
         # T9 execution-phase clarification callbacks are populated by prepare()
@@ -2129,6 +2152,7 @@ class T15Driver:
             rollback_en=self._rollback_hint(plan.revision, outcome.changed_paths)[1],
         )
         self._persist_decisions()
+        self._replan_streak = 0
         return StepRecord(
             "ok", saved, task.id, gate=gate,
             review=review.report if review is not None else None,
@@ -2217,6 +2241,13 @@ class T15Driver:
         )
         return plan
 
+    def _replan_count(self) -> int:
+        if not self.store.exists():
+            return 0
+        return sum(
+            1 for event in self.store.events()
+            if event.kind == "replan.applied")
+
     def replan(self, *, reason: str = "big_step_done") -> ReplanOutcome:
         if self.short_planner is None:
             raise DriverError("没有 short_planner")
@@ -2233,6 +2264,18 @@ class T15Driver:
             raise DriverError(
                 "replan 只允许在任务窗口全部 done 后调用；未完成任务："
                 + ", ".join(unfinished))
+        replan_count = self._replan_count()
+        if self.max_replans is not None and replan_count >= self.max_replans:
+            return ReplanOutcome(
+                "budget_exhausted", plan, (),
+                f"replan 次数上限 reached: {replan_count} >= "
+                f"{self.max_replans}")
+        if (self.max_replan_streak is not None
+                and self._replan_streak >= self.max_replan_streak):
+            return ReplanOutcome(
+                "budget_exhausted", plan, (),
+                f"连续 replan 次数上限 reached: "
+                f"{self._replan_streak} >= {self.max_replan_streak}")
         window = project_window(plan)
         self.store.append_event(
             "window.projected", actor="driver",
@@ -2395,11 +2438,97 @@ class T15Driver:
         if plan.key_nodes:
             updated = self._refresh_now(updated)
         validate_dag(updated)
+        reviewed = False
+        if self.replan_reviewer is not None:
+            review_request = ReplanReviewRequest(
+                root=self.root, plan=plan, reason=reason, window=window,
+                big_step=updated.big_step, tasks=short_tasks,
+                key_node_id=plan.current_key_node,
+                new_task_ids=tuple(task.id for task in short_tasks),
+            )
+            try:
+                verdict = self.replan_reviewer(review_request)
+            except Exception as exc:
+                self.operation_log.record(
+                    "replan.review_failed",
+                    zh=f"short replan 审查失败：{type(exc).__name__}: {exc}。",
+                    en=f"Short replan review failed: {type(exc).__name__}: {exc}.",
+                    rollback_zh=self._rollback_hint(plan.revision)[0],
+                    rollback_en=self._rollback_hint(plan.revision)[1],
+                )
+                return ReplanOutcome(
+                    "needs_clarification", plan, (),
+                    f"replan reviewer failed: {exc}")
+            if isinstance(verdict, Mapping):
+                approved = bool(
+                    verdict.get("approved")
+                    or verdict.get("proceed")
+                    or verdict.get("verdict") == "PROCEED")
+                review_note = str(verdict.get("reason") or "")
+            else:
+                approved = bool(verdict)
+                review_note = ""
+            if not approved:
+                self.store.append_event(
+                    "replan.rejected", actor="driver",
+                    data={
+                        "reason": reason,
+                        "new_task_ids": [
+                            task.id for task in short_tasks],
+                        "review_reason": review_note,
+                    },
+                )
+                self.operation_log.record(
+                    "replan.rejected",
+                    zh=f"short replan 未通过审查：{review_note or '未说明原因'}。",
+                    en=f"Short replan rejected: {review_note or 'no reason'}.",
+                    rollback_zh=self._rollback_hint(plan.revision)[0],
+                    rollback_en=self._rollback_hint(plan.revision)[1],
+                )
+                return ReplanOutcome(
+                    "needs_clarification", plan, (),
+                    "replan reviewer rejected"
+                    + (f": {review_note}" if review_note else ""))
+            reviewed = True
+            self.store.append_event(
+                "replan.reviewed", actor="driver",
+                data={
+                    "reason": reason,
+                    "new_task_ids": [task.id for task in short_tasks],
+                    "review_reason": review_note,
+                },
+            )
         saved = self.store.save(
             updated, actor="driver", note=f"short replan: {reason}")
         self._add_planner_decisions(
             short.decisions, source="short_planner")
         self.refresh_decision_basis(self._basis_observations(saved))
+        self.store.append_event(
+            "replan.applied", actor="driver",
+            data={
+                "reason": reason,
+                "old_big_step": plan.big_step,
+                "new_big_step": updated.big_step,
+                "old_next": list(plan.next),
+                "new_next": list(short.next),
+                "previous_task_ids": [
+                    task.id for task in plan.tasks],
+                "new_task_ids": [task.id for task in short_tasks],
+                "key_node_id": plan.current_key_node,
+                "window_task_ids": [
+                    str(item.get("id"))
+                    for item in (window.get("tasks") or ())
+                    if isinstance(item, Mapping) and item.get("id")
+                ],
+                "replan_count": replan_count + 1,
+                "scope_changed": (
+                    plan.big_step != updated.big_step
+                    or plan.current_key_node
+                    != updated.current_key_node),
+                "reviewed": reviewed,
+            },
+        )
+        self._replan_streak += 1
         self.operation_log.record(
             "plan.replan",
             zh=f"短程重规划完成：新大步骤 {updated.big_step or '未命名'}，新任务 {[t.id for t in short_tasks]}；plan revision {saved.revision}。",

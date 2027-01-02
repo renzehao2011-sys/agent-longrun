@@ -30,6 +30,7 @@ STEP_REASON_TYPES: dict[str, str] = {
 REPLAN_REASON_TYPES: dict[str, str] = {
     "needs_clarification": "midplan_clarification",
     "revise_required": "goal_drift_revise",
+    "budget_exhausted": "replan_budget",
     "completed": "goal_complete",
     "ready": "",
 }
