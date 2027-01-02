@@ -1382,6 +1382,36 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   T15-F1/F2/F3 deferred；T31-b3、T31-c10 仍待真实需求/数据确认。
 - 新机制先补离线回归再接 `./run.sh`；真实模型/QFP/长任务不进入离线门禁。
 
+## 规划模块复核（2027-01-02）
+
+> 用户要求复核：初始提问→关键节点/验收划分、滑动窗口与“下一关键节点”的
+> 中规划、关键节点 O4 审查与全量门禁、step 轻量门禁、提问机制与歧义节点
+> 划分。本轮**只记录发现与待做，不改实现/默认**。
+
+| ID | 待做 | 现状/问题 | 验收建议 |
+|---|---|---|---|
+| **PLAN-NODE-1** | 关键节点/规划框架持久化 | initial planner 的 `framework` / `key_nodes` 只在确认时展示，`T15Driver._plan_from_draft` 不写入 `Plan`；`Plan`/`ShortPlan` 均无 `key_nodes` 字段，恢复、重规划、O4、T22 交接都无法引用已批准关键节点。 | `plan.md` front matter 增加兼容的 key_nodes（id/描述/关联任务/验收），旧 plan 可读；prepare/confirm/恢复/重规划/T22 交接均保留；补回归测试。 |
+| **PLAN-NODE-2** | 关键节点与验收要求的映射 | 目前只有全局 `done_when` + `Task.done_when`；无“每个关键节点至少一条验收判据、每个判据有任务覆盖”的校验；`key_nodes` 可为空或自由文本，任务验收可只覆盖部分全局判据。 | planner schema 增加 key_node id/验收引用/任务引用；`validate_plan` 或规划确认检查覆盖与空关键节点；缺失时进入提问/gaps 或拒绝确认；补测试。 |
+| **PLAN-NODE-3** | 关键节点 O4 审查 + 全量门禁 | 当前 `review_mode=every_step` 对每个任务完成都跑 O4，但 `node_kind=key_node`、`layer=step`（轻量门禁）；`review_mode=milestone` 只在当前窗口全部任务完成时跑 O4 + 全量门禁；planner 的 `key_nodes` 完全不触发；改 goal/done_when/依赖图无 O4 触发（R6 已移除不可达声明）。 | 明确“关键节点”类型与触发点：节点完成时 milestone 层全量门禁→O4；普通任务保持轻量；若要审查计划变更需新增真实事件/节点而非恢复不可达声明；补协议/测试/受控证据。 |
+| **PLAN-NODE-4** | “到下一关键节点”的中规划 | 中规划=每个大步骤一个计划；`replan` 只在当前任务窗口全部 done 或手动调用时发生；`big_step` 是自由文本，`ShortPlan` 无关键节点/迁移目标；窗口边界是任务集合而非关键节点；手动 replan 只禁 active，不检查 blocked/parked/pending 任务的替换。 | 定义下一关键节点的中规划输入/输出（目标、验收、交付点、剩余关键节点）；明确 replan 触发与未完成任务保留/替换规则；补 DAG/验收/恢复测试。 |
+| **PLAN-WINDOW-1** | 滑动窗口上下文与任务校验 | `project_window` 只含 now/next(≤2)/blocked/parked/依赖；short planner prompt 给全部任务状态与证据（历史增长），未使用 key node/窗口摘要；新增任务的 title/verify/done_when/requirement_refs 主要靠 prompt 约束；跨多轮任务 id 冲突只在 replan 与 done id 比较。 | short planner 使用窗口投影 + 关键节点/近期证据摘要并限长；校验新任务 id/依赖/验收/需求引用；记录窗口边界/输入摘要事件；补长期窗口测试。 |
+| **PLAN-WINDOW-2** | 重规划审批、范围漂移与递归上限 | short replan 保存 big_step/tasks/now/next 不需人类确认或 O4 审查；T19 只核对 done_when 映射，不检查任务范围/结构变化；无独立 replan 次数/递归深度上限（仅靠 max_steps）。 | 关键节点中规划可按配置经独立审查/确认；scope/任务大改留下可审计事件；增加 replan 次数/深度配置与熔断；补测试。 |
+| **PLAN-ASK-1** | 初始提问机制与关键节点联动 | `run_initial_planning` 下一轮 questioner 只拿到 `draft.plan` 文本和 gaps；planner 下一轮也只拿 `draft.plan`，不接收结构化 framework/key_nodes/tasks；问题 `field` 是任意字符串，无分类/关键节点引用/去重；重复或近似问题可能新增多个 A 锚点；只有 max_rounds/max_questions，无总提问预算/子类型。 | questioner/planner 输入含结构化规划框架/关键节点/任务/gaps；问题增加 category/key_node_ref/合理 field 约束与重复检测；记录提问轮次/成本与停止原因；补测试。 |
+| **PLAN-ASK-2** | 执行期澄清与 short-plan gap 的类型化 | `needs_clarification` 混合来源：缺需求锚点/锚点无定义/无 clarifier/回答不具体/short planner gaps 轮次耗尽；只靠 reason 文本区分；gap 与关键节点/验收无显式绑定；执行期澄清与 T22 自动假设都通过 REQUIREMENTS 文本共享。 | 引入 typed stop/gap 原因或结构化 gap（缺什么、影响哪个关键节点/任务/验收）；gaps 绑定关键节点/验收；T22 交接与自动决策按类型处理；补测试。 |
+| **PLAN-GATE-1** | step 轻量关键门禁的筛选与空结果 | `select_gates(step)` 仅按 changed_paths 与 scope 匹配；`Gate` 无 key/轻量/tier 分类，cost/side_effect 不参与；manifest 无匹配 gate 时空 `LayerResult.passed=True`（可能静默通过）；无“step 只跑轻量关键门禁”的声明/校验。 | manifest 增加 gate 层/tier 或 key 标识；step 只允许轻量关键子集，全量只留 milestone/不可逆；无匹配 gate 的处理策略（fail 或显式 no_gate 记录）明确；补门禁测试。 |
+| **PLAN-GATE-2** | irreversible 层与不可逆红线 | gate 层 `irreversible` 仅设置 `requires_review=True`，driver/runtime 从不调用；不可逆判断现在分散在 HITL R3、T22 DecisionRecord.reversibility、O4 触发（已收窄移除），未统一到执行前门禁/审查链。 | 明确不可逆动作触发点；在 O3 irreversible 层接全量门禁 + O4/人工（与 HITL/T22 去重）；补协议/测试；不恢复无事件触发声明。 |
+| **PLAN-DECISION-1** | O6 决策机制生产接线 | `DecisionRecord` 只有测试/acceptance 注入，`core.executor`/planner 不产出；`t15_runtime`/CLI 未暴露 `decision_reviewer`、`decision_batch_size`、`decision_step_limit`/`decision_artifact_limit`；`compute_basis_status` 未接 driver；`Task` 无 `assumes` 字段，假设依赖不可追溯。 | DecisionRecord 生产端（executor/planner）与 runtime/CLI 配置接线；按协议重算 basis、记录 assumes/受影响任务；端到端测试“批量/关键决策→人工或独立审查→改选 rework”；保持默认保守。 |
+| **PLAN-AMBIG-1** | 歧义/决策节点分类与优先级文档 | A<n> 需求澄清、规划 gap、D<n> DecisionRecord、T19 WARN/REVISE/HUMAN、T22 stop 状态、HITL R0–R3、O4 review queue/review_failed、gate_failed/failed、protected approval 等边界分散；没有一张统一的“谁产生、何时问/记录/停机、谁审批、如何落盘”的分类与优先级表；存在 overlap（如 needs_clarification 子类、irreversible 同时在 DecisionRecord 与 HITL）。 | 增加歧义/决策分类与优先级表 + type/reason 字段；明确 A/D/T19/T22/HITL/O4 的边界与相互引用；各停止状态带稳定 reason type；补协议/测试，避免重复路由。 |
+
+<!-- handoff
+step: planning-module-review-2027-01-02
+progress: 按用户要求复核规划链路并新增 TODO 段“规划模块复核（2027-01-02）”，只记发现不改实现：初始 planner 的 framework/key_nodes 未持久化且不触发后续中规划/O4；Plan/ShortPlan 无 key_nodes；关键节点与验收无映射/覆盖校验；review_mode=every_step 的 key_node 审查用 step 层门禁，milestone 才全量；replan 以任务窗口而非关键节点为边界且无独立审批/递归上限；short planner prompt 给全量历史任务、初始 questioner/planner 下一轮只拿 plan 文本；needs_clarification/short-plan gaps 无类型化原因；step 门禁只按 scope 匹配且空结果静默通过，irreversible 层未接；DecisionRecord 无生产产出、runtime/CLI 未接 decision_reviewer/批次与进度参数、basis 重算与 assumes 追溯未接；歧义/决策分类无统一表。记录 PLAN-NODE-1..4、PLAN-WINDOW-1/2、PLAN-ASK-1/2、PLAN-GATE-1/2、PLAN-DECISION-1、PLAN-AMBIG-1；本轮未改代码/默认。当前分支 wip/t22-fullauto-2027-01-02 已推送，离线门禁上次 435 passed。
+decision: 本轮只落待做与 handoff，不擅自改规划/审查/歧义逻辑；优先把“关键节点持久化+验收映射+关键节点全量门禁→O4”作为后续设计核心，再考虑窗口上下文、replan 审批和 DecisionRecord 生产接线；歧义分类先文档化/typed reason，再决定是否改状态机。
+why: 用户回忆的关键节点/中规划/O4 全量门禁/step 轻量门禁确实是原设计，但当前实现只保留了任务窗口与 milestone 触发；先记录缺口和验收建议，避免在未确认优先级前改动核心规划/门禁语义。
+pitfall: 现有 R6 故意移除不可达 trigger，不能为了“支持关键节点”恢复无真实事件的声明；key_nodes 当前只是初始确认展示文本；step 层空 gate 结果可能假绿（核心 executor 无净改动会失败，但自定义 executor 仍可绕过）；DecisionRecord 生产端未接前，批次/关键决策人工流程在真实 CLI 不会自然发生；本轮没有新增测试/证据，435 passed 是上一功能提交的状态。
+constraint: 不宣称规划模块已完善或真实模型验收；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；不移动已有 tag、不改 main/v1.1；真实模型实验不进入离线门禁；后续实现需另补协议/测试/受控证据。
+-->
+
 ## 可能的待做项（未确认，2026-12-21）
 
 以下项不进入当前推荐路径；需要真实项目/协议确认后再决定做或删。
