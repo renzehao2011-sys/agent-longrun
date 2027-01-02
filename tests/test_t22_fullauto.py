@@ -16,6 +16,7 @@ from runtime_log import RuntimeLog
 from t15_driver import StepOutcome, StepRecord, T15Driver
 from t15_runtime import build_t15_runtime
 from t22_fullauto import (
+    ACTION_BY_STOP,
     DECISION_PROTOCOL,
     FullAutoConfig,
     MarkdownHandoffBuilder,
@@ -984,3 +985,28 @@ def test_full_auto_review_is_cross_logged_to_runtime_log(tmp_path):
     assert reviews[0]["plan_revision"] == 1
     assert reviews[0]["data"]["archive_path"].endswith(".json")
     assert (tmp_path / "runtime.events.jsonl").is_file()
+
+
+@pytest.mark.parametrize(
+    "status", ["human_review_needed", "review_blocked"])
+def test_o4_human_stops_are_stop_only_and_build_handoff(tmp_path, status):
+    store, saved = _seed(tmp_path)
+    request = {"cycle_id": "C1", "stop_state": status}
+    decision = validate_auto_decision(
+        _decision(request, {"kind": "stop"}, verdict="stop",
+                  reason="交人工处理"),
+        cycle_id="C1", stop_state=status)
+    assert decision.action == "stop"
+    with pytest.raises(AutoDecisionError, match="不在本状态允许列表"):
+        validate_auto_decision(
+            _decision(request, {
+                "kind": "assume_requirements",
+                "answers": {"A1": "REST"},
+            }),
+            cycle_id="C1", stop_state=status)
+    document = MarkdownHandoffBuilder(tmp_path).build(
+        _driver(tmp_path, store), cycle_id="T22-" + status,
+        status=status, reason="O4 human required",
+        plan=saved)
+    assert "O4" in document.content
+    assert list(ACTION_BY_STOP[status]) == ["stop"]

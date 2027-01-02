@@ -902,6 +902,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   用户确认。
 
 <!-- handoff
+step: planning-p2-t22-o4-stops-2027-01-02
+progress: 接 T22 对 O4 人工停点的路由：SUPPORTED_STOP_STATES 增加 human_review_needed/review_blocked；ACTION_BY_STOP 两者仅 stop；handoff 增加状态根因与候选菜单；新增 parametrized 测试验证仅 stop 且可生成交接；./run.sh 521 passed（无真实模型）。
+decision: human_review_needed 与 review_blocked 只能由 T22 生成交接并 stop，不允许自动 assume/plan_update/accept；T22 仍然可以走自己的独立 reviewer 审查，但动作白名单只有 stop；不改变 human_review_needed 的人工 accept_review 流程。
+why: 避免全自动在 O4 要求人工或审查阻塞时静默跳过/越权处理；让这些停点至少进入 T22 交接和审计，同时保持人工最终决定。
+pitfall: T22 reviewer 仍会消耗一次独立审查 token 但只能 stop；review_blocked 的 findings 仍需人工处理；不实现交互式 T22 人工问答；真实模型尚未验收。
+constraint: 用户要求接入 main 前先整体 review wip 分支；不 review 不合并/不移动 tag；不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
+
+<!-- handoff
 step: planning-p2-o4-human-required-2027-01-02
 progress: 接 O4 human_required 路由：driver 在 step review 和 key-node review 后，即使 verdict=PROCEED，只要 report.human_required=true 也返回 human_review_needed、将其加入 review_queue（reason=review human_required / key node review human_required），不标任务完成；新增 test_t15_driver 一条；./run.sh 519 passed（无真实模型）。
 decision: human_required 是 O4 的人工兜底信号，独立于 verdict；verdict 仍按原逻辑处理（非 PROCEED 先走 review_blocked/REVERT），只有 PROCEED+human_required 追加 human 停点；不自动接受人工审查，保留正常 accept_review 恢复路径；不改变 T22 stop_states。
@@ -1385,7 +1394,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**519 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**521 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1637,8 +1646,10 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `tests/test_irreversible.py`；`./run.sh` → **518 passed**。**补**：
   O4 report `human_required=true` 即使 verdict=PROCEED，step/key-node
   两处也转入 `human_review_needed` 并加入 `review_queue`；
-  `./run.sh` → **519 passed**。**仍缺**：driver/HITL/O4 通用模式路由剩余、
-  真实模型验收。
+  `./run.sh` → **519 passed**。**补**：T22 SUPPORTED_STOP_STATES 增加
+  human_review_needed/review_blocked，ACTION_BY_STOP 仅允许 stop；handoff
+  增加根因与候选菜单；新增 parametrized 测试；`./run.sh` → **521 passed**。
+  **仍缺**：更多 O4/HITL 跨停点自动动作、真实模型验收。
 - `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
   prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给
   compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；

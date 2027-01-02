@@ -55,6 +55,8 @@ SUPPORTED_STOP_STATES = (
     "human_reproject_required",
     "decision_review_needed",
     "progress_review_needed",
+    "human_review_needed",
+    "review_blocked",
 )
 ACTION_BY_STOP: dict[str, tuple[str, ...]] = {
     "needs_clarification": ("assume_requirements", "plan_update", "stop"),
@@ -62,6 +64,8 @@ ACTION_BY_STOP: dict[str, tuple[str, ...]] = {
     "human_reproject_required": ("reproject", "stop"),
     "decision_review_needed": ("resolve_decisions", "stop"),
     "progress_review_needed": ("accept_progress", "stop"),
+    "human_review_needed": ("stop",),
+    "review_blocked": ("stop",),
 }
 GAP_STOP_ONLY: tuple[str, ...] = (
     "boundary", "state", "goal", "priority",
@@ -614,6 +618,10 @@ class MarkdownHandoffBuilder:
                 "- 可能根因：达到 step/artifact/budget/milestone 进度检查点，"
                 "尚无 progress reviewer；接受检查点并重置进度基线可继续"
                 "（不消费未到期决策）。")
+        elif status in ("human_review_needed", "review_blocked"):
+            lines.append(
+                "- 可能根因：O4 报告 human_required=true，或 verdict 非 "
+                "PROCEED/REVERT；需要人工确认或处理 findings；T22 只能 stop。")
         lines.append("")
         return lines
 
@@ -706,7 +714,19 @@ class MarkdownHandoffBuilder:
                 ("C", "stop，交人工",
                  "不重置进度基线，停止自动循环。",
                  "最保守；缺点是中断无人值守。",
-                 "进度阈值可疑、决策风险高或证据不足时选此项。"),
+                "进度阈值可疑、决策风险高或证据不足时选此项。"),
+            ],
+            "human_review_needed": [
+                ("A", "stop，交人工确认 O4 人工要求",
+                 "保留 O4 报告与源码现场，交人工 accept_review/处理。",
+                 "不越过人工确认；缺点是自动流程中断。",
+                 "不能自动接受 human_required 报告。"),
+            ],
+            "review_blocked": [
+                ("A", "stop，交人工处理 O4 findings",
+                 "保留审查报告与现场，由人工决定返工/恢复。",
+                 "不掩盖阻塞项；缺点是自动流程中断。",
+                 "不能自动 accept/跳过阻塞 finding。"),
             ],
         }
         lines = ["## 5. 决策点与候选选项", "",

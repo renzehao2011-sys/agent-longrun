@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-GATE-2` T22 O4 停点路由（2027-01-02，wip 分支）：T22
+  SUPPORTED_STOP_STATES 增加 human_review_needed/review_blocked，
+  ACTION_BY_STOP 两者仅 stop；handoff 增加状态根因与候选菜单；新增
+  parametrized 测试，`./run.sh` 当前 **521 passed**。
 - 规划 P2 `PLAN-GATE-2` O4 human_required 路由（2027-01-02，wip 分支）：
   driver 在 step/key-node 的 O4 报告中，即使 verdict=PROCEED，只要
   `human_required=true` 也返回 `human_review_needed` 并加入 review_queue，
