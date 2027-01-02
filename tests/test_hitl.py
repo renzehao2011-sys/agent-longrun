@@ -104,6 +104,7 @@ def test_worker_authorize_blocks_write_before_side_effect(tmp_path):
     assert path.read_text(encoding="utf-8") == "old\n"
     assert calls[0][0] == "file.write"
     assert calls[0][1]["path"] == "src/a.py"
+    assert len(calls[0][1]["content_sha256"]) == 64
 
 
 def test_worker_authorize_blocks_verify_before_subprocess(tmp_path):

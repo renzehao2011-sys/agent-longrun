@@ -902,6 +902,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   用户确认。
 
 <!-- handoff
+step: premerge-review-followups-2027-01-02
+progress: 第二轮只读 postfix review 未发现阻塞合并问题，修复其 5 个非阻塞发现：(1) _write_pending_review 对 StepOutcome.decisions 先按 id 去重，避免同内容重复 id 在 Review pending 序列化时 ValueError；(2) 不可逆 O4 human_required 时写 pending review 并 add_blocked 到 review_queue，便于人工 accept_review 恢复；(3) _add_planner_decisions 对已有 id 的不同内容不再静默覆盖，记录 decision.proposed_conflict 并保留原决策；(4) 补 Worker content_sha256/重复决策 pending review/planner 冲突测试；(5) 文档澄清执行前 content_sha256 与 shadow content_hash 参数不同。./run.sh 531 passed（无真实模型）。
+decision: 第二轮 review 的发现均为非阻塞，但为安全/审计一致性全部修复；planner 重复 id 冲突只记录不覆盖（保存已发生，避免在重规划后抛异常）；不可逆 O4 人工要求补 pending review 以保留恢复路径；不改变既有默认或 T22 stop-only。
+why: 补齐恢复路径与审计一致性，防止自定义 executor/规划器产生重复 id 时出现异常或静默误导；为最终合并减少不确定性。
+pitfall: 第二轮 review 之后又新增修复，合并前仍应确认最终 diff；planner 冲突当前保存后仅记录，需模型改用新 id；HITL content_sha256 与 shadow content_hash 不同是执行前/后置两种口径；未做真实模型验收。
+constraint: 接入 main 前最终确认 review（已有两轮独立 review + 本轮修复）；未确认不合并/不移动 tag；不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
+
+<!-- handoff
 step: premerge-review-fixes-2027-01-02
 progress: 独立只读 pre-merge review 发现 1 个阻塞问题与 3 个非阻塞问题，全部修复：(1) 阻塞——executor 产出的 DecisionRecord 与已有 id 重复时原来是 save 后 decision_queue.add 抛 ValueError；现 driver 在 save 前用 decision_content_key 检查，同内容幂等跳过、不同内容 fail-closed 返回 failed，不标 done，不冒泡；(2) 非法 decision.rework 原会触发未捕获 AttributeError；core.executor 现在把 AttributeError 纳入 E_BAD_DECISION；(3) 不可逆 O4 human_required=true 现转 human_review_needed，不保存任务；(4) Worker file.write 授权参数加入 content_sha256，HITL 批准绑定写入内容；docs/T22_HITL/T22_FULLAUTO 同步为当前执行前授权实现。新增测试，./run.sh 529 passed（无真实模型）。
 decision: 执行器重复 decision id 只有在核心内容完全一致时才视为幂等；内容不一致必须在任务保存前阻断并保持 task 非 done；不可逆 O4 的人工要求优先于任务保存；HITL 写操作批准按 path+content_sha256 精确绑定，不能复用旧内容批准；文档以当前实现为准。
@@ -1430,7 +1439,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**529 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**531 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；

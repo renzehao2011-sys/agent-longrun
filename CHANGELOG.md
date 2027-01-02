@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- 第二轮 postfix review 修复（2027-01-02，wip 分支）：`_write_pending_review`
+  先按 id 去重以避免重复决策导致序列化 ValueError；不可逆 O4
+  human_required 写 pending review 并加入 review_queue 以保留
+  accept_review 恢复路径；planner 重复 id 不同内容记录
+  decision.proposed_conflict 而不覆盖；补测试与文档参数说明；
+  `./run.sh` 当前 **531 passed**。
 - 合并前 review 修复（2027-01-02，wip 分支）：executor 产出重复 decision
   id 冲突在保存前 fail-closed，同内容幂等跳过；非法 rework 归入
   E_BAD_DECISION；不可逆 O4 human_required 转 human_review_needed；

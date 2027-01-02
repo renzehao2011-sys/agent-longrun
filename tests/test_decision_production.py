@@ -252,6 +252,8 @@ def test_irreversible_o4_human_required_stops_for_human(tmp_path):
     assert record.status == "human_review_needed"
     assert record.reason == "irreversible review human_required"
     assert store.load().tasks[0].status != "done"
+    assert [item.kind for item in driver.review_queue.open_items()] == [
+        "review_blocked"]
 
 
 def test_executor_produced_decision_enters_driver_queue(tmp_path):
@@ -340,6 +342,42 @@ def test_executor_conflicting_duplicate_decision_is_fail_closed(tmp_path):
     assert [item.title for item in driver.decision_queue.records] == [
         decision.title]
     assert store.load().tasks[0].status != "done"
+
+
+def test_duplicate_decision_with_pending_review_is_serializable(tmp_path):
+    store = PlanStore(tmp_path)
+    decision = _decision(mode="batchable", impact="low")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",),
+            decisions=(decision, decision)),
+        reviewer=lambda request: _review_report(request),
+    )
+    assert _prepare(driver, _draft(decision=decision)).status == "ready"
+    record = driver.run_step()
+    assert record.status == "ok"
+    assert [item.id for item in driver.decision_queue.records] == ["D1"]
+
+
+def test_planner_duplicate_decision_conflict_is_logged_not_overwritten(
+    tmp_path,
+):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    original = _decision(mode="batchable", impact="low")
+    driver.decision_queue.add(original)
+    added = driver._add_planner_decisions(
+        (_decision(title="不同标题", mode="batchable", impact="low"),),
+        source="test_planner",
+    )
+    assert added == ()
+    assert driver.decision_queue.records[0].title == original.title
+    assert any(event.kind == "decision.proposed_conflict"
+               for event in store.events())
 
 
 def test_irreversible_decision_is_critical_without_batch_wait():

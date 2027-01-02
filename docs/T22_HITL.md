@@ -93,13 +93,16 @@ hitl-modify     --root DIR --id HITL-... --params-json '{...}'
 - 本轮提供可复用内核、风险审查适配器、CLI 和离线测试；
 - 可选影子接入：`t15_cli.py --hitl-shadow`（或
   `T15Driver(..., hitl_shadow=HitlGate(mode="shadow"))`）会在 executor 返回后，
-  为 `changed_paths` 记录 `file.write` 操作（路径+post 内容摘要），为成功的
-  task verify 记录 `command.verify`；默认关闭，影子记录失败只写操作日志
+  为 `changed_paths` 记录 `file.write` 操作（`path` + `content_hash`（post
+  内容短摘要）+ `task_id`），为成功的 task verify 记录 `command.verify`；
+  默认关闭，影子记录失败只写操作日志
   `hitl.shadow_failed`，不改变执行结果；
 - `mode=off` 不创建 HITL 状态；默认 off 仍允许本地可逆写/测试、阻止 R3；
 - 执行前审批已由 `Worker`/`make_step_executor` 的 `authorize` 接到
   `file.write`/`command.verify` 副作用边界，`runtime` 按
   `hitl_mode=off/shadow/ask/auto/full` 调用 `HitlGate.require`；
+  执行前 `file.write` 参数为 `path` + `content_sha256`（完整写入文本摘要），
+  批准绑定内容，不能复用到同路径的新内容；
   `hitl_shadow` 兼容后置影子记录保持不变；
 - pending 可由 `--hitl-interactive` 同进程 y/N 审批，或
   `t15_human.py hitl-approve` 后带 `--hitl-resume` 复用 run/epoch；

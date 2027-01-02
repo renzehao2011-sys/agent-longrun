@@ -364,15 +364,21 @@ class T15Driver:
 
     def _add_planner_decisions(self, decisions, *, source: str
                                ) -> tuple[str, ...]:
-        existing = {record.id for record in self.decision_queue.records}
+        existing = {
+            record.id: record for record in self.decision_queue.records}
         added: list[str] = []
         skipped: list[str] = []
+        conflicts: list[str] = []
         for decision in decisions or ():
             if decision.id in existing:
-                skipped.append(decision.id)
+                if (decision_content_key(existing[decision.id])
+                        == decision_content_key(decision)):
+                    skipped.append(decision.id)
+                elif decision.id not in conflicts:
+                    conflicts.append(decision.id)
                 continue
             self.decision_queue.add(decision)
-            existing.add(decision.id)
+            existing[decision.id] = decision
             added.append(decision.id)
         if added:
             self._persist_decisions()
@@ -389,6 +395,19 @@ class T15Driver:
                 "decision.duplicate_skipped",
                 zh=f"规划器重复提出已有决策，已跳过：{skipped}。",
                 en=f"Planner repeated existing decisions; skipped: {skipped}.",
+            )
+        if conflicts:
+            self.store.append_event(
+                "decision.proposed_conflict", actor=source,
+                data={"ids": conflicts, "origin": source})
+            self.operation_log.record(
+                "decision.duplicate_conflict",
+                zh=(
+                    "规划器对已有决策 id 提出了不同内容，已拒绝覆盖："
+                    f"{conflicts}。"),
+                en=(
+                    "Planner proposed different content for existing "
+                    f"decision ids; kept originals: {conflicts}."),
             )
         return tuple(added)
 
@@ -548,12 +567,19 @@ class T15Driver:
 
     def _write_pending_review(self, plan: Plan, task: Task,
                               outcome: StepOutcome) -> None:
+        decisions = []
+        seen: set[str] = set()
+        for decision in outcome.decisions:
+            if decision.id in seen:
+                continue
+            seen.add(decision.id)
+            decisions.append(decision)
         self._pending_review_path().write_text(json.dumps({
             "plan_revision": plan.revision,
             "task_id": task.id,
             "changed_paths": list(outcome.changed_paths),
             "evidence": list(outcome.evidence),
-            "decisions": DecisionQueue(outcome.decisions).to_dict(),
+            "decisions": DecisionQueue(tuple(decisions)).to_dict(),
             "note": outcome.note,
         }, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -2171,6 +2197,10 @@ class T15Driver:
                             f"{review.report.get('verdict')}"),
                     )
                 if review.report.get("human_required"):
+                    self._write_pending_review(plan, task, outcome)
+                    self.review_queue.add_blocked(
+                        task.id, plan.revision, review.report,
+                        reason="irreversible review human_required")
                     return StepRecord(
                         "human_review_needed", plan, task.id,
                         gate=irreversible_gate,
