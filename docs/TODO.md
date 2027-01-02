@@ -904,6 +904,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   配置测试；`./run.sh` → **534 passed**。发布推送仍需用户确认。
 
 <!-- handoff
+step: release-v1.2-2027-01-02
+progress: 用户明确要求合并 main 并发布 v1.2，并在 README/发布说明写出本次推送更新：更新 README/README.en 版本徽章与 v1.2 速览/重点结果、CHANGELOG 新增 [v1.2] - 2027-01-02、新增 docs/RELEASE_NOTES_v1.2.md、新增 release-gate.json（7 项全 done）、更新 RELEASE_CHECKLIST；离线门禁 534 passed、release-gate done/7、链接 272/39。准备将 wip 分支合并 main、创建 annotated tag v1.2 并推送 main+tag（不移动旧 tag）。
+decision: v1.2 发布包含本分支规划 P2、GATE-2/T22/HITL、REL-GATE-1 与真实模型小样本证据；发布 commit 由 merge 生成，tag v1.2 指向发布 commit；发布前已填 release-gate.json 并通过本地 gate；发布推送按用户本次明确授权执行。
+why: 用户要求合并 main 发布 v1.2，并在 README 与 release notes 写出更新；先完成版本/文档/manifest 再合并和打 tag，保证 tag 内容自包含。
+pitfall: GitHub Actions 在 tag push 时会运行 release-gate workflow，依赖仓库内 release-gate.json 已提交；本机无法替 GitHub CI 保证远端运行结果；不移动/重建 v1.1 等旧 tag；真实模型证据仅为小样本 smoke/校准。
+constraint: 不移动已有 tag、不 force-push；合并与 tag/push 已由用户 2027-01-02 明确授权；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；默认 historian 8/2、reviewer auto、WINDOW-1 3/40/12000 不变。
+-->
+
+<!-- handoff
 step: real-smoke-ci-final-review-2027-01-02
 progress: 完成用户指定的 4 项：(1) 最终 pre-merge review 继续以 git diff --check / 全量门禁 / 独立 review（前两轮）；(2) REL-GATE-1 接入 CI：新增 .github/workflows/release-gate.yml（v* tag push 与 workflow_dispatch，默认 release-gate.json，缺失/not_run/blocked 失败），更新 RELEASE_CHECKLIST，新增 workflow 测试；(3) 真实模型 T15 CLI smoke：deepseek-flash，失败一次 planner key_nodes 覆盖校验后重跑成功 prepare ready、T1 ok/PASS、f 返回 2；证据 acceptance/real-smoke-2027-01-02/RESULT.md；(4) 真实模型 reviewer 校准：ASK questioner 3 个问题、decision reviewer D1→A、replan 未满足验收/依赖时 false、补齐后 true、risk reviewer 占位 payload ask_human 且完整 payload allow。./run.sh 534 passed（离线部分无真实模型）。
 decision: 真实模型 smoke/校准只记录证据、不进入离线门禁；reviewer 未因一次失败放宽协议；CI workflow 只校验发布 manifest，不自动填证据、不自动推送/tag；继续保留发布前用户确认。

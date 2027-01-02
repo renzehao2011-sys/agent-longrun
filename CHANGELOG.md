@@ -1,6 +1,12 @@
 # 变更记录
 
-## [Unreleased]
+## [v1.2] - 2027-01-02
+
+主题：**规划闭环、受控全自动与发布门禁**——T15 关键节点/滑动窗口/澄清/
+决策生产、GATE-2 O4+HITL 审批与不可逆保护、T22 受控恢复、REL-GATE-1
+发布门禁，以及真实模型小样本 smoke/校准和两轮合并前 review 修复。
+默认执行栈（core/text、reviewer auto、historian 8/2、max_turns=12）不变，
+WINDOW-1 prompt 上限 3/40/12000 保留，不移动旧 tag。
 
 - 发布门禁 CI 与真实模型验收（2027-01-02，wip 分支）：新增
   `.github/workflows/release-gate.yml`（`v*` tag push/workflow_dispatch，

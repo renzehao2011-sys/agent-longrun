@@ -4,7 +4,7 @@
 
 [English](./README.en.md) ｜ 简体中文
 
-![Version](https://img.shields.io/badge/version-v1.1-2563eb)
+![Version](https://img.shields.io/badge/version-v1.2-2563eb)
 ![Offline gate](https://img.shields.io/badge/offline%20gate-534%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
@@ -16,6 +16,21 @@
 >
 > 它不把“一次回答写得像代码”当作完成；**可追溯的计划状态、执行结果、审查
 > 记录和成本** 与代码本身同等重要。
+
+## v1.2 速览
+
+| 项目 | 状态 |
+|---|---|
+| 发布 | **v1.2**，2027-01-02，tag `v1.2` |
+| 离线门禁 | **534 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
+| 本版范围 | 规划 P0/P1/P2 闭环：关键节点/窗口/ASK/决策生产、GATE-2 O4+HITL 审批与不可逆保护、T22 受控恢复、REL-GATE-1 发布门禁 |
+| 真实模型验收 | `deepseek-flash` 小样本 T15 smoke 与 ASK/decision/replan/HITL risk reviewer 校准完成；证据见 [real-smoke-2027-01-02](./acceptance/real-smoke-2027-01-02/RESULT.md)；v1.1 的双项目真实项目基线保留 |
+| 默认执行栈 | 不变：`core/` 自有核心、text、reviewer `auto`、historian `8/2`、`max_turns=12`、WINDOW-1 prompt 上限 3/40/12000 |
+| 当前定位 | **不是通用的一键 Agent**；可选增强与未宣称边界见下文及 [TODO.md](./docs/TODO.md) |
+
+> [!NOTE]
+> v1.2 在 v1.1 基础上完成规划闭环与发布门禁；真实模型实验仍不进入离线门禁。
+> 本版变更摘要见 [docs/RELEASE_NOTES_v1.2.md](./docs/RELEASE_NOTES_v1.2.md)。
 
 ## v1.1 速览
 
@@ -122,6 +137,24 @@ T24/T9/T19 真实证据和运行工具/摘要/回执；默认执行栈未变。
 | **独立只读 O4 reviewer（opt-in）** | 独立进程、快照隔离、无凭据、失败/超时/非法报告 fail-closed；T20 21-case 61/63、假阳性 0/36；两条真实项目复核 auto/independent 均 PROCEED，默认仍 `auto` | [v11-o4-indep](./acceptance/v11-o4-indep-2027-01-01/README.md) / [recheck](./acceptance/v11-o4-indep-recheck-2027-01-01/README.md) |
 | **P2 真实证据补齐** | T24 新真实任务集与阈值压力轨迹；T9 真实项目自然两轮；T19 WARN→REVISE→HUMAN→reproject 触发链 | [T24](./acceptance/t24-real-newtasks-2027-01-01/README.md) / [T9](./acceptance/t9-natural-2027-01-01/README.md) / [T19](./acceptance/t19-natural-2027-01-01/README.md) |
 | **运行工具与回执** | `run_real_project` 默认 dry-run、显式 `--real`；`run_summary` 汇总 plan/cost/review/tests；`run.receipt.json` 记录终态/变更/trace；真实复跑 agent-longrun 4/4 done、20 calls、weighted 4,359,509 | [v11-run-tool-real](./acceptance/v11-run-tool-real-2027-01-01/README.md) |
+
+## v1.2 重点结果
+
+- **规划 P0/P1/P2**：`KeyNode`/`current_key_node`/`Task.key_node_id`
+  持久化；关键节点 milestone 全量门禁→O4；`ShortPlan.key_node_id` 与
+  `big_step=K<n>: title`；ASK-1/2 问题元数据、结构化 gap、总提问预算；
+  WINDOW-1/2 窗口投影、3/40/12000 prompt 上限、replan reviewer/scope
+  audit/次数熔断；DECISION-1 planner+executor 决策生产、basis
+  requirement/test 语义与冲突 fail-closed。
+- **GATE-2 / T22 / HITL**：不可逆决策 O4 审查与共享 `irreversible.py`
+  分类；HITL 执行前授权、off/shadow/ask/auto/full、content_sha256 绑定、
+  resume/interactive 审批；T22 新增 human_review_needed/review_blocked/
+  review_failed 仅 stop 路由与 HITL/review_queue handoff 展示。
+- **发布门禁**：`release_gate.py` 7 项 done/not_run/blocked 检查、
+  `release-gate.json`、发布清单与 `.github/workflows/release-gate.yml`。
+- **真实模型小样本**：T15 smoke（prepare→executor→pytest，`f` 返回 2）与
+  ASK/decision/replan/HITL risk reviewer 校准；两次合并前只读 review 的
+  阻塞/非阻塞问题均已修复。
 
 ## 更多验证与证据
 
@@ -242,10 +275,10 @@ docs/                设计、协议、证据索引、待办和历史审计
 
 ## 边界与未宣称
 
-- v1.1 已发布，但仍**不是通用的一键 Agent**。
-- v1.1 是核心优化版本；后续实验性文件判据、T7 archive 扩展、T22 HITL 候选不纳入本版。
-- 当前 wip 分支新增 T22 最小受控全自动（默认关闭，显式 opt-in）：接管 `needs_clarification` / `revise_required` / `human_reproject_required` / `decision_review_needed` / `progress_review_needed`，交接文档 → 独立无工具 reviewer → 主进程校验 → 既有 PlanStore/approval/DecisionQueue 接口；不可逆决策不允许自动解决；仅离线 stub 验证，未做执行前 HITL 接线、真实并行子 agent/T10 台账、自动改测试或真实模型验收。
-- 当前 wip 分支完成规划 P0/P1 与 P2 的 `PLAN-NODE-4`、`PLAN-AMBIG-1`、`PLAN-AMBIG-2` 结构化部分、`PLAN-WINDOW-1`，并落地 `PLAN-DECISION-1` 主要闭环（含 planner/executor 执行期决策生产）、`PLAN-GATE-2` 第一切片（含 O4 不可逆审查与 HITL 执行前/审批/交互模式）、`PLAN-WINDOW-2`、`PLAN-ASK-1` 主要部分（含唯一问题预算）与 `PLAN-ASK-2` 结构化 gap 部分：关键节点/验收判据持久化与校验（`KeyNode`、`current_key_node`、`Task.key_node_id`）、默认开启的运行时统一日志 `runtime.events.jsonl`、`Gate.step` 轻量门禁子集与 `step_requires_gate`、关键节点完成触发 milestone 全量门禁→O4 并推进（`review_mode=auto/key_node`）、下一关键节点中规划（`ShortPlan.key_node_id`、`big_step` 由关键节点派生、未完成任务不可静默替换）、窗口投影/prompt 裁限/新任务需求校验（WINDOW-1，3/40/12000 按用户确认保留，后续真实实验再校准）、问题 category/key_node_ref、去重、结构化 initial planning 上下文与总提问预算（ASK-1）、typed `StructuredGap`/gap_details、T22 交接展示及 boundary/state/goal/priority 缺口只能 stop（ASK-2）、停止状态稳定 `reason_type` 与分类表、planner/executor 产出的 `DecisionRecord`/`Task.assumes`/basis 重算/runtime+CLI 决策配置/artifacts 决策 reviewer 与不可逆保护；确认歧义元定义/拆分、`decision_batch_size=3`（按 open decision 计数）、不可逆立即 critical，新增 `AmbiguityRecord` 三视图/路由并接入 T22 交接与校验，driver 对开放不可逆决策先跑 irreversible 层门禁并在非 T22 路径立即 O4（trigger=irreversible）；replan 可选 reviewer（含模型 builder/CLI）、scope_diff 审计、max_replans/max_replan_streak 上限、跨重启 streak；Worker/executor 执行前 authorize、runtime HITL off/shadow/ask/auto/full 模式、`--hitl-resume` 审批恢复与 `--hitl-interactive` 同进程审批；共享 `irreversible.py` 统一不可逆信号分类。REL-GATE-1 发布门禁已实现（`release_gate.py` + template + checklist 结构化段）；driver/HITL/O4 通用运行时接线仍待后续。
+- v1.2 已发布，但仍**不是通用的一键 Agent**。
+- v1.1 核心优化范围和历史证据保留；v1.2 新增规划 P2、受控全自动、HITL 执行前/审批/交互与发布门禁。
+- v1.2 T22 受控全自动默认关闭；接管 8 个 stop（5 个可恢复 + human_review_needed/review_blocked/review_failed 仅 stop），交接→独立无工具 reviewer→主进程校验→既有 PlanStore/approval/DecisionQueue 接口；HITL 执行前授权与 ask/auto/full/resume/interactive 已接，真实模型仅小样本 smoke/校准。
+- v1.2 完成规划 P0/P1 与 P2 的 `PLAN-NODE-4`、`PLAN-AMBIG-1`、`PLAN-AMBIG-2`、`PLAN-WINDOW-1/2`、`PLAN-ASK-1/2`、`PLAN-DECISION-1`、`PLAN-GATE-2` 与 REL-GATE-1：关键节点/运行时日志、窗口与 replan reviewer、ASK 结构化 gap/预算、planner+executor 决策与 basis、O4/HITL 审批/不可逆保护、T22 停点路由；真实模型仅小样本 smoke/校准，更多 O4/HITL 自动动作与 ASK 模型侧质量仍为可选增强。
 - **已确认**：T15/官方 R2 完整 runtime 两条真实项目（用户 2027-01-01 确认）、T20 21-case 基线（known variance）、T9 真实多轮、T19 三档、T24 默认 8/2 真实阈值证据。
 - **仍未宣称**：T15 后置项（T22 完整范围/T10/T26 等）；O4 独立进程 reviewer 的默认切换（T20 61/63 与真实项目复核已记录，当前仍 opt-in、默认 `auto`）；T24 更多真实项目、压力窗口长期校准；T20 100% 无波动。
 - T9 目前是自造小仓库的两轮真实验收，多轮 planner 使用受控脚本，不等于真实项目长轨迹自然触发；historian 默认 8/2 有真实重复样本但仍需长期监控。
@@ -257,7 +290,7 @@ docs/                设计、协议、证据索引、待办和历史审计
 
 ## 版本与相关仓库
 
-- 当前版本：**v1.1**（2027-01-01，tag `v1.1`），完整发行历史见 [CHANGELOG.md](./CHANGELOG.md)。
+- 当前版本：**v1.2**（2027-01-02，tag `v1.2`），完整发行历史见 [CHANGELOG.md](./CHANGELOG.md)，本版说明见 [RELEASE_NOTES_v1.2.md](./docs/RELEASE_NOTES_v1.2.md)。
 - 本仓：`core/`、`workflow/` 与长程工作流编排。
 - [agent-pap](https://github.com/renzehao2011-sys/agent-pap)：历史协议核心/优化研究，已冻结为外部参考，不是本仓运行时依赖。
 - [error-dataset](https://github.com/renzehao2011-sys/error-dataset)：错误档案原文；合并需独立审查 + 人工审批。
@@ -266,7 +299,8 @@ docs/                设计、协议、证据索引、待办和历史审计
 
 | 文档 | 内容 |
 |---|---|
-| [CHANGELOG.md](./CHANGELOG.md) | v0.9–v1.1 发行说明 |
+| [CHANGELOG.md](./CHANGELOG.md) | v0.9–v1.2 发行说明 |
+| [docs/RELEASE_NOTES_v1.2.md](./docs/RELEASE_NOTES_v1.2.md) | v1.2 发布说明 |
 | [notebooks/agent-longrun-v1-overview.ipynb](./notebooks/agent-longrun-v1-overview.ipynb) | 项目介绍 Notebook（GitHub 直接渲染，只读） |
 | [docs/DESIGN.md](./docs/DESIGN.md) | 工作流设计 |
 | [docs/T31D_CORE.md](./docs/T31D_CORE.md) | 自有核心设计 |

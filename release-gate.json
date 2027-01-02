@@ -1,0 +1,76 @@
+{
+  "version": "v1.2",
+  "items": [
+    {
+      "id": "feature_completeness",
+      "status": "done",
+      "reason": "v1.2 范围（规划 P0/P1/P2、T22 受控恢复、GATE-2 O4/HITL/不可逆保护、REL-GATE-1）已实现并记录；非阻塞增强项明确留在 TODO。",
+      "evidence": [
+        "CHANGELOG.md",
+        "docs/RELEASE_NOTES_v1.2.md",
+        "docs/TODO.md"
+      ]
+    },
+    {
+      "id": "core_path",
+      "status": "done",
+      "reason": "离线核心链路全量测试通过；真实模型 T15 smoke 完成 prepare→executor→pytest（f 返回 2）。",
+      "evidence": [
+        "README.md",
+        "acceptance/real-smoke-2027-01-02/RESULT.md",
+        "tests/test_core_executor.py"
+      ]
+    },
+    {
+      "id": "regression_tests",
+      "status": "done",
+      "reason": "全量离线门禁 ./run.sh 534 passed，含文档链接检查；无真实模型调用。",
+      "evidence": [
+        "README.md",
+        "README.en.md",
+        "CHANGELOG.md"
+      ]
+    },
+    {
+      "id": "architecture_consistency",
+      "status": "done",
+      "reason": "关键节点、窗口、歧义路由、决策协议与 T22/HITL 文档已同步到实现；不可逆判断统一到 irreversible.py。",
+      "evidence": [
+        "docs/KEY_NODE_PLANNING.md",
+        "docs/AMBIGUITY_DECISION_MAP.md",
+        "docs/T22_HITL.md",
+        "docs/T22_FULLAUTO.md"
+      ]
+    },
+    {
+      "id": "error_dataset",
+      "status": "done",
+      "reason": "两轮合并前只读 review 的阻塞/非阻塞问题已修复并记录；剩余均为已明确边界的可选增强项。",
+      "evidence": [
+        "docs/TODO.md",
+        "CHANGELOG.md"
+      ]
+    },
+    {
+      "id": "documentation",
+      "status": "done",
+      "reason": "README/README.en/CHANGELOG/RELEASE_NOTES_v1.2/发布清单已更新；离线门禁数字为 534 passed。",
+      "evidence": [
+        "README.md",
+        "README.en.md",
+        "CHANGELOG.md",
+        "docs/RELEASE_NOTES_v1.2.md",
+        "docs/RELEASE_CHECKLIST.md"
+      ]
+    },
+    {
+      "id": "release_status",
+      "status": "done",
+      "reason": "用户 2027-01-02 明确要求合并 main 并发布 v1.2；发布 commit 与 tag 推送由本次发布执行，旧 tag 不移动。",
+      "evidence": [
+        "docs/RELEASE_NOTES_v1.2.md",
+        "docs/RELEASE_CHECKLIST.md"
+      ]
+    }
+  ]
+}
