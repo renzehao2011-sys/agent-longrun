@@ -23,6 +23,7 @@ from planner_adapter import PlannerOutputError, parse_initial_plan
 from planning_loop import PlanDraft
 from runtime_log import RuntimeLog
 from t15_driver import StepOutcome, T15Driver
+from workflow import requirements as t9_requirements
 
 
 @dataclass
@@ -351,3 +352,41 @@ def test_basis_recompute_observes_code_snapshots(tmp_path):
     assert changed == (("D1", "weakened"),)
     assert any(event.kind == "decision.basis_recomputed"
                for event in store.events())
+
+
+def test_basis_recompute_observes_requirement_anchor(tmp_path):
+    text = t9_requirements.add_question(
+        "# REQUIREMENTS\n", "A1", question="先校验还是先计算？",
+        field="accept", options=["先校验", "先计算"], default="先校验",
+    )
+    text = t9_requirements.set_answer(
+        text, "A1", "先校验", "USER")
+    req = tmp_path / "REQUIREMENTS.md"
+    req.write_text(text, encoding="utf-8")
+    section = t9_requirements.section(text, "A1")
+    digest = hashlib.sha256(section.encode("utf-8")).hexdigest()
+    store = PlanStore(tmp_path)
+    store.save(Plan(
+        plan_id="P1", goal="g", done_when=("D1",),
+        tasks=(Task("T1", status="done", done_when="D1",
+                    evidence=("ev",)),),
+    ), actor="seed")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    driver.decision_queue.add(_decision(
+        mode="batchable", impact="low",
+        confidence_basis=(
+            BasisRef("requirement", "REQUIREMENTS.md#A1",
+                     snapshot=f"sha256:{digest}"),),
+    ))
+    assert driver.refresh_decision_basis() == (("D1", "intact"),)
+    req.write_text(
+        t9_requirements.set_answer(text, "A1", "先计算", "USER"),
+        encoding="utf-8")
+    assert driver.refresh_decision_basis() == (("D1", "invalidated"),)
+    stale = t9_requirements.set_answer(text, "A1", "先校验", "STALE")
+    req.write_text(stale, encoding="utf-8")
+    driver.decision_queue.set_basis_status("D1", "unknown")
+    assert driver.refresh_decision_basis() == (("D1", "invalidated"),)

@@ -404,7 +404,29 @@ class T15Driver:
             if decision.status == "confirmed":
                 return "intact"
             return "unknown"
-        if ref.kind in ("requirement", "code", "test", "artifact"):
+        if ref.kind == "requirement":
+            anchor = ref.ref.split("#", 1)[-1].strip()
+            if not anchor:
+                return "unknown"
+            try:
+                text = (self.root / "REQUIREMENTS.md").read_text(
+                    encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                return "invalidated"
+            section = t9_requirements.section(text, anchor)
+            if section is None:
+                return "invalidated"
+            data = t9_requirements.fields(text, anchor) or {}
+            if str(data.get("source", "")).strip().upper() == "STALE":
+                return "invalidated"
+            if not ref.snapshot.startswith("sha256:"):
+                return "unknown"
+            digest = hashlib.sha256(
+                section.encode("utf-8")).hexdigest()
+            return (
+                "intact" if ref.snapshot == f"sha256:{digest}"
+                else "invalidated")
+        if ref.kind in ("code", "test", "artifact"):
             if not ref.snapshot.startswith("sha256:"):
                 return "unknown"
             rel = ref.ref.split("#", 1)[0]

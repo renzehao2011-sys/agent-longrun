@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**503 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**504 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1514,8 +1514,11 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `decision_from_dict` 校验/去重后写入 `StepOutcome.decisions`，非法记录
   `E_BAD_DECISION` fail-closed；prompt 加协议说明；新增 executor→driver
   队列/`decision_review_needed` 端到端测试；`./run.sh` → **502 passed**。
-  **仍缺**：basis observer 仅支持 snapshot hash，未解析 requirement
-  锚点/测试语义。
+  **补**：basis observer 对 `kind=requirement` 解析
+  `REQUIREMENTS.md#A<n>`（或 A 锚点），按 section SHA-256 snapshot 比对，
+  缺失/变化/来源 STALE 返回 invalidated，无 snapshot 返回 unknown；新增
+  requirement anchor basis 测试；`./run.sh` → **504 passed**。
+  **仍缺**：test 类型 basis 仅 snapshot hash，未解析测试结果语义。
 - **歧义元定义确认（2027-01-02）**：新增
   [AMBIGUITY_META_DEFINITION.md](./AMBIGUITY_META_DEFINITION.md)，确认统一
   元定义与三个拆分——跨边界操作独立为授权/边界门、缺事实走澄清/观察、
@@ -1631,6 +1634,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-basis-requirement-2027-01-02
+progress: 补 DECISION-1 basis requirement 语义：_observe_basis_ref 对 kind=requirement 解析 REQUIREMENTS.md#A<n>（也接受 A 锚点），读取 R.section/R.fields；REQUIREMENTS 缺失/锚点缺失/section 与 sha256 snapshot 不一致/来源 STALE 返回 invalidated；无 snapshot 返回 unknown；code/test/artifact 原逻辑保留；新增 requirement anchor 重算测试（intact→变化 invalidated→STALE invalidated）；./run.sh 504 passed（无真实模型）。
+decision: requirement basis 用 section 文本 SHA-256 作为稳定快照，不把自然语言回答伪装成可自动验证；无 snapshot 保持 unknown；STALE 直接 invalidated；未改 DecisionRecord 结构/协议，不引入默认阈值。
+why: 落实 DECISION_GATE_PROTOCOL 中“requirement 段落 hash 变化/answer STALE → invalidated”，让决策依据重算能真实覆盖需求锚点，而非只支持 code 文件快照。
+pitfall: snapshot 由生产端提供，旧 DecisionRecord 无 snapshot 会保持 unknown；section hash 对文本格式变化敏感；test 类型仍只做文件/快照或 unknown，未解析测试结果；离线 stub 验证。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
 
 <!-- handoff
 step: planning-p2-ask-budget-precise-2027-01-02

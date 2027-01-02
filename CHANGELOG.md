@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-DECISION-1` requirement basis 语义（2027-01-02，wip 分支）：
+  `_observe_basis_ref` 对 `kind=requirement` 解析 `REQUIREMENTS.md#A<n>`
+  （或 A 锚点），按 section SHA-256 snapshot 比对；缺失/变化/来源 STALE
+  返回 invalidated，无 snapshot 返回 unknown；新增 requirement anchor 重算
+  测试，`./run.sh` 当前 **504 passed**。test 结果语义仍待后续。
 - 规划 P2 ASK-1 预算精确化（2027-01-02，wip 分支）：抽出
   `workflow.clarify.question_key`；`run_initial_planning` 用
   REQUIREMENTS.md 已有 A 锚点初始化已见问题集合，按 field+规范化 question
