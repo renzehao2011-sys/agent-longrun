@@ -1402,6 +1402,42 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | **PLAN-GATE-2** | irreversible 层与不可逆红线 | gate 层 `irreversible` 仅设置 `requires_review=True`，driver/runtime 从不调用；不可逆判断现在分散在 HITL R3、T22 DecisionRecord.reversibility、O4 触发（已收窄移除），未统一到执行前门禁/审查链。 | 明确不可逆动作触发点；在 O3 irreversible 层接全量门禁 + O4/人工（与 HITL/T22 去重）；补协议/测试；不恢复无事件触发声明。 |
 | **PLAN-DECISION-1** | O6 决策机制生产接线 | `DecisionRecord` 只有测试/acceptance 注入，`core.executor`/planner 不产出；`t15_runtime`/CLI 未暴露 `decision_reviewer`、`decision_batch_size`、`decision_step_limit`/`decision_artifact_limit`；`compute_basis_status` 未接 driver；`Task` 无 `assumes` 字段，假设依赖不可追溯。 | DecisionRecord 生产端（executor/planner）与 runtime/CLI 配置接线；按协议重算 basis、记录 assumes/受影响任务；端到端测试“批量/关键决策→人工或独立审查→改选 rework”；保持默认保守。 |
 | **PLAN-AMBIG-1** | 歧义/决策节点分类与优先级文档 | A<n> 需求澄清、规划 gap、D<n> DecisionRecord、T19 WARN/REVISE/HUMAN、T22 stop 状态、HITL R0–R3、O4 review queue/review_failed、gate_failed/failed、protected approval 等边界分散；没有一张统一的“谁产生、何时问/记录/停机、谁审批、如何落盘”的分类与优先级表；存在 overlap（如 needs_clarification 子类、irreversible 同时在 DecisionRecord 与 HITL）。 | 增加歧义/决策分类与优先级表 + type/reason 字段；明确 A/D/T19/T22/HITL/O4 的边界与相互引用；各停止状态带稳定 reason type；补协议/测试，避免重复路由。 |
+| **OBS-RUNTIME-LOG** | 运行时统一日志：每次审查/门禁/本轮产物 | 审查结果分散在 `reviews/*.json`（仅 O4 审查点）、`t22_auto/reviews/`；HITL 在 `hitl/`；driver 的 step 门禁结果只在内存 `StepRecord`，无 reviewer/review 失败/step 门禁失败时退出码与输出尾部丢失；`source.history` 与 `run.receipt.json` 是分散/派生汇总，没有按轮次的产物新增/修改/删除结构化清单；`review_mode=every_step` 还会重复跑一次同层门禁。 | 默认开启 append-only JSONL（如 `runtime.events.jsonl`）：按 `run_id/round/plan_revision/task_id` 记录 `gate.run`（layer/command/exit/耗时/输出尾部/隔离/commit）、`review.run`（reviewer session/identity/verdict/findings 引用/归档路径）、`artifact.delta`（新增/修改/删除+hash+source.history/patch 引用）、成本/停止事件；限制大小、脱敏、只引用大产物；保留现有文件兼容，`run_summary`/receipt 可读取。 |
+
+### 复核修正（按当前代码再核对）
+
+- `core.executor` 在无净文件改动时会返回 `ok=False`（`E_NO_DIFF`），所以“step 空门禁假绿”主要发生在 manifest 没有匹配 gate、或自定义 executor 绕过核心约束的场景；不是核心默认路径。
+- `review_mode=every_step` 时 driver 先执行一次 step 层门禁，`checkpoint_review.run_checkpoint_review` 内又会为该层再跑一次同层门禁；统一日志会记录两次，后续可评估复用/去重。只有 `milestone` 审查跑全量门禁。
+- R6/R7 已主动删除不可达 trigger；关键节点 O4、计划变更审查、irreversible 层接线都必须以新增真实事件/字段为前提，不能恢复旧声明。
+- T22 在 wip 分支已接管 `decision_review_needed` / `progress_review_needed` 的 opt-in 停点恢复，但 O6 的生产决策产出、runtime/CLI 参数、basis 重算与 `assumes` 追溯仍未接；停点恢复与 O6 决策生产不是同一件事。
+- 当前“step 轻量关键门禁”依赖 manifest scope 约定，不是代码强制的层级；关键节点验收/门禁语义要先补齐元数据，再改 driver/O4。
+
+### 依赖与优先级（建议顺序）
+
+| 优先级 | 项 | 依赖 | 说明 |
+|---|---|---|---|
+| P0 基础 | OBS-RUNTIME-LOG | 无 | 先有统一核查时间线，后续每项改动可被逐轮验证 |
+| P0 基础 | PLAN-NODE-1 | 无 | 关键节点/框架持久化，是 NODE-2/3/4、ASK-1/2、WINDOW-* 的前置 |
+| P0 基础 | PLAN-AMBIG-1 | 无（可与 NODE-1 并行） | 歧义/决策分类与 typed reason，是 ASK-2、GATE-2、DECISION-1 的前置 |
+| P1 核心闭环 | PLAN-NODE-2 | PLAN-NODE-1 | 关键节点→验收要求映射与覆盖校验 |
+| P1 核心闭环 | PLAN-GATE-1 | 无（建议在 NODE-3 前） | step 轻量门禁分层、空结果策略与重复门禁复用 |
+| P1 核心闭环 | PLAN-NODE-3 | PLAN-NODE-1、PLAN-NODE-2、PLAN-GATE-1 | 关键节点全量门禁→O4；普通 step 保持轻量 |
+| P1 核心闭环 | PLAN-DECISION-1 | PLAN-AMBIG-1、OBS-RUNTIME-LOG | O6 生产决策产出 + runtime/CLI 接线 + 人工/独立审查闭环 |
+| P2 中规划与窗口 | PLAN-NODE-4 | PLAN-NODE-1、PLAN-NODE-2 | 下一关键节点的中规划边界与 replan 触发 |
+| P2 中规划与窗口 | PLAN-ASK-1 | PLAN-NODE-1、PLAN-NODE-2 | 初始提问/再提问的结构化框架、分类、去重与预算 |
+| P2 中规划与窗口 | PLAN-ASK-2 | PLAN-AMBIG-1、PLAN-NODE-2 | stop/gap typed reason 与关键节点/验收绑定 |
+| P2 中规划与窗口 | PLAN-GATE-2 | PLAN-GATE-1、PLAN-AMBIG-1（后续 PLAN-DECISION-1） | irreversible 层与不可逆红线统一接线 |
+| P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
+| P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-module-review-prioritized-2027-01-02
+progress: 按用户要求复核已记录规划检查项并补充运行时日志待做：修正“step 空门禁假绿”只适用于 manifest 无匹配 gate/自定义 executor（核心 executor 无净改动会 E_NO_DIFF）；发现 review_mode=every_step 下 driver 与 O4 会重复跑同层 step 门禁；确认 R6/R7 已删除不可达 trigger，关键节点/计划变更/irreversible 层需新增真实事件；确认 T22 停点恢复不等于 O6 决策生产接线。新增 OBS-RUNTIME-LOG（审查/门禁/本轮产物统一 append-only JSONL，默认开启、脱敏、限长、引用现有归档），并给出依赖优先级：P0=OBS-RUNTIME-LOG、PLAN-NODE-1、PLAN-AMBIG-1；P1=PLAN-NODE-2、PLAN-GATE-1、PLAN-NODE-3、PLAN-DECISION-1；P2=PLAN-NODE-4、PLAN-ASK-1/2、PLAN-GATE-2、PLAN-WINDOW-1/2。本轮未改代码/默认。
+decision: 不把规划复核做成一次全面重写；先用 P0 的运行时日志、关键节点持久化、歧义分类打基础，再按依赖推进关键节点验收/全量门禁和 O6 决策生产接线；P1/P2 的顺序可随真实需求调整，但不得绕过关键节点持久化与 typed reason 前置。
+why: 统一日志能给出每轮 gate/review/artifact 的核查时间线；关键节点持久化与验收映射是用户记忆中的原设计落点；先分类歧义/决策边界可避免 A/D/T19/T22/HITL/O4 重复或互相覆盖；按依赖排期避免在缺少真实事件时恢复不可达 trigger。
+pitfall: 运行时日志不要复制完整源码/提示词/大输出，避免泄密与体积膨胀；OBS-RUNTIME-LOG 落地前 step/review 证据仍有缺口；review_mode=every_step 的重复门禁在日志中会显现但未去重；核心 executor 的 E_NO_DIFF 不能与自定义 executor 混淆；T22 只接管部分停点，不替代 O6 生产决策；本轮仅更新 TODO，未新增测试，当前 435 passed 为上一功能提交状态。
+constraint: 不宣称规划模块已完善或真实模型验收；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；不移动已有 tag、不改 main/v1.1；真实模型实验不进入离线门禁；后续每项实现需补协议/测试/受控证据。
+-->
 
 <!-- handoff
 step: planning-module-review-2027-01-02
