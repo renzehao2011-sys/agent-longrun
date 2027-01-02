@@ -270,6 +270,15 @@ def test_boundary_gap_blocks_auto_assume_decision():
                 category="boundary", key_node_ref="K1",
             ),),
         )
+    for category in ("state", "goal", "priority"):
+        with pytest.raises(AutoDecisionError, match="不能自动处理"):
+            validate_auto_decision(
+                raw, cycle_id="C1", stop_state="needs_clarification",
+                gap_details=(StructuredGap(
+                    text=f"{category} 缺口需要人工判断",
+                    category=category,
+                ),),
+            )
     allowed = validate_auto_decision(
         raw, cycle_id="C1", stop_state="needs_clarification",
         gap_details=(StructuredGap(

@@ -902,6 +902,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   用户确认。
 
 <!-- handoff
+step: planning-p2-ask2-gap-categories-2027-01-02
+progress: 扩充 ASK-2 gap 类别 T22 守卫：GAP_STOP_ONLY 从 boundary/state 扩为 boundary/state/goal/priority；这四类 needs_clarification 结构化缺口禁止 apply、只能 stop；requirement/path/acceptance/other/unspecified 继续使用既有动作白名单；扩展 boundary gap 守卫测试覆盖四类；./run.sh 511 passed（无真实模型）。
+decision: 只把需要人工授权/目标或优先级取舍/状态恢复的四类缺口设为 stop-only，其余事实/路径/验收类继承 T22 既有独立 reviewer 动作；不新增未验证自动动作，不改 stop 状态集合。
+why: 与已确认歧义元定义（边界授权独立门、状态异常恢复、目标/优先级取舍）一致，减少自动 reviewer 越权改目标/优先级/边界；继续保守。
+pitfall: 分类依赖 planner/questioner 填 category，缺失时默认 unspecified 会走旧动作白名单；goal/priority 由人工停住后需要 T22/human 流程处理；未改 HITL 审批模式与不可逆来源统一；测试离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
+
+<!-- handoff
 step: release-gate-impl-2027-01-02
 progress: 按发布前要求实现 REL-GATE-1：新增 release_gate.py 与 release_gate.template.json，校验 7 项（feature_completeness/core_path/regression_tests/architecture_consistency/error_dataset/documentation/release_status）；每项必须 status 为 done/not_run/blocked、reason 非空、evidence 为列表且 done 必须有 evidence；缺项/重复/未知状态报错；总体 blocked > not_run > done，passed 仅当全部 done；CLI 输出机器可读 JSON，exit 0/1/2；新增 tests/test_release_gate.py 6 条（全 done、not_run 不通过、blocked 优先、缺证据/缺项/非法状态、CLI 退出码、template 为 not_run）；RELEASE_CHECKLIST.md 增加结构化段；./run.sh 511 passed（无真实模型）。
 decision: 发布门禁先做成独立、无副作用的 CLI 评估器，不接入 run.sh/CI，也不自动填证据或推送；7 项全部为强制项，done 必须有 evidence，not_run/blocked 必须写 reason；模板默认全 not_run，避免空白清单被误读成通过；不移动 tag/main。
@@ -1626,9 +1635,12 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `validate_auto_decision` 对 needs_clarification 的 boundary/state 缺口
   禁止 apply，只能 stop；`_run_impl` 把 replan gap_details 包装成
   StepRecord 交给 T22，`RunResult` 增加 gap_details；`./run.sh` → **489
-  passed**。**仍缺**：其他 gap 类别的差异化动作、问题预算精确化。
-- 仍未做（P2）：`PLAN-ASK-2` 剩余、HITL 执行前接线、
-  `core.executor` 决策生产端、不可逆 O4/HITL 统一。
+  passed**。**补**：T22 `GAP_STOP_ONLY` 扩为
+  boundary/state/goal/priority，这四类缺口只能 stop，不能自动 apply；
+  requirement/path/acceptance/other/unspecified 继承既有动作白名单；
+  更新测试，`./run.sh` → **511 passed**。
+- 仍未做（P2）：HITL ask/auto/full 审批与交互、不可逆来源统一、
+  driver/HITL/O4 通用运行时接线、真实模型 gap/决策生产质量验证。
 
 ### 复核修正（按当前代码再核对）
 

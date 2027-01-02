@@ -62,6 +62,9 @@ ACTION_BY_STOP: dict[str, tuple[str, ...]] = {
     "decision_review_needed": ("resolve_decisions", "stop"),
     "progress_review_needed": ("accept_progress", "stop"),
 }
+GAP_STOP_ONLY: tuple[str, ...] = (
+    "boundary", "state", "goal", "priority",
+)
 
 
 class FullAutoError(RuntimeError):
@@ -1089,7 +1092,7 @@ def validate_auto_decision(raw: Any, *, cycle_id: str,
             str(getattr(gap, "category", "") or "")
             for gap in gap_details
             if str(getattr(gap, "category", "") or "")
-            in ("boundary", "state")
+            in GAP_STOP_ONLY
         })
         if risky:
             raise AutoDecisionError(

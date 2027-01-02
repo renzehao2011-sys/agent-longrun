@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- 规划 P2 ASK-2 gap 类别守卫（2027-01-02，wip 分支）：T22
+  `GAP_STOP_ONLY` 扩展为 boundary/state/goal/priority，这四类
+  needs_clarification 结构化缺口禁止自动 apply、只能 stop；其余类别继承
+  既有 T22 动作白名单；扩展守卫测试，`./run.sh` 当前 **511 passed**。
 - 发布门禁 `REL-GATE-1`（2027-01-02，wip 分支）：新增
   `release_gate.py` 与 `release_gate.template.json`；校验 7 个强制项
   （功能完整性/核心链路/回归测试/架构一致性/错误集/文档/发布状态），
