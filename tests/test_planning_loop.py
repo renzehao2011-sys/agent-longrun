@@ -213,3 +213,25 @@ def test_total_question_budget_blocks_before_extra_questions(tmp_path):
     assert result.reason_type == "question_budget"
     assert "question budget" in result.reason
     assert not clarifier_calls
+
+
+def test_total_question_budget_counts_unique_questions_only(tmp_path):
+    q = _question()
+
+    def questioner(task, root, *, plan="", gaps=None, context=None):
+        return [dict(q), dict(q)]
+
+    result = run_initial_planning(
+        "x", tmp_path, None,
+        questioner=questioner,
+        clarifier=lambda *a, **k: FakeClarify(
+            asked=("A1",),
+            ir={"requirements": {"A1": "先校验"}, "ambiguity": []},
+        ),
+        planner=lambda *a, **k: PlanDraft(
+            plan="P", done_when=("D1",), framework="F"),
+        confirm=lambda draft: True,
+        max_rounds=1,
+        max_total_questions=1,
+    )
+    assert result.status == "ready"

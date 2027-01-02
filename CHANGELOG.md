@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- 规划 P2 ASK-1 预算精确化（2027-01-02，wip 分支）：抽出
+  `workflow.clarify.question_key`；`run_initial_planning` 用
+  REQUIREMENTS.md 已有 A 锚点初始化已见问题集合，按 field+规范化 question
+  去重本轮/跨轮问题，只把新的唯一问题计入 `max_total_questions`；新增唯一
+  问题预算测试，`./run.sh` 当前 **503 passed**。
 - 规划 P2 `PLAN-DECISION-1` 执行期生产端（2027-01-02，wip 分支）：
   text DELTA 增加可选 `- decision: <JSON>`，JSON 协议增加可选顶层
   `decisions` 数组；runner 收集、executor 用 `decision_from_dict`

@@ -59,7 +59,7 @@ def _text(value) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
-def _question_key(field: str, question: str) -> tuple[str, str]:
+def question_key(field: str, question: str) -> tuple[str, str]:
     normalized = re.sub(r"\s+", " ", _text(question))
     normalized = re.sub(r"[？?。.!！，,；;：:]+", "", normalized)
     return (_text(field), normalized.casefold())
@@ -78,7 +78,7 @@ def parse_questions(raw, existing_text: str = "",
     existing_by_key: dict[tuple[str, str], str] = {}
     for anchor in R.anchors(existing_text):
         data = R.fields(existing_text, anchor) or {}
-        key = _question_key(
+        key = question_key(
             str(data.get("field") or ""), str(data.get("question") or ""))
         if key[0] and key[1]:
             existing_by_key.setdefault(key, anchor)
@@ -97,7 +97,7 @@ def parse_questions(raw, existing_text: str = "",
                 f"field 必须是 1–80 字符的单个字段名：{field_name!r}")
         if not question:
             raise ValueError("问题缺 question")
-        key = _question_key(field_name, question)
+        key = question_key(field_name, question)
         if key in batch_keys:
             # Same field + normalized question in this round: keep one anchor.
             continue

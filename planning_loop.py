@@ -24,6 +24,8 @@ from typing import Any, Callable, Mapping, Sequence
 from ambiguity import StructuredGap, planning_reason_type
 from decision_gate import DecisionRecord
 from plan_state import KeyNode, Task
+from workflow import requirements as t9_requirements
+from workflow.clarify import question_key
 
 PLANNING_LOOP_VERSION = "t15-planning-v1"
 
@@ -133,6 +135,23 @@ def _draft_context(draft: PlanDraft) -> dict[str, Any]:
     }
 
 
+def _known_question_keys(root) -> set[tuple[str, str]]:
+    try:
+        path = pathlib.Path(root) / "REQUIREMENTS.md"
+        if not path.is_file():
+            return set()
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return set()
+    keys: set[tuple[str, str]] = set()
+    for anchor in t9_requirements.anchors(text):
+        data = t9_requirements.fields(text, anchor) or {}
+        if data.get("field") and data.get("question"):
+            keys.add(question_key(
+                str(data.get("field")), str(data.get("question"))))
+    return keys
+
+
 def _clarify_record(clarification: Any, round_no: int,
                     questions: Sequence[Mapping[str, Any]]) -> PlanningRound:
     return PlanningRound(
@@ -187,14 +206,22 @@ def run_initial_planning(
         "tasks": [], "gaps": [], "plan": "",
     }
     total_questions = 0
+    seen_questions = _known_question_keys(root)
 
     for round_no in range(1, max_rounds + 1):
         raw = _call_with_context(
             questioner, task, root, plan=current_plan,
             gaps=current_gaps, context=context)
         questions = [dict(question) for question in (raw or ())]
+        new_keys: list[tuple[str, str]] = []
+        for question in questions:
+            key = question_key(
+                str(question.get("field") or ""),
+                str(question.get("question") or ""))
+            if key not in seen_questions and key not in new_keys:
+                new_keys.append(key)
         if (max_total_questions is not None
-                and total_questions + len(questions) > max_total_questions):
+                and total_questions + len(new_keys) > max_total_questions):
             record = PlanningRound(
                 round_no=round_no,
                 questions=tuple(dict(question) for question in questions),
@@ -205,10 +232,11 @@ def run_initial_planning(
             return PlanningResult(
                 "blocked", None, tuple(rounds),
                 f"question budget exceeded: {total_questions} + "
-                f"{len(questions)} > {max_total_questions}",
+                f"{len(new_keys)} > {max_total_questions}",
                 reason_type="question_budget",
             )
-        total_questions += len(questions)
+        total_questions += len(new_keys)
+        seen_questions.update(new_keys)
         round_ir = dict(working_ir)
         round_ir["ambiguity"] = questions
 

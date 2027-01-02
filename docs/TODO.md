@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**502 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**503 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1586,8 +1586,10 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   questioner/initial planner prompt 展示该上下文；新增元数据/去重/上下文
   测试；`./run.sh` → **485 passed**。**补**：`run_initial_planning` 支持
   `max_total_questions`（CLI `--max-total-questions`），超限返回 blocked
-  `reason_type=question_budget`；**仍缺**：预算按原始问题计数（未按去重/
-  唯一问题精确化）、问题类别与 T22/执行期 typed gap 的完整路由（ASK-2）。
+  `reason_type=question_budget`；**补**：预算按唯一问题（field+规范化
+  question）计数，并排除已存在 REQUIREMENTS 同问题，避免重复/近似问题多计；
+  新增测试；`./run.sh` → **503 passed**。**仍缺**：问题类别与 T22/执行期
+  typed gap 的完整路由（ASK-2）。
 - `PLAN-ASK-2`（部分完成）：新增 `StructuredGap`
   （text/category/key_node_ref/acceptance/task_id/source）；`PlanDraft`/
   `ShortPlan` 增加 `gap_details`，initial/short planner schema/prompt/解析
@@ -1629,6 +1631,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-ask-budget-precise-2027-01-02
+progress: 收尾 ASK-1 预算精确化：抽出 workflow.clarify.question_key；planning_loop 先用 REQUIREMENTS.md 已有 A 锚点的 field/question 建立已见集合，再按 field+规范化 question 去重本轮/跨轮问题，只把新的唯一问题计入 max_total_questions；重复/已有问题不再多计预算；新增唯一问题预算测试；./run.sh 503 passed（无真实模型）。
+decision: 预算按实际新问题（field+规范化 question）计数，而不是原始问题条数；已有 REQUIREMENTS 相同问题视为已计；仍保留旧 questioner/planner 回调签名兼容；不改变 max_questions 每轮上限语义。
+why: 避免 questioner 重复/近似问题或重复读 REQUIREMENTS 时提前耗尽总预算，同时不放松总提问量控制；为 ASK-1 收尾。
+pitfall: 问题预算仍不解析预算是否会因无效/非法问题被拒后重问而退回；已有 REQUIREMENTS 去重只按 field+question 文本，不比较 options/default；问题类别路由仍只部分接线；所有测试离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
 
 <!-- handoff
 step: planning-p2-decision1-executor-2027-01-02

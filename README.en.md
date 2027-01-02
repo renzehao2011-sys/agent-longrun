@@ -5,7 +5,7 @@
 [简体中文](./README.md) ｜ English
 
 ![Version](https://img.shields.io/badge/version-v1.1-2563eb)
-![Offline gate](https://img.shields.io/badge/offline%20gate-502%20passed-16a34a)
+![Offline gate](https://img.shields.io/badge/offline%20gate-503%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
 [![Notebook](https://img.shields.io/badge/notebook-v1.1%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
@@ -23,7 +23,7 @@
 | Item | Status |
 |---|---|
 | Release | **v1.1**, 2027-01-01, tag `v1.1` |
-| Offline gate | **502 passed** (`./run.sh`, no real model calls; includes document-link checks) |
+| Offline gate | **503 passed** (`./run.sh`, no real model calls; includes document-link checks) |
 | Scope | Core optimizations: T15-R6/R7, opt-in independent O4 reviewer, P2 real evidence, run tools/summary/OBS-RECEIPT; later candidate experiments are not part of this release |
 | Real-project acceptance | **T15 / official R2 accepted**: agent-longrun `d70e62a` 4/4 done, 4/4 O4 PROCEED, 41 tests; agent-pap `eb61947` 6/6 done after review-driven rework, latest O4 all PROCEED, 54 tests; user-confirmed 2027-01-01 |
 | Review baseline | **T20 21-case** baseline closed: auto 62/63, model 61/63; false positives 0/36, action 63/63 |
@@ -33,7 +33,7 @@
 > [!NOTE]
 > v1.1 results come from fixed, reviewable real-model evidence in this repository.
 > Real-model experiments are not part of the offline gate; the offline gate runs only
-> this repository’s tests and document-link checks (currently 502 passed).
+> this repository’s tests and document-link checks (currently 503 passed).
 
 ## Why This Project
 
@@ -147,7 +147,7 @@ Full index: [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-1
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # offline tests, no real model calls; currently 502 passed
+./run.sh                    # offline tests, no real model calls; currently 503 passed
 ```
 
 The offline gate covers code tests and document-link checks only; it does not call a real model, QFP, or long tasks.
@@ -249,7 +249,7 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 - v1.1 is released, but it is still **not a general one-click agent**.
 - v1.1 is a core-optimization release; later experimental file criteria, T7 archive extensions, and T22 HITL candidates are not included.
 - The current wip branch adds T22 minimal controlled full-auto (explicit opt-in, off by default): it handles `needs_clarification` / `revise_required` / `human_reproject_required` / `decision_review_needed` / `progress_review_needed` via handoff → independent no-tool reviewer → main-process validation → existing PlanStore/approval/DecisionQueue APIs. Irreversible decisions cannot be auto-resolved. Offline stub tests only; no pre-execution HITL wiring, real parallel subagent/T10 ledger, test editing, or real-model acceptance.
-- The current wip branch completed planning P0/P1 and P2 `PLAN-NODE-4` / `PLAN-AMBIG-1`, the structured part of `PLAN-AMBIG-2`, `PLAN-WINDOW-1`, plus the main `PLAN-DECISION-1` loop (including planner/executor decision production), the first `PLAN-GATE-2` slice (including O4 irreversible review and off-mode HITL pre-execution hard-redline precheck), `PLAN-WINDOW-2`, the main part of `PLAN-ASK-1`, and the structured-gap part of `PLAN-ASK-2`: persisted key nodes/acceptance criteria (`KeyNode`, `current_key_node`, `Task.key_node_id`), default-on runtime log `runtime.events.jsonl`, `Gate.step` lightweight subset and `step_requires_gate`, key-node completion → milestone full gate → O4 review → advance (`review_mode=auto/key_node`), next-key-node mid-planning (`ShortPlan.key_node_id`, `big_step` derived from the key node, unfinished tasks not silently replaceable), window projection/prompt caps/new-task requirement validation (WINDOW-1; 3/40/12000 retained by user decision for later calibration), question category/key_node_ref, dedupe, structured initial-planning context and total question budget (ASK-1), typed `StructuredGap`/gap_details, T22 handoff display and boundary/state-only stop guard (ASK-2), stable stop `reason_type` with a unified ambiguity/decision map, planner/executor-produced `DecisionRecord`/`Task.assumes`/basis recomputation/runtime+CLI decision config/no-tool decision reviewer with irreversible protection, the confirmed ambiguity meta-definition with unknown/authority/anomaly splits plus `decision_batch_size=3` (open decisions, not key nodes) and irreversible immediate-critical handling, `AmbiguityRecord` three views/routing wired into T22 handoff/validation, the driver irreversibility gate plus immediate O4 irreversible review on non-T22 path before task commit, optional replan reviewer (including model/CLI), scope_diff audit, max_replans/max_replan_streak limits and cross-restart streak recovery, and Worker/executor pre-execution authorize with runtime off-mode HitlGate blocking R3. The rest of GATE-2 approval modes, ASK-1 budget precision / ASK-2 further typed actions, and driver/HITL/O4 runtime wiring remain future work.
+- The current wip branch completed planning P0/P1 and P2 `PLAN-NODE-4` / `PLAN-AMBIG-1`, the structured part of `PLAN-AMBIG-2`, `PLAN-WINDOW-1`, plus the main `PLAN-DECISION-1` loop (including planner/executor decision production), the first `PLAN-GATE-2` slice (including O4 irreversible review and off-mode HITL pre-execution hard-redline precheck), `PLAN-WINDOW-2`, the main part of `PLAN-ASK-1` (including unique-question budget), and the structured-gap part of `PLAN-ASK-2`: persisted key nodes/acceptance criteria (`KeyNode`, `current_key_node`, `Task.key_node_id`), default-on runtime log `runtime.events.jsonl`, `Gate.step` lightweight subset and `step_requires_gate`, key-node completion → milestone full gate → O4 review → advance (`review_mode=auto/key_node`), next-key-node mid-planning (`ShortPlan.key_node_id`, `big_step` derived from the key node, unfinished tasks not silently replaceable), window projection/prompt caps/new-task requirement validation (WINDOW-1; 3/40/12000 retained by user decision for later calibration), question category/key_node_ref, dedupe, structured initial-planning context and total question budget (ASK-1), typed `StructuredGap`/gap_details, T22 handoff display and boundary/state-only stop guard (ASK-2), stable stop `reason_type` with a unified ambiguity/decision map, planner/executor-produced `DecisionRecord`/`Task.assumes`/basis recomputation/runtime+CLI decision config/no-tool decision reviewer with irreversible protection, the confirmed ambiguity meta-definition with unknown/authority/anomaly splits plus `decision_batch_size=3` (open decisions, not key nodes) and irreversible immediate-critical handling, `AmbiguityRecord` three views/routing wired into T22 handoff/validation, the driver irreversibility gate plus immediate O4 irreversible review on non-T22 path before task commit, optional replan reviewer (including model/CLI), scope_diff audit, max_replans/max_replan_streak limits and cross-restart streak recovery, and Worker/executor pre-execution authorize with runtime off-mode HitlGate blocking R3. The rest of GATE-2 approval modes, ASK-2 further typed actions, and driver/HITL/O4 runtime wiring remain future work.
 - **Confirmed**: T15/official R2 full-runtime results on two real projects (user-confirmed 2027-01-01), T20 21-case baseline (known variance), T9 real multi-round, T19 three levels, T24 default 8/2 real-threshold evidence.
 - **Not yet claimed**: other T15 deferred items (full T22 scope / T10 / T26, etc.); default switch for the opt-in independent-process O4 reviewer (T20 61/63 and two real-project rechecks recorded; `auto` remains default); broader real-project/pressure-window long-term calibration for T24; T20 100% stability.
 - T9 is currently a two-round real acceptance on a small synthetic repo with scripted multi-round planner(s); it is not a naturally triggered real-project trajectory. Historian default 8/2 has real repeat samples but still needs long-term monitoring.
