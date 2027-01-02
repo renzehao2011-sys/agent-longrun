@@ -16,6 +16,7 @@ Thresholds and model choice are caller configuration.
 """
 from __future__ import annotations
 
+import inspect
 import pathlib
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Sequence
@@ -85,6 +86,48 @@ def _ids(value: Any) -> tuple[str, ...]:
     return tuple(str(item) for item in (value or ()))
 
 
+def _call_with_context(fn, *args, context=None, **kwargs):
+    try:
+        params = inspect.signature(fn).parameters
+    except (TypeError, ValueError):
+        params = {}
+    if "context" in params:
+        return fn(*args, context=context, **kwargs)
+    return fn(*args, **kwargs)
+
+
+def _draft_context(draft: PlanDraft) -> dict[str, Any]:
+    return {
+        "framework": draft.framework,
+        "key_nodes": [
+            {
+                "id": node.id,
+                "title": node.title,
+                "done_when": list(node.done_when),
+                "status": node.status,
+            }
+            for node in (getattr(draft, "key_node_specs", ()) or ())
+        ],
+        "legacy_key_nodes": list(draft.key_nodes),
+        "current_key_node": getattr(draft, "current_key_node", ""),
+        "tasks": [
+            {
+                "id": task.id,
+                "title": task.title,
+                "status": task.status,
+                "done_when": task.done_when,
+                "key_node_id": task.key_node_id,
+                "verify": task.verify,
+                "requirement_refs": list(task.requirement_refs),
+                "assumes": list(getattr(task, "assumes", ())),
+            }
+            for task in draft.tasks
+        ],
+        "gaps": list(draft.gaps),
+        "plan": draft.plan,
+    }
+
+
 def _clarify_record(clarification: Any, round_no: int,
                     questions: Sequence[Mapping[str, Any]]) -> PlanningRound:
     return PlanningRound(
@@ -131,10 +174,15 @@ def run_initial_planning(
     current_plan = ""
     current_gaps: tuple[str, ...] = ()
     rounds: list[PlanningRound] = []
+    context: dict[str, Any] = {
+        "framework": "", "key_nodes": [], "current_key_node": "",
+        "tasks": [], "gaps": [], "plan": "",
+    }
 
     for round_no in range(1, max_rounds + 1):
-        raw = questioner(task, root, plan=current_plan,
-                         gaps=current_gaps)
+        raw = _call_with_context(
+            questioner, task, root, plan=current_plan,
+            gaps=current_gaps, context=context)
         questions = [dict(question) for question in (raw or ())]
         round_ir = dict(working_ir)
         round_ir["ambiguity"] = questions
@@ -155,12 +203,11 @@ def run_initial_planning(
             )
 
         working_ir = dict(getattr(clarification, "ir", round_ir) or round_ir)
-        draft = planner(
-            task, root,
-            plan=current_plan,
-            gaps=current_gaps,
-            round_no=round_no,
-            clarification=clarification,
+        draft = _call_with_context(
+            planner, task, root,
+            plan=current_plan, gaps=current_gaps,
+            round_no=round_no, clarification=clarification,
+            context=context,
         )
         if not isinstance(draft, PlanDraft):
             rounds.append(record)
@@ -183,6 +230,7 @@ def run_initial_planning(
         rounds.append(record)
         current_plan = draft.plan
         current_gaps = tuple(str(gap) for gap in draft.gaps)
+        context = _draft_context(draft)
 
         if current_gaps:
             if round_no == max_rounds:

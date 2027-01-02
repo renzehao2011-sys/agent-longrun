@@ -218,13 +218,14 @@ def build_t15_runtime(
     else:
         raise ValueError(f"unknown reviewer_kind: {reviewer_kind!r}")
 
-    def ask(task, root, *, plan="", gaps=None):
+    def ask(task, root, *, plan="", gaps=None, context=None):
         # Model format errors are transient; retry once, never silently
         # treat malformed output as "no ambiguity".
         for attempt in range(QUESTIONER_MAX_ATTEMPTS):
             try:
                 return questioner_mod.propose_ambiguity(
                     task, root, plan=plan, gaps=gaps,
+                    context=context,
                     call=questioner_call, model=initial_name,
                 )
             except questioner_mod.QuestionerOutputError:

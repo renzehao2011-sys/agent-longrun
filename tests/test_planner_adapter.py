@@ -246,6 +246,22 @@ def test_planner_prompts_avoid_validation_only_done_when(tmp_path):
     assert "纯验证项" in short
 
 
+def test_initial_prompt_includes_structured_context(tmp_path):
+    prompt = build_initial_prompt(
+        "x", tmp_path, plan="P1", gaps=("g1",), round_no=2,
+        requirements_text="",
+        context={
+            "framework": "F1",
+            "key_nodes": [{"id": "K1"}],
+            "tasks": [{"id": "T1"}],
+            "gaps": ["g1"],
+        },
+    )
+    assert "结构化规划上下文" in prompt
+    assert '"framework": "F1"' in prompt
+    assert '"id": "T1"' in prompt
+
+
 def test_short_planner_retries_one_bad_json(tmp_path):
     calls = []
     request = ShortPlanRequest(

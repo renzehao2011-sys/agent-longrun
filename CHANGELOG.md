@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-ASK-1`（部分完成，2027-01-02，wip 分支）：问题元数据
+  `category`/`key_node_ref` 校验并写入 REQUIREMENTS/ASK_QUEUE；field 单字段
+  名约束；同轮/已有问题规范化去重并复用 A 编号；initial planning 向
+  questioner/planner 传 structured framework/key_nodes/tasks/gaps 上下文
+  （兼容旧回调）；questioner/planner prompt 显示结构化上下文；新增
+  metadata/去重/上下文测试，`./run.sh` 当前 **485 passed**。总提问预算与
+  typed gap/T22 路由留给 ASK-2。
 - 规划 P2 `PLAN-WINDOW-2`（部分完成，2027-01-02，wip 分支）：可按配置传
   `replan_reviewer`（拒绝/异常不保存，返回 needs_clarification）；新增
   `max_replans`/`max_replan_streak`（默认 None，超限

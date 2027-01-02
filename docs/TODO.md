@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**481 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**485 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1558,7 +1558,17 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `./run.sh` → **481 passed**。**仍缺**：replan reviewer 仅 runtime
   callable（无 CLI/模型 builder）、scope 大改未有更强审批策略、
   streak 仅内存计数未跨重启。
-- 仍未做（P2）：`PLAN-ASK-1/2`、HITL 执行前接线、
+- `PLAN-ASK-1`（部分完成）：`Question` 增加 `category` 与
+  `key_node_ref`（默认 unspecified；category 限定 goal/path/state/
+  boundary/acceptance/priority/requirement/other/unspecified）；field
+  限制为 1–80 字符单字段名；同轮同 field+规范化问题去重，已有
+  REQUIREMENTS 同问题复用原 A 编号；分类/关键节点写入 REQUIREMENTS 与
+  ASK_QUEUE；initial planning 向 questioner/planner 传结构化
+  context（framework/key_nodes/tasks/gaps，兼容不接收 context 的旧回调），
+  questioner/initial planner prompt 展示该上下文；新增元数据/去重/上下文
+  测试；`./run.sh` → **485 passed**。**仍缺**：总提问预算、问题类别与
+  T22/执行期 typed gap 的路由闭环（ASK-2）。
+- 仍未做（P2）：`PLAN-ASK-2`、HITL 执行前接线、
   `core.executor` 决策生产端、不可逆 O4/HITL 统一。
 
 ### 复核修正（按当前代码再核对）
@@ -1587,6 +1597,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-ask1-2027-01-02
+progress: 继续 P2，落地 PLAN-ASK-1 主要部分：workflow.clarify.Question 增加 category/key_node_ref（默认 unspecified）；parse_questions 校验 category 白名单、key_node_ref 字符、field 为 1–80 单字段名，同轮按 field+规范化问题去重，已有 REQUIREMENTS 同问题复用原 A 编号；分类/关键节点写入 REQUIREMENTS 与 ASK_QUEUE，answers 带 metadata；planning_loop 构造 framework/key_nodes/tasks/gaps 结构化 context，通过可选 context 关键字传给 questioner/planner（旧回调签名兼容），initial planner/questioner prompt 展示结构化上下文；questioner system schema 增加 category/key_node_ref；新增 metadata/去重/context 测试，./run.sh 485 passed（无真实模型）。
+decision: ASK-1 先落问题元数据与结构化规划上下文，保持旧回调签名兼容；category 采用元定义场景+requirement/other/unspecified 白名单，不强制所有旧问题立即分类（缺失默认 unspecified）；同问题复用已存在 A 编号而非新增锚点；总提问预算与 typed gap/T22 路由留给 ASK-2，不把未验证提问预算设默认。
+why: 让 questioner/planner 能看到上一轮结构化框架/关键节点/任务/gaps，减少问题重复和自由文本歧义；category/key_node_ref 为后续 ASK-2 typed gap 与 T22 交接按类型路由提供稳定元数据。
+pitfall: questioner 的 category/key_node_ref 只是提示与校验，当前 T22/执行期路由还未按类别做区别处理；已有问题若新元数据不同不覆盖旧段；同轮去重按规范化 question+field，近似但不同问题仍可能并存；total question budget 未实现；prompt 结构化上下文仍可能较大（未设上限）；所有测试离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；WINDOW-1 3/40/12000 prompt 上限保留，后续再测再改。
+-->
 
 <!-- handoff
 step: planning-p2-window2-2027-01-02

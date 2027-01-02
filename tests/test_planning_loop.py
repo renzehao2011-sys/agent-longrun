@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 import pytest
 
 from planning_loop import PlanDraft, run_initial_planning
+from plan_state import Task
 
 
 @dataclass
@@ -155,3 +156,43 @@ def test_max_rounds_must_be_positive(tmp_path):
             confirm=lambda draft: True,
             max_rounds=0,
         )
+
+
+def test_structured_context_is_passed_to_questioner_and_planner(tmp_path):
+    seen_questions = []
+    seen_plans = []
+
+    def questioner(task, root, *, plan="", gaps=None, context=None):
+        seen_questions.append(dict(context or {}))
+        return []
+
+    def planner(task, root, *, plan, gaps, round_no, clarification,
+                context=None):
+        seen_plans.append(dict(context or {}))
+        if round_no == 1:
+            return PlanDraft(
+                plan="P1", framework="F1", key_nodes=("M1",),
+                key_node_specs=(),
+                gaps=("still missing",),
+                tasks=(Task("T1", title="t1", done_when="D1"),),
+            )
+        return PlanDraft(
+            plan="P2", framework="F2", key_nodes=("M1", "M2"),
+            done_when=("D1",),
+        )
+
+    result = run_initial_planning(
+        "x", tmp_path, None,
+        questioner=questioner,
+        clarifier=lambda *a, **k: FakeClarify(),
+        planner=planner,
+        confirm=lambda draft: True,
+        max_rounds=2,
+    )
+    assert result.status == "ready"
+    assert seen_questions[0]["framework"] == ""
+    assert seen_questions[1]["framework"] == "F1"
+    assert seen_questions[1]["tasks"][0]["id"] == "T1"
+    assert seen_questions[1]["gaps"] == ["still missing"]
+    assert seen_plans[1]["framework"] == "F1"
+    assert seen_plans[1]["tasks"][0]["id"] == "T1"

@@ -235,15 +235,24 @@ def _file_context(root: pathlib.Path, limit: int = 6,
 
 def build_initial_prompt(task: str, root: str | pathlib.Path, *,
                          plan: str, gaps: Sequence[str],
-                         round_no: int, requirements_text: str) -> str:
+                         round_no: int, requirements_text: str,
+                         context: Mapping[str, Any] | None = None) -> str:
     root = pathlib.Path(root)
     files = "\n".join(f"- {item}" for item in _files(root)) or "（无）"
-    context = _file_context(root)
+    file_context = _file_context(root)
+    context_block = ""
+    if context:
+        context_block = (
+            "# 结构化规划上下文（上一轮 framework/key_nodes/tasks/gaps）\n"
+            + json.dumps(dict(context), ensure_ascii=False, indent=2)
+            + "\n\n"
+        )
     return (
         f"# 用户任务\n{task}\n\n"
         f"# 仓库文件\n{files}\n\n"
-        f"# 源文件内容（只读节选）\n{context}\n\n"
+        f"# 源文件内容（只读节选）\n{file_context}\n\n"
         f"# 已有 REQUIREMENTS\n{requirements_text or '（无）'}\n\n"
+        f"{context_block}"
         f"# 当前计划\n{plan or '（无）'}\n\n"
         f"# 待补缺口\n{list(gaps)}\n\n"
         f"# 规划轮次\n{round_no}\n\n"
@@ -565,11 +574,13 @@ def make_initial_planner(call: Callable[..., dict] | None = None,
                          max_tokens: int = 1800):
     fn = _call(call, model)
 
-    def planner(task, root, *, plan, gaps, round_no, clarification):
+    def planner(task, root, *, plan, gaps, round_no, clarification,
+                context=None):
         requirements = getattr(clarification, "requirements_text", "") or ""
         user = build_initial_prompt(
             task, root, plan=plan, gaps=tuple(gaps or ()),
             round_no=round_no, requirements_text=requirements,
+            context=context,
         )
         last_error = ""
         for attempt in range(PLANNER_MAX_ATTEMPTS):

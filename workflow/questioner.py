@@ -23,13 +23,16 @@ QUESTIONER_SYSTEM = (
     "只问会改变本次实现或验证方案、且仓库本身无法决定的问题。\n"
     "不要猜需求，不要问开放问题，不要重复仓库或 REQUIREMENTS.md 已能确定的事。\n"
     "问题数量不设全局上限；每轮尽量把下一个验收节点需要的信息问全，但每个问题必须有 field（对应 IR 字段）、question、options、"
-    "default、impact；default 必须是 options 之一。\n"
+    "default、impact；default 必须是 options 之一。可选 category 取 "
+    "goal/path/state/boundary/acceptance/priority/requirement/other；"
+    "key_node_ref 可填关联关键节点 id（如 K1）。\n"
     "不要输出 id；编号由 clarify 按现有 REQUIREMENTS 统一分配。\n"
     "不要自己添加「其他/直接说」选项，clarify 会自动补自由文本兜底。\n"
     "没有真正歧义就返回 {\"ambiguity\":[]}。\n"
     "只返回一个合法 JSON 对象：{\"ambiguity\":[{\"field\":\"...\","
     "\"question\":\"...\",\"options\":[\"...\"],\"default\":\"...\","
-    "\"impact\":\"...\"}]}。不要输出解释、Markdown、代码围栏或尾随文字；"
+    "\"impact\":\"...\",\"category\":\"requirement\","
+    "\"key_node_ref\":\"\"}]}。不要输出解释、Markdown、代码围栏或尾随文字；"
     "不要尾随逗号；JSON 字符串里的双引号必须转义；如果无法提出问题时返回 "
     "{\"ambiguity\":[]}，不要返回空文本。"
 )
@@ -112,7 +115,8 @@ def _file_block(root: pathlib.Path, rel: str) -> str:
 def build_questioner_prompt(task: str, root: str | pathlib.Path, *,
                             paths: list[str] | None = None,
                             plan: str = "",
-                            gaps: list[str] | None = None) -> str:
+                            gaps: list[str] | None = None,
+                            context: dict | None = None) -> str:
     root = pathlib.Path(root)
     chosen = _resolve_paths(task, root, paths)
     blocks: list[str] = []
@@ -132,17 +136,24 @@ def build_questioner_prompt(task: str, root: str | pathlib.Path, *,
             existing = req.read_text(encoding="utf-8")[:1500]
         except (OSError, UnicodeDecodeError):
             existing = ""
-    context = "\n\n".join(blocks) or "（没有可读源码）"
+    source_context = "\n\n".join(blocks) or "（没有可读源码）"
     plan_block = f"# 当前待做/下一个验收节点\n{plan.strip() or '（未提供）'}\n\n"
     gap_block = ""
     if gaps:
         gap_block = "# 已知待补缺口\n" + "\n".join(
             f"- {str(gap)}" for gap in gaps) + "\n\n"
+    context_block = ""
+    if context:
+        context_block = (
+            "# 结构化规划上下文（framework/key_nodes/tasks/gaps）\n"
+            + json.dumps(dict(context), ensure_ascii=False, indent=2)
+            + "\n\n"
+        )
     return (
         f"# 任务\n{task}\n\n"
-        f"# 仓库锚点\n{context}\n\n"
+        f"# 仓库锚点\n{source_context}\n\n"
         f"# 已有 REQUIREMENTS\n{existing or '（无）'}\n\n"
-        f"{plan_block}{gap_block}"
+        f"{plan_block}{gap_block}{context_block}"
         "只提出真正影响本次改动/验证的问题。只输出一个合法 JSON 对象，"
         "不要代码块、解释或尾随文字。"
     )
@@ -152,11 +163,13 @@ def propose_ambiguity(task: str, root: str | pathlib.Path, *,
                       call=None, model: str | None = None,
                       paths: list[str] | None = None,
                       plan: str = "", gaps: list[str] | None = None,
+                      context: dict | None = None,
                       max_tokens: int = 600) -> list[dict]:
     """调用模型生成候选 `ambiguity`；模型调用由 runtime 注入。"""
     if call is None:
         raise ValueError("questioner requires an injected call")
-    user = build_questioner_prompt(task, root, paths=paths, plan=plan, gaps=gaps)
+    user = build_questioner_prompt(
+        task, root, paths=paths, plan=plan, gaps=gaps, context=context)
     out = call(QUESTIONER_SYSTEM, user, max_tokens)
     text = out.get("text", "") if isinstance(out, dict) else str(out)
     return parse_questioner_output(text)

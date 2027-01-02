@@ -9,7 +9,8 @@ import re
 
 _HEADING = re.compile(r"^(#{1,6})\s+(.*)$")
 _ANCHOR = re.compile(r"^\[?(A\d+)\]?(?=\s|[:：\-–—]|$)")
-_FIELD = re.compile(r"^\s*-\s*(字段|问题|选项|默认|影响|回答|来源)\s*[:：]\s*(.*?)\s*$")
+_FIELD = re.compile(
+    r"^\s*-\s*(字段|问题|选项|默认|影响|回答|来源|分类|关键节点)\s*[:：]\s*(.*?)\s*$")
 _NEED = re.compile(r"need\s*:\s*\[([^\]]*)\]", re.I)
 _OPTION_SEP = " | "
 
@@ -80,11 +81,16 @@ def fields(text: str, anchor: str) -> dict | None:
             out["answer"] = value
         elif key == "来源":
             out["source"] = value
+        elif key == "分类":
+            out["category"] = value
+        elif key == "关键节点":
+            out["key_node_ref"] = value
     return out
 
 
 def add_question(text: str, anchor: str, *, question: str, field: str,
-                 options: list[str], default: str, impact: str = "") -> str:
+                 options: list[str], default: str, impact: str = "",
+                 category: str = "", key_node_ref: str = "") -> str:
     """若 anchor 不存在则追加一个 open 段；已存在则保留原文件。"""
     if section(text, anchor) is not None:
         return text
@@ -95,7 +101,9 @@ def add_question(text: str, anchor: str, *, question: str, field: str,
         f"- 选项：{_OPTION_SEP.join(options)}\n"
         f"- 默认：{default}\n"
         f"- 影响：{impact}\n"
-        "- 回答：\n"
+        + (f"- 分类：{category}\n" if category else "")
+        + (f"- 关键节点：{key_node_ref}\n" if key_node_ref else "")
+        + "- 回答：\n"
         "- 来源：open\n"
     )
     if text and not text.endswith("\n"):
