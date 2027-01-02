@@ -50,6 +50,28 @@ def _decision(**overrides):
     return DecisionRecord(**data)
 
 
+def _review_report(request):
+    return {
+        "protocol": "checkpoint-review-v1",
+        "review_id": request.review_id,
+        "reviewer": {"model": "stub", "session": "s1", "readonly": True},
+        "node": {
+            "id": request.node_id, "kind": request.node_kind,
+            "plan_revision": request.plan_revision,
+        },
+        "gate": {"status": "pass", "evidence_refs": ["gate:1"]},
+        "artifacts": [{"path": "src/a.py", "content_hash": "sha256:x"}],
+        "findings": [],
+        "preserve": [],
+        "assumption_check": [],
+        "not_reviewed": [],
+        "unverified": [],
+        "human_required": False,
+        "verdict": "PROCEED",
+        "summary": "reviewed",
+    }
+
+
 def _draft(decision=None, assumes=("D1",)):
     return PlanDraft(
         plan="P1", plan_id="P1", goal="g",
@@ -168,6 +190,41 @@ def test_irreversible_decision_runs_irreversible_gate_before_save(tmp_path):
         and event["source"] == "driver.irreversible"
     ]
     assert gates and gates[0]["data"]["layer"] == "irreversible"
+
+
+def test_irreversible_decision_gets_o4_review_before_human_stop(tmp_path):
+    store = PlanStore(tmp_path)
+    requests = []
+
+    def reviewer(request):
+        requests.append(request)
+        return _review_report(request)
+
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        reviewer=reviewer,
+    )
+    assert _prepare(
+        driver,
+        _draft(_decision(reversibility="irreversible")),
+    ).status == "ready"
+    record = driver.run_step()
+    assert record.status == "decision_review_needed"
+    irreversible_calls = [
+        request for request in requests
+        if request.layer == "irreversible"
+        and request.trigger == "irreversible"
+        and request.node_kind == "irreversible_decision"
+    ]
+    assert len(irreversible_calls) == 1
+    assert driver.decision_queue.records[0].status == "tentative"
+    events = RuntimeLog(tmp_path).events()
+    assert any(
+        event["event"] == "review.run"
+        and event["source"] == "o4.irreversible"
+        for event in events
+    )
 
 
 def test_irreversible_decision_is_critical_without_batch_wait():

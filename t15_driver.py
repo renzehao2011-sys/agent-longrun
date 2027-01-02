@@ -1957,6 +1957,79 @@ class T15Driver:
                     review=review.report if review is not None else None,
                     reason="irreversible gate failed",
                 )
+            if self.reviewer is not None and self.full_auto is None:
+                decision_summary = "; ".join(
+                    f"{item.id}: {item.title} [reversibility="
+                    f"{item.reversibility}, options="
+                    f"{[option.id for option in item.options]}]"
+                    for item in irreversible_decisions
+                )
+
+                def _irreversible_observer(kind, payload):
+                    self._runtime_event(
+                        kind, payload, round=round_no,
+                        plan_revision=plan.revision, task_id=task.id,
+                        source="o4.irreversible",
+                    )
+
+                try:
+                    irreversible_review = run_checkpoint_review(
+                        self.manifest, self.root,
+                        node_id=",".join(
+                            item.id for item in irreversible_decisions),
+                        node_kind="irreversible_decision",
+                        plan_revision=plan.revision,
+                        reviewer=self.reviewer,
+                        layer="irreversible",
+                        trigger="irreversible",
+                        changed_paths=changed,
+                        task_context=(
+                            "不可逆决策：" + decision_summary
+                            + f"\n当前任务：{task.title}\n"
+                            + f"验收判据：{task.done_when}"
+                        ),
+                        evidence_paths=review_evidence_paths(
+                            self.root, task, changed),
+                        review_id=(
+                            f"R-irreversible-{plan.revision}-"
+                            f"{time.time_ns()}"),
+                        observer=_irreversible_observer,
+                        gate_result=irreversible_gate,
+                    )
+                except Exception as exc:
+                    self.operation_log.record(
+                        "decision.irreversible_review_failed",
+                        zh=f"不可逆决策独立审查失败：{type(exc).__name__}: {exc}。",
+                        en=f"Irreversible decision independent review failed: {type(exc).__name__}: {exc}.",
+                        rollback_zh=self._rollback_hint(plan.revision)[0],
+                        rollback_en=self._rollback_hint(plan.revision)[1],
+                    )
+                    return StepRecord(
+                        "review_failed", plan, task.id,
+                        gate=irreversible_gate,
+                        reason=f"irreversible review failed: {exc}",
+                    )
+                review = irreversible_review
+                self.operation_log.record(
+                    "decision.irreversible_review",
+                    zh=(
+                        "不可逆决策独立审查 verdict="
+                        f"{review.report.get('verdict')}。"),
+                    en=(
+                        "Irreversible decision independent review verdict="
+                        f"{review.report.get('verdict')}."),
+                    rollback_zh=self._rollback_hint(plan.revision)[0],
+                    rollback_en=self._rollback_hint(plan.revision)[1],
+                )
+                if review.report.get("verdict") != "PROCEED":
+                    return StepRecord(
+                        "review_blocked", plan, task.id,
+                        gate=irreversible_gate,
+                        review=review.report,
+                        reason=(
+                            "irreversible review verdict: "
+                            f"{review.report.get('verdict')}"),
+                    )
         saved = self.store.save(
             updated, actor="driver",
             note=outcome.note or f"completed {task.id}",

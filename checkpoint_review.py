@@ -32,7 +32,7 @@ class ReviewValidationError(ValueError):
 
 @dataclass(frozen=True)
 class ReviewTriggerInput:
-    """T15 当前实际接线的 O4 触发节点（marked_done / milestone / key_node_done）。
+    """T15 当前实际接线的 O4 触发节点（marked_done / milestone / key_node_done / irreversible）。
 
     早期草稿的 commit/merge/changed_goal/changed_deps/consecutive_failures/
     budget_threshold/error_promotion/irreversible 没有对应的 T15 事件或节点，
@@ -42,6 +42,7 @@ class ReviewTriggerInput:
     marked_done: bool = False
     milestone_done: bool = False
     key_node_done: bool = False
+    irreversible: bool = False
 
 
 @dataclass(frozen=True)
@@ -76,6 +77,8 @@ def review_triggers(data: ReviewTriggerInput) -> tuple[str, ...]:
         reasons.append("milestone")
     if data.key_node_done:
         reasons.append("key_node_done")
+    if data.irreversible:
+        reasons.append("irreversible")
     return tuple(reasons)
 
 

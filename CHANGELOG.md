@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-GATE-2` O4 部分（2027-01-02，wip 分支）：
+  `checkpoint_review.ReviewTriggerInput` 恢复真实的 `irreversible` 触发
+  （来源为开放 `reversibility=irreversible` 的 DecisionRecord）；driver 在
+  irreversible 层门禁通过且未启用 T22 full_auto 时立即跑 O4
+  （layer=irreversible、node_kind=irreversible_decision、trigger=
+  irreversible，复用 gate_result），非 PROCEED 返回 review_blocked；T22
+  启用时跳过 driver O4 避免双审；新增 O4 不可逆审查测试，`./run.sh` 当前
+  **494 passed**。HITL 执行前真实触发仍未接。
 - 规划 P2 `PLAN-WINDOW-2` 收尾（2027-01-02，wip 分支）：新增
   `replan_reviewer.py` no-tool 模型 reviewer（严格 approved/reason JSON）、
   runtime `replan_reviewer_model`、CLI `--replan-reviewer off|model` 与

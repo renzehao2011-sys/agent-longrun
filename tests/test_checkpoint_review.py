@@ -56,11 +56,13 @@ def test_review_triggers_cover_supported_key_nodes_only():
         "milestone",)
     assert review_triggers(ReviewTriggerInput(key_node_done=True)) == (
         "key_node_done",)
+    assert review_triggers(ReviewTriggerInput(irreversible=True)) == (
+        "irreversible",)
     assert review_triggers(ReviewTriggerInput()) == ()
-    # Key-node completion is now a real T15 event; unreachable early-draft
-    # conditions remain absent from the API.
+    # Key-node completion and irreversible decision package are now real T15
+    # events; other unreachable early-draft conditions remain absent.
     assert set(ReviewTriggerInput.__dataclass_fields__) == {
-        "marked_done", "milestone_done", "key_node_done"}
+        "marked_done", "milestone_done", "key_node_done", "irreversible"}
 
 
 def test_report_requires_structure_and_gate_consistency():

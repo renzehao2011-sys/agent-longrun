@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**493 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**494 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1536,7 +1536,12 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   （runtime log `source=driver.irreversible`）；失败返回 `gate_failed`
   且不标记 done，通过后仍走人工/T22 且不自动 resolve；新增
   `test_irreversible_decision_runs_irreversible_gate_before_save`。
-  **仍缺**：O4/独立审查闭环、HITL 执行前真实操作触发与不可逆来源统一。
+  **补**：checkpoint_review 增加真实可达 trigger `irreversible`；driver 在
+  irreversible 门禁通过后、且未启用 T22 full_auto 时立即跑 O4
+  （layer=irreversible、node_kind=irreversible_decision、
+  trigger=irreversible），非 PROCEED 返回 review_blocked；T22 启用时
+  跳过 driver O4 由 T22 独立 reviewer 去重；新增 O4 不可逆审查测试。
+  **仍缺**：HITL 执行前真实操作触发与不可逆来源统一。
 - `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
   prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给
   compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；
@@ -1616,6 +1621,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-gate2-o4-irreversible-2027-01-02
+progress: 继续 P2，补齐 GATE-2 的 O4 部分：checkpoint_review.ReviewTriggerInput 增加真实可达 trigger irreversible（开放 irreversible DecisionRecord 事件）；driver 在 irreversible 层门禁通过后、且 full_auto 未启用时立即调用 run_checkpoint_review（layer=irreversible、node_kind=irreversible_decision、trigger=irreversible、gate_result 复用），非 PROCEED 返回 review_blocked；T22 full_auto 启用时跳过 driver O4 避免与 T22 独立 reviewer 重复；新增 O4 不可逆审查测试，./run.sh 494 passed（无真实模型）。
+decision: irreversible 触发通过真实开放不可逆 DecisionRecord 产生，不再是无事件声明；O4 与 T22 去重：无 T22 时 driver 立即 O4，有 T22 时交 T22 独立 reviewer；即使 O4 PROCEED 仍只能停 human/T22，不自动 resolve；HITL 执行前接线仍未做。
+why: 满足“不可逆立即 critical、独立审查或 human”的设计，同时避免同一不可逆决策被 driver O4 与 T22 双审；为后续 HITL/真实不可逆操作来源统一留下真实入口。
+pitfall: O4 不可逆审查只在 full_auto 未启用时执行；HITL 仍 opt-in shadow，执行前真实操作触发与不可逆来源统一未完成；O4 reviewer 是否理解 irreversible_decision 语义仍取决于 reviewer prompt/证据；all tests offline stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
 
 <!-- handoff
 step: planning-p2-window2-complete-2027-01-02
