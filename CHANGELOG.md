@@ -1,5 +1,285 @@
 # 变更记录
 
+## [v1.2] - 2027-01-02
+
+主题：**规划闭环、受控全自动与发布门禁**——T15 关键节点/滑动窗口/澄清/
+决策生产、GATE-2 O4+HITL 审批与不可逆保护、T22 受控恢复、REL-GATE-1
+发布门禁，以及真实模型小样本 smoke/校准和两轮合并前 review 修复。
+默认执行栈（core/text、reviewer auto、historian 8/2、max_turns=12）不变，
+WINDOW-1 prompt 上限 3/40/12000 保留，不移动旧 tag。
+
+- 发布门禁 CI 与真实模型验收（2027-01-02，wip 分支）：新增
+  `.github/workflows/release-gate.yml`（`v*` tag push/workflow_dispatch，
+  读取 `release-gate.json`，缺失或未通过即失败）；真实模型
+  `deepseek-flash` T15 smoke（prepare→executor→pytest，`f` 返回 2）与
+  ASK/decision/replan/HITL risk reviewer 小样本校准完成，记录在
+  `acceptance/real-smoke-2027-01-02/RESULT.md`；新增 workflow 测试，
+  `./run.sh` 当前 **534 passed**。
+- 增强批次（2027-01-02，wip 分支）：T22 handoff 增加 open review_queue
+  与 HITL params 摘要；test basis 兼容 `test-result:PASS/FAIL <paths>`
+  和空白分隔 `tests:` 路径；StructuredGap 增加
+  `state_observation`/`state_recovery` 类别并纳入 T22 stop-only；同步
+  DECISION_GATE_PROTOCOL；新增测试，`./run.sh` 当前 **533 passed**。
+- 第二轮 postfix review 修复（2027-01-02，wip 分支）：`_write_pending_review`
+  先按 id 去重以避免重复决策导致序列化 ValueError；不可逆 O4
+  human_required 写 pending review 并加入 review_queue 以保留
+  accept_review 恢复路径；planner 重复 id 不同内容记录
+  decision.proposed_conflict 而不覆盖；补测试与文档参数说明；
+  `./run.sh` 当前 **531 passed**。
+- 合并前 review 修复（2027-01-02，wip 分支）：executor 产出重复 decision
+  id 冲突在保存前 fail-closed，同内容幂等跳过；非法 rework 归入
+  E_BAD_DECISION；不可逆 O4 human_required 转 human_review_needed；
+  Worker file.write 授权参数加入 content_sha256 绑定审批内容；同步
+  T22_HITL/T22_FULLAUTO 文档；新增测试，`./run.sh` 当前 **529 passed**。
+- 批量收尾 T22 handoff/文档/测试（2027-01-02，wip 分支）：T22 handoff
+  增加当前 HITL pending/blocked 请求列表与 approve/resume 提示；同步
+  AMBIGUITY_DECISION_MAP/T22_FULLAUTO 到当前 8 个 stop、HITL 审批模式、
+  executor 决策生产和 REL-GATE-1 已实现状态；release_gate 模板测试改用
+  绝对路径；`./run.sh` 当前 **524 passed**。
+- 规划 P2 `PLAN-GATE-2` T22 review_failed 停点（2027-01-02，wip 分支）：
+  T22 SUPPORTED_STOP_STATES 增加 review_failed，ACTION_BY_STOP 仅 stop；
+  handoff 增加审查失败人工重试提示；parametrized 测试扩为三类；
+  `./run.sh` 当前 **523 passed**。
+- 规划 P2 `PLAN-GATE-2` HITL pending 路由（2027-01-02，wip 分支）：
+  executor note 含 `HITL pending` 时 driver 返回 `human_review_needed`
+  并保留 request_id，不再落入普通 failed；记录 `step.hitl_pending`；
+  新增测试，`./run.sh` 当前 **522 passed**。
+- 规划 P2 `PLAN-GATE-2` T22 O4 停点路由（2027-01-02，wip 分支）：T22
+  SUPPORTED_STOP_STATES 增加 human_review_needed/review_blocked，
+  ACTION_BY_STOP 两者仅 stop；handoff 增加状态根因与候选菜单；新增
+  parametrized 测试，`./run.sh` 当前 **521 passed**。
+- 规划 P2 `PLAN-GATE-2` O4 human_required 路由（2027-01-02，wip 分支）：
+  driver 在 step/key-node 的 O4 报告中，即使 verdict=PROCEED，只要
+  `human_required=true` 也返回 `human_review_needed` 并加入 review_queue，
+  不标记任务完成；新增测试，`./run.sh` 当前 **519 passed**。
+- 规划 P2 `PLAN-GATE-2` 不可逆来源统一（2027-01-02，wip 分支）：新增
+  `irreversible.py`（IrreversibleSignal 与 decision/operation 分类/collect）；
+  HITL classify_operation、DecisionRecord.critical、driver irreversible
+  门禁/O4 触发与 T22 resolve 守卫改用共享判断；operation 信号交执行前
+  HITL、decision 信号交 O3/O4/human，触发链分开但分类口径统一；新增
+  `tests/test_irreversible.py`，`./run.sh` 当前 **518 passed**。
+- 规划 P2 `PLAN-GATE-2` HITL 交互审批（2027-01-02，wip 分支）：
+  `hitl.make_operation_authorizer` 支持可选 approver，对 pending 仅在
+  显式 true 时 approve 并重新 require；runtime 增加 `hitl_approver`；
+  CLI 增加 `--hitl-interactive`（需 ask/auto/full 且不能与 headless 同用）
+  提示 y/N；拒绝/异常保留 request_id；新增 approve/deny 测试，
+  `./run.sh` 当前 **516 passed**。
+- 规划 P2 `PLAN-GATE-2` HITL 审批模式（2027-01-02，wip 分支）：
+  runtime/CLI 增加 `hitl_mode`（off/shadow/ask/auto/full）、
+  `hitl_resume`、`hitl_risk_reviewer_model`；执行前按模式调用
+  `HitlGate.require`，shadow 预记录放行；pending/blocked 的 request_id
+  进入 executor 失败 note；auto/full 可用 no-tool risk reviewer 模型；
+  人工 approve 后可用 `--hitl-resume` 复用同一 run/epoch；新增
+  runtime/CLI/executor 测试，`./run.sh` 当前 **514 passed**。
+  同进程阻塞等待交互与不可逆来源统一仍待。
+- 规划 P2 ASK-2 gap 类别守卫（2027-01-02，wip 分支）：T22
+  `GAP_STOP_ONLY` 扩展为 boundary/state/goal/priority，这四类
+  needs_clarification 结构化缺口禁止自动 apply、只能 stop；其余类别继承
+  既有 T22 动作白名单；扩展守卫测试，`./run.sh` 当前 **511 passed**。
+- 发布门禁 `REL-GATE-1`（2027-01-02，wip 分支）：新增
+  `release_gate.py` 与 `release_gate.template.json`；校验 7 个强制项
+  （功能完整性/核心链路/回归测试/架构一致性/错误集/文档/发布状态），
+  每项显式 `done`/`not_run`/`blocked`、reason、evidence；done 必须有
+  evidence，缺项/重复/未知状态 fail closed；总体 blocked > not_run > done，
+  `passed` 仅全部 done；CLI 输出 JSON/exit 0/1/2；新增 6 条测试；
+  RELEASE_CHECKLIST 增加结构化段，`./run.sh` 当前 **511 passed**。
+  未接入 run.sh/CI，发布推送仍需用户确认。
+- 规划 P2 `PLAN-DECISION-1` test basis 语义（2027-01-02，wip 分支）：
+  `_observe_basis_ref` 对 `kind=test` 支持 `snapshot=pass` 时读取已完成任务
+  evidence 的 `verify:PASS/FAIL` 与 `tests:` 列表，PASS→intact、
+  FAIL→invalidated、缺失→unknown；`sha256:` 保持测试文件哈希语义；
+  新增测试，`./run.sh` 当前 **505 passed**。
+- 规划 P2 `PLAN-DECISION-1` requirement basis 语义（2027-01-02，wip 分支）：
+  `_observe_basis_ref` 对 `kind=requirement` 解析 `REQUIREMENTS.md#A<n>`
+  （或 A 锚点），按 section SHA-256 snapshot 比对；缺失/变化/来源 STALE
+  返回 invalidated，无 snapshot 返回 unknown；新增 requirement anchor 重算
+  测试，`./run.sh` 当前 **504 passed**。test 结果语义仍待后续。
+- 规划 P2 ASK-1 预算精确化（2027-01-02，wip 分支）：抽出
+  `workflow.clarify.question_key`；`run_initial_planning` 用
+  REQUIREMENTS.md 已有 A 锚点初始化已见问题集合，按 field+规范化 question
+  去重本轮/跨轮问题，只把新的唯一问题计入 `max_total_questions`；新增唯一
+  问题预算测试，`./run.sh` 当前 **503 passed**。
+- 规划 P2 `PLAN-DECISION-1` 执行期生产端（2027-01-02，wip 分支）：
+  text DELTA 增加可选 `- decision: <JSON>`，JSON 协议增加可选顶层
+  `decisions` 数组；runner 收集、executor 用 `decision_from_dict`
+  校验/去重并写入 `StepOutcome.decisions`，非法记录 `E_BAD_DECISION`
+  fail-closed；协议 prompt/schema 增加说明；新增 executor→driver 队列/
+  `decision_review_needed` 端到端测试，`./run.sh` 当前 **502 passed**。
+- 规划 P2 `PLAN-GATE-2` HITL 执行前切片（2027-01-02，wip 分支）：
+  `Worker`/`make_step_executor` 增加 authorize 回调，在 `file.write` 与
+  `command.verify` 副作用前调用；runtime 构造 `HitlGate(mode="off")`
+  预检，默认允许本地可逆写/测试、阻止 R3 硬红线；`hitl_shadow` 后置影子
+  记录保持独立；新增 Worker 写入/verify 未授权不产生副作用测试，
+  `./run.sh` 当前 **496 passed**。ask/auto/full 审批流程与不可逆来源统一
+  仍待后续。
+- 规划 P2 `PLAN-GATE-2` O4 部分（2027-01-02，wip 分支）：
+  `checkpoint_review.ReviewTriggerInput` 恢复真实的 `irreversible` 触发
+  （来源为开放 `reversibility=irreversible` 的 DecisionRecord）；driver 在
+  irreversible 层门禁通过且未启用 T22 full_auto 时立即跑 O4
+  （layer=irreversible、node_kind=irreversible_decision、trigger=
+  irreversible，复用 gate_result），非 PROCEED 返回 review_blocked；T22
+  启用时跳过 driver O4 避免双审；新增 O4 不可逆审查测试，`./run.sh` 当前
+  **494 passed**。HITL 执行前真实触发仍未接。
+- 规划 P2 `PLAN-WINDOW-2` 收尾（2027-01-02，wip 分支）：新增
+  `replan_reviewer.py` no-tool 模型 reviewer（严格 approved/reason JSON）、
+  runtime `replan_reviewer_model`、CLI `--replan-reviewer off|model` 与
+  `--replan-reviewer-model`；`replan.applied` 增加 `scope_diff`（任务增减、
+  big_step/key_node 变化、新增 requirement_refs/done_when）；成功 step 写
+  `replan.reset`，重启从 plan events 恢复 `_replan_streak`；新增模型
+  reviewer/scope/跨重启等测试，`./run.sh` 当前 **493 passed**。
+- 规划 P2 ASK 收尾（2027-01-02，wip 分支）：`run_initial_planning` 增加
+  `max_total_questions`（CLI `--max-total-questions`），超过总预算在 clarify
+  前 blocked（`reason_type=question_budget`）；T22
+  `validate_auto_decision` 对 `needs_clarification` 的 boundary/state
+  structured gap 禁止 apply、只能 stop；`_run_impl` 将 replan gap_details
+  包装为 StepRecord 交给 T22，`RunResult` 增加 gap_details；新增总预算与
+  gap 守卫测试，`./run.sh` 当前 **489 passed**。预算精确化、其他 gap 类型
+  的差异化动作仍待后续。
+- 规划 P2 `PLAN-ASK-2`（部分完成，2027-01-02，wip 分支）：新增
+  `StructuredGap`（text/category/key_node_ref/acceptance/task_id/source），
+  `PlanDraft`/`ShortPlan` 增加 `gap_details`，initial/short planner
+  schema/prompt/解析支持 gap_details（无 gaps 文本时由 details 派生）；
+  planning context 带 gap_details；执行期 needs_clarification 附
+  task/key_node/acceptance 绑定 gap；T22 handoff 展示结构化缺口；
+  ReplanOutcome 保留 short gaps 的 gap_details；新增解析/交接/执行期测试，
+  `./run.sh` 当前 **487 passed**。总提问预算与 gap 类型到 T22 auto decision
+  的按类型动作仍待后续。
+- 规划 P2 `PLAN-ASK-1`（部分完成，2027-01-02，wip 分支）：问题元数据
+  `category`/`key_node_ref` 校验并写入 REQUIREMENTS/ASK_QUEUE；field 单字段
+  名约束；同轮/已有问题规范化去重并复用 A 编号；initial planning 向
+  questioner/planner 传 structured framework/key_nodes/tasks/gaps 上下文
+  （兼容旧回调）；questioner/planner prompt 显示结构化上下文；新增
+  metadata/去重/上下文测试，`./run.sh` 当前 **485 passed**。总提问预算与
+  typed gap/T22 路由留给 ASK-2。
+- 规划 P2 `PLAN-WINDOW-2`（部分完成，2027-01-02，wip 分支）：可按配置传
+  `replan_reviewer`（拒绝/异常不保存，返回 needs_clarification）；新增
+  `max_replans`/`max_replan_streak`（默认 None，超限
+  `budget_exhausted`）并在 runtime/CLI 暴露上限；replan 写
+  `replan.applied` 审计事件（big_step/next/task ids/key_node/
+  window_task_ids/replan_count/scope_changed/reviewed）与 reviewed/rejected
+  事件；成功 step 重置连续计数。另按用户确认恢复 WINDOW-1 的 prompt
+  3/40/12000 上限（此前误删已 revert）；historian 8/2 未改，prompt 上限
+  后续再测再改。新增 review/audit/limit/runtime/CLI 测试，`./run.sh` 当前
+  **481 passed**。
+- 规划 P2 `PLAN-WINDOW-1`（2027-01-02，wip 分支）：`project_window` 增加
+  `window_task_ids`；short planner prompt 按窗口投影，窗口内保留最近 3 条
+  evidence，窗口外给 compact 摘要（最多 40 个任务），requirements 限 12000
+  字符；replan 记录 `window.projected` 事件；新任务校验 id 非空/不重复、
+  依赖走 DAG、验收购 T19/key node 校验、`requirement_refs` 必须存在且
+  已答；新增窗口摘要/裁限/需求校验测试，`./run.sh` 当前 **477 passed**。
+  WINDOW-2 重规划审批/递归上限仍待后续。
+- 规划 P2 接线（2027-01-02，wip 分支）：`ambiguity_from_decision` 将
+  DecisionRecord 投影为统一歧义记录；T22 交接展示 open decisions 的 gate
+  路由与 subagent_view，`resolve_decisions` 增加 route=human 守卫；
+  driver 在保存任务完成前对开放不可逆决策运行 `irreversible` 层全量门禁
+  （`source=driver.irreversible`，失败返回 `gate_failed` 不标 done，通过
+  仍走人工/T22 不自动 resolve）；补投影/交接/门禁测试，`./run.sh` 当前
+  **475 passed**。通用 driver/HITL/O4 路由与 GATE-2 其余闭环仍待后续。
+- 规划 P2 `PLAN-AMBIG-2`（部分完成，2027-01-02，wip 分支）：`ambiguity.py`
+  增加 `AmbiguityCandidate`/`AmbiguityRecord` 及
+  `condition_class`/`route_ambiguity`/`human_view`/`subagent_view`/
+  `gate_view`，校验候选≥2 且可辩护、`safe_default` 合法且跨边界/不可逆
+  禁止；新增 `tests/test_ambiguity_meta.py` 3 条；`./run.sh` 当前
+  **472 passed**。尚未接入 driver/T22/HITL/O4 运行时；边界授权门/异常恢复
+  真实事件仍待 GATE-2。
+- 歧义元定义确认（2027-01-02，wip 分支）：新增
+  `docs/AMBIGUITY_META_DEFINITION.md`，明确歧义元定义与未知/授权/异常拆分、
+  目标/路径/状态/边界/验收/优先级场景及人工/子agent/门禁三视图；确认
+  `decision_batch_size=3` 统计 open DecisionRecord（不是关键节点），
+  不可逆决策立即 critical（独立审查或人工，不能自动 resolve），T22 每次
+  停点独立审查、`max_cycles=3` 仅循环上限；补不可逆即时 critical 测试；
+  `./run.sh` 当前 **469 passed**。
+- 规划 P2 `PLAN-DECISION-1`（部分完成，2027-01-02，wip 分支，未推送、未发布）：
+  initial/short planner JSON 支持顶层 `decisions`（DecisionRecord 数组）并在
+  prepare/replan 入 `DecisionQueue`/`decisions.json`；`Task.assumes` 持久化并
+  接入 decision rework；driver 在 run_step/replan 前用
+  `compute_basis_status` 重算 snapshot/decision 引用 basis；新增
+  `decision_reviewer.py` no-tool 模型 reviewer；runtime/CLI 增加
+  decision reviewer model、batch size、step/artifact 阈值参数（默认 off 保守）；
+  任何 decision reviewer 遇到 irreversible 决策拒绝自动解决并返回
+  decision_review_needed/progress_review_needed；新增
+  `tests/test_decision_production.py` 6 条及 runtime/CLI 各 1 条；`./run.sh`
+  当前 **468 passed**。`core.executor` text 协议决策生产端仍未接。
+- 规划 P2 `PLAN-AMBIG-1`（2027-01-02，wip 分支，未推送、未发布）：新增
+  `ambiguity.py` 与 `docs/AMBIGUITY_DECISION_MAP.md`，统一 A<n> 需求澄清、
+  短规划 gaps、D<n> DecisionRecord、T19 drift、T22 停止恢复、HITL、O4、
+  门禁/执行失败、预算/idle、protected 审批与发布门禁分类及同一 run_step
+  路由顺序；`StepRecord`/`ReplanOutcome`/`RunResult`/`PrepareOutcome`/
+  `PlanningResult` 增加稳定 `reason_type`（默认映射、可显式覆盖），
+  `PlanningResult` 具体分支使用 clarify_failed/planner_invalid/
+  plan_gaps_remain/planner_empty_plan/plan_not_confirmed；T22 交接与
+  cycle.start journal 记录 `reason_type`；新增 `tests/test_ambiguity_map.py`
+  3 条；`./run.sh` 当前 **460 passed**。
+- 规划 P2 `PLAN-NODE-4`（2027-01-02，wip 分支，未推送、未发布）：`ShortPlan`
+  增加顶层 `key_node_id`（schema/prompt/解析）；中规划只能规划当前关键节点，
+  顶层/任务绑定其他节点或 `done_when` 不属于当前节点会被
+  `needs_clarification` 拒绝；新任务必须覆盖当前节点未覆盖的验收判据；
+  `replan` 要求窗口任务全部 done，不再静默替换 pending/blocked/parked 任务；
+  关键节点计划下 `big_step` 统一由当前关键节点派生为 `K<n>: <title>`
+  （prepare/replan/推进），`validate_plan` 校验归属；新增 4 条关键节点测试，
+  `./run.sh` 当前 **457 passed**。其余 P2 项仍待后续。
+- 规划 P1（2027-01-02，wip 分支，未推送、未发布）：`Gate.step` 将重门禁
+  排除在 step 轻量子集之外、`GateManifest.step_requires_gate` 支持 step
+  空匹配失败（`LayerResult.required_missing`，默认仍允许但 runtime log 显式
+  记录 `no_matching_gates`）；`every_step` 审查通过 `gate_result` 复用
+  driver step 门禁不再重复执行。`review_mode` 新增 `auto`/`key_node`（默认
+  `auto`：有 key_nodes 用 key_node，否则保持 legacy every_step）；关键节点
+  任务全 done 且 done_when 覆盖后跑 milestone 全量门禁 → O4
+  （`trigger=key_node_done`，新增真实 trigger），`PROCEED` 后标记节点 done、
+  激活下一节点并推进 `current_key_node`（protected `key_nodes` 变更带
+  `o4-review:<id>` 或 driver 审批来源）；progress `milestone_done` 跟随
+  关键节点完成；`is_plan_complete` 防止关键节点未完成误报完成。测试新增/
+  更新 `tests/test_gate_adapter.py`、`tests/test_runtime_log.py`、
+  `tests/test_key_nodes.py`、checkpoint review 触发断言；`./run.sh` 当前
+  **453 passed**。完整中规划推进/提问窗口/DecisionGate 生产接线仍待后续。
+- 规划 P0（2027-01-02，wip 分支，未推送、未发布）：新增 `runtime_log.py` /
+  `runtime.events.jsonl` 默认开启的运行时统一日志（每轮 `round.start`、
+  `artifact.delta`、`gate.run`、`review.run`；driver/O4/T22 reviewer 交叉
+  记录；脱敏、限长、引用 `source.history`/`reviews`；`run_summary`/
+  `run.receipt.json` 可读取）。`plan_state` 增加 `KeyNode`、
+  `Plan.key_nodes`、`current_key_node`、`Task.key_node_id` 及覆盖/绑定校验，
+  `key_nodes` 进入 protected fields；initial/short planner 支持结构化关键
+  节点与 `key_node_id`，`replan` 绑定任务，T15 确认界面/T22 交接展示关键
+  节点；新增 `docs/KEY_NODE_PLANNING.md`、`tests/test_runtime_log.py` 4 条、
+  `tests/test_key_nodes.py` 8 条、T22 交叉日志 1 条；`./run.sh` 当前
+  **448 passed**。关键节点全量门禁→O4、step 门禁分层/去重与完整中规划推进
+  仍待后续（PLAN-NODE-3/4、PLAN-GATE-1）。
+- V11-T22-FULLAUTO-DECIDE（2027-01-02，wip 分支，未推送、未发布）：在最小
+  闭环上扩展接管 `decision_review_needed` 与 `progress_review_needed`。新增
+  `resolve_decisions`（choices 必须覆盖全部 open decisions 且是合法 option
+  id；`reversibility=irreversible` 的决策禁止自动解决，必须 stop）与
+  `accept_progress`（接受进度检查点、重置基线、不消费未到期 decisions）。
+  `T15Driver.resolve_decision` 支持 actor/source/approval 来源，自动解决记录
+  `decision.resolved`（actor/source=t22_fullauto）与 ASK_QUEUE 自动审查标签；
+  新增 `T15Driver.accept_progress` 与 `decision.progress_accepted` 事件。交接
+  文档加入 open decisions 的选项/推荐/依据/影响/可逆性/rework 详情；修复
+  `run()` 终态优先级，任务已完成但最后一步仍是未恢复的 decision/progress/
+  review 停止时不再误报 completed。新增 4 条离线测试；`./run.sh` 当前
+  **435 passed**。
+- V11-T22-FULLAUTO-MIN 最小受控全自动（wip 分支，未推送、未发布）：新增
+  `t22_fullauto.py` / `t22_reviewer.py` / `tests/test_t22_fullauto.py` 与
+  `docs/T22_FULLAUTO.md`。默认关闭、显式 opt-in（`build_t15_runtime(...,
+  full_auto=True)` 或 `t15_cli.py --full-auto --run`）；初始接管
+  `needs_clarification` / `revise_required` / `human_reproject_required`。
+  停止后生成脱敏交接文档 `handoff/AUTO-*.md`，由独立子进程、无工具、只读
+  reviewer 给出结构化决策，主进程校验后仅通过既有 `PlanStore`/approval/
+  driver 接口应用（`assume_requirements`/`revise`/`plan_update`/`reproject`/
+  `stop`），再继续执行。记录 reviewer 身份与 session、decision 哈希、
+  每轮审查文件 `t22_auto/reviews/`、事件 `t22_auto/journal.jsonl`、
+  `cost.jsonl` 的 `t22_reviewer` 组件，以及自动审批来源
+  `t22-fullauto:<session>:<cycle>:<action>`（不伪装 human）。保留
+  `max_cycles`、审查 token 预算、同一停止状态/同一 plan revision 的无进展
+  熔断、反馈轮次上限与保密/不可逆/不可改 constraints/已完成任务/测试等红线。
+  本轮不做执行前 `HitlGate.require()` 接线、真实并行子 agent/T10 台账、自动
+  修改测试/外部工具/联网搜索或跨 run 授权；真实模型实验未进入离线门禁；
+  随后扩展见上条。
+- V11-T22-HITL 安全前置（wip 分支，未推送、未进入 v1.1）：从 v1.1 拆出
+  HITL 内核/风险审查/CLI 与测试，新增 `shadow` 仅记录模式与可选的
+  `t15_cli.py --hitl-shadow` / `T15Driver(hitl_shadow=...)` 执行后影子审计
+  （changed paths 的 `file.write` + 内容摘要、成功 verify 的
+  `command.verify`）；影子失败只记操作日志，不改变执行结果。默认 off；
+  12 条 HITL 测试。真实执行前审批接线与 T22 全自动仍待后续。
+
 ## [v1.1] - 2027-01-01
 
 主题：**核心优化与证据补齐**——工程护栏、T15-R6/R7、独立只读 O4

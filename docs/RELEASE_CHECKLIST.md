@@ -1,7 +1,8 @@
 # 发布清单
 
 > 适用范围：agent-longrun 每次版本发布。已有 tag 只读，不移动、不重建、不复用。
-> 当前已发布基线：**v1.1**（tag `v1.1`，2027-01-01；v1.0 → `c52edd9` 保持不动）。
+> 本次发布：**v1.2**（2027-01-02）；上一个已发布基线 **v1.1**（tag `v1.1`，2027-01-01）
+> 保持不动；旧 tag（含 v1.0）不移动、不重建。
 
 ## 1. 离线门禁与 CI
 
@@ -30,6 +31,7 @@
 
 ## 4. tag 与推送（需用户确认）
 
+- [ ] **接入主线（合并 main）前先对 wip 分支做一次整体 review**（用户 2027-01-02 要求）：记录审查范围、结论与未解决项；未完成 review 不合并。
 - [ ] 确认发布 commit：`git status --short` 干净，`git rev-parse HEAD` 与预期一致。
 - [ ] 只创建新版本 tag；禁止 `git tag -f` 或删除/重建已有 tag：
       `git tag -a vX.Y -m "vX.Y"`。
@@ -48,3 +50,12 @@
 - 不移动/重建已有 tag；不把真实模型实验加入离线门禁；不改 accepted A/B/C 夹具；不按模型输出改 T20 expected。
 - 不提交或改动 `/root/workspace/agent-pap/concurrency.json` 等无关脏文件。
 - 不把“计划/待做”写成“已完成”；未验证项保留明确边界。
+
+## 7. 机器可读发布门禁（REL-GATE-1）
+
+- [ ] 复制 [release_gate.template.json](../release_gate.template.json)，按本版本真实证据填写 `version` 与 7 项。
+- [ ] 7 项 ID 必须齐全：`feature_completeness`、`core_path`、`regression_tests`、`architecture_consistency`、`error_dataset`、`documentation`、`release_status`。
+- [ ] 每项写 `status`（`done` / `not_run` / `blocked`）、非空 `reason`、`evidence` 列表；`done` 至少有 1 条证据，未运行/阻塞写明原因与缺口。
+- [ ] 运行 `python3 release_gate.py --manifest <release-gate.json>`；只有 exit 0 且 `overall == "done"`、`passed == true` 才可继续发布。
+- [ ] CI 发布门禁 `.github/workflows/release-gate.yml` 在 `v*` tag push 和手动 `workflow_dispatch` 时运行；默认读取根目录 `release-gate.json`（也可在手动触发时指定 manifest 路径），缺失或未通过会阻断。
+- [ ] `not_run` 不等于通过；存在强制项 `not_run`/`blocked` 时不得发布；工具输出 JSON 附入发布证据。

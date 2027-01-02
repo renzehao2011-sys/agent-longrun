@@ -71,7 +71,9 @@ scope:      small / medium / large + 一句话 reason
 
 - 引用 requirement 的段落 hash 变化、answer 变 STALE：`invalidated`；
 - 引用代码/产物的 snapshot 变化：`weakened`；
-- 引用测试的结果变化或失败：`invalidated`；
+- 引用测试的结果变化或失败：`invalidated`；T15 当前识别已完成任务 evidence
+  的 `verify:PASS/FAIL` + `tests:`，以及 `test-result:PASS/FAIL <paths>`
+  （`sha256:` snapshot 仍表示测试文件哈希）；
 - 引用的前置 decision 被 overridden/stale：`invalidated`；
 - `checkable=false` 或无法解析引用：`unknown`。
 
@@ -101,6 +103,43 @@ step/artifact 进度阈值时，把当前任务窗口全部完成传为 `milesto
 并在某一步完成后预算变为耗尽时传 `budget_exhausted`；下一步会返回
 `budget_exhausted`，不重复触发。未配置 progress 验收时这两个事件不单独
 打断默认运行。progress 包仍不消费 `pending_not_due`。
+
+### 2.4 生产端与 runtime 配置（2027-01-02）
+
+- initial / short planner 的 JSON 输出支持顶层 `decisions`
+  （`DecisionRecord` 数组）；`T15Driver.prepare` / `replan` 会把它们加入
+  `DecisionQueue`，写入 `decisions.json` 并记录 `decision.proposed`。
+  任务支持 `assumes: ["D<n>"]`，保存在 plan front matter；`decision_rework`
+  会把 `assumes` 指向该决策的任务及其下游纳入返工。
+- driver 在 `run_step`/`replan` 前用 `compute_basis_status` 重算 basis：
+  当前支持 `requirement`/`code`/`test`/`artifact` 的 `sha256:...` 文件
+  snapshot（匹配 intact、变化 weakened、不能解析 unknown）、`decision`
+  引用（overridden/stale → invalidated、confirmed → intact）；
+  `checkable=false` 始终 unknown。重算变化记录
+  `decision.basis_recomputed` 事件。
+- `t15_runtime` / CLI 暴露：`decision_reviewer_model`（CLI
+  `--decision-reviewer off|model`、`--decision-reviewer-model`）、
+  `decision_batch_size`（`--decision-batch-size`，默认 3）、
+  `decision_step_limit`、`decision_artifact_limit`。默认 reviewer off、
+  阈值不配置，保持保守行为。
+- 任何 `decision_reviewer`（包括 CLI model reviewer）遇到
+  `reversibility=irreversible` 的决策包都会拒绝自动解决，返回
+  `decision_review_needed`/`progress_review_needed` 交人工/T22 处置。
+- `decision_batch_size=3` 只统计 open `DecisionRecord` 数量，不是 plan
+  关键节点数；不可逆、高影响、blocking、basis invalidated/stale 等
+  critical 条件不受 3 个门槛限制，立即触发审查/停点。T22 全自动会为
+  `decision_review_needed` 生成交接并交独立 reviewer 审查，但不可逆项
+  仍只能 stop 交人工，不能自动 resolve。
+- `DecisionRecord` 可经 `ambiguity.ambiguity_from_decision` 纯投影为
+  `AmbiguityRecord`：T22 交接展示 gate 路由与 subagent 视图，route=human
+  的 open decision 被拒绝自动解决；driver 在保存任务完成前发现开放
+  不可逆决策会先运行 `irreversible` 层全量门禁，失败返回 `gate_failed`；
+  门禁通过也不等于自动解决，仍走人工/T22。边界授权门与 O4 对不可逆层的
+  闭环仍未完成（`PLAN-GATE-2` 后续）。
+- 仍未接线：`core.executor` 的 text 协议目前不产出 `DecisionRecord`；
+  生产端当前以 initial/short planner 为准，executor 侧仍可由测试注入
+  `StepOutcome.decisions`。`basis` observer 对 requirement 锚点/测试结果
+  仅支持 snapshot hash，尚未解析语义锚点。
 
 ## 5. 验收包
 

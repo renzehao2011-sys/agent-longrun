@@ -4,8 +4,8 @@
 
 [简体中文](./README.md) ｜ English
 
-![Version](https://img.shields.io/badge/version-v1.1-2563eb)
-![Offline gate](https://img.shields.io/badge/offline%20gate-372%20passed-16a34a)
+![Version](https://img.shields.io/badge/version-v1.2-2563eb)
+![Offline gate](https://img.shields.io/badge/offline%20gate-534%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
 [![Notebook](https://img.shields.io/badge/notebook-v1.1%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
@@ -18,12 +18,28 @@
 > It does not treat “looks like code in one answer” as completion. **Traceable plan state,
 > execution results, review records, and cost** matter as much as the code itself.
 
+## v1.2 at a Glance
+
+| Item | Status |
+|---|---|
+| Release | **v1.2**, 2027-01-02, tag `v1.2` |
+| Offline gate | **534 passed** (`./run.sh`, no real model calls; includes document-link checks) |
+| Scope | Planning P0/P1/P2 loop: key nodes/windows/ASK/decision production, GATE-2 O4+HITL approval and irreversible protection, T22 controlled recovery, REL-GATE-1 release gate |
+| Real-model validation | `deepseek-flash` small T15 smoke and ASK/decision/replan/HITL risk reviewer calibration; evidence in [real-smoke-2027-01-02](./acceptance/real-smoke-2027-01-02/RESULT.md); v1.1 two-project real evidence retained |
+| Default stack | Unchanged: `core/` own core, text, reviewer `auto`, historian `8/2`, `max_turns=12`, WINDOW-1 prompt caps 3/40/12000 |
+| Position | **Not a general one-click agent**; optional enhancements and non-claims are below / in [TODO.md](./docs/TODO.md) |
+
+> [!NOTE]
+> v1.2 adds the planning loop and release gate on top of v1.1; real-model
+> experiments still do not enter the offline gate. See
+> [docs/RELEASE_NOTES_v1.2.md](./docs/RELEASE_NOTES_v1.2.md).
+
 ## v1.1 at a Glance
 
 | Item | Status |
 |---|---|
 | Release | **v1.1**, 2027-01-01, tag `v1.1` |
-| Offline gate | **387 passed** (`./run.sh`, no real model calls; includes document-link checks) |
+| Offline gate | **534 passed** (`./run.sh`, no real model calls; includes document-link checks) |
 | Scope | Core optimizations: T15-R6/R7, opt-in independent O4 reviewer, P2 real evidence, run tools/summary/OBS-RECEIPT; later candidate experiments are not part of this release |
 | Real-project acceptance | **T15 / official R2 accepted**: agent-longrun `d70e62a` 4/4 done, 4/4 O4 PROCEED, 41 tests; agent-pap `eb61947` 6/6 done after review-driven rework, latest O4 all PROCEED, 54 tests; user-confirmed 2027-01-01 |
 | Review baseline | **T20 21-case** baseline closed: auto 62/63, model 61/63; false positives 0/36, action 63/63 |
@@ -33,7 +49,7 @@
 > [!NOTE]
 > v1.1 results come from fixed, reviewable real-model evidence in this repository.
 > Real-model experiments are not part of the offline gate; the offline gate runs only
-> this repository’s tests and document-link checks (currently 387 passed).
+> this repository’s tests and document-link checks (currently 534 passed).
 
 ## Why This Project
 
@@ -99,7 +115,7 @@ T7 spans the execution phase: observations enter ContextArchive, pressure reclai
 | Capability | What is implemented | Boundary |
 |---|---|---|
 | **T9 requirement clarification** | questioner → clarify → `REQUIREMENTS.md` / `ASK_QUEUE.md`; requirement refs checked before execution; short-planner gaps can trigger another clarification round | Real multi-round acceptance uses a small synthetic repo with scripted planner(s); not a naturally triggered real-project trajectory |
-| **T15 sliding-window planning + driver** | initial planning, user confirmation, DAG, budget, acceptance criteria, short replan, plan events, crash recovery, human entry points | T15-R6/R7 handled (O4 triggers narrowed to marked_done/milestone; O6 milestone/budget wired); T22/T10/T26 remain deferred |
+| **T15 sliding-window planning + driver** | initial planning, user confirmation, DAG, budget, acceptance criteria, short replan, plan events, crash recovery, human entry points | T15-R6/R7 handled (O4 triggers narrowed to marked_done/milestone; O6 milestone/budget wired); T22 minimal controlled full-auto is opt-in on the wip branch (off by default); T10/T26 remain deferred |
 | **T7 context stack** | observation archive, pressure/reclaim, historian compression, archive persistence across steps, cost accounting | Default 8/2 remains; more real projects/pressure windows need long-term calibration |
 | **O3/O4 review** | scope gates, checkpoint review source of truth, findings/verdict, review queue, auto/model reviewer, experimental independent-process read-only reviewer, human entry points | Independent reviewer is opt-in; T20 21-case 61/63 and two real-project rechecks recorded, default switch not done |
 | **T19 goal drift** | exact NOW/done_when mapping; WARN / REVISE / HUMAN; approval and reproject | Natural trigger frequency in real projects still needs long-term observation |
@@ -126,6 +142,13 @@ v1.0. Default runtime settings are unchanged.
 | **P2 real evidence** | T24 new real task set and threshold traces; T9 natural two-round clarification; T19 WARN→REVISE→HUMAN→reproject chain | [T24](./acceptance/t24-real-newtasks-2027-01-01/README.md) / [T9](./acceptance/t9-natural-2027-01-01/README.md) / [T19](./acceptance/t19-natural-2027-01-01/README.md) |
 | **Run tools and receipts** | `run_real_project` default dry-run, explicit `--real`; `run_summary`; `run.receipt.json` with terminal status/changes/trace; real rerun 4/4 done, 20 calls, weighted 4,359,509 | [v11-run-tool-real](./acceptance/v11-run-tool-real-2027-01-01/README.md) |
 
+## v1.2 Highlights
+
+- **Planning P0/P1/P2**: persisted `KeyNode`/`current_key_node`/`Task.key_node_id`; key-node milestone full gate → O4; `ShortPlan.key_node_id` and `big_step=K<n>: title`; ASK-1/2 question metadata, structured gaps, total question budget; WINDOW-1/2 projection, 3/40/12000 prompt caps, replan reviewer/scope audit/streak limits; DECISION-1 planner+executor decisions, requirement/test basis, conflict fail-closed.
+- **GATE-2 / T22 / HITL**: irreversible O4 review and shared `irreversible.py`; pre-execution HITL authorization, off/shadow/ask/auto/full, content_sha256 binding, resume/interactive approval; T22 stop-only routing for human_review_needed/review_blocked/review_failed and HITL/review_queue handoff visibility.
+- **Release gate**: `release_gate.py` 7-item done/not_run/blocked checks, `release-gate.json`, RELEASE_CHECKLIST and `.github/workflows/release-gate.yml`.
+- **Real-model small smoke**: T15 prepare→executor→pytest (`f` returns 2) and ASK/decision/replan/HITL risk reviewer calibration; blocking/non-blocking findings from two pre-merge read-only reviews were fixed.
+
 ## More Verification and Evidence
 
 Full index: [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-12-27.md) and [docs/EXPERIMENT_DECISIONS_2026-12-29.md](./docs/EXPERIMENT_DECISIONS_2026-12-29.md). Selected evidence:
@@ -147,7 +170,7 @@ Full index: [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-1
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # offline tests, no real model calls; currently 387 passed
+./run.sh                    # offline tests, no real model calls; currently 534 passed
 ```
 
 The offline gate covers code tests and document-link checks only; it does not call a real model, QFP, or long tasks.
@@ -246,10 +269,12 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 
 ## Boundaries and Non-Claims
 
-- v1.1 is released, but it is still **not a general one-click agent**.
-- v1.1 is a core-optimization release; later experimental file criteria, T7 archive extensions, and T22 HITL candidates are not included.
+- v1.2 is released, but it is still **not a general one-click agent**.
+- The v1.1 core-optimization scope and historical evidence are retained; v1.2 adds planning P2, controlled full-auto, pre-execution/approval/interactive HITL, and the release gate.
+- v1.2 T22 controlled full-auto remains off by default; it handles 8 stops (5 recoverable + human_review_needed/review_blocked/review_failed stop-only) via handoff → independent no-tool reviewer → main-process validation → existing PlanStore/approval/DecisionQueue APIs. Pre-execution HITL authorization and ask/auto/full/resume/interactive modes are wired; real-model evidence is small smoke/calibration only.
+- v1.2 completed planning P0/P1 and P2 `PLAN-NODE-4`, `PLAN-AMBIG-1/2`, `PLAN-WINDOW-1/2`, `PLAN-ASK-1/2`, `PLAN-DECISION-1`, `PLAN-GATE-2`, and REL-GATE-1: key nodes/runtime log, window/replan reviewer, structured ASK gaps/budget, planner+executor decisions/basis, O4/HITL approval/irreversible protection, T22 stop routing. Real-model evidence is small smoke/calibration only; more O4/HITL automatic actions and ASK model-side quality remain optional enhancements.
 - **Confirmed**: T15/official R2 full-runtime results on two real projects (user-confirmed 2027-01-01), T20 21-case baseline (known variance), T9 real multi-round, T19 three levels, T24 default 8/2 real-threshold evidence.
-- **Not yet claimed**: other T15 deferred items (T22/T10/T26, etc.); default switch for the opt-in independent-process O4 reviewer (T20 61/63 and two real-project rechecks recorded; `auto` remains default); broader real-project/pressure-window long-term calibration for T24; T20 100% stability.
+- **Not yet claimed**: other T15 deferred items (full T22 scope / T10 / T26, etc.); default switch for the opt-in independent-process O4 reviewer (T20 61/63 and two real-project rechecks recorded; `auto` remains default); broader real-project/pressure-window long-term calibration for T24; T20 100% stability.
 - T9 is currently a two-round real acceptance on a small synthetic repo with scripted multi-round planner(s); it is not a naturally triggered real-project trajectory. Historian default 8/2 has real repeat samples but still needs long-term monitoring.
 - O4 `auto` is a model + deterministic prefetch combination, not an independent process or a complete tool-using subagent.
 - T20 auto/model results contain model variance; the 21-case baseline is closed but not guaranteed to reproduce 100% every time.
@@ -259,7 +284,7 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 
 ## Version and Related Repositories
 
-- Current version: **v1.1** (2027-01-01, tag `v1.1`); full release history: [CHANGELOG.md](./CHANGELOG.md).
+- Current version: **v1.2** (2027-01-02, tag `v1.2`); full release history: [CHANGELOG.md](./CHANGELOG.md); this release: [RELEASE_NOTES_v1.2.md](./docs/RELEASE_NOTES_v1.2.md).
 - This repo: `core/`, `workflow/`, and long-horizon orchestration.
 - [agent-pap](https://github.com/renzehao2011-sys/agent-pap): historical protocol core/optimization research, frozen as external reference and not a runtime dependency.
 - [error-dataset](https://github.com/renzehao2011-sys/error-dataset): source error records; merges require independent review and human approval.
@@ -268,7 +293,8 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 
 | Document | Contents |
 |---|---|
-| [CHANGELOG.md](./CHANGELOG.md) | release notes for v0.9 through v1.1 |
+| [CHANGELOG.md](./CHANGELOG.md) | release notes for v0.9 through v1.2 |
+| [docs/RELEASE_NOTES_v1.2.md](./docs/RELEASE_NOTES_v1.2.md) | v1.2 release notes |
 | [notebooks/agent-longrun-v1-overview.ipynb](./notebooks/agent-longrun-v1-overview.ipynb) | project overview Notebook (read-only, rendered by GitHub) |
 | [docs/DESIGN.md](./docs/DESIGN.md) | workflow design |
 | [docs/T31D_CORE.md](./docs/T31D_CORE.md) | own-core design |
@@ -284,6 +310,11 @@ docs/                design, protocols, evidence indexes, TODO, and historical a
 | [docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md) | pre-release checks for offline gate, version, tags, and evidence |
 | [docs/DEERFLOW_REFERENCE.md](./docs/DEERFLOW_REFERENCE.md) | DeerFlow 2.0 reference notes (mechanisms and boundaries) |
 | [docs/INDEPENDENT_O4_REVIEWER.md](./docs/INDEPENDENT_O4_REVIEWER.md) | independent-process read-only O4 reviewer design and boundaries |
+| [docs/T22_HITL.md](./docs/T22_HITL.md) | HITL risk grading, exact authorization, and shadow auditing |
+| [docs/T22_FULLAUTO.md](./docs/T22_FULLAUTO.md) | T22 minimal controlled full-auto: stop recovery, handoff, independent no-tool review, and safety fuses |
+| [docs/KEY_NODE_PLANNING.md](./docs/KEY_NODE_PLANNING.md) | Key-node / mid-planning unification design and P0/P1 implementation record |
+| [docs/AMBIGUITY_DECISION_MAP.md](./docs/AMBIGUITY_DECISION_MAP.md) | Ambiguity, decision, stop-state and approval boundary map |
+| [docs/AMBIGUITY_META_DEFINITION.md](./docs/AMBIGUITY_META_DEFINITION.md) | Ambiguity meta-definition, unknown/authority/anomaly splits and three views |
 
 ## License
 

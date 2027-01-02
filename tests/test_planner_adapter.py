@@ -16,7 +16,7 @@ from planner_adapter import (
     parse_initial_plan,
     parse_short_plan,
 )
-from plan_state import Plan, Task
+from plan_state import Plan, Task, project_window
 from t15_driver import ShortPlanRequest
 
 
@@ -131,6 +131,32 @@ def test_short_planner_prompt_shows_completed_tasks_and_exact_done_when_rule():
     assert "tasks=[]" in seen["user"]
 
 
+def test_short_prompt_uses_window_summary_and_caps_history(tmp_path):
+    tasks = [
+        Task("T1", status="done", done_when="D1", evidence=("OLD-EVIDENCE",)),
+        Task("T2", status="done", done_when="D1", evidence=("OLD-EVIDENCE",)),
+        Task("T3", status="pending", done_when="D1",
+             evidence=("RECENT-EVIDENCE",)),
+    ]
+    tasks.extend(
+        Task(f"T{i}", status="pending", done_when="D1")
+        for i in range(4, 46)
+    )
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1",),
+        now="T3", tasks=tuple(tasks),
+    )
+    prompt = build_short_prompt(ShortPlanRequest(
+        root=tmp_path, plan=plan, window=project_window(plan),
+        reason="window_exhausted",
+    ))
+    assert "RECENT-EVIDENCE" in prompt
+    assert "OLD-EVIDENCE" not in prompt
+    assert "窗口外任务摘要" in prompt
+    assert "T1 [done]" in prompt
+    assert "其余" in prompt and "任务省略" in prompt
+
+
 def test_initial_planner_retries_one_bad_json(tmp_path):
     calls = []
 
@@ -218,6 +244,51 @@ def test_planner_prompts_avoid_validation_only_done_when(tmp_path):
     short = build_short_prompt(request)
     assert "next 最多 2 个" in short
     assert "纯验证项" in short
+
+
+def test_initial_prompt_includes_structured_context(tmp_path):
+    prompt = build_initial_prompt(
+        "x", tmp_path, plan="P1", gaps=("g1",), round_no=2,
+        requirements_text="",
+        context={
+            "framework": "F1",
+            "key_nodes": [{"id": "K1"}],
+            "tasks": [{"id": "T1"}],
+            "gaps": ["g1"],
+        },
+    )
+    assert "结构化规划上下文" in prompt
+    assert '"framework": "F1"' in prompt
+    assert '"id": "T1"' in prompt
+
+
+def test_planner_parses_structured_gap_details():
+    payload = {
+        "plan": "P", "plan_id": "P1", "goal": "g",
+        "done_when": ["D1"], "framework": "F",
+        "tasks": [{
+            "id": "T1", "title": "t", "done_when": "D1",
+        }],
+        "gap_details": [{
+            "text": "验收是否要求负数？",
+            "category": "acceptance",
+            "key_node_ref": "K1",
+            "acceptance": "D1",
+            "task_id": "T1",
+        }],
+    }
+    draft = parse_initial_plan(json.dumps(payload))
+    assert draft.gaps == ("验收是否要求负数？",)
+    gap = draft.gap_details[0]
+    assert gap.category == "acceptance"
+    assert gap.key_node_ref == "K1"
+    assert gap.acceptance == "D1"
+    short = parse_short_plan(json.dumps({
+        "tasks": [], "gaps": [],
+        "gap_details": [{"text": "缺验收", "category": "acceptance"}],
+    }))
+    assert short.gaps == ("缺验收",)
+    assert short.gap_details[0].category == "acceptance"
 
 
 def test_short_planner_retries_one_bad_json(tmp_path):

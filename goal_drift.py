@@ -346,7 +346,8 @@ class GoalDriftMonitor:
     # ── REVISE -------------------------------------------------
 
     def record_revise(self, reason: str, plan_revision: int,
-                      plan: Plan | None = None) -> DriftState:
+                      plan: Plan | None = None,
+                      *, source: str = "human") -> DriftState:
         reason = (reason or "").strip()
         if not reason:
             raise GoalDriftError("REVISE 说明不能为空")
@@ -364,6 +365,7 @@ class GoalDriftMonitor:
             "reason": reason,
             "plan_revision": int(plan_revision),
             "at": datetime.now(timezone.utc).isoformat(),
+            "source": source,
         })
         state.unmapped_streak = 0
         state.status = "active"

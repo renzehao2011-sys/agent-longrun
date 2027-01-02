@@ -4,8 +4,8 @@
 
 [English](./README.en.md) ｜ 简体中文
 
-![Version](https://img.shields.io/badge/version-v1.1-2563eb)
-![Offline gate](https://img.shields.io/badge/offline%20gate-372%20passed-16a34a)
+![Version](https://img.shields.io/badge/version-v1.2-2563eb)
+![Offline gate](https://img.shields.io/badge/offline%20gate-534%20passed-16a34a)
 ![Python](https://img.shields.io/badge/python-3.12-3776ab)
 ![License](https://img.shields.io/badge/license-MIT-0f766e)
 [![Notebook](https://img.shields.io/badge/notebook-v1.1%20overview-8b5cf6)](./notebooks/agent-longrun-v1-overview.ipynb)
@@ -17,12 +17,27 @@
 > 它不把“一次回答写得像代码”当作完成；**可追溯的计划状态、执行结果、审查
 > 记录和成本** 与代码本身同等重要。
 
+## v1.2 速览
+
+| 项目 | 状态 |
+|---|---|
+| 发布 | **v1.2**，2027-01-02，tag `v1.2` |
+| 离线门禁 | **534 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
+| 本版范围 | 规划 P0/P1/P2 闭环：关键节点/窗口/ASK/决策生产、GATE-2 O4+HITL 审批与不可逆保护、T22 受控恢复、REL-GATE-1 发布门禁 |
+| 真实模型验收 | `deepseek-flash` 小样本 T15 smoke 与 ASK/decision/replan/HITL risk reviewer 校准完成；证据见 [real-smoke-2027-01-02](./acceptance/real-smoke-2027-01-02/RESULT.md)；v1.1 的双项目真实项目基线保留 |
+| 默认执行栈 | 不变：`core/` 自有核心、text、reviewer `auto`、historian `8/2`、`max_turns=12`、WINDOW-1 prompt 上限 3/40/12000 |
+| 当前定位 | **不是通用的一键 Agent**；可选增强与未宣称边界见下文及 [TODO.md](./docs/TODO.md) |
+
+> [!NOTE]
+> v1.2 在 v1.1 基础上完成规划闭环与发布门禁；真实模型实验仍不进入离线门禁。
+> 本版变更摘要见 [docs/RELEASE_NOTES_v1.2.md](./docs/RELEASE_NOTES_v1.2.md)。
+
 ## v1.1 速览
 
 | 项目 | 状态 |
 |---|---|
 | 发布 | **v1.1**，2027-01-01，tag `v1.1` |
-| 离线门禁 | **387 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
+| 离线门禁 | **534 passed**（`./run.sh`，不调用真实模型；含文档链接检查） |
 | 本版范围 | 核心优化：T15-R6/R7、独立 O4 reviewer（opt-in）、P2 真实证据补齐、运行工具/摘要/OBS-RECEIPT；后续候选实验不纳入本版 |
 | 真实项目验收 | **T15/官方 R2 通过**：agent-longrun `d70e62a` 4/4 done、4/4 O4 PROCEED、41 tests；agent-pap `eb61947` 经审查驱动返工后 6/6 done、最新 O4 全 PROCEED、54 tests；用户 2027-01-01 确认 |
 | 审查基线 | **T20 21-case** 基线收口：auto 62/63、model 61/63；假阳性 0/36、action 63/63 |
@@ -31,7 +46,7 @@
 
 > [!NOTE]
 > v1.1 的结论来自仓库中已固定、可复核的真实模型证据。真实模型实验不进入
-> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 387 passed）。
+> 离线门禁；离线门禁只跑本仓测试与文档链接检查（当前 534 passed）。
 
 ## 为什么做这个
 
@@ -97,7 +112,7 @@ T7 上下文栈贯穿执行阶段：观察结果写入 ContextArchive，按 pres
 | 能力 | 目前做了什么 | 边界 |
 |---|---|---|
 | **T9 需求澄清** | questioner → clarify → `REQUIREMENTS.md` / `ASK_QUEUE.md`；requirement refs 在执行前检查；short planner gaps 可再次澄清 | 真实多轮验收使用自造小仓库，多轮 planner 为受控脚本；不等于真实项目自然触发 |
-| **T15 滑动窗口规划 + driver** | 初始规划、用户确认、DAG、预算、验收判据、short replan、计划事件、崩溃恢复、人工入口 | T15-R6/R7 已处理（O4 触发收窄为 marked_done/milestone；O6 milestone/budget 已接线）；T22/T10/T26 等仍后置 |
+| **T15 滑动窗口规划 + driver** | 初始规划、用户确认、DAG、预算、验收判据、short replan、计划事件、崩溃恢复、人工入口 | T15-R6/R7 已处理（O4 触发收窄为 marked_done/milestone；O6 milestone/budget 已接线）；T22 最小受控全自动已 opt-in（wip 分支，默认关闭）；T10/T26 等仍后置 |
 | **T7 上下文栈** | 观察归档、pressure/回收、historian 压缩、archive 跨 step 持久化、成本记账 | 真实阈值仍按 8/2 默认；更多真实项目/压力窗口待长期校准 |
 | **O3/O4 审查** | 任务范围门禁、检查点审查正本、findings/verdict、review queue、自动/模型 reviewer、独立进程只读 reviewer、人工入口 | 独立进程 reviewer 为实验性 opt-in；T20 21-case 61/63 与两条真实项目复核已记录，默认切换未做 |
 | **T19 目标偏离** | 精确映射 NOW/done_when；WARN / REVISE / HUMAN；审批和 reproject | 真实项目里自然触发频率仍需长期观察 |
@@ -123,6 +138,24 @@ T24/T9/T19 真实证据和运行工具/摘要/回执；默认执行栈未变。
 | **P2 真实证据补齐** | T24 新真实任务集与阈值压力轨迹；T9 真实项目自然两轮；T19 WARN→REVISE→HUMAN→reproject 触发链 | [T24](./acceptance/t24-real-newtasks-2027-01-01/README.md) / [T9](./acceptance/t9-natural-2027-01-01/README.md) / [T19](./acceptance/t19-natural-2027-01-01/README.md) |
 | **运行工具与回执** | `run_real_project` 默认 dry-run、显式 `--real`；`run_summary` 汇总 plan/cost/review/tests；`run.receipt.json` 记录终态/变更/trace；真实复跑 agent-longrun 4/4 done、20 calls、weighted 4,359,509 | [v11-run-tool-real](./acceptance/v11-run-tool-real-2027-01-01/README.md) |
 
+## v1.2 重点结果
+
+- **规划 P0/P1/P2**：`KeyNode`/`current_key_node`/`Task.key_node_id`
+  持久化；关键节点 milestone 全量门禁→O4；`ShortPlan.key_node_id` 与
+  `big_step=K<n>: title`；ASK-1/2 问题元数据、结构化 gap、总提问预算；
+  WINDOW-1/2 窗口投影、3/40/12000 prompt 上限、replan reviewer/scope
+  audit/次数熔断；DECISION-1 planner+executor 决策生产、basis
+  requirement/test 语义与冲突 fail-closed。
+- **GATE-2 / T22 / HITL**：不可逆决策 O4 审查与共享 `irreversible.py`
+  分类；HITL 执行前授权、off/shadow/ask/auto/full、content_sha256 绑定、
+  resume/interactive 审批；T22 新增 human_review_needed/review_blocked/
+  review_failed 仅 stop 路由与 HITL/review_queue handoff 展示。
+- **发布门禁**：`release_gate.py` 7 项 done/not_run/blocked 检查、
+  `release-gate.json`、发布清单与 `.github/workflows/release-gate.yml`。
+- **真实模型小样本**：T15 smoke（prepare→executor→pytest，`f` 返回 2）与
+  ASK/decision/replan/HITL risk reviewer 校准；两次合并前只读 review 的
+  阻塞/非阻塞问题均已修复。
+
 ## 更多验证与证据
 
 完整索引见 [docs/EVIDENCE_SUMMARY_2026-12-27.md](./docs/EVIDENCE_SUMMARY_2026-12-27.md) 和 [docs/EXPERIMENT_DECISIONS_2026-12-29.md](./docs/EXPERIMENT_DECISIONS_2026-12-29.md)。精选证据：
@@ -143,7 +176,7 @@ T24/T9/T19 真实证据和运行工具/摘要/回执；默认执行栈未变。
 
 ```bash
 python3 -m pip install -r requirements.txt
-./run.sh                    # 离线测试，不调用真实模型；当前 387 passed
+./run.sh                    # 离线测试，不调用真实模型；当前 534 passed
 ```
 
 离线门禁只覆盖代码测试与文档链接检查，不会调用真实模型、QFP 或长任务。
@@ -242,10 +275,12 @@ docs/                设计、协议、证据索引、待办和历史审计
 
 ## 边界与未宣称
 
-- v1.1 已发布，但仍**不是通用的一键 Agent**。
-- v1.1 是核心优化版本；后续实验性文件判据、T7 archive 扩展、T22 HITL 候选不纳入本版。
+- v1.2 已发布，但仍**不是通用的一键 Agent**。
+- v1.1 核心优化范围和历史证据保留；v1.2 新增规划 P2、受控全自动、HITL 执行前/审批/交互与发布门禁。
+- v1.2 T22 受控全自动默认关闭；接管 8 个 stop（5 个可恢复 + human_review_needed/review_blocked/review_failed 仅 stop），交接→独立无工具 reviewer→主进程校验→既有 PlanStore/approval/DecisionQueue 接口；HITL 执行前授权与 ask/auto/full/resume/interactive 已接，真实模型仅小样本 smoke/校准。
+- v1.2 完成规划 P0/P1 与 P2 的 `PLAN-NODE-4`、`PLAN-AMBIG-1`、`PLAN-AMBIG-2`、`PLAN-WINDOW-1/2`、`PLAN-ASK-1/2`、`PLAN-DECISION-1`、`PLAN-GATE-2` 与 REL-GATE-1：关键节点/运行时日志、窗口与 replan reviewer、ASK 结构化 gap/预算、planner+executor 决策与 basis、O4/HITL 审批/不可逆保护、T22 停点路由；真实模型仅小样本 smoke/校准，更多 O4/HITL 自动动作与 ASK 模型侧质量仍为可选增强。
 - **已确认**：T15/官方 R2 完整 runtime 两条真实项目（用户 2027-01-01 确认）、T20 21-case 基线（known variance）、T9 真实多轮、T19 三档、T24 默认 8/2 真实阈值证据。
-- **仍未宣称**：T15 后置项（T22/T10/T26 等）；O4 独立进程 reviewer 的默认切换（T20 61/63 与真实项目复核已记录，当前仍 opt-in、默认 `auto`）；T24 更多真实项目、压力窗口长期校准；T20 100% 无波动。
+- **仍未宣称**：T15 后置项（T22 完整范围/T10/T26 等）；O4 独立进程 reviewer 的默认切换（T20 61/63 与真实项目复核已记录，当前仍 opt-in、默认 `auto`）；T24 更多真实项目、压力窗口长期校准；T20 100% 无波动。
 - T9 目前是自造小仓库的两轮真实验收，多轮 planner 使用受控脚本，不等于真实项目长轨迹自然触发；historian 默认 8/2 有真实重复样本但仍需长期监控。
 - O4 的 auto reviewer 仍是模型/确定性预取组合，不是独立进程或完整工具型子 agent。
 - T20 的 auto/model 结果存在模型随机性；21-case 基线已收口，但不保证每次重复 100% 一致。
@@ -255,7 +290,7 @@ docs/                设计、协议、证据索引、待办和历史审计
 
 ## 版本与相关仓库
 
-- 当前版本：**v1.1**（2027-01-01，tag `v1.1`），完整发行历史见 [CHANGELOG.md](./CHANGELOG.md)。
+- 当前版本：**v1.2**（2027-01-02，tag `v1.2`），完整发行历史见 [CHANGELOG.md](./CHANGELOG.md)，本版说明见 [RELEASE_NOTES_v1.2.md](./docs/RELEASE_NOTES_v1.2.md)。
 - 本仓：`core/`、`workflow/` 与长程工作流编排。
 - [agent-pap](https://github.com/renzehao2011-sys/agent-pap)：历史协议核心/优化研究，已冻结为外部参考，不是本仓运行时依赖。
 - [error-dataset](https://github.com/renzehao2011-sys/error-dataset)：错误档案原文；合并需独立审查 + 人工审批。
@@ -264,7 +299,8 @@ docs/                设计、协议、证据索引、待办和历史审计
 
 | 文档 | 内容 |
 |---|---|
-| [CHANGELOG.md](./CHANGELOG.md) | v0.9–v1.1 发行说明 |
+| [CHANGELOG.md](./CHANGELOG.md) | v0.9–v1.2 发行说明 |
+| [docs/RELEASE_NOTES_v1.2.md](./docs/RELEASE_NOTES_v1.2.md) | v1.2 发布说明 |
 | [notebooks/agent-longrun-v1-overview.ipynb](./notebooks/agent-longrun-v1-overview.ipynb) | 项目介绍 Notebook（GitHub 直接渲染，只读） |
 | [docs/DESIGN.md](./docs/DESIGN.md) | 工作流设计 |
 | [docs/T31D_CORE.md](./docs/T31D_CORE.md) | 自有核心设计 |
@@ -280,6 +316,11 @@ docs/                设计、协议、证据索引、待办和历史审计
 | [docs/RELEASE_CHECKLIST.md](./docs/RELEASE_CHECKLIST.md) | 发布前离线门禁、版本、tag 与证据复核 |
 | [docs/DEERFLOW_REFERENCE.md](./docs/DEERFLOW_REFERENCE.md) | DeerFlow 2.0 参考笔记（机制借鉴与边界） |
 | [docs/INDEPENDENT_O4_REVIEWER.md](./docs/INDEPENDENT_O4_REVIEWER.md) | 独立进程只读 O4 reviewer 设计与边界 |
+| [docs/T22_HITL.md](./docs/T22_HITL.md) | HITL 风险分级、精确授权与影子审计 |
+| [docs/T22_FULLAUTO.md](./docs/T22_FULLAUTO.md) | T22 最小受控全自动：停点恢复、交接文档、独立无工具审查与安全熔断 |
+| [docs/KEY_NODE_PLANNING.md](./docs/KEY_NODE_PLANNING.md) | 关键节点与中规划统一设计及 P0/P1 实现记录 |
+| [docs/AMBIGUITY_DECISION_MAP.md](./docs/AMBIGUITY_DECISION_MAP.md) | 歧义、决策、停止状态与审批边界分类表 |
+| [docs/AMBIGUITY_META_DEFINITION.md](./docs/AMBIGUITY_META_DEFINITION.md) | 歧义元定义、未知/授权/异常拆分与三视图派生 |
 
 ## License
 

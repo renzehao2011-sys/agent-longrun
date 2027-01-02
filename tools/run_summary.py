@@ -328,6 +328,35 @@ def _context_summary(root: pathlib.Path) -> dict:
     }
 
 
+def _runtime_log_summary(root: pathlib.Path) -> dict:
+    path = root / "runtime.events.jsonl"
+    if not path.is_file():
+        return {
+            "status": "unknown", "path": str(path), "events": None,
+            "by_event": {}, "latest_review": None,
+            "reason": "runtime.events.jsonl missing",
+        }
+    entries = _read_jsonl(path)
+    by_event: dict[str, int] = {}
+    latest_review = None
+    for entry in entries:
+        kind = str(entry.get("event", ""))
+        by_event[kind] = by_event.get(kind, 0) + 1
+        if kind == "review.run":
+            data = entry.get("data") or {}
+            latest_review = {
+                "verdict": data.get("verdict"),
+                "ok": data.get("ok"),
+                "reviewer": data.get("reviewer") or {},
+                "archive_path": data.get("archive_path", ""),
+                "source": entry.get("source", ""),
+            }
+    return {
+        "status": "known", "path": str(path), "events": len(entries),
+        "by_event": by_event, "latest_review": latest_review,
+    }
+
+
 def summarize(root: str | pathlib.Path, run_id: str | None = None) -> dict:
     root = pathlib.Path(root).expanduser().resolve()
     plan, tasks = _plan_summary(root)
@@ -336,6 +365,7 @@ def summarize(root: str | pathlib.Path, run_id: str | None = None) -> dict:
     tests = _tests_summary(tasks)
     review, failures = _review_summary(root, tasks)
     context = _context_summary(root)
+    runtime_log = _runtime_log_summary(root)
     receipt_payload = _read_json(root / "run.receipt.json")
     if (isinstance(receipt_payload, dict)
             and receipt_payload.get("receipt_version")):
@@ -380,6 +410,7 @@ def summarize(root: str | pathlib.Path, run_id: str | None = None) -> dict:
         "context": context,
         "review": review,
         "tests": tests,
+        "runtime_log": runtime_log,
         "receipt": receipt,
         "failures": failures,
         "failure_count": blocker_count,
@@ -396,6 +427,7 @@ def render_text(summary: dict) -> str:
     tests = summary.get("tests") or {}
     failures = summary.get("failures") or {}
     receipt = summary.get("receipt") or {}
+    runtime_log = summary.get("runtime_log") or {}
 
     def _cost_value(key: str) -> str:
         value = cost.get(key)
@@ -455,6 +487,12 @@ def render_text(summary: dict) -> str:
     )
     unknowns_line = "unknowns: " + (", ".join(summary.get("unknowns") or [])
                                     if summary.get("unknowns") else "none")
+    runtime_log_line = (
+        f"runtime_log: {runtime_log.get('status', 'unknown')}, "
+        f"events={runtime_log.get('events')}, "
+        f"reviews={(runtime_log.get('by_event') or {}).get('review.run', 0)}, "
+        f"gates={(runtime_log.get('by_event') or {}).get('gate.run', 0)}"
+    )
     return "\n".join([
         f"root: {summary.get('root')}",
         plan_line,
@@ -463,6 +501,7 @@ def render_text(summary: dict) -> str:
         context_line,
         review_line,
         tests_line,
+        runtime_log_line,
         receipt_line,
         failures_line,
         unknowns_line,

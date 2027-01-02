@@ -40,6 +40,10 @@ def apply_decision_rework(plan: Plan, decision: DecisionRecord,
     entries = list(decision.affected)
     if estimate is not None:
         entries.extend(estimate.affected)
+    entries.extend(
+        task.id for task in plan.tasks
+        if decision.id in task.assumes
+    )
     task_ids = {task.id for task in plan.tasks}
     direct = {entry for entry in entries if entry in task_ids}
     files = tuple(dict.fromkeys(

@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field, replace
 from typing import Mapping
 
+from irreversible import is_irreversible_decision
+
 PROTOCOL_VERSION = "decision-gate-v1"
 
 BASIS_KINDS = ("requirement", "code", "test", "decision", "artifact", "user")
@@ -110,7 +112,7 @@ class DecisionRecord:
         return (
             self.mode == "blocking"
             or self.impact == "high"
-            or self.reversibility == "irreversible"
+            or is_irreversible_decision(self)
             or self.basis_status == "invalidated"
             or self.status == "stale"
         )
@@ -146,6 +148,18 @@ class DecisionQueue:
         if decision.id in self._records:
             raise ValueError(f"decision id 重复：{decision.id}")
         self._records[decision.id] = decision
+
+    def set_basis_status(self, decision_id: str, status: str) -> DecisionRecord:
+        if decision_id not in self._records:
+            raise KeyError(decision_id)
+        if status not in BASIS_STATUSES:
+            raise ValueError(f"unknown basis status: {status!r}")
+        decision = self._records[decision_id]
+        if decision.basis_status == status:
+            return decision
+        updated = replace(decision, basis_status=status)
+        self._records[decision_id] = updated
+        return updated
 
     @property
     def records(self) -> tuple[DecisionRecord, ...]:
@@ -266,6 +280,31 @@ def _record_from_dict(raw: Mapping) -> DecisionRecord:
             )
             for key, value in (raw.get("rework") or {}).items()
         },
+    )
+
+
+def decision_from_dict(raw: Mapping) -> DecisionRecord:
+    """Public parser for planner/executor produced DecisionRecord objects."""
+    return _record_from_dict(raw)
+
+
+def decision_content_key(record: DecisionRecord) -> tuple:
+    """Conflict key for a repeated decision id (ignores lifecycle fields)."""
+    return (
+        record.id,
+        record.title,
+        record.question,
+        record.options,
+        record.recommendation,
+        record.confidence,
+        record.confidence_basis,
+        record.confidence_summary,
+        record.impact,
+        record.reversibility,
+        record.affected,
+        record.assumption,
+        record.mode,
+        record.rework,
     )
 
 

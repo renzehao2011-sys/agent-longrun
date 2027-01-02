@@ -23,6 +23,11 @@ from . import requirements as R
 OTHER = "都不对，我直接说"
 VAGUE = {"随便", "都可以", "你定", "不知道", "都行"}
 _ANCHOR = re.compile(r"^A\d+$")
+QUESTION_CATEGORIES = (
+    "requirement", "goal", "path", "state", "boundary",
+    "acceptance", "priority", "other", "unspecified",
+)
+_FIELD_NAME = re.compile(r"^[\w.-]+$")
 
 
 @dataclass(frozen=True)
@@ -33,6 +38,8 @@ class Question:
     options: tuple[str, ...]
     default: str
     impact: str = ""
+    category: str = "unspecified"
+    key_node_ref: str = ""
 
 
 @dataclass
@@ -45,10 +52,17 @@ class ClarifyResult:
     missing: list[str] = field(default_factory=list)
     reason: str = ""
     requirements_text: str = ""
+    questions: tuple[Question, ...] = ()
 
 
 def _text(value) -> str:
     return value.strip() if isinstance(value, str) else ""
+
+
+def question_key(field: str, question: str) -> tuple[str, str]:
+    normalized = re.sub(r"\s+", " ", _text(question))
+    normalized = re.sub(r"[？?。.!！，,；;：:]+", "", normalized)
+    return (_text(field), normalized.casefold())
 
 
 def parse_questions(raw, existing_text: str = "",
@@ -61,12 +75,45 @@ def parse_questions(raw, existing_text: str = "",
     if max_questions is not None and len(raw) > int(max_questions):
         raise ValueError(f"本轮最多 {int(max_questions)} 个问题，实际 {len(raw)}")
     used = set(R.anchors(existing_text))
+    existing_by_key: dict[tuple[str, str], str] = {}
+    for anchor in R.anchors(existing_text):
+        data = R.fields(existing_text, anchor) or {}
+        key = question_key(
+            str(data.get("field") or ""), str(data.get("question") or ""))
+        if key[0] and key[1]:
+            existing_by_key.setdefault(key, anchor)
     batch: set[str] = set()
+    batch_keys: set[tuple[str, str]] = set()
     out: list[Question] = []
     for item in raw:
         if not isinstance(item, dict):
             raise ValueError("ambiguity 的每一项必须是对象")
+        field_name = _text(item.get("field"))
+        question = _text(item.get("question"))
+        if not field_name:
+            raise ValueError("问题缺 field（问题会影响哪个 IR 字段）")
+        if len(field_name) > 80 or not _FIELD_NAME.fullmatch(field_name):
+            raise ValueError(
+                f"field 必须是 1–80 字符的单个字段名：{field_name!r}")
+        if not question:
+            raise ValueError("问题缺 question")
+        key = question_key(field_name, question)
+        if key in batch_keys:
+            # Same field + normalized question in this round: keep one anchor.
+            continue
+        category = _text(item.get("category")) or "unspecified"
+        if category not in QUESTION_CATEGORIES:
+            raise ValueError(
+                f"未知 category：{category!r}（允许 "
+                f"{', '.join(QUESTION_CATEGORIES)}）")
+        key_node_ref = _text(item.get("key_node_ref"))
+        if key_node_ref and (
+                len(key_node_ref) > 64
+                or not _FIELD_NAME.fullmatch(key_node_ref)):
+            raise ValueError(f"非法 key_node_ref：{key_node_ref!r}")
         qid = _text(item.get("id"))
+        if not qid:
+            qid = existing_by_key.get(key, "")
         if not qid:
             n = 1
             while f"A{n}" in used:
@@ -76,12 +123,6 @@ def parse_questions(raw, existing_text: str = "",
             raise ValueError(f"问题 id 必须是 A<n>：{qid!r}")
         if qid in batch:
             raise ValueError(f"问题 id 重复：{qid}")
-        field_name = _text(item.get("field"))
-        question = _text(item.get("question"))
-        if not field_name:
-            raise ValueError(f"{qid} 缺 field（问题会影响哪个 IR 字段）")
-        if not question:
-            raise ValueError(f"{qid} 缺 question")
         opts_raw = item.get("options")
         if not isinstance(opts_raw, list):
             raise ValueError(f"{qid} 的 options 必须是列表")
@@ -99,10 +140,13 @@ def parse_questions(raw, existing_text: str = "",
             raise ValueError(f"{qid} 缺 default（无人值守时要用）")
         if default == OTHER or default not in options:
             raise ValueError(f"{qid} 的 default 必须是显式选项：{default!r}")
-        out.append(Question(qid, field_name, question, tuple(options),
-                            default, _text(item.get("impact"))))
+        out.append(Question(
+            qid, field_name, question, tuple(options),
+            default, _text(item.get("impact")),
+            category=category, key_node_ref=key_node_ref))
         used.add(qid)
         batch.add(qid)
+        batch_keys.add(key)
     return out
 
 
@@ -139,7 +183,10 @@ def _append_ask_queue(path: pathlib.Path, q: Question, answer: str) -> None:
     text += (
         f"\n## {q.id}\n"
         f"- 问题：{q.question}\n"
-        f"- 默认：{answer}\n"
+        + (f"- 分类：{q.category}\n"
+           if q.category and q.category != "unspecified" else "")
+        + (f"- 关键节点：{q.key_node_ref}\n" if q.key_node_ref else "")
+        + f"- 默认：{answer}\n"
         f"- 来源：ASSUME\n"
         f"- 影响：{q.impact}\n"
     )
@@ -165,6 +212,7 @@ def clarify(ir: dict, root: str | pathlib.Path, conn, *,
     result = ClarifyResult(ok=True, ir=out_ir)
     try:
         questions = parse_questions(raw, req_text, max_questions=max_questions)
+        result.questions = tuple(questions)
     except ValueError as exc:
         result.ok = False
         result.reason = f"invalid-ambiguity: {exc}"
@@ -186,7 +234,8 @@ def clarify(ir: dict, root: str | pathlib.Path, conn, *,
                 return result
         req_text = R.add_question(
             req_text, q.id, question=q.question, field=q.field,
-            options=list(q.options), default=q.default, impact=q.impact)
+            options=list(q.options), default=q.default, impact=q.impact,
+            category=q.category, key_node_ref=q.key_node_ref)
     if req_text:
         req_path.write_text(req_text, encoding="utf-8")
 
@@ -271,6 +320,8 @@ def clarify(ir: dict, root: str | pathlib.Path, conn, *,
                 "question": data.get("question", ""),
                 "answer": data.get("answer", ""),
                 "source": data.get("source", ""),
+                "category": data.get("category", ""),
+                "key_node_ref": data.get("key_node_ref", ""),
             }
     result.ir["requirements"] = answers
     result.ir["ambiguity"] = []

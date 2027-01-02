@@ -150,6 +150,7 @@ def build_receipt(root: str | pathlib.Path, *,
             "latest_findings": (summary.get("review") or {}).get(
                 "latest_findings", []),
         },
+        "runtime_log": summary.get("runtime_log"),
         "workspace_changes": _workspace_changes(root),
         "cost": cost,
         "missing_usage": missing_usage,

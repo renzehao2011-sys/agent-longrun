@@ -1,0 +1,47 @@
+{
+  "version": "vX.Y",
+  "items": [
+    {
+      "id": "feature_completeness",
+      "status": "not_run",
+      "reason": "填写本版本范围与未完成项",
+      "evidence": []
+    },
+    {
+      "id": "core_path",
+      "status": "not_run",
+      "reason": "填写核心链路运行结果/CI",
+      "evidence": []
+    },
+    {
+      "id": "regression_tests",
+      "status": "not_run",
+      "reason": "填写 ./run.sh 与基线对比",
+      "evidence": []
+    },
+    {
+      "id": "architecture_consistency",
+      "status": "not_run",
+      "reason": "填写接口/数据/协议核对",
+      "evidence": []
+    },
+    {
+      "id": "error_dataset",
+      "status": "not_run",
+      "reason": "填写高严重度问题状态/延期",
+      "evidence": []
+    },
+    {
+      "id": "documentation",
+      "status": "not_run",
+      "reason": "填写 CHANGELOG/README/迁移说明",
+      "evidence": []
+    },
+    {
+      "id": "release_status",
+      "status": "not_run",
+      "reason": "填写发布状态与人工确认",
+      "evidence": []
+    }
+  ]
+}

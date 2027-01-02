@@ -117,6 +117,7 @@ def test_projection_keeps_now_next_blocked_and_dependencies_only():
     assert "T1" in ids and "T2" in ids and "T3" in ids and "T4" in ids
     assert "T6" in ids  # dependency of T2
     assert "T5" not in ids
+    assert window["window_task_ids"] == ids
     assert window["next"] == ["T2"]
 
 

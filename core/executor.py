@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 import pathlib
 import re
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from core import llm as core_llm
 from core.json_protocol import (
@@ -32,6 +32,7 @@ from core.worker import (
 )
 from t15_driver import StepOutcome, StepRequest
 from workflow import context as t7_context
+from decision_gate import decision_from_dict
 
 _PATH_RE = re.compile(r"[\w./\-]+\.(?:py|json|yaml|yml|md|txt|ts|js|kt)\b")
 _WILDCARD = set("*?[")
@@ -205,6 +206,7 @@ def make_step_executor(
     protocol_mode: str = "text",
     response_format: dict[str, Any] | None = None,
     protocol_hint: str | None = None,
+    authorize: Callable[[str, Mapping[str, Any]], None] | None = None,
 ) -> Callable[[StepRequest], StepOutcome]:
     """Build the own T15 executor.
 
@@ -281,7 +283,8 @@ def make_step_executor(
             task_text += f"\n\n当前目标文件内容（只读参考）：\n{context}"
 
         pre = _snapshot(root, writable)
-        worker = Worker(root, writable, deny_patterns=deny)
+        worker = Worker(
+            root, writable, deny_patterns=deny, authorize=authorize)
         archive_path = (
             pathlib.Path(context_archive_path)
             if context_archive_path is not None
@@ -340,6 +343,23 @@ def make_step_executor(
         if result.ok and not changed:
             ok = False
             note += " E_NO_DIFF (no net file change)"
+        decisions: list[Any] = []
+        seen_decisions: dict[str, Any] = {}
+        decision_error = ""
+        try:
+            for raw in getattr(result, "decisions", ()):
+                record = decision_from_dict(raw)
+                if record.id in seen_decisions:
+                    if seen_decisions[record.id] != record:
+                        raise ValueError(
+                            f"conflicting duplicate decision id {record.id}")
+                    continue
+                seen_decisions[record.id] = record
+                decisions.append(record)
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
+            decision_error = f"E_BAD_DECISION {exc}"
+            ok = False
+            note += " " + decision_error
         context_evidence = (
             f"context:entries={len(bridge.archive.entries())},"
             f"compartments={len(bridge.archive.compartments())}"
@@ -364,10 +384,12 @@ def make_step_executor(
             turn_tokens=tuple(result.turn_tokens),
             calls=result.calls,
             turn_kinds=tuple(turn.kind for turn in result.turns),
-            aborted=result.aborted,
+            aborted=result.aborted or (
+                "E_BAD_DECISION" if decision_error else ""),
             pre_images=pre_images,
             post_images=post_images,
             note=note,
+            decisions=tuple(decisions),
         )
 
     return execute

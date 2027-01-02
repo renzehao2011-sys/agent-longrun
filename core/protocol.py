@@ -58,6 +58,7 @@ class Response:
     note: str
     code: str
     raw: str
+    decisions: tuple[dict[str, Any], ...] = ()
 
 
 PROTOCOL_HINT = """
@@ -77,6 +78,8 @@ s: ok
 - mut: <path>#/<func>.__doc__     代码块放 docstring 文本
 - mut: <path>#/<json-pointer> set <json>
 - replace: <path>                 代码块放完整文件（超过 150 行的 .py 禁止，改用函数级 mut）
+- decision: <json object>         可选：记录影响后续/验收/范围的 DecisionRecord
+  （必填 id/title/question/options/recommendation；options 至少 2 个，含 id/summary）
 一轮只放一个需要代码块的动作；不要输出 tool_call 或函数调用标记；路径逐字照抄任务给出的路径，
 不要自己拼；verify 由执行体跑测试，不要自称 PASS。s 取 ok|partial|fail|need；
 ok/partial 必须有行动；need/fail 可无行动。
@@ -198,6 +201,24 @@ def _parse_actions(body: str, raw: str) -> tuple[list[Observe | Replace | Mutate
     return actions, saw_unknown
 
 
+def _parse_decisions(body: str) -> tuple[dict[str, Any], ...]:
+    decisions: list[dict[str, Any]] = []
+    for line in body.splitlines():
+        match = re.match(r"^\s*-\s*decision:\s*(.+?)\s*$", line)
+        if match is None:
+            continue
+        try:
+            value = json.loads(match.group(1))
+        except json.JSONDecodeError as exc:
+            raise ProtocolError(
+                "E_BAD_DECISION", f"decision JSON 不合法：{exc.msg}") from exc
+        if not isinstance(value, dict):
+            raise ProtocolError(
+                "E_BAD_DECISION", "decision 必须是 JSON 对象")
+        decisions.append(value)
+    return tuple(decisions)
+
+
 def parse_response(text: str) -> Response:
     """Parse one model reply; raise ProtocolError with a stable code."""
     if not isinstance(text, str) or not text.strip():
@@ -229,6 +250,7 @@ def parse_response(text: str) -> Response:
     zones = split_zones(text)
     status = _parse_meta(zones.get("META", ""))
     actions, _ = _parse_actions(zones.get("DELTA", ""), text)
+    decisions = _parse_decisions(zones.get("DELTA", ""))
     note = " ".join(zones.get("NOTE", "").split())
     if len(note) > NOTE_LIMIT:
         raise ProtocolError("E_UNPARSABLE", f"NOTE 超 {NOTE_LIMIT} 字")
@@ -247,7 +269,9 @@ def parse_response(text: str) -> Response:
     if not actions and not code and status in ("ok", "partial"):
         raise ProtocolError("E_EMPTY_DELTA", "s=ok/partial 但没有 DELTA 行动")
 
-    return Response(status=status, actions=tuple(actions), note=note, code=code, raw=text)
+    return Response(
+        status=status, actions=tuple(actions), note=note, code=code,
+        raw=text, decisions=decisions)
 
 
 def build_response(

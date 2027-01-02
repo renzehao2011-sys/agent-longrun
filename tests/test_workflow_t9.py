@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from workflow import claims as C
 from workflow import clarify as Q
 from workflow import code_anchors as CA
@@ -93,3 +95,42 @@ def test_clarify_headless_assume_uses_minimal_store(tmp_path):
     result = Q.clarify(_ir([Q1]), root, conn, allow_assume=True)
     assert result.ok and result.assumed == ["A1"]
     assert "A1" in (root / "ASK_QUEUE.md").read_text(encoding="utf-8")
+
+
+def test_question_metadata_persists_and_duplicate_question_reuses_anchor(
+    tmp_path,
+):
+    root = _root(tmp_path)
+    conn = store.connect(root / "app.db")
+    question = dict(
+        Q1, category="acceptance", key_node_ref="K1")
+    result = Q.clarify(_ir([question]), root, conn,
+                       answerer=lambda q: "先校验")
+    assert result.ok and result.asked == ["A1"]
+    text = (root / "REQUIREMENTS.md").read_text(encoding="utf-8")
+    data = R.fields(text, "A1")
+    assert data["category"] == "acceptance"
+    assert data["key_node_ref"] == "K1"
+    assert result.questions[0].category == "acceptance"
+
+    result2 = Q.clarify(_ir([dict(question)]), root, conn,
+                        answerer=lambda q: "先校验")
+    assert result2.ok and result2.reused == ["A1"]
+    text = (root / "REQUIREMENTS.md").read_text(encoding="utf-8")
+    assert R.anchors(text) == ["A1"]
+    assert Q.parse_questions([dict(question), dict(question)])[0].id == "A1"
+
+
+def test_question_metadata_validation_and_questioner_context(tmp_path):
+    root = _root(tmp_path)
+    with pytest.raises(ValueError, match="field"):
+        Q.parse_questions([dict(Q1, field="两个字段 不允许")])
+    with pytest.raises(ValueError, match="category"):
+        Q.parse_questions([dict(Q1, category="unknown")])
+    prompt = QN.build_questioner_prompt(
+        "给 add 加校验", root, plan="P1", gaps=["缺验收"],
+        context={"framework": "F1", "tasks": [{"id": "T1"}]},
+    )
+    assert "结构化规划上下文" in prompt
+    assert '"framework": "F1"' in prompt
+    assert "category" in QN.QUESTIONER_SYSTEM

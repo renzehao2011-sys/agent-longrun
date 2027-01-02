@@ -37,11 +37,13 @@ class Gate:
     criteria: str = "exit 0"
     pass_exit_codes: tuple[int, ...] = (0,)
     timeout_s: float = 600.0
+    step: bool = True
 
 
 @dataclass(frozen=True)
 class GateManifest:
     gates: tuple[Gate, ...]
+    step_requires_gate: bool = False
 
 
 @dataclass(frozen=True)
@@ -67,10 +69,16 @@ class LayerResult:
     layer: str
     requires_review: bool
     results: tuple[GateResult, ...]
+    required_missing: bool = False
 
     @property
     def passed(self) -> bool:
-        return all(result.passed for result in self.results)
+        return not self.required_missing and all(
+            result.passed for result in self.results)
+
+    @property
+    def empty(self) -> bool:
+        return not self.results
 
 
 def _seq(value: Any, name: str) -> tuple:
@@ -105,6 +113,9 @@ def load_manifest(path: str | pathlib.Path) -> GateManifest:
         timeout = float(raw.get("timeout_s", 600.0))
         if timeout <= 0:
             raise GateManifestError(f"{name}.timeout_s 必须 > 0")
+        step_enabled = raw.get("step", True)
+        if not isinstance(step_enabled, bool):
+            raise GateManifestError(f"{name}.step 必须是 bool")
         gates.append(Gate(
             name=name,
             command=tuple(command),
@@ -114,8 +125,13 @@ def load_manifest(path: str | pathlib.Path) -> GateManifest:
             criteria=str(raw.get("criteria", "exit 0")),
             pass_exit_codes=tuple(pass_codes),
             timeout_s=timeout,
+            step=step_enabled,
         ))
-    return GateManifest(gates=tuple(gates))
+    step_requires = data.get("step_requires_gate", False)
+    if not isinstance(step_requires, bool):
+        raise GateManifestError("step_requires_gate 必须是 bool")
+    return GateManifest(
+        gates=tuple(gates), step_requires_gate=step_requires)
 
 
 def _matches(scope: Sequence[str], changed_path: str) -> bool:
@@ -127,13 +143,20 @@ def _matches(scope: Sequence[str], changed_path: str) -> bool:
 
 def select_gates(manifest: GateManifest, layer: str, *,
                  changed_paths: Sequence[str] = ()) -> tuple[Gate, ...]:
-    """step = scope-matching subset; milestone/irreversible = all gates."""
+    """Select gates for a layer.
+
+    ``Gate.step=False`` keeps an expensive/full gate out of the per-step
+    lightweight subset, while milestone/irreversible still run every gate.
+    Step gates are also filtered by scope against changed paths.
+    """
     if layer not in LAYERS:
         raise ValueError(f"unknown gate layer: {layer!r}")
+
     if layer == "step":
         return tuple(
             gate for gate in manifest.gates
-            if any(_matches(gate.scope, path) for path in changed_paths)
+            if gate.step
+            and any(_matches(gate.scope, path) for path in changed_paths)
         )
     return manifest.gates
 
@@ -225,7 +248,9 @@ def run_layer(manifest: GateManifest, layer: str,
     """Run step subset / all gates; irreversible marks review required."""
     gates = select_gates(manifest, layer, changed_paths=changed_paths)
     results = tuple(run_gate(gate, root, isolate=isolate) for gate in gates)
+    required_missing = bool(
+        layer == "step" and not gates and manifest.step_requires_gate)
     return LayerResult(
         layer=layer, requires_review=(layer == "irreversible"),
-        results=results,
+        results=results, required_missing=required_missing,
     )

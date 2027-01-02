@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import pathlib
+import re
 import tempfile
 from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
@@ -20,7 +21,8 @@ import yaml
 
 PLAN_STATE_VERSION = "plan-v1"
 TASK_STATUSES = ("pending", "active", "done", "blocked", "parked")
-PROTECTED_FIELDS = ("goal", "done_when", "constraints")
+KEY_NODE_STATUSES = ("pending", "active", "done", "blocked")
+PROTECTED_FIELDS = ("goal", "done_when", "constraints", "key_nodes")
 
 
 class PlanValidationError(ValueError):
@@ -43,6 +45,16 @@ class Task:
     evidence: tuple[str, ...] = ()
     requirement_refs: tuple[str, ...] = ()
     done_when: str = ""
+    key_node_id: str = ""
+    assumes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class KeyNode:
+    id: str
+    title: str = ""
+    done_when: tuple[str, ...] = ()
+    status: str = "pending"
 
 
 @dataclass(frozen=True)
@@ -59,6 +71,8 @@ class Plan:
     parked: tuple[str, ...] = ()
     tasks: tuple[Task, ...] = ()
     revision: int = 0
+    key_nodes: tuple[KeyNode, ...] = ()
+    current_key_node: str = ""
 
 
 @dataclass(frozen=True)
@@ -90,6 +104,52 @@ def validate_plan(plan: Plan) -> Plan:
     if len(plan.next) > 2:
         raise PlanValidationError("next 最多 2 个")
 
+    key_nodes: dict[str, KeyNode] = {}
+    if plan.key_nodes:
+        covered: set[str] = set()
+        all_done = True
+        for node in plan.key_nodes:
+            if not node.id.strip() or node.id in key_nodes:
+                raise PlanValidationError(
+                    f"关键节点 id 空或重复：{node.id!r}")
+            if not node.title.strip():
+                raise PlanValidationError(f"关键节点 {node.id}: title 不能为空")
+            if node.status not in KEY_NODE_STATUSES:
+                raise PlanValidationError(
+                    f"关键节点 {node.id}: 未知状态 {node.status!r}")
+            if not node.done_when:
+                raise PlanValidationError(
+                    f"关键节点 {node.id}: 至少需要一条 done_when 判据")
+            if len(set(node.done_when)) != len(node.done_when):
+                raise PlanValidationError(
+                    f"关键节点 {node.id}: done_when 不能重复")
+            for item in node.done_when:
+                if not str(item).strip() or item not in plan.done_when:
+                    raise PlanValidationError(
+                        f"关键节点 {node.id}: done_when 不在 plan.done_when 中")
+                covered.add(item)
+            all_done = all_done and node.status == "done"
+            key_nodes[node.id] = node
+        missing = [item for item in plan.done_when if item not in covered]
+        if missing:
+            raise PlanValidationError(
+                "关键节点没有覆盖全部 plan.done_when：" + ", ".join(missing))
+        if plan.current_key_node:
+            if plan.current_key_node not in key_nodes:
+                raise PlanValidationError(
+                    f"current_key_node 引用了不存在的关键节点 "
+                    f"{plan.current_key_node}")
+            if plan.big_step and not plan.big_step.startswith(
+                    f"{plan.current_key_node}:"):
+                raise PlanValidationError(
+                    "含 key_nodes 时 big_step 必须属于当前关键节点："
+                    f"{plan.current_key_node}")
+        elif not all_done:
+            raise PlanValidationError(
+                "存在未完成关键节点时必须指定 current_key_node")
+    elif plan.current_key_node:
+        raise PlanValidationError("没有 key_nodes 时 current_key_node 必须为空")
+
     tasks: dict[str, Task] = {}
     for task in plan.tasks:
         if not task.id.strip() or task.id in tasks:
@@ -101,8 +161,27 @@ def validate_plan(plan: Plan) -> Plan:
         if task.done_when and task.done_when not in plan.done_when:
             raise PlanValidationError(
                 f"{task.id}: done_when 不在 plan.done_when 中")
+        if plan.key_nodes:
+            if not task.key_node_id or task.key_node_id not in key_nodes:
+                raise PlanValidationError(
+                    f"{task.id}: key_node_id 缺失或不存在 "
+                    f"{task.key_node_id!r}")
+            node = key_nodes[task.key_node_id]
+            if task.done_when not in node.done_when:
+                raise PlanValidationError(
+                    f"{task.id}: done_when 不属于关键节点 "
+                    f"{task.key_node_id}")
+        elif task.key_node_id:
+            raise PlanValidationError(
+                f"{task.id}: 没有 key_nodes 时 key_node_id 必须为空")
         if task.status == "done" and not task.evidence:
             raise PlanValidationError(f"{task.id}: done 必须有 evidence")
+        if len(set(task.assumes)) != len(task.assumes):
+            raise PlanValidationError(f"{task.id}: assumes 不能重复")
+        for ref in task.assumes:
+            if not isinstance(ref, str) or not re.fullmatch(r"D\d+", ref):
+                raise PlanValidationError(
+                    f"{task.id}: assumes 必须是 D<n> 决策 id：{ref!r}")
         tasks[task.id] = task
 
     for task in plan.tasks:
@@ -138,6 +217,7 @@ def _task_dict(task: Task) -> dict[str, Any]:
 def _plan_dict(plan: Plan) -> dict[str, Any]:
     data = asdict(plan)
     data["budget"] = dict(plan.budget)
+    data["key_nodes"] = [asdict(node) for node in plan.key_nodes]
     data["tasks"] = [_task_dict(task) for task in plan.tasks]
     return data
 
@@ -155,16 +235,30 @@ def render_plan(plan: Plan) -> str:
     yaml_text = yaml.safe_dump(
         front, allow_unicode=True, sort_keys=False, default_flow_style=False)
     rows = [
-        "| id | status | parent | hard_deps | soft_deps | verify | evidence | requirement_refs | done_when | title |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| id | status | parent | hard_deps | soft_deps | verify | evidence | requirement_refs | done_when | title | key_node | assumes |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for task in plan.tasks:
         rows.append("| " + " | ".join(_cell(value) for value in (
             task.id, task.status, task.parent, task.hard_deps, task.soft_deps,
             task.verify, task.evidence, task.requirement_refs,
-            task.done_when, task.title,
+            task.done_when, task.title, task.key_node_id, task.assumes,
         )) + " |")
     body = "\n".join(rows)
+    if plan.key_nodes:
+        key_rows = [
+            "| id | status | done_when | title |",
+            "|---|---|---|---|",
+        ]
+        for node in plan.key_nodes:
+            key_rows.append("| " + " | ".join(_cell(value) for value in (
+                node.id, node.status, node.done_when, node.title,
+            )) + " |")
+        body += (
+            "\n\n## Key Nodes\n\n"
+            f"> current_key_node: {plan.current_key_node or '（空）'}\n\n"
+            + "\n".join(key_rows)
+        )
     return (
         "---\n" + yaml_text + "---\n"
         "## Tasks\n\n"
@@ -198,8 +292,19 @@ def parse_plan(text: str) -> Plan:
                 evidence=_tuple(item.get("evidence")),
                 requirement_refs=_tuple(item.get("requirement_refs")),
                 done_when=item.get("done_when", ""),
+                key_node_id=str(item.get("key_node_id", "") or ""),
+                assumes=_tuple(item.get("assumes")),
             )
             for item in (front.get("tasks") or ())
+        )
+        key_nodes = tuple(
+            KeyNode(
+                id=str(item["id"]),
+                title=str(item.get("title", "")),
+                done_when=_tuple(item.get("done_when")),
+                status=str(item.get("status", "pending")),
+            )
+            for item in (front.get("key_nodes") or ())
         )
         plan = Plan(
             plan_id=front["plan_id"],
@@ -214,6 +319,8 @@ def parse_plan(text: str) -> Plan:
             parked=_tuple(front.get("parked")),
             tasks=tasks,
             revision=int(front.get("revision", 0)),
+            key_nodes=key_nodes,
+            current_key_node=str(front.get("current_key_node", "") or ""),
         )
     except KeyError as exc:
         raise PlanValidationError(f"front matter 缺字段 {exc.args[0]}") from exc
@@ -239,6 +346,7 @@ def project_window(plan: Plan, *, max_next: int = 2) -> dict[str, Any]:
         queue.extend((*task.hard_deps, *task.soft_deps))
     data = _plan_dict(plan)
     data["tasks"] = [_task_dict(task_map[task_id]) for task_id in selected]
+    data["window_task_ids"] = list(selected)
     data["next"] = list(plan.next[:max_next])
     data.pop("revision", None)
     return data
