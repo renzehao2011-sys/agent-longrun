@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**468 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**469 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1507,10 +1507,18 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `decision_reviewer_model`/`decision_batch_size`/step/artifact 阈值参数，
   CLI `--decision-reviewer off|model` 默认 off；decision reviewer 遇到
   irreversible 决策拒绝自动解决。新增 `tests/test_decision_production.py`
-  6 条、runtime/CLI 各 1 条，`./run.sh` → **468 passed**。
+  7 条、runtime/CLI 各 1 条，`./run.sh` → **469 passed**。
   **仍缺**：`core.executor` text 协议尚不产出 DecisionRecord（当前生产端为
   planner，executor 侧仍靠注入）；basis observer 仅支持 snapshot hash，
   未解析 requirement 锚点/测试语义。
+- **歧义元定义确认（2027-01-02）**：新增
+  [AMBIGUITY_META_DEFINITION.md](./AMBIGUITY_META_DEFINITION.md)，确认统一
+  元定义与三个拆分——跨边界操作独立为授权/边界门、缺事实走澄清/观察、
+  状态异常拆观察缺口/恢复歧义；补充验收歧义、优先级冲突与三视图；确认
+  `decision_batch_size=3` 按 open DecisionRecord 计数（不是关键节点），
+  不可逆立即 critical（独立审查或人工，不能自动 resolve）；补不可逆即时
+  critical 测试，`./run.sh` → **469 passed**。边界授权门/异常恢复的结构化
+  实现仍待后续。
 - 仍未做（P2）：`PLAN-GATE-2` irreversible 层接线、`PLAN-ASK-1/2`、
   `PLAN-WINDOW-1/2`、HITL 执行前接线、`core.executor` 决策生产端。
 
@@ -1539,6 +1547,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-GATE-2 | PLAN-GATE-1、PLAN-AMBIG-1（后续 PLAN-DECISION-1） | irreversible 层与不可逆红线统一接线 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: ambiguity-meta-batch-2027-01-02
+progress: 按用户确认落盘歧义元定义与批次口径：新增 docs/AMBIGUITY_META_DEFINITION.md（元定义三必要条件；歧义/未知/授权/异常区分；跨边界操作独立授权门、缺事实归澄清/观察、状态异常拆观察缺口/恢复歧义；目标/路径/状态/边界/验收/优先级场景；人工/子agent/门禁三视图）；更新 AMBIGUITY_DECISION_MAP、DECISION_GATE_PROTOCOL、README/README.en/CHANGELOG/TODO；明确 decision_batch_size=3 统计 open DecisionRecord 而非 key node，critical 优先、不可逆立即 critical（独立审查或人工；自动 decision_reviewer 拒绝 resolve）；T22 每次停点独立审查、max_cycles=3 只是循环上限、handoff 至少 3 选项不是节点计数、O4 每个关键节点即审；补不可逆即时 critical 测试 1 条，./run.sh 469 passed（无真实模型）。
+decision: 歧义元定义以“明确决策点 + 已批准目标/约束/证据/授权 + >=2 可辩护候选 + 无唯一可审计选择 + 实质后果”为准；跨边界/授权与异常恢复不混入歧义；决策批量为现有 DecisionGate batch_size=3（open DecisionRecord），不可逆不等批次立即 critical；自动 reviewer 只能建议不能替用户批准不可逆/跨边界。文档先固定分类与命名，不新增运行时统一路由器。
+why: 回应用户确认的 1/2/3 拆分与“三个”规则，纠正把 batch=3 记成 key node 数、把 T22 每次审查记成累计 3 的误解；让后续 GATE-2/ASK/WINDOW/DECISION 复用同一分类口径。
+pitfall: 本文与分类表是约定/索引，边界授权门和异常恢复结构化门禁尚未实现；不可逆即时 critical 目前依赖 DecisionRecord.reversibility 与 T22/decision_reviewer 保护，HITL/GATE-2 执行前层未统一；T22 交接/复核最终只能 stop，不是独立审批；所有测试为离线 stub，无真实模型验收。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；真实模型实验不进入离线门禁；后续 GATE-2 必须接真实不可逆来源并与 HITL/T22 去重，不恢复无事件 trigger。
+-->
 
 <!-- handoff
 step: planning-p2-decision1-2027-01-02

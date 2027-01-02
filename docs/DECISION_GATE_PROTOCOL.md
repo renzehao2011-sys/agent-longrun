@@ -123,6 +123,11 @@ step/artifact 进度阈值时，把当前任务窗口全部完成传为 `milesto
 - 任何 `decision_reviewer`（包括 CLI model reviewer）遇到
   `reversibility=irreversible` 的决策包都会拒绝自动解决，返回
   `decision_review_needed`/`progress_review_needed` 交人工/T22 处置。
+- `decision_batch_size=3` 只统计 open `DecisionRecord` 数量，不是 plan
+  关键节点数；不可逆、高影响、blocking、basis invalidated/stale 等
+  critical 条件不受 3 个门槛限制，立即触发审查/停点。T22 全自动会为
+  `decision_review_needed` 生成交接并交独立 reviewer 审查，但不可逆项
+  仍只能 stop 交人工，不能自动 resolve。
 - 仍未接线：`core.executor` 的 text 协议目前不产出 `DecisionRecord`；
   生产端当前以 initial/short planner 为准，executor 侧仍可由测试注入
   `StepOutcome.decisions`。`basis` observer 对 requirement 锚点/测试结果

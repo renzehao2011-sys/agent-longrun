@@ -11,6 +11,7 @@ from decision_gate import (
     BasisRef,
     DecisionRecord,
     Option,
+    review_trigger,
 )
 from decision_rework import apply_decision_rework
 from gate_adapter import GateManifest
@@ -136,6 +137,13 @@ def test_decision_reviewer_blocks_irreversible_before_call(tmp_path):
     assert "irreversible" in record.reason
     assert not called
     assert driver.decision_queue.records[0].status == "tentative"
+
+
+def test_irreversible_decision_is_critical_without_batch_wait():
+    decision = _decision(
+        mode="batchable", impact="low", reversibility="irreversible")
+    trigger = review_trigger((decision,), batch_size=3)
+    assert trigger.kind == "critical"
 
 
 def test_decision_reviewer_override_triggers_rework(tmp_path):

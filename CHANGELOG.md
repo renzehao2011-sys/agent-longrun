@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- 歧义元定义确认（2027-01-02，wip 分支）：新增
+  `docs/AMBIGUITY_META_DEFINITION.md`，明确歧义元定义与未知/授权/异常拆分、
+  目标/路径/状态/边界/验收/优先级场景及人工/子agent/门禁三视图；确认
+  `decision_batch_size=3` 统计 open DecisionRecord（不是关键节点），
+  不可逆决策立即 critical（独立审查或人工，不能自动 resolve），T22 每次
+  停点独立审查、`max_cycles=3` 仅循环上限；补不可逆即时 critical 测试；
+  `./run.sh` 当前 **469 passed**。
 - 规划 P2 `PLAN-DECISION-1`（部分完成，2027-01-02，wip 分支，未推送、未发布）：
   initial/short planner JSON 支持顶层 `decisions`（DecisionRecord 数组）并在
   prepare/replan 入 `DecisionQueue`/`decisions.json`；`Task.assumes` 持久化并
