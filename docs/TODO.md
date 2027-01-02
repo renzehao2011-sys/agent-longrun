@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**469 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**472 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1520,6 +1520,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   不可逆立即 critical（独立审查或人工，不能自动 resolve）；补不可逆即时
   critical 测试，`./run.sh` → **469 passed**。边界授权门/异常恢复的结构化
   实现仍待后续。
+- `PLAN-AMBIG-2`（部分完成）：`ambiguity.py` 增加
+  `AmbiguityCandidate`/`AmbiguityRecord`、`condition_class`、
+  `route_ambiguity` 与 `human_view`/`subagent_view`/`gate_view`；校验候选
+  ≥2 且可辩护、`safe_default` 只能是已有候选、跨边界/不可逆禁止
+  `safe_default`；kind→unknown/authorization/ambiguity 与
+  observe/authorization/human/review/assume 路由为纯 helper；新增
+  `tests/test_ambiguity_meta.py` 3 条，`./run.sh` → **472 passed**。
+  **仍缺**：尚未接入 driver/T22/HITL/O4 的运行时路由，真实边界授权门与
+  异常恢复事件仍待 `PLAN-GATE-2`/后续项。
 - 仍未做（P2）：`PLAN-GATE-2` irreversible 层接线、`PLAN-ASK-1/2`、
   `PLAN-WINDOW-1/2`、HITL 执行前接线、`core.executor` 决策生产端。
 
@@ -1549,6 +1558,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-ambig2-structured-2027-01-02
+progress: 继续 P2，落地 PLAN-AMBIG-2 的结构化部分：ambiguity.py 增加 AmbiguityCandidate/AmbiguityRecord（kind/decision_point/question/candidates>=2/impact/reversibility/required_authority/blocking/safe_default/evidence_refs/stop_status/reason_type）、condition_class、route_ambiguity、human_view/subagent_view/gate_view；校验候选可辩护、safe_default 必须存在且跨边界/不可逆不能设置、缺省 reason_type 由 stop_status 推导；新增 tests/test_ambiguity_meta.py 3 条（三视图、unknown/authorization/human/review/assume 路由、非法形状拒绝），/run.sh 472 passed（无真实模型）。尚未把结构化对象接入 driver/T22/HITL/O4 运行时，也未实现真实边界授权门/异常恢复事件。
+decision: PLAN-AMBIG-2 先落机器可读对象和三视图派生，保持纯 helper、不新增运行时统一路由器；边界/授权门与异常恢复接线留给 GATE-2/后续，避免在没有真实事件来源时造不可达 trigger；所有视图从同一记录派生，human 用业务语言、subagent 用有界决策包、gate 用结构化条件。
+why: 让已确认的歧义元定义/拆分从文档变成可验证的数据结构与路由口径，后续 T22/HITL/O4/DecisionGate 复用同一对象，避免各自重新定义歧义或把未知/授权/异常混在一起。
+pitfall: 当前只是 schema/纯 helper，未接入运行时，不能引用为生产已执行；route_ambiguity 是策略辅助，不代表 driver 已按它停机；边界授权门、异常恢复事件、三视图实际渲染接线仍待 GATE-2/后续；不可逆仍依赖 DecisionRecord/T22 现有保护；所有测试为离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；真实模型实验不进入离线门禁；后续接线必须从真实事件触发、不能把 not_run 当通过、不可逆/边界不能自动假设。
+-->
 
 <!-- handoff
 step: ambiguity-meta-todo-2027-01-02

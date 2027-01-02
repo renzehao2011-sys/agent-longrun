@@ -103,6 +103,17 @@
 - HITL/跨边界：`HitlGate` R0–R3（当前 T15 仅 opt-in shadow）；
 - O4：`checkpoint_review`（key_node_done 等真实触发）。
 
-尚未完全实现的拆分：边界/授权门与异常恢复的独立结构化门禁仍是后续
-`PLAN-GATE-2`/异常处理工作；本文先固定分类与命名，避免把未知、授权和
-异常误记成歧义。
+已实现结构化对象（`PLAN-AMBIG-2` 部分，2027-01-02）：
+
+- `ambiguity.py` 提供 `AmbiguityCandidate` / `AmbiguityRecord`，
+  `condition_class`（unknown / authorization / ambiguity）、
+  `route_ambiguity`（observe / authorization / human / review / assume）；
+- `human_view` 生成业务语言视图，`subagent_view` 生成有界决策包，
+  `gate_view` 生成结构化门禁条件；三者从同一个记录派生；
+- 校验至少两个可辩护候选、`safe_default` 只能选已有候选、跨边界/不可逆
+  不允许 `safe_default`；缺省 `reason_type` 由 `stop_status` 推导；
+- 测试在 `tests/test_ambiguity_meta.py`。
+
+尚未完全实现的拆分：结构化对象尚未接入 driver/T22/HITL/O4 的运行时路由；
+边界/授权门与异常恢复的独立结构化门禁仍是后续 `PLAN-GATE-2`/异常处理
+工作；本文先固定分类与命名，避免把未知、授权和异常误记成歧义。

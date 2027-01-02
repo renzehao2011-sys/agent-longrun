@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-AMBIG-2`（部分完成，2027-01-02，wip 分支）：`ambiguity.py`
+  增加 `AmbiguityCandidate`/`AmbiguityRecord` 及
+  `condition_class`/`route_ambiguity`/`human_view`/`subagent_view`/
+  `gate_view`，校验候选≥2 且可辩护、`safe_default` 合法且跨边界/不可逆
+  禁止；新增 `tests/test_ambiguity_meta.py` 3 条；`./run.sh` 当前
+  **472 passed**。尚未接入 driver/T22/HITL/O4 运行时；边界授权门/异常恢复
+  真实事件仍待 GATE-2。
 - 歧义元定义确认（2027-01-02，wip 分支）：新增
   `docs/AMBIGUITY_META_DEFINITION.md`，明确歧义元定义与未知/授权/异常拆分、
   目标/路径/状态/边界/验收/优先级场景及人工/子agent/门禁三视图；确认
