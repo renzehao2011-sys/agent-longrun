@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-GATE-2` T22 review_failed 停点（2027-01-02，wip 分支）：
+  T22 SUPPORTED_STOP_STATES 增加 review_failed，ACTION_BY_STOP 仅 stop；
+  handoff 增加审查失败人工重试提示；parametrized 测试扩为三类；
+  `./run.sh` 当前 **523 passed**。
 - 规划 P2 `PLAN-GATE-2` HITL pending 路由（2027-01-02，wip 分支）：
   executor note 含 `HITL pending` 时 driver 返回 `human_review_needed`
   并保留 request_id，不再落入普通 failed；记录 `step.hitl_pending`；

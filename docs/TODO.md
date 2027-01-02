@@ -902,6 +902,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   用户确认。
 
 <!-- handoff
+step: planning-p2-t22-review-failed-2027-01-02
+progress: T22 增加 review_failed 停点：SUPPORTED_STOP_STATES 加入 review_failed，ACTION_BY_STOP 仅 stop；handoff 根因与候选菜单增加“审查失败需人工重试/处理”；parametrized 测试扩为 human_review_needed/review_blocked/review_failed 三类；./run.sh 523 passed（无真实模型）。
+decision: review_failed 不自动跳过或伪造通过，T22 也只能停止并生成交接；保留 driver 的 review.pending.json 与 review_queue 证据，由人工重试/处理。
+why: 补齐 O4 审查失败跨停点路由，避免全自动在审查不可用时继续推进。
+pitfall: T22 reviewer 仍会消耗一次独立审查但只能 stop；人工需处理 review_failed 后重试；不实现自动重试 O4；真实模型未验收。
+constraint: 接入 main 前先整体 review wip 分支；不 review 不合并/不移动 tag；不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
+
+<!-- handoff
 step: planning-p2-hitl-pending-route-2027-01-02
 progress: 接 HITL pending 到 driver 人工停点：executor 权限失败 note 含 "HITL pending" 时 driver 返回 human_review_needed（保留 request_id、原样 reason），不落入普通 failed；记录 step.hitl_pending；新增 test_t15_driver 一条；./run.sh 522 passed（无真实模型）。
 decision: 只把 pending（可人工审批）转 human_review_needed，blocked/R3/普通权限错误仍走 failed；不自动 approve，不改变 HITL 状态机，用户可用 t15_human approve + --hitl-resume 重跑；T22 对该停点只能 stop。
@@ -1403,7 +1412,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**522 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**523 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1660,8 +1669,10 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   增加根因与候选菜单；新增 parametrized 测试；`./run.sh` → **521 passed**。
   **补**：driver 检测 executor note 含 `HITL pending` 时返回
   `human_review_needed`（保留 request_id），不再落入普通 failed；新增
-  测试；`./run.sh` → **522 passed**。**仍缺**：更多 O4/HITL 跨停点自动
-  动作、真实模型验收。
+  测试；`./run.sh` → **522 passed**。**补**：T22 再增加 review_failed
+  停点，ACTION_BY_STOP 仅 stop，handoff 增加失败重试提示；parametrized
+  测试扩为三类；`./run.sh` → **523 passed**。**仍缺**：更多 O4/HITL
+  跨停点自动动作、真实模型验收。
 - `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
   prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给
   compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；

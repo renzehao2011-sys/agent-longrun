@@ -57,6 +57,7 @@ SUPPORTED_STOP_STATES = (
     "progress_review_needed",
     "human_review_needed",
     "review_blocked",
+    "review_failed",
 )
 ACTION_BY_STOP: dict[str, tuple[str, ...]] = {
     "needs_clarification": ("assume_requirements", "plan_update", "stop"),
@@ -66,6 +67,7 @@ ACTION_BY_STOP: dict[str, tuple[str, ...]] = {
     "progress_review_needed": ("accept_progress", "stop"),
     "human_review_needed": ("stop",),
     "review_blocked": ("stop",),
+    "review_failed": ("stop",),
 }
 GAP_STOP_ONLY: tuple[str, ...] = (
     "boundary", "state", "goal", "priority",
@@ -618,10 +620,12 @@ class MarkdownHandoffBuilder:
                 "- 可能根因：达到 step/artifact/budget/milestone 进度检查点，"
                 "尚无 progress reviewer；接受检查点并重置进度基线可继续"
                 "（不消费未到期决策）。")
-        elif status in ("human_review_needed", "review_blocked"):
+        elif status in ("human_review_needed", "review_blocked",
+                        "review_failed"):
             lines.append(
                 "- 可能根因：O4 报告 human_required=true，或 verdict 非 "
-                "PROCEED/REVERT；需要人工确认或处理 findings；T22 只能 stop。")
+                "PROCEED/REVERT，或审查调用失败；需要人工确认/处理/"
+                 "重试；T22 只能 stop。")
         lines.append("")
         return lines
 
@@ -727,6 +731,12 @@ class MarkdownHandoffBuilder:
                  "保留审查报告与现场，由人工决定返工/恢复。",
                  "不掩盖阻塞项；缺点是自动流程中断。",
                  "不能自动 accept/跳过阻塞 finding。"),
+            ],
+            "review_failed": [
+                ("A", "stop，交人工重试或处理审查失败",
+                 "保留 review.pending.json 与失败证据，交由人工重试审查。",
+                 "不把审查服务失败当成通过；缺点是自动流程中断。",
+                 "不能跳过 O4 或把失败审查写成 PROCEED。"),
             ],
         }
         lines = ["## 5. 决策点与候选选项", "",

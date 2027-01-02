@@ -988,7 +988,7 @@ def test_full_auto_review_is_cross_logged_to_runtime_log(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "status", ["human_review_needed", "review_blocked"])
+    "status", ["human_review_needed", "review_blocked", "review_failed"])
 def test_o4_human_stops_are_stop_only_and_build_handoff(tmp_path, status):
     store, saved = _seed(tmp_path)
     request = {"cycle_id": "C1", "stop_state": status}
