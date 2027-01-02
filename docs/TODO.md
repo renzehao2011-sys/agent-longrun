@@ -902,6 +902,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   用户确认。
 
 <!-- handoff
+step: planning-p2-o4-human-required-2027-01-02
+progress: 接 O4 human_required 路由：driver 在 step review 和 key-node review 后，即使 verdict=PROCEED，只要 report.human_required=true 也返回 human_review_needed、将其加入 review_queue（reason=review human_required / key node review human_required），不标任务完成；新增 test_t15_driver 一条；./run.sh 519 passed（无真实模型）。
+decision: human_required 是 O4 的人工兜底信号，独立于 verdict；verdict 仍按原逻辑处理（非 PROCEED 先走 review_blocked/REVERT），只有 PROCEED+human_required 追加 human 停点；不自动接受人工审查，保留正常 accept_review 恢复路径；不改变 T22 stop_states。
+why: 让 reviewer 能显式要求人工确认，而不是仅靠非 PROCEED；与 GATE-2“O4/人工”闭环一致。
+pitfall: human_review_needed 仍不在 T22 SUPPORTED_STOP_STATES，全自动不会接管，需人工 accept_review/resume；只接 step/key-node 路径，irreversible O4 自身仍交 decision_review_needed；真实模型尚未验收。
+constraint: 用户 2027-01-02 明确要求：后续接入 main 前必须再整体 review 一次 wip 分支（记录范围/结论/未解决项），未 review 前不合并/不移动 tag；不改/移动已有 tag、不 force-push、不改 main/v1.1、不自动改 accepted A/B/C/T20 expected/v_lean 686B/O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
+
+<!-- handoff
 step: planning-p2-irreversible-source-2027-01-02
 progress: 统一不可逆来源口径：新增 irreversible.py（IrreversibleSignal、is_irreversible_decision、irreversible_decision_signals、operation_irreversible_reason、irreversible_operation_signal、collect_irreversible_signals）；HITL classify_operation 用 operation_irreversible_reason；DecisionRecord.critical 用 is_irreversible_decision；driver 的 irreversible 门禁/O4 触发和 T22 resolve_decisions 守卫改用共享判断；新增 tests/test_irreversible.py 2 条；./run.sh 518 passed（无真实模型）。
 decision: 统一分类/信号类型，但保留 decision 信号→O3 irreversible 门禁/O4/human 与 operation 信号→执行前 HITL 两条实际触发链，不把 HITL R3 操作混入 DecisionQueue，也不恢复无事件 trigger；required_authority 统一标为 human_or_independent_review。
@@ -1376,7 +1385,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**518 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**519 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1625,8 +1634,11 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   HITL `classify_operation`、DecisionRecord.critical、driver 不可逆门禁/O4
   触发与 T22 resolve 守卫改用共享判断；operation 信号交给执行前 HITL，
   decision 信号交给 O3/O4/human，触发链不混用但来源口径统一；新增
-  `tests/test_irreversible.py`；`./run.sh` → **518 passed**。**仍缺**：
-  driver/HITL/O4 通用运行时接线。
+  `tests/test_irreversible.py`；`./run.sh` → **518 passed**。**补**：
+  O4 report `human_required=true` 即使 verdict=PROCEED，step/key-node
+  两处也转入 `human_review_needed` 并加入 `review_queue`；
+  `./run.sh` → **519 passed**。**仍缺**：driver/HITL/O4 通用模式路由剩余、
+  真实模型验收。
 - `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
   prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给
   compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；

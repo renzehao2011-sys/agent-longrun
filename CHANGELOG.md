@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-GATE-2` O4 human_required 路由（2027-01-02，wip 分支）：
+  driver 在 step/key-node 的 O4 报告中，即使 verdict=PROCEED，只要
+  `human_required=true` 也返回 `human_review_needed` 并加入 review_queue，
+  不标记任务完成；新增测试，`./run.sh` 当前 **519 passed**。
 - 规划 P2 `PLAN-GATE-2` 不可逆来源统一（2027-01-02，wip 分支）：新增
   `irreversible.py`（IrreversibleSignal 与 decision/operation 分类/collect）；
   HITL classify_operation、DecisionRecord.critical、driver irreversible

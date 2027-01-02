@@ -30,6 +30,7 @@
 
 ## 4. tag 与推送（需用户确认）
 
+- [ ] **接入主线（合并 main）前先对 wip 分支做一次整体 review**（用户 2027-01-02 要求）：记录审查范围、结论与未解决项；未完成 review 不合并。
 - [ ] 确认发布 commit：`git status --short` 干净，`git rev-parse HEAD` 与预期一致。
 - [ ] 只创建新版本 tag；禁止 `git tag -f` 或删除/重建已有 tag：
       `git tag -a vX.Y -m "vX.Y"`。

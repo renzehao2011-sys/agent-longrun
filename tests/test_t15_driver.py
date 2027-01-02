@@ -356,6 +356,25 @@ def test_review_failure_resumes_review_without_reexecuting(tmp_path):
     assert driver.review_queue.open_items() == ()
 
 
+def test_review_human_required_stops_even_on_proceed(tmp_path):
+    store = PlanStore(tmp_path)
+    report = _report()
+    report["human_required"] = True
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        reviewer=lambda request: dict(report),
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "human_review_needed"
+    assert record.review["human_required"] is True
+    assert store.load().tasks[0].status == "active"
+    assert [item.kind for item in driver.review_queue.open_items()] == [
+        "review_blocked"
+    ]
+
+
 def test_source_rollback_restores_pre_image(tmp_path):
     src = tmp_path / "src"
     src.mkdir()

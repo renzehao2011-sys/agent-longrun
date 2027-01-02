@@ -1861,6 +1861,16 @@ class T15Driver:
                             "key node review verdict: "
                             f"{review.report.get('verdict')}"),
                     )
+                if review.report.get("human_required"):
+                    self.review_queue.add_blocked(
+                        task.id, plan.revision, review.report,
+                        reason="key node review human_required",
+                    )
+                    return StepRecord(
+                        "human_review_needed", plan, task.id,
+                        gate=key_node_gate, review=review.report,
+                        reason="key node review human_required",
+                    )
             approval = (
                 f"o4-review:{review.report.get('review_id')}"
                 if review is not None
@@ -1980,6 +1990,16 @@ class T15Driver:
                         reason=(
                             "review verdict: "
                             f"{review.report.get('verdict')}"),
+                    )
+                if review.report.get("human_required"):
+                    self.review_queue.add_blocked(
+                        task.id, plan.revision, review.report,
+                        reason="review human_required",
+                    )
+                    return StepRecord(
+                        "human_review_needed", plan, task.id,
+                        gate=gate, review=review.report,
+                        reason="review human_required",
                     )
         irreversible_decisions = [
             decision for decision in (
