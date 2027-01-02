@@ -72,7 +72,9 @@ python3 t15_cli.py "实现目标" --root /path/to/repo \
 与验收标准；审查者输出要求。候选选项至少 3 个，并明确“候选不是强制菜单，
 可提新方案”。交接文档会把当前 open decisions 的 id/title/question/options/
 recommendation/basis/impact/reversibility/mode/affected/rework 列入决策点，
-并为 decision/progress 停点列出候选。写入前对密钥/凭据模式做替换，并记录
+并为 decision/progress 停点列出候选；每条 open decision 还派生
+`ambiguity` 路由（condition/route/required_authority/safe_default）和
+`subagent_view` 有界决策包（视野内 JSON，超长截断）。写入前对密钥/凭据模式做替换，并记录
 脱敏次数；不复制完整原始提示词。
 
 ## 独立审查接口
@@ -123,7 +125,8 @@ recommendation/basis/impact/reversibility/mode/affected/rework 列入决策点�
 - **安全/保密/不可逆**：交接文档脱敏；decision 中出现疑似密钥直接拒绝；
   禁止外部/不可逆命令模式；`verify` 只允许 `pytest` / `python -m pytest`
   形态；不允许修改 `constraints`、已完成任务、测试文件或把任务标成 `done`；
-  `DecisionRecord.reversibility=irreversible` 的开放决策不允许自动 resolve；
+  `DecisionRecord.reversibility=irreversible` 或
+  `ambiguity` 路由为 `human` 的开放决策不允许自动 resolve；
   `verification.commands` 只记录证据，本轮不会由 T22 自动执行。
 - **失败闭合**：reviewer 异常/超时/身份不符合、apply 异常、交接生成失败都
   不推进计划；driver 保持原停止状态并写 `fullauto.*` 错误记录。

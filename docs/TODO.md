@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**472 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**475 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1526,11 +1526,19 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   ≥2 且可辩护、`safe_default` 只能是已有候选、跨边界/不可逆禁止
   `safe_default`；kind→unknown/authorization/ambiguity 与
   observe/authorization/human/review/assume 路由为纯 helper；新增
-  `tests/test_ambiguity_meta.py` 3 条，`./run.sh` → **472 passed**。
-  **仍缺**：尚未接入 driver/T22/HITL/O4 的运行时路由，真实边界授权门与
-  异常恢复事件仍待 `PLAN-GATE-2`/后续项。
-- 仍未做（P2）：`PLAN-GATE-2` irreversible 层接线、`PLAN-ASK-1/2`、
-  `PLAN-WINDOW-1/2`、HITL 执行前接线、`core.executor` 决策生产端。
+  `tests/test_ambiguity_meta.py` 4 条；新增 `ambiguity_from_decision` 投影，
+  T22 交接的 open decisions 追加 gate 路由/`required_authority`/`safe_default`
+  与 `subagent_view`，`resolve_decisions` 用 route guard 拒绝 route=human；
+  `./run.sh` → **475 passed**。**仍缺**：未接入 driver 通用停点路由/HITL/O4，
+  真实边界授权门与异常恢复事件仍待 `PLAN-GATE-2`/后续项。
+- `PLAN-GATE-2`（部分完成）：当存在 `reversibility=irreversible` 的开放
+  决策时，driver 在保存任务完成前运行 `irreversible` 层全量门禁
+  （runtime log `source=driver.irreversible`）；失败返回 `gate_failed`
+  且不标记 done，通过后仍走人工/T22 且不自动 resolve；新增
+  `test_irreversible_decision_runs_irreversible_gate_before_save`。
+  **仍缺**：O4/独立审查闭环、HITL 执行前真实操作触发与不可逆来源统一。
+- 仍未做（P2）：`PLAN-ASK-1/2`、`PLAN-WINDOW-1/2`、HITL 执行前接线、
+  `core.executor` 决策生产端、不可逆 O4/HITL 统一。
 
 ### 复核修正（按当前代码再核对）
 
@@ -1558,6 +1566,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-ambig2-t22-gate2-2027-01-02
+progress: 继续 P2：ambiguity.py 增加 ambiguity_from_decision（DecisionRecord→AmbiguityRecord 纯投影）；T22 handoff 的 open decisions 追加 gate route/required_authority/safe_default 与 subagent_view（异常 fail-soft 行内记录）；T22 resolve_decisions 用 route_ambiguity 守卫（route=human 拒绝自动解决，配合既有无 reviewer/不可逆检查）；driver 在保存任务完成前发现任意 open reversibility=irreversible 决策时运行 irreversible 层全量门禁（runtime log source=driver.irreversible，失败返回 gate_failed 且不标 done，通过后仍走人工/T22 不自动 resolve）；新增 DecisionRecord→歧义视图测试、T22 handoff 结构化视图断言、不可逆门禁测试；./run.sh 475 passed（无真实模型）。仍缺通用 driver/HITL/O4 结构化路由、边界授权门真实事件、O4/独立审查闭环与真实不可逆来源。
+decision: 结构化歧义先接入 T22 交接/决策校验这一真实消费方，保持纯投影与 fail-soft；不可逆门禁只以 DecisionRecord.reversibility 这一真实来源触发，不造新 trigger；通过门禁不等于自动解决，仍交人工/T22；门禁失败 fail closed（任务不标 done）但保留已产生的决策到队列。GATE-2 只做第一切片，不宣称 O4/不可逆红线全链路完成。
+why: 让用户确认的歧义三视图/路由在 T22 停点真实生效，同时以不可逆决策包为入口把 O3 irreversible 层接进 driver 主路径；避免不可逆决策在门禁前被自动处理，并为后续 HITL/O4 去重留下统一入口。
+pitfall: T22 handoff 增加 subagent_view 会增大交接内容（已限长/截断），旧证据文本可能变化；route guard 目前仍以 irreversible/reversibility 为主要依据，boundary 真实决策来源未接；irreversible gate 运行时 changed_paths 取当前产物+历史 decision_artifacts，失败时任务保持未完成但决策已持久化；O4 未对 irreversible 层单独触发；HITL 仍只有 opt-in shadow；所有测试离线 stub，无真实模型验收。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；真实模型实验不进入离线门禁；后续 GATE-2 必须补真实不可逆操作来源并与 HITL/T22 去重，不能恢复无事件 trigger，不把 not_run 当通过。
+-->
 
 <!-- handoff
 step: planning-p2-ambig2-structured-2027-01-02

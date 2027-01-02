@@ -1874,6 +1874,51 @@ class T15Driver:
                             "review verdict: "
                             f"{review.report.get('verdict')}"),
                     )
+        irreversible_decisions = [
+            decision for decision in (
+                *self.decision_queue.open_records(),
+                *outcome.decisions,
+            )
+            if decision.reversibility == "irreversible"
+        ]
+        if irreversible_decisions:
+            changed = tuple(dict.fromkeys((
+                *outcome.changed_paths,
+                *sorted(self.decision_artifacts),
+            )))
+            irreversible_gate = run_layer(
+                self.manifest, "irreversible", self.root,
+                changed_paths=changed,
+            )
+            self._runtime_event(
+                "gate.run",
+                gate_payload(
+                    irreversible_gate, source="driver.irreversible",
+                    changed_paths=changed),
+                round=round_no, plan_revision=plan.revision,
+                task_id=task.id, source="driver.irreversible",
+            )
+            if not irreversible_gate.passed:
+                self.operation_log.record(
+                    "decision.irreversible_gate_failed",
+                    zh="存在不可逆决策，irreversible 层门禁未通过，未标记任务完成。",
+                    en="Irreversible decisions exist and the irreversible gate failed; task not marked done.",
+                    rollback_zh=self._rollback_hint(plan.revision)[0],
+                    rollback_en=self._rollback_hint(plan.revision)[1],
+                )
+                existing = {
+                    record.id for record in self.decision_queue.records}
+                for decision in outcome.decisions:
+                    if decision.id not in existing:
+                        self.decision_queue.add(decision)
+                        existing.add(decision.id)
+                self._persist_decisions()
+                return StepRecord(
+                    "gate_failed", plan, task.id,
+                    gate=irreversible_gate,
+                    review=review.report if review is not None else None,
+                    reason="irreversible gate failed",
+                )
         saved = self.store.save(
             updated, actor="driver",
             note=outcome.note or f"completed {task.id}",

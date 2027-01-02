@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 from dataclasses import dataclass, field
 
 import pytest
@@ -14,10 +15,11 @@ from decision_gate import (
     review_trigger,
 )
 from decision_rework import apply_decision_rework
-from gate_adapter import GateManifest
+from gate_adapter import Gate, GateManifest
 from plan_state import Plan, PlanStore, Task
 from planner_adapter import PlannerOutputError, parse_initial_plan
 from planning_loop import PlanDraft
+from runtime_log import RuntimeLog
 from t15_driver import StepOutcome, T15Driver
 
 
@@ -137,6 +139,35 @@ def test_decision_reviewer_blocks_irreversible_before_call(tmp_path):
     assert "irreversible" in record.reason
     assert not called
     assert driver.decision_queue.records[0].status == "tentative"
+
+
+def test_irreversible_decision_runs_irreversible_gate_before_save(tmp_path):
+    store = PlanStore(tmp_path)
+    manifest = GateManifest(gates=(
+        Gate("irreversible-gate",
+             (sys.executable, "-c", "import sys; sys.exit(1)"),
+             scope=("docs/**",)),
+    ))
+    driver = T15Driver(
+        tmp_path, store, manifest,
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        decision_reviewer=lambda package: {"D1": "A"},
+    )
+    assert _prepare(
+        driver,
+        _draft(_decision(reversibility="irreversible")),
+    ).status == "ready"
+    record = driver.run_step()
+    assert record.status == "gate_failed"
+    assert record.reason == "irreversible gate failed"
+    assert store.load().tasks[0].status != "done"
+    events = RuntimeLog(tmp_path).events()
+    gates = [
+        event for event in events
+        if event["event"] == "gate.run"
+        and event["source"] == "driver.irreversible"
+    ]
+    assert gates and gates[0]["data"]["layer"] == "irreversible"
 
 
 def test_irreversible_decision_is_critical_without_batch_wait():

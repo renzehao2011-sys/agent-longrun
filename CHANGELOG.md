@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- 规划 P2 接线（2027-01-02，wip 分支）：`ambiguity_from_decision` 将
+  DecisionRecord 投影为统一歧义记录；T22 交接展示 open decisions 的 gate
+  路由与 subagent_view，`resolve_decisions` 增加 route=human 守卫；
+  driver 在保存任务完成前对开放不可逆决策运行 `irreversible` 层全量门禁
+  （`source=driver.irreversible`，失败返回 `gate_failed` 不标 done，通过
+  仍走人工/T22 不自动 resolve）；补投影/交接/门禁测试，`./run.sh` 当前
+  **475 passed**。通用 driver/HITL/O4 路由与 GATE-2 其余闭环仍待后续。
 - 规划 P2 `PLAN-AMBIG-2`（部分完成，2027-01-02，wip 分支）：`ambiguity.py`
   增加 `AmbiguityCandidate`/`AmbiguityRecord` 及
   `condition_class`/`route_ambiguity`/`human_view`/`subagent_view`/

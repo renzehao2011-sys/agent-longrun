@@ -114,6 +114,18 @@
   不允许 `safe_default`；缺省 `reason_type` 由 `stop_status` 推导；
 - 测试在 `tests/test_ambiguity_meta.py`。
 
-尚未完全实现的拆分：结构化对象尚未接入 driver/T22/HITL/O4 的运行时路由；
-边界/授权门与异常恢复的独立结构化门禁仍是后续 `PLAN-GATE-2`/异常处理
+已接入的真实消费方（2027-01-02）：
+
+- `ambiguity_from_decision` 将 `DecisionRecord` 投影为统一
+  `AmbiguityRecord`（不修改决策、不执行动作）；
+- T22 交接的 open decisions 追加 `gate` 路由、`required_authority`、
+  `safe_default` 与 `subagent_view`；`resolve_decisions` 对 route=human
+  的决策拒绝自动解决；
+- driver 在保存任务完成前发现开放 `reversibility=irreversible` 决策时运行
+  `irreversible` 层全量门禁，失败 fail-closed 为 `gate_failed`；通过后仍走
+  人工/T22，不自动 resolve（`PLAN-GATE-2` 第一切片）。
+
+尚未完全实现的拆分：T22 交接/决策校验已接入结构化视图；driver 的通用
+停点路由、HITL/O4 与边界/授权门、异常恢复独立结构化门禁仍是后续
+`PLAN-GATE-2`/异常处理
 工作；本文先固定分类与命名，避免把未知、授权和异常误记成歧义。

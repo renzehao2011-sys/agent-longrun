@@ -299,3 +299,64 @@ def gate_view(record: AmbiguityRecord) -> dict:
         "reason_type": record.reason_type,
         "route": route_ambiguity(record),
     }
+
+
+def ambiguity_from_decision(decision, *, kind: str = "path"
+                            ) -> AmbiguityRecord:
+    """Adapt an O6 DecisionRecord into the shared ambiguity record.
+
+    This is a pure projection: it does not mutate the decision or execute
+    anything.  DecisionRecord remains the persisted decision; the ambiguity
+    record is the common human/subagent/gate view.
+    """
+    options = tuple(getattr(decision, "options", ()) or ())
+    candidates = tuple(
+        AmbiguityCandidate(
+            id=str(option.id),
+            summary=str(option.summary),
+            consequence="; ".join((
+                *(str(item) for item in (getattr(option, "pros", ()) or ())),
+                *(str(item) for item in (getattr(option, "cons", ()) or ())),
+            )),
+            rationale=str(option.summary),
+        )
+        for option in options
+    )
+    refs = tuple(
+        str(getattr(ref, "ref", "") or "")
+        for ref in (getattr(decision, "confidence_basis", ()) or ())
+        if getattr(ref, "ref", "")
+    )
+    critical = bool(getattr(decision, "critical", False))
+    reversibility = str(getattr(decision, "reversibility", "local"))
+    required_authority = (
+        "human" if reversibility == "irreversible"
+        else ("independent_reviewer" if critical else "auto")
+    )
+    if kind == "boundary":
+        required_authority = "human"
+    safe_default = (
+        "" if critical or reversibility == "irreversible"
+        or kind == "boundary"
+        else str(getattr(decision, "recommendation", "") or "")
+    )
+    return AmbiguityRecord(
+        id=str(getattr(decision, "id", "") or ""),
+        kind=kind,
+        decision_point=str(getattr(decision, "title", "") or ""),
+        question=str(getattr(decision, "question", "") or ""),
+        candidates=candidates,
+        impact=str(getattr(decision, "impact", "medium")),
+        reversibility=reversibility,
+        required_authority=required_authority,
+        blocking=critical,
+        safe_default=safe_default,
+        evidence_refs=refs,
+        stop_status="decision_review_needed",
+        reason_type="decision_review_needed",
+        recommended_option=str(
+            getattr(decision, "recommendation", "") or ""),
+        recommendation_basis=str(
+            getattr(decision, "confidence_summary", "") or ""),
+        source=str(getattr(decision, "resolution_source", "") or ""),
+    )

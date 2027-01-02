@@ -26,6 +26,12 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Any, Callable, Mapping, Sequence
 
+from ambiguity import (
+    ambiguity_from_decision,
+    gate_view,
+    route_ambiguity,
+    subagent_view,
+)
 from cost_ledger import weighted_tokens
 from plan_state import Plan, Task, validate_plan
 from workflow import claims as t9_claims
@@ -742,6 +748,24 @@ class MarkdownHandoffBuilder:
                         "    - rework=" + _clip(
                             json.dumps(rework_text, ensure_ascii=False),
                             500))
+                try:
+                    ambiguity = ambiguity_from_decision(record)
+                    gate = gate_view(ambiguity)
+                    lines.append(
+                        "    - 歧义路由："
+                        f"condition={gate['condition']}；"
+                        f"route={gate['route']}；"
+                        f"required_authority={gate['required_authority']}；"
+                        f"safe_default={gate['safe_default'] or '（无）'}")
+                    lines.append(
+                        "    - subagent_view="
+                        + _clip(json.dumps(
+                            subagent_view(ambiguity),
+                            ensure_ascii=False), 1200))
+                except Exception as exc:  # noqa: BLE001 - view is auxiliary
+                    lines.append(
+                        f"    - 歧义视图生成失败：{type(exc).__name__}: "
+                        f"{_clip(str(exc), 120)}")
             if status == "progress_review_needed":
                 lines.append(
                     "  - 注意：progress 检查点不消费未到期决策；"
@@ -1438,7 +1462,9 @@ class DecisionExecutor:
                     f"缺少={missing}，未知={unknown}")
             for decision_id, choice in decision.choices.items():
                 record = open_records[decision_id]
-                if record.reversibility == "irreversible":
+                ambiguity = ambiguity_from_decision(record)
+                if (record.reversibility == "irreversible"
+                        or route_ambiguity(ambiguity) == "human"):
                     raise AutoDecisionError(
                         f"决策 {decision_id} 标记为不可逆，不能自动解决，"
                         "需要交人工")

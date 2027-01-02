@@ -1,9 +1,11 @@
 import pytest
 
+from decision_gate import DecisionRecord, Option
 from ambiguity import (
     AMBIGUITY_KINDS,
     AmbiguityCandidate,
     AmbiguityRecord,
+    ambiguity_from_decision,
     condition_class,
     gate_view,
     human_view,
@@ -92,3 +94,28 @@ def test_ambiguity_record_rejects_unsafe_or_invalid_shape():
         _record(reversibility="irreversible")
     with pytest.raises(ValueError, match="rationale 或 evidence_refs"):
         AmbiguityCandidate("A", "a")
+
+
+def test_decision_record_projects_to_ambiguity_views():
+    decision = DecisionRecord(
+        id="D1", title="选路径", question="A 还是 B？",
+        options=(Option("A", "A 路径"), Option("B", "B 路径")),
+        recommendation="A", impact="high", mode="blocking",
+        reversibility="local",
+    )
+    record = ambiguity_from_decision(decision)
+    gate = gate_view(record)
+    assert gate["route"] == "review"
+    assert gate["required_authority"] == "independent_reviewer"
+    assert subagent_view(record)["protocol"] == "ambiguity-subagent-v1"
+
+    irreversible = DecisionRecord(
+        id="D2", title="不可逆操作", question="是否执行？",
+        options=(Option("A", "执行"), Option("B", "取消")),
+        recommendation="A", impact="low", mode="batchable",
+        reversibility="irreversible",
+    )
+    gate2 = gate_view(ambiguity_from_decision(irreversible))
+    assert gate2["route"] == "human"
+    assert gate2["required_authority"] == "human"
+    assert gate2["safe_default"] == ""

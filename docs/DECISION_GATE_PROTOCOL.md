@@ -128,6 +128,12 @@ step/artifact 进度阈值时，把当前任务窗口全部完成传为 `milesto
   critical 条件不受 3 个门槛限制，立即触发审查/停点。T22 全自动会为
   `decision_review_needed` 生成交接并交独立 reviewer 审查，但不可逆项
   仍只能 stop 交人工，不能自动 resolve。
+- `DecisionRecord` 可经 `ambiguity.ambiguity_from_decision` 纯投影为
+  `AmbiguityRecord`：T22 交接展示 gate 路由与 subagent 视图，route=human
+  的 open decision 被拒绝自动解决；driver 在保存任务完成前发现开放
+  不可逆决策会先运行 `irreversible` 层全量门禁，失败返回 `gate_failed`；
+  门禁通过也不等于自动解决，仍走人工/T22。边界授权门与 O4 对不可逆层的
+  闭环仍未完成（`PLAN-GATE-2` 后续）。
 - 仍未接线：`core.executor` 的 text 协议目前不产出 `DecisionRecord`；
   生产端当前以 initial/short planner 为准，executor 侧仍可由测试注入
   `StepOutcome.decisions`。`basis` observer 对 requirement 锚点/测试结果

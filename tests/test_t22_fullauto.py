@@ -215,6 +215,22 @@ def test_handoff_has_required_sections_candidates_and_redaction(tmp_path):
     assert document.redactions >= 2
 
 
+def test_handoff_includes_structured_ambiguity_views(tmp_path):
+    store, saved = _seed(
+        tmp_path, goal="finish",
+        tasks=(Task("T1", title="wire api", status="pending",
+                    verify="pytest tests/test_a.py", done_when="D1"),))
+    driver = _driver(tmp_path, store)
+    driver.decision_queue.add(_decision_record())
+    document = MarkdownHandoffBuilder(tmp_path).build(
+        driver, cycle_id="T22-amb", status="decision_review_needed",
+        reason="decision review", plan=saved, record=None)
+    content = document.content
+    assert "歧义路由" in content
+    assert "route=review" in content
+    assert "ambiguity-subagent-v1" in content
+
+
 def test_independent_auto_reviewer_runs_in_child_and_attests_no_tools(tmp_path):
     seen = []
 
