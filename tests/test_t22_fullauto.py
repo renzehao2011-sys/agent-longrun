@@ -272,7 +272,9 @@ def test_boundary_gap_blocks_auto_assume_decision():
                 category="boundary", key_node_ref="K1",
             ),),
         )
-    for category in ("state", "goal", "priority"):
+    for category in (
+            "state", "state_observation", "state_recovery",
+            "goal", "priority"):
         with pytest.raises(AutoDecisionError, match="不能自动处理"):
             validate_auto_decision(
                 raw, cycle_id="C1", stop_state="needs_clarification",
@@ -1027,3 +1029,19 @@ def test_t22_handoff_lists_pending_hitl_requests(tmp_path):
     assert "HITL 待处理/阻塞请求" in document.content
     assert outcome.request_id in document.content
     assert "status=pending" in document.content
+    assert "src/a.py" in document.content
+
+
+def test_t22_handoff_lists_open_review_queue(tmp_path):
+    store, saved = _seed(tmp_path)
+    driver = _driver(tmp_path, store)
+    item = driver.review_queue.add_blocked(
+        "T1", saved.revision, {"verdict": "NARROW"},
+        reason="needs human review")
+    document = MarkdownHandoffBuilder(tmp_path).build(
+        driver, cycle_id="T22-review-queue",
+        status="human_review_needed", reason="review blocked",
+        plan=saved)
+    assert "待处理 review_queue" in document.content
+    assert item.id in document.content
+    assert "needs human review" in document.content

@@ -96,7 +96,8 @@ AMBIGUITY_KINDS = (
 )
 CHOICES = ("auto", "independent_reviewer", "human")
 GAP_CATEGORIES = (
-    "requirement", "goal", "path", "state", "boundary",
+    "requirement", "goal", "path", "state", "state_observation",
+    "state_recovery", "boundary",
     "acceptance", "priority", "other", "unspecified",
 )
 CONDITION_BY_KIND = {

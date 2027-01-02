@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- 增强批次（2027-01-02，wip 分支）：T22 handoff 增加 open review_queue
+  与 HITL params 摘要；test basis 兼容 `test-result:PASS/FAIL <paths>`
+  和空白分隔 `tests:` 路径；StructuredGap 增加
+  `state_observation`/`state_recovery` 类别并纳入 T22 stop-only；同步
+  DECISION_GATE_PROTOCOL；新增测试，`./run.sh` 当前 **533 passed**。
 - 第二轮 postfix review 修复（2027-01-02，wip 分支）：`_write_pending_review`
   先按 id 去重以避免重复决策导致序列化 ValueError；不可逆 O4
   human_required 写 pending review 并加入 review_queue 以保留

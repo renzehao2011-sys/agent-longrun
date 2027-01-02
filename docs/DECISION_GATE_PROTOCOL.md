@@ -71,7 +71,9 @@ scope:      small / medium / large + 一句话 reason
 
 - 引用 requirement 的段落 hash 变化、answer 变 STALE：`invalidated`；
 - 引用代码/产物的 snapshot 变化：`weakened`；
-- 引用测试的结果变化或失败：`invalidated`；
+- 引用测试的结果变化或失败：`invalidated`；T15 当前识别已完成任务 evidence
+  的 `verify:PASS/FAIL` + `tests:`，以及 `test-result:PASS/FAIL <paths>`
+  （`sha256:` snapshot 仍表示测试文件哈希）；
 - 引用的前置 decision 被 overridden/stale：`invalidated`；
 - `checkable=false` 或无法解析引用：`unknown`。
 

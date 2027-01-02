@@ -520,3 +520,34 @@ def test_basis_recompute_observes_test_result_evidence(tmp_path):
     ))
     store.save(failed, actor="seed")
     assert driver.refresh_decision_basis() == (("D1", "invalidated"),)
+
+
+def test_basis_recompute_supports_test_result_lines(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_a.py").write_text(
+        "def test_ok():\n    assert True\n", encoding="utf-8")
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1",),
+        tasks=(Task(
+            "T1", status="done", done_when="D1",
+            evidence=("test-result:PASS tests/test_a.py",),
+        ),),
+    )
+    store = PlanStore(tmp_path)
+    store.save(plan, actor="seed")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    driver.decision_queue.add(_decision(
+        mode="batchable", impact="low",
+        confidence_basis=(
+            BasisRef("test", "tests/test_a.py", snapshot="pass"),),
+    ))
+    assert driver.refresh_decision_basis() == (("D1", "intact"),)
+    changed = replace(plan, tasks=(
+        replace(plan.tasks[0], evidence=(
+            "test-result:FAIL tests/test_a.py",)),
+    ))
+    store.save(changed, actor="seed")
+    assert driver.refresh_decision_basis() == (("D1", "invalidated"),)

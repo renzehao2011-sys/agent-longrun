@@ -71,7 +71,8 @@ ACTION_BY_STOP: dict[str, tuple[str, ...]] = {
     "review_failed": ("stop",),
 }
 GAP_STOP_ONLY: tuple[str, ...] = (
-    "boundary", "state", "goal", "priority",
+    "boundary", "state", "state_observation", "state_recovery",
+    "goal", "priority",
 )
 
 
@@ -460,6 +461,7 @@ class MarkdownHandoffBuilder:
                     f"status={record.get('status')} "
                     f"risk={record.get('risk')} "
                     f"kind={record.get('kind')} "
+                    f"params={_clip(json.dumps(record.get('params') or {}, ensure_ascii=False), 300)} "
                     f"reason={_clip(str(record.get('risk_reason', '')), 200)}")
             lines.append(
                 "- 人工可用 `t15_human.py hitl-list --root ...` 查看，"
@@ -489,6 +491,23 @@ class MarkdownHandoffBuilder:
                     f"- 最近审查：verdict={review.get('verdict')}；"
                     f"findings={len(review.get('findings') or [])}；"
                     f"summary={_clip(review.get('summary', ''), 500)}")
+        queue = getattr(driver, "review_queue", None)
+        try:
+            open_items = queue.open_items() if queue is not None else ()
+        except Exception:
+            open_items = ()
+        if open_items:
+            lines.append(f"- 待处理 review_queue（{len(open_items)}）：")
+            for item in open_items[:8]:
+                lines.append(
+                    f"  - `{item.id}` kind={item.kind} "
+                    f"task={item.task_id} plan_revision={item.plan_revision} "
+                    f"reason={_clip(item.reason, 200)}")
+            lines.append(
+                "- 人工可用 `t15_human.py list --root ...` 查看，"
+                "`accept-review --root ... --id ...` 恢复。")
+        else:
+            lines.append("- 待处理 review_queue：（无）")
         lines.append("")
         return lines
 

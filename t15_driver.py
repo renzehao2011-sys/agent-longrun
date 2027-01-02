@@ -487,20 +487,35 @@ class T15Driver:
             for task in reversed(getattr(plan, "tasks", ())):
                 tests_evidence: list[str] = []
                 verify_lines: list[str] = []
+                result_evidence: dict[str, str] = {}
                 for line in task.evidence:
                     text = str(line)
                     if text.startswith("tests:"):
                         tests_evidence.extend(
                             part.strip()
-                            for part in text[len("tests:"):].split(",")
+                            for part in re.split(
+                                r"[,\s]+", text[len("tests:"):])
                             if part.strip())
+                    if text.startswith("test-result:"):
+                        rest = text[len("test-result:"):].strip()
+                        parts = rest.split(None, 1)
+                        if (len(parts) == 2
+                                and parts[0] in ("PASS", "FAIL")):
+                            for part in re.split(r"[,\s]+", parts[1]):
+                                if part.strip():
+                                    result_evidence[part.strip()] = parts[0]
                     if text.startswith("verify:"):
                         verify_lines.append(text)
                 matched = (
                     test_path in tests_evidence
+                    or test_path in result_evidence
                     or test_path in str(getattr(task, "verify", "")))
                 if not matched:
                     continue
+                if test_path in result_evidence:
+                    return (
+                        "intact" if result_evidence[test_path] == "PASS"
+                        else "invalidated")
                 if any(line.startswith("verify:PASS")
                        for line in verify_lines):
                     return "intact"

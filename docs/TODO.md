@@ -902,6 +902,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   用户确认。
 
 <!-- handoff
+step: enhancement-batches-2027-01-02
+progress: 按用户要求批量做可增强项，三批：(1) T22 handoff 状态段增加 open review_queue 列表（id/kind/task/plan_revision/reason + t15_human list/accept-review 提示）与 HITL 请求 params 摘要（脱敏/截断）；(2) test basis 兼容 test-result:PASS/FAIL <paths> evidence 与空白分隔 tests: 路径；(3) StructuredGap 类别增加 state_observation/state_recovery，T22 GAP_STOP_ONLY 扩展并补测试。同步 DECISION_GATE_PROTOCOL；./run.sh 533 passed（无真实模型）。
+decision: 增强项保持保守：review_queue/HITL 只展示不改恢复语义；test-result 只是 evidence 兼容；state_observation/state_recovery gap 仍只能 stop；不新增自动审批或默认阈值。
+why: 让 T22 交接更完整地展示人工待处理项，扩展 basis 测试证据格式，向已确认的观察缺口/恢复歧义拆分靠拢；均为非阻塞增强。
+pitfall: HITL params 摘要依赖 HitlStore 记录且可能含路径（已有脱敏）；test-result 是约定格式，旧证据仍 unknown；state 子类仍需 planner 实际填写才生效；真实模型未验收。
+constraint: 接入 main 前最终确认 review；不确认不合并/不移动 tag；不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
+
+<!-- handoff
 step: premerge-review-followups-2027-01-02
 progress: 第二轮只读 postfix review 未发现阻塞合并问题，修复其 5 个非阻塞发现：(1) _write_pending_review 对 StepOutcome.decisions 先按 id 去重，避免同内容重复 id 在 Review pending 序列化时 ValueError；(2) 不可逆 O4 human_required 时写 pending review 并 add_blocked 到 review_queue，便于人工 accept_review 恢复；(3) _add_planner_decisions 对已有 id 的不同内容不再静默覆盖，记录 decision.proposed_conflict 并保留原决策；(4) 补 Worker content_sha256/重复决策 pending review/planner 冲突测试；(5) 文档澄清执行前 content_sha256 与 shadow content_hash 参数不同。./run.sh 531 passed（无真实模型）。
 decision: 第二轮 review 的发现均为非阻塞，但为安全/审计一致性全部修复；planner 重复 id 冲突只记录不覆盖（保存已发生，避免在重规划后抛异常）；不可逆 O4 人工要求补 pending review 以保留恢复路径；不改变既有默认或 T22 stop-only。
@@ -1439,7 +1448,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**531 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**533 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1639,7 +1648,9 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `verify:PASS/FAIL` + `tests:` evidence，PASS→intact、FAIL→invalidated、
   缺失→unknown；`sha256:` snapshot 仍按测试文件哈希（变化→weakened）；
   新增 test basis 测试；`./run.sh` → **505 passed**。**仍缺**：test 语义
-  依赖任务 evidence 约定，旧/外部证据仍可能 unknown。**补（pre-merge
+  依赖任务 evidence 约定，旧/外部证据仍可能 unknown。**补**：test basis
+  兼容 `test-result:PASS/FAIL <paths>` evidence 与空白分隔的 `tests:` 路径；
+  新增测试；`./run.sh` → **533 passed**。**补（pre-merge
   review）**：执行器产出的 decision id 与已有决策内容冲突时 fail-closed
   返回 failed（不冒泡 ValueError、不标 done）；同内容重复幂等跳过；非法
   rework 归入 `E_BAD_DECISION`；新增测试。
@@ -1661,7 +1672,9 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   T22 交接的 open decisions 追加 gate 路由/`required_authority`/`safe_default`
   与 `subagent_view`，`resolve_decisions` 用 route guard 拒绝 route=human；
   `./run.sh` → **475 passed**。**仍缺**：未接入 driver 通用停点路由/HITL/O4，
-  真实边界授权门与异常恢复事件仍待 `PLAN-GATE-2`/后续项。
+  真实边界授权门与异常恢复事件仍待 `PLAN-GATE-2`/后续项。**补**：
+  `StructuredGap` 类别增加 state_observation/state_recovery，T22
+  GAP_STOP_ONLY 同步包含两者；补测试。
 - `PLAN-GATE-2`（部分完成）：当存在 `reversibility=irreversible` 的开放
   决策时，driver 在保存任务完成前运行 `irreversible` 层全量门禁
   （runtime log `source=driver.irreversible`）；失败返回 `gate_failed`
@@ -1710,6 +1723,9 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `human_required=true` 转 `human_review_needed`；`Worker` 的 file.write
   授权参数增加 `content_sha256`，批准绑定写入内容；同步
   T22_HITL/T22_FULLAUTO 文档；新增测试；`./run.sh` → **529 passed**。
+  **补**：T22 handoff 增加 open review_queue 列表与 HITL params 摘要
+  （path/command/content_sha256 等，经现有脱敏/截断）；补测试；
+  `./run.sh` → **533 passed**。
 - `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
   prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给
   compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；
