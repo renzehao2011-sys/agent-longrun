@@ -42,6 +42,7 @@ from decision_gate import (
     DecisionQueue,
     DecisionRecord,
     compute_basis_status,
+    decision_content_key,
 )
 from decision_rework import apply_decision_rework, apply_requirement_rework
 from decision_store import DecisionStore
@@ -390,6 +391,22 @@ class T15Driver:
                 en=f"Planner repeated existing decisions; skipped: {skipped}.",
             )
         return tuple(added)
+
+    def _merge_outcome_decisions(self, decisions):
+        existing = {
+            record.id: record for record in self.decision_queue.records}
+        seen: dict[str, DecisionRecord] = {}
+        new: list[DecisionRecord] = []
+        for decision in decisions or ():
+            previous = existing.get(decision.id) or seen.get(decision.id)
+            if previous is not None:
+                if (decision_content_key(previous)
+                        != decision_content_key(decision)):
+                    return (), f"decision id conflict: {decision.id}"
+                continue
+            seen[decision.id] = decision
+            new.append(decision)
+        return tuple(new), ""
 
     def _observe_basis_ref(self, ref, plan: Plan) -> str:
         if not ref.checkable:
@@ -1751,6 +1768,24 @@ class T15Driver:
                 "gate_failed", plan, task.id, gate=gate,
                 reason="step gate failed",
             )
+        new_decisions, decision_conflict = self._merge_outcome_decisions(
+            outcome.decisions)
+        if decision_conflict:
+            self.operation_log.record(
+                "decision.conflict",
+                zh=(
+                    f"执行器产出的决策 id 与已有决策内容冲突："
+                    f"{decision_conflict}。"),
+                en=(
+                    "Executor-produced decision id conflicts with an "
+                    f"existing decision: {decision_conflict}."),
+                rollback_zh=self._rollback_hint(plan.revision)[0],
+                rollback_en=self._rollback_hint(plan.revision)[1],
+            )
+            return StepRecord(
+                "failed", plan, task.id, gate=gate,
+                reason=decision_conflict,
+            )
         tasks = tuple(
             replace(item, status="done",
                     evidence=(*item.evidence, *outcome.evidence))
@@ -2051,7 +2086,7 @@ class T15Driver:
                 )
                 existing = {
                     record.id for record in self.decision_queue.records}
-                for decision in outcome.decisions:
+                for decision in new_decisions:
                     if decision.id not in existing:
                         self.decision_queue.add(decision)
                         existing.add(decision.id)
@@ -2135,6 +2170,13 @@ class T15Driver:
                             "irreversible review verdict: "
                             f"{review.report.get('verdict')}"),
                     )
+                if review.report.get("human_required"):
+                    return StepRecord(
+                        "human_review_needed", plan, task.id,
+                        gate=irreversible_gate,
+                        review=review.report,
+                        reason="irreversible review human_required",
+                    )
         saved = self.store.save(
             updated, actor="driver",
             note=outcome.note or f"completed {task.id}",
@@ -2149,7 +2191,7 @@ class T15Driver:
         decision_answers = None
         self.decision_steps += 1
         self.decision_artifacts.update(outcome.changed_paths)
-        for decision in outcome.decisions:
+        for decision in new_decisions:
             self.decision_queue.add(decision)
         self._persist_decisions()
         trigger = self.decision_queue.trigger(

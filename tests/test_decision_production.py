@@ -230,6 +230,30 @@ def test_irreversible_decision_gets_o4_review_before_human_stop(tmp_path):
     )
 
 
+def test_irreversible_o4_human_required_stops_for_human(tmp_path):
+    store = PlanStore(tmp_path)
+
+    def reviewer(request):
+        report = _review_report(request)
+        if request.layer == "irreversible":
+            report["human_required"] = True
+        return report
+
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        reviewer=reviewer,
+    )
+    assert _prepare(
+        driver,
+        _draft(_decision(reversibility="irreversible")),
+    ).status == "ready"
+    record = driver.run_step()
+    assert record.status == "human_review_needed"
+    assert record.reason == "irreversible review human_required"
+    assert store.load().tasks[0].status != "done"
+
+
 def test_executor_produced_decision_enters_driver_queue(tmp_path):
     (tmp_path / "src").mkdir()
     (tmp_path / "tests").mkdir()
@@ -283,6 +307,39 @@ def test_executor_produced_decision_enters_driver_queue(tmp_path):
     assert [item.id for item in driver.decision_queue.records] == ["D1"]
     assert (tmp_path / "src" / "a.py").read_text(
         encoding="utf-8") == "def f():\n    return 2\n"
+
+
+def test_executor_duplicate_decision_id_same_content_is_idempotent(tmp_path):
+    store = PlanStore(tmp_path)
+    decision = _decision(mode="batchable", impact="low")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), decisions=(decision,)),
+    )
+    assert _prepare(driver, _draft(decision=decision)).status == "ready"
+    record = driver.run_step()
+    assert record.status == "ok"
+    assert [item.id for item in driver.decision_queue.records] == ["D1"]
+
+
+def test_executor_conflicting_duplicate_decision_is_fail_closed(tmp_path):
+    store = PlanStore(tmp_path)
+    decision = _decision(mode="batchable", impact="low")
+    conflict = _decision(
+        title="不同的路径", mode="batchable", impact="low")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), decisions=(conflict,)),
+    )
+    assert _prepare(driver, _draft(decision=decision)).status == "ready"
+    record = driver.run_step()
+    assert record.status == "failed"
+    assert "conflict" in record.reason
+    assert [item.title for item in driver.decision_queue.records] == [
+        decision.title]
+    assert store.load().tasks[0].status != "done"
 
 
 def test_irreversible_decision_is_critical_without_batch_wait():

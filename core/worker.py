@@ -222,9 +222,15 @@ class Worker:
         rel = self.rel(path)
         if not any(fnmatch.fnmatch(rel, pattern) for pattern in self.writable_patterns):
             raise PermissionError(f"{rel} 不在可写范围")
-        if self.authorize is not None:
-            self.authorize("file.write", {"path": rel})
         return rel
+
+    def _authorize_write(self, rel: str, text: str) -> None:
+        if self.authorize is not None:
+            self.authorize("file.write", {
+                "path": rel,
+                "content_sha256": hashlib.sha256(
+                    text.encode("utf-8")).hexdigest(),
+            })
 
     # ── observe ─────────────────────────────────────────────────
 
@@ -290,6 +296,7 @@ class Worker:
         ))
         changed = new_text != old
         if changed:
+            self._authorize_write(rel, new_text)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(new_text, encoding="utf-8")
         return {
@@ -351,6 +358,7 @@ class Worker:
             raise ValueError(f"{name} 的签名被改了，但这次只该换 docstring")
         changed = text != old
         if changed:
+            self._authorize_write(rel, text)
             path.write_text(text, encoding="utf-8")
         diff = "".join(difflib.unified_diff(
             old.splitlines(True), text.splitlines(True),
@@ -418,6 +426,7 @@ class Worker:
                 raise ValueError(f"{name} 改完不是合法 Python：{exc.msg}") from exc
             changed = text != old
             if changed:
+                self._authorize_write(rel, text)
                 path.write_text(text, encoding="utf-8")
             diff = "".join(difflib.unified_diff(
                 old.splitlines(True), text.splitlines(True),
@@ -453,6 +462,7 @@ class Worker:
                 old.splitlines(True), text.splitlines(True),
                 fromfile=f"a/{rel}", tofile=f"b/{rel}",
             ))
+            self._authorize_write(rel, text)
             path.write_text(text, encoding="utf-8")
             return {
                 "applied": True,
@@ -489,6 +499,7 @@ class Worker:
         text = "".join(lines[:start]) + insert + "".join(lines[end:])
         changed = text != old
         if changed:
+            self._authorize_write(rel, text)
             path.write_text(text, encoding="utf-8")
         diff = "".join(difflib.unified_diff(
             old.splitlines(True), text.splitlines(True),
@@ -534,6 +545,7 @@ class Worker:
             text = yaml.safe_dump(data, allow_unicode=True, sort_keys=False)
         changed = text != old
         if changed:
+            self._authorize_write(rel, text)
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
         return {

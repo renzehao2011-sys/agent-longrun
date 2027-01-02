@@ -288,6 +288,26 @@ def decision_from_dict(raw: Mapping) -> DecisionRecord:
     return _record_from_dict(raw)
 
 
+def decision_content_key(record: DecisionRecord) -> tuple:
+    """Conflict key for a repeated decision id (ignores lifecycle fields)."""
+    return (
+        record.id,
+        record.title,
+        record.question,
+        record.options,
+        record.recommendation,
+        record.confidence,
+        record.confidence_basis,
+        record.confidence_summary,
+        record.impact,
+        record.reversibility,
+        record.affected,
+        record.assumption,
+        record.mode,
+        record.rework,
+    )
+
+
 def compute_basis_status(
     basis: tuple[BasisRef, ...],
     observations: dict[str, str],

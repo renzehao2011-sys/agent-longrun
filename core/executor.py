@@ -356,7 +356,7 @@ def make_step_executor(
                     continue
                 seen_decisions[record.id] = record
                 decisions.append(record)
-        except (KeyError, TypeError, ValueError) as exc:
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
             decision_error = f"E_BAD_DECISION {exc}"
             ok = False
             note += " " + decision_error

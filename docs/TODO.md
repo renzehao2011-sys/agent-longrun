@@ -902,6 +902,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   用户确认。
 
 <!-- handoff
+step: premerge-review-fixes-2027-01-02
+progress: 独立只读 pre-merge review 发现 1 个阻塞问题与 3 个非阻塞问题，全部修复：(1) 阻塞——executor 产出的 DecisionRecord 与已有 id 重复时原来是 save 后 decision_queue.add 抛 ValueError；现 driver 在 save 前用 decision_content_key 检查，同内容幂等跳过、不同内容 fail-closed 返回 failed，不标 done，不冒泡；(2) 非法 decision.rework 原会触发未捕获 AttributeError；core.executor 现在把 AttributeError 纳入 E_BAD_DECISION；(3) 不可逆 O4 human_required=true 现转 human_review_needed，不保存任务；(4) Worker file.write 授权参数加入 content_sha256，HITL 批准绑定写入内容；docs/T22_HITL/T22_FULLAUTO 同步为当前执行前授权实现。新增测试，./run.sh 529 passed（无真实模型）。
+decision: 执行器重复 decision id 只有在核心内容完全一致时才视为幂等；内容不一致必须在任务保存前阻断并保持 task 非 done；不可逆 O4 的人工要求优先于任务保存；HITL 写操作批准按 path+content_sha256 精确绑定，不能复用旧内容批准；文档以当前实现为准。
+why: 修复合并前 review 的阻塞问题，防止重复决策 id 导致任务已 done 但 run_step 异常；同时补齐非法 rework、不可逆 O4 人工要求和写内容审批绑定的安全边界。
+pitfall: 同内容幂等比较忽略 lifecycle 字段（status/basis_status/batch_id 等）；不同内容重复 id 需模型改用新 id；HITL 内容 hash 只绑定写入文本，不覆盖 T22 自身对 REQUIREMENTS/plan 的直接写入；未做真实模型验收；独立 review 仍建议未来再审查其他历史代码。
+constraint: 用户要求接入 main 前必须先整体 review wip 分支并记录；本次 pre-merge review 已做，但接入前如再有新提交应重新确认；不 review 不合并/不移动 tag；不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
+
+<!-- handoff
 step: planning-p2-batch-t22-hitl-docs-2027-01-02
 progress: 批量收尾三类动作：(1) T22 handoff 的现状段增加当前 HITL pending/blocked 请求列表（id/status/risk/kind/reason + hitl-list/approve/resume 提示），新增测试；(2) 同步 docs/AMBIGUITY_DECISION_MAP.md（executor 决策生产、8 个 T22 stop、HITL 执行前/审批模式、O4 human_required、REL-GATE-1 已实现）与 docs/T22_FULLAUTO.md（8 stop 表、human_review_needed/review_blocked/review_failed 仅 stop）；(3) tests/test_release_gate.py 模板测试改用绝对路径读取；./run.sh 524 passed（无真实模型）。
 decision: HITL pending 信息进入 T22 handoff 只读展示，不自动批准/不改变 stop-only；文档以当前代码为准同步；测试路径不依赖 pytest 当前工作目录；不新增默认行为。
@@ -1421,7 +1430,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**524 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**529 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1621,7 +1630,10 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `verify:PASS/FAIL` + `tests:` evidence，PASS→intact、FAIL→invalidated、
   缺失→unknown；`sha256:` snapshot 仍按测试文件哈希（变化→weakened）；
   新增 test basis 测试；`./run.sh` → **505 passed**。**仍缺**：test 语义
-  依赖任务 evidence 约定，旧/外部证据仍可能 unknown。
+  依赖任务 evidence 约定，旧/外部证据仍可能 unknown。**补（pre-merge
+  review）**：执行器产出的 decision id 与已有决策内容冲突时 fail-closed
+  返回 failed（不冒泡 ValueError、不标 done）；同内容重复幂等跳过；非法
+  rework 归入 `E_BAD_DECISION`；新增测试。
 - **歧义元定义确认（2027-01-02）**：新增
   [AMBIGUITY_META_DEFINITION.md](./AMBIGUITY_META_DEFINITION.md)，确认统一
   元定义与三个拆分——跨边界操作独立为授权/边界门、缺事实走澄清/观察、
@@ -1685,7 +1697,10 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   提示）；同步 AMBIGUITY_DECISION_MAP/T22_FULLAUTO 到 8 stop/HITL 模式/
   executor decisions/release gate 已实现；release_gate 模板测试改用
   绝对路径；`./run.sh` → **524 passed**。**仍缺**：更多 O4/HITL 跨停点
-  自动动作、真实模型验收。
+  自动动作、真实模型验收。**补（pre-merge review）**：不可逆 O4 报告
+  `human_required=true` 转 `human_review_needed`；`Worker` 的 file.write
+  授权参数增加 `content_sha256`，批准绑定写入内容；同步
+  T22_HITL/T22_FULLAUTO 文档；新增测试；`./run.sh` → **529 passed**。
 - `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
   prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给
   compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；

@@ -137,8 +137,8 @@ recommendation/basis/impact/reversibility/mode/affected/rework 列入决策点�
 
 ## 本轮明确不做
 
-- 不把 `HitlGate.require()` 接到执行前 mutation 边界（操作级审批仍是影子/
-  独立内核）；
+- T22 不自动批准 HITL；执行前 `require()` 由 runtime/executor 的
+  authorize 负责，待审批停点 `human_review_needed` 在 T22 中仅 stop；
 - 不做真实并行子 agent / T10 持久台账；
 - 不自动修改测试文件、不调用外部工具、不联网搜索；
 - 不做跨 run 长期授权；自动审批只在单次 cycle 中记录来源；

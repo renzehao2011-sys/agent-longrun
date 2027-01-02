@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- 合并前 review 修复（2027-01-02，wip 分支）：executor 产出重复 decision
+  id 冲突在保存前 fail-closed，同内容幂等跳过；非法 rework 归入
+  E_BAD_DECISION；不可逆 O4 human_required 转 human_review_needed；
+  Worker file.write 授权参数加入 content_sha256 绑定审批内容；同步
+  T22_HITL/T22_FULLAUTO 文档；新增测试，`./run.sh` 当前 **529 passed**。
 - 批量收尾 T22 handoff/文档/测试（2027-01-02，wip 分支）：T22 handoff
   增加当前 HITL pending/blocked 请求列表与 approve/resume 提示；同步
   AMBIGUITY_DECISION_MAP/T22_FULLAUTO 到当前 8 个 stop、HITL 审批模式、

@@ -216,6 +216,27 @@ def test_interactive_authorizer_denial_keeps_request_id(tmp_path):
         authorize("file.write", {"path": "src/a.py"})
 
 
+def test_write_approval_is_bound_to_content_hash(tmp_path):
+    store = HitlStore(tmp_path)
+    gate = HitlGate(
+        tmp_path, mode="ask", store=store,
+        run_id="content-hash", epoch="epoch-hash")
+    first = OperationRequest(
+        "file.write",
+        {"path": "src/a.py", "content_sha256": "hash-old"},
+        side_effect="local", reversible=True)
+    outcome = gate.require(first)
+    assert outcome.status == "pending"
+    store.approve(outcome.request_id, reason="checked old content")
+    second = OperationRequest(
+        "file.write",
+        {"path": "src/a.py", "content_sha256": "hash-new"},
+        side_effect="local", reversible=True)
+    next_outcome = gate.require(second)
+    assert next_outcome.status == "pending"
+    assert next_outcome.request_id != outcome.request_id
+
+
 def test_ask_mode_exact_one_time_authorization(tmp_path):
     store = HitlStore(tmp_path)
     gate = HitlGate(
