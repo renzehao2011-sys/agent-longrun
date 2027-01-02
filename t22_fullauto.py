@@ -349,6 +349,7 @@ class MarkdownHandoffBuilder:
             f"- 生成时间：{_now_iso()}",
             f"- 运行根目录：{root.resolve()}",
             f"- 停止状态：`{status}`",
+            f"- 停止类型：`{getattr(record, 'reason_type', '') or status}`",
             f"- 停止原因：{_clip(reason or '（无）', 1200)}",
             f"- 当前 plan revision：{plan.revision}",
             f"- 原 plan 绝对地址：{plan_path}",
@@ -1811,6 +1812,7 @@ class T22FullAuto:
         self._save_state(state)
         self._journal(state, cycle_id, "cycle.start", {
             "stop_state": status, "reason": _clip(reason, 800),
+            "reason_type": getattr(record, "reason_type", "") or status,
             "plan_revision": plan.revision,
         })
         document = self.handoff_builder.build(

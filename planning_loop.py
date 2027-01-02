@@ -20,6 +20,7 @@ import pathlib
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Sequence
 
+from ambiguity import planning_reason_type
 from plan_state import KeyNode, Task
 
 PLANNING_LOOP_VERSION = "t15-planning-v1"
@@ -69,6 +70,13 @@ class PlanningResult:
     plan: PlanDraft | None = None
     rounds: tuple[PlanningRound, ...] = field(default_factory=tuple)
     reason: str = ""
+    reason_type: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.reason_type:
+            object.__setattr__(
+                self, "reason_type",
+                planning_reason_type(self.status))
 
 
 def _ids(value: Any) -> tuple[str, ...]:
@@ -141,6 +149,7 @@ def run_initial_planning(
             return PlanningResult(
                 "blocked", None, tuple(rounds),
                 record.clarify_reason or "clarification failed",
+                reason_type="clarify_failed",
             )
 
         working_ir = dict(getattr(clarification, "ir", round_ir) or round_ir)
@@ -156,6 +165,7 @@ def run_initial_planning(
             return PlanningResult(
                 "blocked", None, tuple(rounds),
                 "planner must return PlanDraft",
+                reason_type="planner_invalid",
             )
         record = PlanningRound(
             round_no=record.round_no,
@@ -177,17 +187,20 @@ def run_initial_planning(
                 return PlanningResult(
                     "blocked", None, tuple(rounds),
                     f"gaps remain after {max_rounds} round(s)",
+                    reason_type="plan_gaps_remain",
                 )
             continue
         if not current_plan.strip():
             return PlanningResult(
                 "blocked", None, tuple(rounds),
                 "planner returned an empty plan",
+                reason_type="planner_empty_plan",
             )
         if not confirm(draft):
             return PlanningResult(
                 "rejected", draft, tuple(rounds),
                 "user did not confirm the long-range plan framework",
+                reason_type="plan_not_confirmed",
             )
         return PlanningResult("ready", draft, tuple(rounds))
 
@@ -195,4 +208,5 @@ def run_initial_planning(
     return PlanningResult(
         "blocked", None, tuple(rounds),
         f"gaps remain after {max_rounds} round(s)",
+        reason_type="plan_gaps_remain",
     )

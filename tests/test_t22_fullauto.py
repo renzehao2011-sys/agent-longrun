@@ -206,6 +206,7 @@ def test_handoff_has_required_sections_candidates_and_redaction(tmp_path):
     ):
         assert section in content
     assert str((tmp_path / "plan.md").resolve()) in content
+    assert "停止类型：" in content
     assert "选项 A" in content and "选项 B" in content and "选项 C" in content
     assert "不是强制菜单" in content
     assert "sk-SECRET1234567890" not in content

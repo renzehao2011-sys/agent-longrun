@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-AMBIG-1`（2027-01-02，wip 分支，未推送、未发布）：新增
+  `ambiguity.py` 与 `docs/AMBIGUITY_DECISION_MAP.md`，统一 A<n> 需求澄清、
+  短规划 gaps、D<n> DecisionRecord、T19 drift、T22 停止恢复、HITL、O4、
+  门禁/执行失败、预算/idle、protected 审批与发布门禁分类及同一 run_step
+  路由顺序；`StepRecord`/`ReplanOutcome`/`RunResult`/`PrepareOutcome`/
+  `PlanningResult` 增加稳定 `reason_type`（默认映射、可显式覆盖），
+  `PlanningResult` 具体分支使用 clarify_failed/planner_invalid/
+  plan_gaps_remain/planner_empty_plan/plan_not_confirmed；T22 交接与
+  cycle.start journal 记录 `reason_type`；新增 `tests/test_ambiguity_map.py`
+  3 条；`./run.sh` 当前 **460 passed**。
 - 规划 P2 `PLAN-NODE-4`（2027-01-02，wip 分支，未推送、未发布）：`ShortPlan`
   增加顶层 `key_node_id`（schema/prompt/解析）；中规划只能规划当前关键节点，
   顶层/任务绑定其他节点或 `done_when` 不属于当前节点会被

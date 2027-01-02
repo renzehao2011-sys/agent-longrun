@@ -24,6 +24,12 @@ from ask_queue import (
     mark_human_resolution,
     mark_resolution,
 )
+from ambiguity import (
+    prepare_reason_type,
+    replan_reason_type,
+    run_reason_type,
+    step_reason_type,
+)
 from checkpoint_review import (
     ReviewTriggerInput,
     review_triggers,
@@ -64,6 +70,13 @@ class PrepareOutcome:
     plan: Plan | None = None
     planning: PlanningResult | None = None
     reason: str = ""
+    reason_type: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.reason_type:
+            object.__setattr__(
+                self, "reason_type",
+                prepare_reason_type(self.status))
 
 
 @dataclass(frozen=True)
@@ -102,6 +115,12 @@ class StepRecord:
     review: Mapping[str, Any] | None = None
     decisions: Mapping[str, str] | None = None
     reason: str = ""
+    reason_type: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.reason_type:
+            object.__setattr__(
+                self, "reason_type", step_reason_type(self.status))
 
 
 @dataclass(frozen=True)
@@ -110,6 +129,12 @@ class RunResult:
     plan: Plan
     steps: tuple[StepRecord, ...] = ()
     reason: str = ""
+    reason_type: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.reason_type:
+            object.__setattr__(
+                self, "reason_type", run_reason_type(self.status))
 
 
 @dataclass(frozen=True)
@@ -141,6 +166,12 @@ class ReplanOutcome:
     plan: Plan
     gaps: tuple[str, ...] = ()
     reason: str = ""
+    reason_type: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.reason_type:
+            object.__setattr__(
+                self, "reason_type", replan_reason_type(self.status))
 
 
 @dataclass(frozen=True)

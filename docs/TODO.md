@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**457 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**460 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1490,9 +1490,16 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `K<n>: <title>`，prepare/replan/推进统一，`validate_plan` 校验其归属；
   补短规划跨关键节点推进、拒绝未来节点/未覆盖判据、拒绝未完成任务、解析
   `key_node_id` 测试。`./run.sh` → **457 passed**。
-- 仍未做（P2）：`PLAN-GATE-2` irreversible 层接线、`PLAN-AMBIG-1` 统一
-  歧义分类、`PLAN-ASK-1/2`、`PLAN-WINDOW-1/2`、`PLAN-DECISION-1`、
-  HITL 执行前接线。
+- `PLAN-AMBIG-1`：新增 `ambiguity.py` 与
+  [AMBIGUITY_DECISION_MAP.md](./AMBIGUITY_DECISION_MAP.md)，统一分类 A<n>
+  需求澄清、短规划 gaps、D<n> DecisionRecord、T19 drift、T22 停点恢复、
+  HITL R0–R3、O4 review、门禁/执行失败、预算/idle、protected 审批、发布门禁；
+  `StepRecord` / `ReplanOutcome` / `RunResult` / `PrepareOutcome` /
+  `PlanningResult` 增加稳定 `reason_type`，T22 交接与 journal 记录该字段；
+  新增 `tests/test_ambiguity_map.py` 3 条与 T22 交接断言；`./run.sh` →
+  **460 passed**。
+- 仍未做（P2）：`PLAN-GATE-2` irreversible 层接线、`PLAN-ASK-1/2`、
+  `PLAN-WINDOW-1/2`、`PLAN-DECISION-1`、HITL 执行前接线。
 
 ### 复核修正（按当前代码再核对）
 
@@ -1519,6 +1526,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-GATE-2 | PLAN-GATE-1、PLAN-AMBIG-1（后续 PLAN-DECISION-1） | irreversible 层与不可逆红线统一接线 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-ambig1-2027-01-02
+progress: 按用户要求继续 P2，完成 PLAN-AMBIG-1 的小步落地：新增 ambiguity.py（STEP/REPLAN/PLANNING/PREPARE/RUN 稳定 reason_type 映射与 helper）及 docs/AMBIGUITY_DECISION_MAP.md（A<n>、短规划 gaps、D<n>、T19、T22、HITL、O4、门禁/执行失败、预算/idle、protected 审批、REL-GATE-1 分类与同一 run_step 路由顺序）；给 StepRecord/ReplanOutcome/RunResult/PrepareOutcome/PlanningResult 增加 reason_type（默认映射，支持显式覆盖；PrepareOutcome 位置参数兼容）；PlanningResult 具体分支显式 clarify_failed/planner_invalid/plan_gaps_remain/planner_empty_plan/plan_not_confirmed；T22 交接/cycle.start journal 增加 reason_type（record 为 None 时 fallback status）；新增 tests/test_ambiguity_map.py 3 条并补 T22 handoff 断言；按用户要求已跑小测试（4 passed）和随后完整 ./run.sh（460 passed，无真实模型）。
+decision: AMBIG-1 先落“统一分类表 + 稳定 reason_type 字段”，不把文本 reason 当机器可路由依据；D<n> DecisionRecord 生产端仍留给 PLAN-DECISION-1，GATE-2 仍等真实不可逆事件来源；HITL R3/protected 审批/T22 不可自动越过的边界继续保留；发布门禁 REL-GATE-1 仍是独立发布流程，不混入运行期停止状态。
+why: 先给现有停止路径一个稳定索引，T22/O4/Decision/门禁/审批之间的边界可查、可测试，避免后续 DECISION-1/GATE-2 再造重复路由或不可达 trigger。
+pitfall: reason_type 目前主要按 status 映射，部分同类状态（如 gate_failed 的 step/key node）共享类型；T22 无 record 时用 status fallback；A<n>/D<n> 的结构化生产绑定（ASK-1/2、DECISION-1）尚未实现；分类表是约定与索引，不是运行时统一路由器；本次 T22 journal 新字段可能改变既有证据文本，但离线门禁通过。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；真实模型实验不进入离线门禁；后续 PLAN-DECISION-1 必须补真实生产端与 runtime 接线，GATE-2 不恢复无事件 trigger。
+-->
 
 <!-- handoff
 step: planning-p2-node4-midplanning-2027-01-02
