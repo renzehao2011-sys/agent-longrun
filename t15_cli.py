@@ -38,9 +38,19 @@ def _ask(question):
 def _confirm(draft, *, yes: bool) -> bool:
     print("\n=== 待确认的长程规划框架 ===")
     print("framework:", draft.framework or draft.plan)
-    print("key_nodes:", list(draft.key_nodes))
+    specs = tuple(getattr(draft, "key_node_specs", ()) or ())
+    if specs:
+        print("key_nodes:")
+        for node in specs:
+            print(f"- {node.id} [{node.status}] {node.title} "
+                  f"done_when={list(node.done_when)}")
+        print("current_key_node:", getattr(draft, "current_key_node", ""))
+    else:
+        print("key_nodes:", list(draft.key_nodes))
     for task in draft.tasks:
-        print(f"- {task.id}: {task.title} (verify={task.verify}, done_when={task.done_when})")
+        print(
+            f"- {task.id}: {task.title} (verify={task.verify}, "
+            f"done_when={task.done_when}, key_node={task.key_node_id})")
     if yes:
         return True
     try:

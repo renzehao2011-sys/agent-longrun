@@ -1288,7 +1288,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**435 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**448 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1386,7 +1386,9 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 > 用户要求复核：初始提问→关键节点/验收划分、滑动窗口与“下一关键节点”的
 > 中规划、关键节点 O4 审查与全量门禁、step 轻量门禁、提问机制与歧义节点
-> 划分。本轮**只记录发现与待做，不改实现/默认**。
+> 划分。设计记录见 [KEY_NODE_PLANNING.md](./KEY_NODE_PLANNING.md)。
+> **2027-01-02 P0 已实现**：`OBS-RUNTIME-LOG`、`PLAN-NODE-1`、`PLAN-NODE-2`；
+> 其余待做项仍按依赖优先级排列。
 
 | ID | 待做 | 现状/问题 | 验收建议 |
 |---|---|---|---|
@@ -1403,6 +1405,25 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | **PLAN-DECISION-1** | O6 决策机制生产接线 | `DecisionRecord` 只有测试/acceptance 注入，`core.executor`/planner 不产出；`t15_runtime`/CLI 未暴露 `decision_reviewer`、`decision_batch_size`、`decision_step_limit`/`decision_artifact_limit`；`compute_basis_status` 未接 driver；`Task` 无 `assumes` 字段，假设依赖不可追溯。 | DecisionRecord 生产端（executor/planner）与 runtime/CLI 配置接线；按协议重算 basis、记录 assumes/受影响任务；端到端测试“批量/关键决策→人工或独立审查→改选 rework”；保持默认保守。 |
 | **PLAN-AMBIG-1** | 歧义/决策节点分类与优先级文档 | A<n> 需求澄清、规划 gap、D<n> DecisionRecord、T19 WARN/REVISE/HUMAN、T22 stop 状态、HITL R0–R3、O4 review queue/review_failed、gate_failed/failed、protected approval 等边界分散；没有一张统一的“谁产生、何时问/记录/停机、谁审批、如何落盘”的分类与优先级表；存在 overlap（如 needs_clarification 子类、irreversible 同时在 DecisionRecord 与 HITL）。 | 增加歧义/决策分类与优先级表 + type/reason 字段；明确 A/D/T19/T22/HITL/O4 的边界与相互引用；各停止状态带稳定 reason type；补协议/测试，避免重复路由。 |
 | **OBS-RUNTIME-LOG** | 运行时统一日志：每次审查/门禁/本轮产物 | 审查结果分散在 `reviews/*.json`（仅 O4 审查点）、`t22_auto/reviews/`；HITL 在 `hitl/`；driver 的 step 门禁结果只在内存 `StepRecord`，无 reviewer/review 失败/step 门禁失败时退出码与输出尾部丢失；`source.history` 与 `run.receipt.json` 是分散/派生汇总，没有按轮次的产物新增/修改/删除结构化清单；`review_mode=every_step` 还会重复跑一次同层门禁。 | 默认开启 append-only JSONL（如 `runtime.events.jsonl`）：按 `run_id/round/plan_revision/task_id` 记录 `gate.run`（layer/command/exit/耗时/输出尾部/隔离/commit）、`review.run`（reviewer session/identity/verdict/findings 引用/归档路径）、`artifact.delta`（新增/修改/删除+hash+source.history/patch 引用）、成本/停止事件；限制大小、脱敏、只引用大产物；保留现有文件兼容，`run_summary`/receipt 可读取。 |
+
+**P0 已实现（2027-01-02）**
+
+- `OBS-RUNTIME-LOG`：新增 `runtime_log.py` 与默认开启的
+  `runtime.events.jsonl`；`T15Driver` 记录 `round.start`/`artifact.delta`，
+  driver step 与 O4 审查分别记录 `gate.run`/`review.run`，T22 独立 reviewer
+  交叉记录 `review.run`；脱敏/限长/引用 `source.history` 与 `reviews/`；
+  `run_summary` 与 `run.receipt.json` 增加 `runtime_log` 统计。
+- `PLAN-NODE-1/2`：`plan_state` 增加 `KeyNode`、`Plan.key_nodes`、
+  `Plan.current_key_node`、`Task.key_node_id`；front matter 持久化并校验
+  覆盖/绑定/状态，`key_nodes` 进入 protected fields；initial planner 支持
+  结构化 key_nodes（旧字符串列表保留显示兼容），short planner prompt 带
+  关键节点信息，`replan` 将新任务绑定到关键节点，T22 交接展示关键节点，
+  CLI 确认展示 key node→done_when→task 映射。
+- 测试：`tests/test_runtime_log.py` 4 条、`tests/test_key_nodes.py` 8 条、
+  T22 交叉日志 1 条；离线门禁 **448 passed**（无真实模型）。
+- 仍未做：关键节点完成触发全量门禁+O4（`PLAN-NODE-3`）、step 门禁分层/
+  去重（`PLAN-GATE-1`）、关键节点中规划推进（`PLAN-NODE-4`）、明确
+  `PLAN-ASK-*`/`PLAN-WINDOW-*`/`PLAN-DECISION-1`。
 
 ### 复核修正（按当前代码再核对）
 
@@ -1429,6 +1450,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-GATE-2 | PLAN-GATE-1、PLAN-AMBIG-1（后续 PLAN-DECISION-1） | irreversible 层与不可逆红线统一接线 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p0-key-nodes-runtime-log-2027-01-02
+progress: 按用户确认开始 P0 实现：新增 runtime_log.py（append-only runtime.events.jsonl，runtime-log-v1；记录 round.start/artifact.delta/gate.run/review.run；脱敏/限长/引用 source.history 与 reviews；fail-soft），T15Driver 默认开启并记录 executor 产物新增/修改/删除+sha256、driver step 与 O4 gate/review（checkpoint_review observer），T22 独立 reviewer 交叉写 review.run，run_summary/run.receipt 增加 runtime_log 统计；plan_state 新增 KeyNode/Plan.key_nodes/current_key_node/Task.key_node_id 并校验覆盖/绑定/状态，key_nodes 进入 protected fields；planner_adapter 支持结构化 key_nodes（旧字符串列表兼容显示）、task.key_node_id、current_key_node 校验；planning_loop PlanDraft 增加 key_node_specs/current_key_node；T15Driver._plan_from_draft 持久化并绑定，short planner prompt 展示关键节点，replan 绑定 short tasks，T15 确认界面与 T22 交接展示关键节点；新增 docs/KEY_NODE_PLANNING.md、tests/test_runtime_log.py 4 条、tests/test_key_nodes.py 8 条、T22 交叉日志 1 条；离线门禁 448 passed（无真实模型）。
+decision: P0 只做用户确认的关键节点模型/验收映射持久化与运行时统一日志，不做关键节点完成触发全量门禁/O4（PLAN-NODE-3）、step 门禁分层与去重（PLAN-GATE-1）、完整中规划推进（PLAN-NODE-4）；旧 plan 没有 key_nodes 时按空值兼容，旧字符串 key_nodes 只保留展示不自动生成持久化节点；运行时日志默认开启但 fail-soft，记录引用不复制大产物；O4/T22/step 门禁全部进入统一日志（every_step 的重复 gate 如实记录两次，待 GATE-1 处理）。
+why: 关键节点持久化与验收映射是长程规划/中规划统一的底座；运行时日志让每轮产物、门禁和子 agent 审查可核查并暴露现有重复门禁；保持旧夹具与 accepted A/B/C 兼容，避免在 P0 就改变执行/审查语义。
+pitfall: 旧字符串 key_nodes 与旧 PlanDraft 不会生成持久化节点，只有新结构化 planner 输出生效；key_nodes 受 PlanStore 审批保护，后续关键节点状态推进需要走 approval；short replan 绑定只按 current/done_when 唯一匹配，尚未实现关键节点切换/全量门禁；every_step 仍重复跑同层 gate；runtime.events.jsonl 默认会多一个运行产物文件；没有真实模型验证，也无法证明所有下游工具都消费 runtime_log。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；后续 P1 必须补协议/测试/受控证据，不恢复 R6/R7 已删除的不可达 trigger。
+-->
 
 <!-- handoff
 step: planning-module-review-prioritized-2027-01-02

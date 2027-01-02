@@ -32,6 +32,7 @@ from independent_reviewer import make_independent_reviewer
 from t22_fullauto import FullAutoConfig, T22FullAuto
 from t22_reviewer import make_independent_auto_reviewer
 from t15_driver import T15Driver
+from runtime_log import RuntimeLog
 
 QUESTIONER_MAX_ATTEMPTS = 4
 
@@ -212,6 +213,8 @@ def build_t15_runtime(
             run_id=getattr(ledger, "run_id", run_id),
             unattended=headless)
     full_auto_controller = None
+    runtime_log = RuntimeLog(
+        root_path, run_id=getattr(ledger, "run_id", run_id))
     auto_config = full_auto_config or FullAutoConfig(enabled=bool(full_auto))
     if full_auto and not auto_config.enabled:
         raise ValueError(
@@ -230,7 +233,8 @@ def build_t15_runtime(
             root_path, PlanStore(root_path), config=auto_config,
             reviewer=reviewer_fn,
             run_id=getattr(ledger, "run_id", run_id),
-            cost_context=context)
+            cost_context=context,
+            runtime_log=runtime_log)
     driver = T15Driver(
         root_path, PlanStore(root_path), manifest, executor,
         reviewer=reviewer, short_planner=short, headless=headless,
@@ -238,6 +242,7 @@ def build_t15_runtime(
         cost_context=context,
         hitl_shadow=shadow_gate,
         full_auto=full_auto_controller,
+        runtime_log=runtime_log,
     )
     if allow_paths:
         driver.store.append_event(

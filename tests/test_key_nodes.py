@@ -1,0 +1,240 @@
+"""PLAN-NODE-1/2: key-node persistence, acceptance mapping and binding."""
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+
+import pytest
+
+from gate_adapter import GateManifest
+from plan_state import (
+    ApprovalRequired,
+    KeyNode,
+    Plan,
+    PlanStore,
+    PlanValidationError,
+    Task,
+    parse_plan,
+    render_plan,
+    validate_plan,
+)
+from planner_adapter import PlannerOutputError, parse_initial_plan
+from planning_loop import PlanDraft
+from t15_driver import ShortPlan, StepOutcome, T15Driver
+
+
+@dataclass
+class _Clarify:
+    ok: bool = True
+    ir: dict = field(default_factory=lambda: {"ambiguity": []})
+    reason: str = ""
+    asked: tuple = ()
+    reused: tuple = ()
+    assumed: tuple = ()
+    missing: tuple = ()
+
+
+def _plan(**over) -> Plan:
+    data = dict(
+        plan_id="P1", goal="g", done_when=("D1", "D2"),
+        budget={"rounds": 3}, now="",
+        tasks=(
+            Task("T1", title="t1", status="pending",
+                 verify="pytest -q", done_when="D1",
+                 key_node_id="K1"),
+            Task("T2", title="t2", status="pending",
+                 verify="pytest -q", done_when="D2",
+                 key_node_id="K2"),
+        ),
+        key_nodes=(
+            KeyNode("K1", title="node one", done_when=("D1",),
+                    status="active"),
+            KeyNode("K2", title="node two", done_when=("D2",)),
+        ),
+        current_key_node="K1",
+    )
+    data.update(over)
+    return Plan(**data)
+
+
+def test_key_nodes_roundtrip_and_render(tmp_path):
+    store = PlanStore(tmp_path)
+    saved = store.save(_plan(), actor="seed")
+    text = (tmp_path / "plan.md").read_text(encoding="utf-8")
+    assert "key_nodes:" in text and "current_key_node: K1" in text
+    assert "## Key Nodes" in text and "node two" in text
+    assert "key_node_id" in text
+    loaded = store.load()
+    assert loaded == saved
+    assert loaded.key_nodes[0].done_when == ("D1",)
+    assert loaded.tasks[1].key_node_id == "K2"
+
+
+def test_key_node_validation_rejects_bad_mapping():
+    validate_plan(_plan())
+    cases = [
+        ({"key_nodes": (KeyNode("K1", title="x", status="active"),)},
+         "至少需要一条"),
+        ({"key_nodes": (KeyNode("K1", title="x", done_when=("D9",),
+                                status="active"),)},
+         "不在 plan.done_when"),
+        ({"key_nodes": (KeyNode("K1", title="x", done_when=("D1",),
+                                status="active"),)},
+         "没有覆盖"),
+        ({"current_key_node": "K9"}, "current_key_node"),
+        ({"current_key_node": ""}, "current_key_node"),
+        ({"tasks": (Task("T1", done_when="D1"),)}, "key_node_id"),
+        ({"tasks": (Task("T1", done_when="D1", key_node_id="K2"),)},
+         "不属于关键节点"),
+        ({"key_nodes": (), "current_key_node": "K1"}, "key_nodes"),
+    ]
+    for overrides, match in cases:
+        with pytest.raises(PlanValidationError, match=match):
+            validate_plan(_plan(**overrides))
+
+
+def test_key_nodes_are_protected_by_plan_approval(tmp_path):
+    store = PlanStore(tmp_path)
+    store.save(_plan(), actor="seed")
+    changed = _plan(key_nodes=(
+        KeyNode("K1", title="renamed", done_when=("D1",),
+                status="active"),
+        KeyNode("K2", title="node two", done_when=("D2",)),
+    ))
+    with pytest.raises(ApprovalRequired, match="key_nodes"):
+        store.save(changed, actor="planner")
+    saved = store.save(changed, actor="t22_fullauto", approval="auto-review")
+    assert saved.key_nodes[0].title == "renamed"
+
+
+def _structured_payload():
+    return {
+        "plan_id": "P1", "goal": "g",
+        "done_when": ["D1", "D2"], "budget": {"rounds": 2},
+        "tasks": [
+            {"id": "T1", "title": "t1", "done_when": "D1",
+             "key_node_id": "K1"},
+            {"id": "T2", "title": "t2", "done_when": "D2",
+             "key_node_id": "K2"},
+        ],
+        "key_nodes": [
+            {"id": "K1", "title": "node one", "status": "active",
+             "done_when": ["D1"]},
+            {"id": "K2", "title": "node two", "status": "pending",
+             "done_when": ["D2"]},
+        ],
+        "current_key_node": "K1",
+    }
+
+
+def test_initial_planner_parses_structured_key_nodes():
+    draft = parse_initial_plan(json.dumps(_structured_payload()))
+    assert draft.key_nodes == ("node one", "node two")
+    assert [node.id for node in draft.key_node_specs] == ["K1", "K2"]
+    assert draft.current_key_node == "K1"
+    assert draft.tasks[0].key_node_id == "K1"
+    assert draft.key_node_specs[1].done_when == ("D2",)
+
+
+def test_initial_planner_rejects_incomplete_key_node_mapping():
+    raw = _structured_payload()
+    raw["tasks"][0].pop("key_node_id")
+    with pytest.raises(PlannerOutputError, match="key_node_id"):
+        parse_initial_plan(json.dumps(raw))
+    raw = _structured_payload()
+    raw["key_nodes"] = [raw["key_nodes"][0]]
+    with pytest.raises(PlannerOutputError, match="没有覆盖"):
+        parse_initial_plan(json.dumps(raw))
+    raw = _structured_payload()
+    raw["current_key_node"] = "K9"
+    with pytest.raises(PlannerOutputError, match="current_key_node"):
+        parse_initial_plan(json.dumps(raw))
+
+
+def test_legacy_string_key_nodes_remain_display_only(tmp_path):
+    raw = _structured_payload()
+    raw["key_nodes"] = ["M1"]
+    raw["current_key_node"] = ""
+    for task in raw["tasks"]:
+        task.pop("key_node_id", None)
+    draft = parse_initial_plan(json.dumps(raw))
+    assert draft.key_nodes == ("M1",)
+    assert draft.key_node_specs == ()
+    assert draft.current_key_node == ""
+
+
+def test_driver_prepare_persists_key_nodes_and_cli_confirmation(tmp_path):
+    draft = PlanDraft(
+        plan="P", plan_id="P1", goal="g",
+        done_when=("D1", "D2"), framework="F", budget={"rounds": 2},
+        key_nodes=("node one", "node two"),
+        key_node_specs=(
+            KeyNode("K1", title="node one", done_when=("D1",),
+                    status="active"),
+            KeyNode("K2", title="node two", done_when=("D2",)),
+        ),
+        current_key_node="K1",
+        tasks=(Task("T1", title="t1", status="pending",
+                    verify="pytest -q", done_when="D1",
+                    key_node_id="K1"),),
+    )
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    prepared = driver.prepare(
+        "task",
+        questioner=lambda task, root, *, plan="", gaps=None: [],
+        clarifier=lambda *args, **kwargs: _Clarify(),
+        planner=lambda *args, **kwargs: draft,
+        confirm=lambda draft: True,
+    )
+    assert prepared.status == "ready"
+    plan = store.load()
+    assert [node.id for node in plan.key_nodes] == ["K1", "K2"]
+    assert plan.current_key_node == "K1"
+    assert plan.tasks[0].key_node_id == "K1"
+    assert "## Key Nodes" in (tmp_path / "plan.md").read_text(
+        encoding="utf-8")
+    from t22_fullauto import MarkdownHandoffBuilder
+    document = MarkdownHandoffBuilder(tmp_path).build(
+        driver, cycle_id="C1", status="needs_clarification",
+        reason="test", plan=plan, record=None)
+    assert "关键节点" in document.content
+    assert "K2" in document.content
+
+
+def test_replan_binds_short_plan_tasks_to_current_key_node(tmp_path):
+    store = PlanStore(tmp_path)
+    plan = _plan(tasks=(
+        Task("T1", title="t1", status="done", verify="pytest -q",
+             done_when="D1", evidence=("ev",), key_node_id="K1"),
+    ), key_nodes=(
+        KeyNode("K1", title="node one", done_when=("D1", "D2"),
+                status="active"),
+    ), current_key_node="K1")
+    # Keep coverage complete with one node holding both criteria.
+    plan = Plan(
+        plan_id=plan.plan_id, goal=plan.goal, done_when=("D1", "D2"),
+        budget={"rounds": 3}, tasks=plan.tasks,
+        key_nodes=plan.key_nodes, current_key_node="K1",
+    )
+    store.save(plan, actor="seed")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=lambda request: ShortPlan(
+            tasks=(Task("T2", title="t2", status="pending",
+                        verify="pytest -q", done_when="D2"),),
+            big_step="S2", now="T2",
+        ),
+    )
+    outcome = driver.replan(reason="window_exhausted")
+    assert outcome.status == "ready"
+    saved = store.load()
+    t2 = next(task for task in saved.tasks if task.id == "T2")
+    assert t2.key_node_id == "K1"
+    assert saved.current_key_node == "K1"
+    assert saved.key_nodes == plan.key_nodes
+

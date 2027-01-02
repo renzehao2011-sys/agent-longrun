@@ -13,7 +13,7 @@ from dataclasses import replace
 from typing import Any, Callable, Mapping, Sequence
 
 from core.llm import call as llm_call
-from plan_state import Task
+from plan_state import KEY_NODE_STATUSES, KeyNode, Task
 from planning_loop import PlanDraft
 from t15_driver import ShortPlan, ShortPlanRequest
 
@@ -52,10 +52,14 @@ INITIAL_SCHEMA = """{
     "id": "T1", "title": "任务说明", "status": "pending",
     "parent": "", "hard_deps": [], "soft_deps": [],
     "verify": "要跑的验收", "evidence": [],
-    "requirement_refs": [], "done_when": "D1"
+    "requirement_refs": [], "done_when": "D1", "key_node_id": "K1"
   }],
   "framework": "规划框架",
-  "key_nodes": ["关键节点"],
+  "key_nodes": [{
+    "id": "K1", "title": "关键节点", "status": "active",
+    "done_when": ["D1"]
+  }],
+  "current_key_node": "K1",
   "gaps": ["如果缺信息列缺口；没有则 []"],
   "plan": "给用户确认的计划说明"
 }"""
@@ -65,7 +69,7 @@ SHORT_SCHEMA = """{
     "id": "T3", "title": "下一大步骤任务", "status": "pending",
     "parent": "", "hard_deps": [], "soft_deps": [],
     "verify": "要跑的验收", "evidence": [],
-    "requirement_refs": [], "done_when": "D1"
+    "requirement_refs": [], "done_when": "D1", "key_node_id": ""
   }],
   "big_step": "新大步骤",
   "now": "T3",
@@ -132,6 +136,7 @@ def _task(raw: Mapping[str, Any]) -> Task:
             evidence=tuple(raw.get("evidence") or ()),
             requirement_refs=_requirement_refs(raw.get("requirement_refs")),
             done_when=str(raw.get("done_when", "")),
+            key_node_id=str(raw.get("key_node_id", "") or "").strip(),
         )
     except KeyError as exc:
         raise PlannerOutputError(f"task missing {exc.args[0]}") from exc
@@ -210,6 +215,10 @@ def build_initial_prompt(task: str, root: str | pathlib.Path, *,
         "next 最多 2 个任务 id（滚动窗口的后续候选），不要列出全部剩余任务。"
         "requirement_refs 只能填 REQUIREMENTS 里确实存在且已答的 A<n> 锚点，"
         "没有就写 []；不要填任务描述、编号或问题文本。"
+        "key_nodes 必须用对象列表（id/title/status/done_when），"
+        "每个关键节点至少一条验收判据；plan.done_when 必须全部被关键节点覆盖；"
+        "每个 task 必须写 key_node_id，且 task.done_when 属于该关键节点；"
+        "current_key_node 指向当前关键节点。"
         "文件内容已经提供；不要因为“执行时需要再读取确认”而写 gaps——"
         "这种情况用读取任务覆盖即可。gaps 只放会影响验收目标/范围/用户决策、"
         "且仓库文件无法回答的信息。"
@@ -220,14 +229,21 @@ def build_short_prompt(request: ShortPlanRequest) -> str:
     window = json.dumps(dict(request.window), ensure_ascii=False, indent=2)
     tasks = "\n".join(
         f"- {task.id} [{task.status}] done_when={task.done_when!r} "
-        f"evidence={list(task.evidence)}"
+        f"key_node={task.key_node_id} evidence={list(task.evidence)}"
         for task in request.plan.tasks
     ) or "（无）"
+    key_nodes = "\n".join(
+        f"- {node.id} [{node.status}] {node.title} "
+        f"done_when={list(node.done_when)}"
+        for node in request.plan.key_nodes
+    ) or "（无）"
+    current = request.plan.current_key_node or "（空）"
     requirements = request.requirements_text or "（无）"
     return (
         f"# 为什么重规划\n{request.reason}\n\n"
         f"# 当前滚动窗口\n{window}\n\n"
         f"# 全部任务状态与证据（已完成任务不要重复）\n{tasks}\n\n"
+        f"# 关键节点（current_key_node={current}）\n{key_nodes}\n\n"
         f"# 已有 REQUIREMENTS\n{requirements}\n\n"
         f"# 输出契约\n{SHORT_SCHEMA}\n"
         "只给下一大步骤的新任务，旧 done 任务不要重复；"
@@ -242,6 +258,8 @@ def build_short_prompt(request: ShortPlanRequest) -> str:
         "新任务的 done_when 必须逐字复制窗口 done_when 中的一条，"
         "或写 D1/D2 这类序号（序号由 planner 适配器映射）；"
         "不要改写、补充词语后当作新判据。"
+        "如果当前 plan 有 key_nodes，task.key_node_id 必须填当前关键节点 id，"
+        "且 done_when 必须属于该关键节点；没有 key_nodes 时写空字符串。"
         "如果已完成任务的证据已经覆盖当前目标、没有下一大步骤，"
         "必须返回 tasks=[]；缺信息写 gaps。"
     )
@@ -254,13 +272,22 @@ def parse_initial_plan(text: str) -> PlanDraft:
         tasks = tuple(
             _normalize_done_when(task, done_when)
             for task in _tasks(raw.get("tasks") or []))
+        effective_done_when = tuple(dict.fromkeys((
+            *done_when,
+            *(task.done_when for task in tasks if task.done_when),
+        )))
+        display_nodes, node_specs, current_key_node = _parse_key_nodes(
+            raw.get("key_nodes"), effective_done_when, tasks,
+            raw.get("current_key_node"))
         budget = _initial_budget(raw.get("budget"), tasks)
         next_ids = _next_ids(raw.get("next"))
         return PlanDraft(
             plan=str(raw.get("plan", "")),
             gaps=tuple(str(item) for item in (raw.get("gaps") or ())),
             framework=str(raw.get("framework", "")),
-            key_nodes=tuple(str(item) for item in (raw.get("key_nodes") or ())),
+            key_nodes=display_nodes,
+            key_node_specs=node_specs,
+            current_key_node=current_key_node,
             done_when=done_when,
             budget=budget,
             plan_id=str(raw.get("plan_id", "")),
@@ -275,6 +302,107 @@ def parse_initial_plan(text: str) -> PlanDraft:
         )
     except (TypeError, ValueError) as exc:
         raise PlannerOutputError(str(exc)) from exc
+
+
+def _parse_key_nodes(
+    raw: Any,
+    done_when: tuple[str, ...],
+    tasks: Sequence[Task],
+    raw_current: Any = None,
+) -> tuple[tuple[str, ...], tuple[KeyNode, ...], str]:
+    """Accept legacy string nodes or structured key-node objects.
+
+    Legacy string lists are kept only for display/backward compatibility and
+    do not create persisted KeyNode records.  Structured objects must cover
+    all plan criteria and bind every task to a valid node.
+    """
+    if raw is None:
+        raw = []
+    if not isinstance(raw, list):
+        raise PlannerOutputError("key_nodes must be a list")
+    if not raw:
+        if raw_current:
+            raise PlannerOutputError(
+                "current_key_node requires non-empty key_nodes")
+        return (), (), ""
+    if all(isinstance(item, str) for item in raw):
+        return tuple(str(item) for item in raw), (), ""
+    if not all(isinstance(item, Mapping) for item in raw):
+        raise PlannerOutputError(
+            "key_nodes must be all strings or all objects (not mixed)")
+
+    specs: list[KeyNode] = []
+    by_id: dict[str, KeyNode] = {}
+    covered: set[str] = set()
+    for index, item in enumerate(raw):
+        node_id = str(item.get("id", "")).strip()
+        if not node_id:
+            raise PlannerOutputError(f"key_nodes[{index}].id 不能为空")
+        if node_id in by_id:
+            raise PlannerOutputError(f"key_nodes id 重复：{node_id}")
+        title = str(item.get("title", "")).strip()
+        if not title:
+            raise PlannerOutputError(
+                f"key_nodes[{index}].title 不能为空")
+        node_done = tuple(
+            str(item_done).strip()
+            for item_done in (item.get("done_when") or ())
+        )
+        if not node_done:
+            raise PlannerOutputError(
+                f"关键节点 {node_id} 至少需要一条 done_when 判据")
+        if len(set(node_done)) != len(node_done):
+            raise PlannerOutputError(
+                f"关键节点 {node_id} 的 done_when 不能重复")
+        for criterion in node_done:
+            if not criterion or criterion not in done_when:
+                raise PlannerOutputError(
+                    f"关键节点 {node_id} 的 done_when 不在 plan.done_when 中："
+                    f"{criterion!r}")
+            covered.add(criterion)
+        status = str(item.get("status", "pending"))
+        if status not in KEY_NODE_STATUSES:
+            raise PlannerOutputError(
+                f"关键节点 {node_id} 未知状态：{status!r}")
+        node = KeyNode(
+            id=node_id, title=title, done_when=node_done, status=status)
+        specs.append(node)
+        by_id[node_id] = node
+
+    missing = [item for item in done_when if item not in covered]
+    if missing:
+        raise PlannerOutputError(
+            "key_nodes 没有覆盖全部 plan.done_when：" + ", ".join(missing))
+    for task in tasks:
+        if not task.key_node_id:
+            raise PlannerOutputError(
+                f"任务 {task.id} 缺少 key_node_id")
+        node = by_id.get(task.key_node_id)
+        if node is None:
+            raise PlannerOutputError(
+                f"任务 {task.id} 的 key_node_id 不存在：{task.key_node_id}")
+        if task.done_when not in node.done_when:
+            raise PlannerOutputError(
+                f"任务 {task.id} 的 done_when 不属于关键节点 "
+                f"{task.key_node_id}")
+
+    current = str(raw_current or "").strip()
+    if current:
+        if current not in by_id:
+            raise PlannerOutputError(
+                f"current_key_node 不存在：{current}")
+    else:
+        active = [node.id for node in specs if node.status == "active"]
+        current = active[0] if active else specs[0].id
+    if by_id[current].status == "pending":
+        by_id[current] = replace(
+            by_id[current], status="active")
+        specs = [by_id[node.id] for node in specs]
+    return (
+        tuple(node.title for node in specs),
+        tuple(specs),
+        current,
+    )
 
 
 def _initial_budget(raw: Any, tasks: Sequence[Task]) -> dict[str, Any]:

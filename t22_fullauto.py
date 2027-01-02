@@ -401,10 +401,18 @@ class MarkdownHandoffBuilder:
                     f"  - `{task.id}` [{task.status}] "
                     f"{_clip(task.title or '（无标题）', 160)}；"
                     f"done_when={_clip(task.done_when, 300)}；"
+                    f"key_node={task.key_node_id or '（无）'}；"
                     f"verify={_clip(task.verify, 300)}；"
                     f"evidence={list(task.evidence)[:4]}")
         else:
             lines.append("  - （无）")
+        if plan.key_nodes:
+            lines.append(
+                f"- 关键节点：{[(node.id, node.title, list(node.done_when), node.status) for node in plan.key_nodes]}")
+            lines.append(
+                f"- 当前关键节点：{plan.current_key_node or '（空）'}")
+        else:
+            lines.append("- 关键节点：legacy（plan 未持久化 key_nodes）")
         lines.append(f"- 当前停止状态：`{status}`；原因：{_clip(reason, 800)}")
         drift = _read_json(pathlib.Path(driver.root) / "drift.state.json")
         if isinstance(drift, Mapping):
@@ -1706,6 +1714,7 @@ class T22FullAuto:
         decision_executor: DecisionExecutor | None = None,
         run_id: str | None = None,
         cost_context: Any = None,
+        runtime_log: Any = None,
     ) -> None:
         config.validate()
         if config.enabled and reviewer is None:
@@ -1719,6 +1728,8 @@ class T22FullAuto:
         self.decision_executor = decision_executor or DecisionExecutor()
         self.run_id = run_id or ""
         self.cost_context = cost_context
+        self.runtime_log = runtime_log
+        self._active_plan_revision: int | None = None
 
     # ── paths ──────────────────────────────────────────────────
 
@@ -1762,6 +1773,7 @@ class T22FullAuto:
         if not self.handles(status):
             return RecoveryOutcome(False, "unhandled", reason=status)
         plan = plan or driver.store.load()
+        self._active_plan_revision = plan.revision
         state = self._load_state()
         if self.run_id and state.run_id and state.run_id != self.run_id:
             state = AutoState(run_id=self.run_id)
@@ -2181,6 +2193,42 @@ class T22FullAuto:
             json.dumps(clean, ensure_ascii=False, indent=2,
                        default=str) + "\n",
         )
+        if self.runtime_log is not None:
+            decision = payload.get("decision")
+            action = ""
+            verdict = payload.get("verdict")
+            if isinstance(decision, Mapping):
+                action_obj = decision.get("action")
+                if isinstance(action_obj, Mapping):
+                    action = str(action_obj.get("kind", ""))
+                if not verdict:
+                    verdict = decision.get("verdict")
+            if not verdict:
+                verdict = "error" if payload.get("error") else "stop"
+            try:
+                self.runtime_log.event(
+                    "review.run",
+                    {
+                        "source": "t22_full_auto",
+                        "cycle_id": cycle_id,
+                        "stop_state": payload.get("stop_state", ""),
+                        "ok": bool(payload.get("ok")),
+                        "verdict": verdict,
+                        "action": action,
+                        "reviewer": payload.get("reviewer") or {},
+                        "usage": payload.get("usage") or {},
+                        "error": payload.get("error", ""),
+                        "archive_path": str(path),
+                        "decision": decision,
+                        "applied": payload.get("applied"),
+                    },
+                    round=round_no,
+                    plan_revision=self._active_plan_revision,
+                    task_id="",
+                    source="t22_full_auto",
+                )
+            except Exception:
+                pass
 
 
 def _decision_dict(decision: AutoDecision) -> dict[str, Any]:

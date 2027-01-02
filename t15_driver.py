@@ -48,6 +48,7 @@ from plan_state import Plan, PlanStore, Task, project_window, validate_plan
 from planning_loop import PlanDraft, PlanningResult, run_initial_planning
 from review_queue import HumanReviewItem, ReviewQueue
 from run_receipt import write_receipt
+from runtime_log import RuntimeLog, artifact_delta, gate_payload
 from workflow import context_policy as t7_context_policy
 from workflow import requirements as t9_requirements
 from workflow import store as t9_store
@@ -193,6 +194,7 @@ class T15Driver:
         drift_policy: DriftPolicy | None = None,
         hitl_shadow: Any | None = None,
         full_auto: Any | None = None,
+        runtime_log: Any | None = None,
     ) -> None:
         if review_mode not in ("every_step", "milestone"):
             raise ValueError("review_mode must be every_step or milestone")
@@ -209,6 +211,14 @@ class T15Driver:
         self.cost_warn_ratio = cost_warn_ratio
         self.hitl_shadow = hitl_shadow
         self.full_auto = full_auto
+        self.runtime_log = (
+            runtime_log if runtime_log is not None
+            else RuntimeLog(
+                self.root,
+                run_id=getattr(cost_ledger, "run_id", None)
+                if cost_ledger is not None else None,
+            )
+        )
         self._budget_warned: set[tuple[int, str]] = set()
         self.short_planner = short_planner
         # T9 execution-phase clarification callbacks are populated by prepare()
@@ -253,6 +263,20 @@ class T15Driver:
         self.cost_context.phase = phase
         self.cost_context.task_id = task_id
         self.cost_context.plan_revision = plan_revision
+
+    def _runtime_event(self, kind: str, data: Mapping[str, Any], *,
+                       round: int | None = None,
+                       plan_revision: int | None = None,
+                       task_id: str = "", source: str = "") -> None:
+        log = self.runtime_log
+        if log is None:
+            return
+        try:
+            log.event(
+                kind, data, round=round, plan_revision=plan_revision,
+                task_id=task_id, source=source)
+        except Exception as exc:  # noqa: BLE001 - logging is auxiliary
+            log.error = f"{type(exc).__name__}: {exc}"
 
     def _persist_decisions(self) -> None:
         self.decision_store.save(
@@ -790,6 +814,21 @@ class T15Driver:
                 raise DriverError(
                     f"planner 输出非法 parent：{task.id} -> {parent}")
             normalized_tasks.append(replace(task, parent=parent))
+        key_nodes = tuple(getattr(draft, "key_node_specs", ()) or ())
+        current_key_node = getattr(draft, "current_key_node", "") if key_nodes else ""
+        if key_nodes:
+            node_map = {node.id: node for node in key_nodes}
+            bound = []
+            for task in normalized_tasks:
+                task = T15Driver._bind_key_node(task, key_nodes, node_map,
+                                                current_key_node)
+                bound.append(task)
+            normalized_tasks = bound
+            if not current_key_node or current_key_node not in node_map:
+                raise DriverError(
+                    "含 key_nodes 的 PlannerDraft 必须指定合法 current_key_node")
+        elif current_key_node:
+            raise DriverError("没有 key_nodes 时不能指定 current_key_node")
         done_when = tuple(dict.fromkeys((
             *draft.done_when,
             *(task.done_when for task in draft.tasks if task.done_when),
@@ -808,8 +847,37 @@ class T15Driver:
             blocked=tuple(draft.blocked),
             parked=tuple(draft.parked),
             tasks=tuple(normalized_tasks),
+            key_nodes=key_nodes,
+            current_key_node=current_key_node,
         ))
         return plan
+
+    @staticmethod
+    def _bind_key_node(task: Task, key_nodes, node_map,
+                       current_key_node: str) -> Task:
+        """Bind a task to a key node and verify its criterion belongs there."""
+        if task.key_node_id:
+            node = node_map.get(task.key_node_id)
+            if node is None:
+                raise DriverError(
+                    f"任务 {task.id} 的 key_node_id 不存在：{task.key_node_id}")
+        else:
+            candidates = [
+                node.id for node in key_nodes
+                if task.done_when and task.done_when in node.done_when
+            ]
+            if current_key_node in candidates:
+                node = node_map[current_key_node]
+            elif len(candidates) == 1:
+                node = node_map[candidates[0]]
+            else:
+                raise DriverError(
+                    f"任务 {task.id} 无法绑定关键节点（候选 {candidates}）")
+            task = replace(task, key_node_id=node.id)
+        if not task.done_when or task.done_when not in node.done_when:
+            raise DriverError(
+                f"任务 {task.id} 的 done_when 不属于关键节点 {node.id}")
+        return task
 
     @staticmethod
     def _task(plan: Plan, task_id: str) -> Task:
@@ -1088,6 +1156,7 @@ class T15Driver:
         if not self.store.exists():
             raise DriverError("没有 plan.md；先 prepare")
         plan = self.store.load()
+        round_no = self.decision_steps + 1
         self._set_cost_context("step", "", plan.revision)
         pending = self._read_pending_review(plan)
         if pending is not None:
@@ -1196,9 +1265,34 @@ class T15Driver:
             requirements=self._answered_requirements(task),
             retention_signals=self._retention_signals(plan),
         )
+        self._runtime_event(
+            "round.start",
+            {
+                "task_title": task.title,
+                "verify": task.verify,
+                "done_when": task.done_when,
+                "key_node_id": getattr(task, "key_node_id", ""),
+            },
+            round=round_no, plan_revision=plan.revision,
+            task_id=task.id, source="driver.step",
+        )
         outcome = self.executor(request)
         self._record_hitl_shadow(task, outcome)
         self._save_source_history(task, outcome)
+        source_history = self._source_history_path(task.id)
+        source_history_rel = ""
+        if source_history.is_file():
+            try:
+                source_history_rel = str(source_history.relative_to(self.root))
+            except ValueError:
+                source_history_rel = str(source_history)
+        self._runtime_event(
+            "artifact.delta",
+            artifact_delta(
+                outcome, self.root, source_history=source_history_rel),
+            round=round_no, plan_revision=plan.revision,
+            task_id=task.id, source="executor",
+        )
         self.decision_tokens += max(0, int(outcome.tokens_used))
         self._persist_decisions()
         if not outcome.ok:
@@ -1228,6 +1322,14 @@ class T15Driver:
         gate = run_layer(
             self.manifest, "step", self.root,
             changed_paths=outcome.changed_paths,
+        )
+        self._runtime_event(
+            "gate.run",
+            gate_payload(
+                gate, source="driver.step",
+                changed_paths=outcome.changed_paths),
+            round=round_no, plan_revision=plan.revision,
+            task_id=task.id, source="driver.step",
         )
         if not gate.passed:
             self.operation_log.record(
@@ -1264,6 +1366,14 @@ class T15Driver:
             self._write_pending_review(plan, task, outcome)
             review_layer = (
                 "step" if self.review_mode == "every_step" else "milestone")
+
+            def _review_observer(kind, payload):
+                self._runtime_event(
+                    kind, payload, round=round_no,
+                    plan_revision=plan.revision, task_id=task.id,
+                    source="o4.review",
+                )
+
             try:
                 review = run_checkpoint_review(
                     self.manifest, self.root,
@@ -1281,6 +1391,7 @@ class T15Driver:
                     evidence_paths=review_evidence_paths(
                         self.root, task, outcome.changed_paths),
                     review_id=f"R-{task.id}-{plan.revision}-{time.time_ns()}",
+                    observer=_review_observer,
                 )
             except Exception as exc:  # fail closed; never mark done on a bad review
                 self.review_queue.add_failed(
@@ -1629,16 +1740,24 @@ class T15Driver:
         if not short.tasks:
             return ReplanOutcome(
                 "completed", plan, (), "short planner returned no more tasks")
+        short_tasks = tuple(short.tasks)
+        if plan.key_nodes:
+            node_map = {node.id: node for node in plan.key_nodes}
+            short_tasks = tuple(
+                self._bind_key_node(
+                    task, plan.key_nodes, node_map, plan.current_key_node)
+                for task in short_tasks
+            )
         done = tuple(task for task in plan.tasks if task.status == "done")
         done_ids = {task.id for task in done}
-        new_ids = {task.id for task in short.tasks}
+        new_ids = {task.id for task in short_tasks}
         if done_ids & new_ids:
             raise DriverError("short plan 与已完成任务 id 冲突")
-        unmapped = self.drift.unmapped_tasks(plan, short.tasks)
+        unmapped = self.drift.unmapped_tasks(plan, short_tasks)
         if unmapped:
             details = "; ".join(
                 f"{task.id} done_when={task.done_when!r}"
-                for task in short.tasks if task.id in unmapped
+                for task in short_tasks if task.id in unmapped
             )
             message = (
                 "short plan 任务 done_when 未命中已批准集合："
@@ -1656,11 +1775,11 @@ class T15Driver:
             )
             return ReplanOutcome("revise_required", plan, (), message)
         updated = replace(
-            plan, tasks=done + tuple(short.tasks),
+            plan, tasks=done + short_tasks,
             big_step=short.big_step or plan.big_step,
             done_when=tuple(dict.fromkeys((
                 *plan.done_when,
-                *(task.done_when for task in short.tasks
+                *(task.done_when for task in short_tasks
                   if task.done_when),
             ))),
             now=short.now, next=tuple(short.next),
@@ -1671,8 +1790,8 @@ class T15Driver:
             updated, actor="driver", note=f"short replan: {reason}")
         self.operation_log.record(
             "plan.replan",
-            zh=f"短程重规划完成：新大步骤 {updated.big_step or '未命名'}，新任务 {[t.id for t in short.tasks]}；plan revision {saved.revision}。",
-            en=f"Short replan completed: new big step {updated.big_step or 'unnamed'}, new tasks {[t.id for t in short.tasks]}; plan revision {saved.revision}.",
+            zh=f"短程重规划完成：新大步骤 {updated.big_step or '未命名'}，新任务 {[t.id for t in short_tasks]}；plan revision {saved.revision}。",
+            en=f"Short replan completed: new big step {updated.big_step or 'unnamed'}, new tasks {[t.id for t in short_tasks]}; plan revision {saved.revision}.",
             rollback_zh=self._rollback_hint(plan.revision)[0],
             rollback_en=self._rollback_hint(plan.revision)[1],
         )

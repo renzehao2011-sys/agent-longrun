@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+- 规划 P0（2027-01-02，wip 分支，未推送、未发布）：新增 `runtime_log.py` /
+  `runtime.events.jsonl` 默认开启的运行时统一日志（每轮 `round.start`、
+  `artifact.delta`、`gate.run`、`review.run`；driver/O4/T22 reviewer 交叉
+  记录；脱敏、限长、引用 `source.history`/`reviews`；`run_summary`/
+  `run.receipt.json` 可读取）。`plan_state` 增加 `KeyNode`、
+  `Plan.key_nodes`、`current_key_node`、`Task.key_node_id` 及覆盖/绑定校验，
+  `key_nodes` 进入 protected fields；initial/short planner 支持结构化关键
+  节点与 `key_node_id`，`replan` 绑定任务，T15 确认界面/T22 交接展示关键
+  节点；新增 `docs/KEY_NODE_PLANNING.md`、`tests/test_runtime_log.py` 4 条、
+  `tests/test_key_nodes.py` 8 条、T22 交叉日志 1 条；`./run.sh` 当前
+  **448 passed**。关键节点全量门禁→O4、step 门禁分层/去重与完整中规划推进
+  仍待后续（PLAN-NODE-3/4、PLAN-GATE-1）。
 - V11-T22-FULLAUTO-DECIDE（2027-01-02，wip 分支，未推送、未发布）：在最小
   闭环上扩展接管 `decision_review_needed` 与 `progress_review_needed`。新增
   `resolve_decisions`（choices 必须覆盖全部 open decisions 且是合法 option

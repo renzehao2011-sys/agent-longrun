@@ -14,6 +14,7 @@ from dataclasses import asdict, dataclass
 from typing import Any, Callable, Mapping, Sequence
 
 from gate_adapter import LAYERS, LayerResult, run_layer
+from runtime_log import gate_payload, review_payload
 
 REVIEW_PROTOCOL = "checkpoint-review-v1"
 VERDICTS = ("PROCEED", "ASK_ME", "REVERT", "NARROW", "BLOCK")
@@ -220,6 +221,7 @@ def run_checkpoint_review(
     review_id: str = "",
     trigger: str = "",
     isolate: bool = True,
+    observer: Callable[[str, Mapping[str, Any]], None] | None = None,
 ) -> ReviewOutcome:
     """Run full gate then reviewer; validate and archive the report.
 
@@ -233,6 +235,8 @@ def run_checkpoint_review(
         manifest, layer, root_path,
         changed_paths=changed_paths, isolate=isolate,
     )
+    _notify(observer, "gate.run", gate_payload(
+        gate, source="checkpoint_review", changed_paths=changed_paths))
     request = ReviewRequest(
         root=root_path, node_id=node_id, node_kind=node_kind,
         plan_revision=plan_revision, layer=layer, trigger=trigger,
@@ -242,7 +246,27 @@ def run_checkpoint_review(
         task_context=task_context,
         review_id=review_id,
     )
-    report = validate_review_report(
-        reviewer(request), gate_passed=gate.passed)
-    path = _archive(root_path, report, gate)
+    try:
+        report = validate_review_report(
+            reviewer(request), gate_passed=gate.passed)
+        path = _archive(root_path, report, gate)
+    except Exception as exc:
+        _notify(observer, "review.run", review_payload(
+            None, request=request, ok=False,
+            error=f"{type(exc).__name__}: {exc}",
+            source="checkpoint_review"))
+        raise
+    _notify(observer, "review.run", review_payload(
+        report, request=request, archive_path=str(path), ok=True,
+        source="checkpoint_review"))
     return ReviewOutcome(report=report, request=request, archive_path=path)
+
+
+def _notify(observer, kind: str, payload: Mapping[str, Any]) -> None:
+    """Runtime logging is auxiliary and must not break the review path."""
+    if observer is None:
+        return
+    try:
+        observer(kind, payload)
+    except Exception:
+        pass

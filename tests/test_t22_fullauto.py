@@ -11,6 +11,7 @@ from decision_gate import DecisionRecord, Option, ReworkEstimate
 from gate_adapter import GateManifest
 from goal_drift import DriftPolicy, GoalDriftMonitor
 from plan_state import Plan, PlanStore, Task
+from runtime_log import RuntimeLog
 from t15_driver import StepOutcome, T15Driver
 from t15_runtime import build_t15_runtime
 from t22_fullauto import (
@@ -72,12 +73,13 @@ def _ok_executor(request):
 
 def _driver(root, store, *, full_auto=None, executor=_ok_executor,
             drift_policy=None, short_planner=None,
-            decision_step_limit=None):
+            decision_step_limit=None, runtime_log=None):
     return T15Driver(
         root, store, GateManifest(gates=()), executor,
         full_auto=full_auto, drift_policy=drift_policy,
         short_planner=short_planner,
         decision_step_limit=decision_step_limit,
+        runtime_log=runtime_log,
     )
 
 
@@ -141,9 +143,10 @@ class FakeReviewer:
 def _controller(root, store, reviewer, **config):
     defaults = {"enabled": True}
     defaults.update(config)
+    runtime_log = defaults.pop("runtime_log", None)
     return T22FullAuto(
         root, store, config=FullAutoConfig(**defaults), reviewer=reviewer,
-        run_id="test-run",
+        run_id="test-run", runtime_log=runtime_log,
     )
 
 
@@ -877,3 +880,32 @@ def test_runtime_and_cli_full_auto_are_explicit_opt_in(tmp_path, monkeypatch):
             "--yes", "--full-auto",
         ])
     assert excinfo.value.code == 2
+
+
+def test_full_auto_review_is_cross_logged_to_runtime_log(tmp_path):
+    _requirements(tmp_path)
+    store, _saved = _seed(
+        tmp_path,
+        tasks=(Task("T1", title="wire api", status="pending",
+                    verify="pytest tests/test_a.py",
+                    requirement_refs=("A1",), done_when="D1"),))
+    log = RuntimeLog(tmp_path, run_id="r")
+    reviewer = FakeReviewer(lambda request, _n: _wrap(
+        request, {"kind": "assume_requirements",
+                  "answers": {"A1": "REST"}}))
+    controller = _controller(tmp_path, store, reviewer, runtime_log=log)
+    driver = _driver(
+        tmp_path, store, full_auto=controller, runtime_log=log)
+    result = driver.run(max_steps=1)
+    assert result.status == "completed"
+    reviews = [event for event in log.events()
+               if event["event"] == "review.run"
+               and event["source"] == "t22_full_auto"]
+    assert len(reviews) == 1
+    assert reviews[0]["data"]["verdict"] == "apply"
+    assert reviews[0]["data"]["action"] == "assume_requirements"
+    assert reviews[0]["data"]["reviewer"]["session"] == (
+        "independent-process:4242")
+    assert reviews[0]["plan_revision"] == 1
+    assert reviews[0]["data"]["archive_path"].endswith(".json")
+    assert (tmp_path / "runtime.events.jsonl").is_file()
