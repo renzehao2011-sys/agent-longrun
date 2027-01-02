@@ -256,6 +256,30 @@ def test_handoff_shows_structured_gap_details(tmp_path):
     assert "key_node_ref=K1" in document.content
 
 
+def test_boundary_gap_blocks_auto_assume_decision():
+    request = {"cycle_id": "C1", "stop_state": "needs_clarification"}
+    raw = _decision(request, {
+        "kind": "assume_requirements",
+        "answers": {"A1": "REST"},
+    })
+    with pytest.raises(AutoDecisionError, match="不能自动处理"):
+        validate_auto_decision(
+            raw, cycle_id="C1", stop_state="needs_clarification",
+            gap_details=(StructuredGap(
+                text="跨边界操作需要人工授权",
+                category="boundary", key_node_ref="K1",
+            ),),
+        )
+    allowed = validate_auto_decision(
+        raw, cycle_id="C1", stop_state="needs_clarification",
+        gap_details=(StructuredGap(
+            text="API 版本未确认", category="requirement",
+            key_node_ref="K1", acceptance="D1",
+        ),),
+    )
+    assert allowed.action == "assume_requirements"
+
+
 def test_independent_auto_reviewer_runs_in_child_and_attests_no_tools(tmp_path):
     seen = []
 

@@ -1054,7 +1054,8 @@ def _check_action_safety(action: Mapping[str, Any]) -> None:
 
 
 def validate_auto_decision(raw: Any, *, cycle_id: str,
-                           stop_state: str) -> AutoDecision:
+                           stop_state: str,
+                           gap_details: Sequence[Any] = ()) -> AutoDecision:
     if not isinstance(raw, Mapping):
         raise AutoDecisionError("decision 必须是 JSON 对象")
     unknown = set(raw) - _TOP_KEYS
@@ -1082,6 +1083,18 @@ def validate_auto_decision(raw: Any, *, cycle_id: str,
         raise AutoDecisionError("verdict=stop 时 action.kind 必须是 stop")
     if verdict == "apply" and kind == "stop":
         raise AutoDecisionError("verdict=apply 时不能使用 action.kind=stop")
+    if (stop_state == "needs_clarification" and verdict == "apply"
+            and gap_details):
+        risky = sorted({
+            str(getattr(gap, "category", "") or "")
+            for gap in gap_details
+            if str(getattr(gap, "category", "") or "")
+            in ("boundary", "state")
+        })
+        if risky:
+            raise AutoDecisionError(
+                "needs_clarification 的结构化缺口类型 "
+                f"{risky} 不能自动处理，必须 stop/人工")
     action_unknown = set(action_raw) - _ACTION_KEYS[kind]
     if action_unknown:
         raise AutoDecisionError(
@@ -1975,7 +1988,8 @@ class T22FullAuto:
             try:
                 decision = validate_auto_decision(
                     result.decision, cycle_id=cycle_id,
-                    stop_state=status)
+                    stop_state=status,
+                    gap_details=getattr(record, "gap_details", ()) or ())
             except AutoDecisionError as exc:
                 error = _safe_error(exc)
                 attempts.append({

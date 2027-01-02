@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**487 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**489 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1566,8 +1566,10 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   ASK_QUEUE；initial planning 向 questioner/planner 传结构化
   context（framework/key_nodes/tasks/gaps，兼容不接收 context 的旧回调），
   questioner/initial planner prompt 展示该上下文；新增元数据/去重/上下文
-  测试；`./run.sh` → **485 passed**。**仍缺**：总提问预算、问题类别与
-  T22/执行期 typed gap 的路由闭环（ASK-2）。
+  测试；`./run.sh` → **485 passed**。**补**：`run_initial_planning` 支持
+  `max_total_questions`（CLI `--max-total-questions`），超限返回 blocked
+  `reason_type=question_budget`；**仍缺**：预算按原始问题计数（未按去重/
+  唯一问题精确化）、问题类别与 T22/执行期 typed gap 的完整路由（ASK-2）。
 - `PLAN-ASK-2`（部分完成）：新增 `StructuredGap`
   （text/category/key_node_ref/acceptance/task_id/source）；`PlanDraft`/
   `ShortPlan` 增加 `gap_details`，initial/short planner schema/prompt/解析
@@ -1575,10 +1577,12 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   带 `gap_details`；执行期 `needs_clarification` StepRecord 附带当前
   task/key_node/done_when 绑定的 gap，T22 handoff 展示结构化缺口；
   `ReplanOutcome.gap_details` 在 short gaps/澄清失败时保留；新增解析/上下文/
-  交接测试；`./run.sh` → **487 passed**。**仍缺**：总提问预算、gap 类型到
-  T22 auto decision 的按类型动作、short-plan gap 在 RunResult/T22 的完整
-  传递。
-- 仍未做（P2）：`PLAN-ASK-2` 剩余、HITL 执行前接线、
+  交接测试；`./run.sh` → **487 passed**。**补**：T22
+  `validate_auto_decision` 对 needs_clarification 的 boundary/state 缺口
+  禁止 apply，只能 stop；`_run_impl` 把 replan gap_details 包装成
+  StepRecord 交给 T22，`RunResult` 增加 gap_details；`./run.sh` → **489
+  passed**。**仍缺**：其他 gap 类别的差异化动作、问题预算精确化。
+- 仍未做（P2）：`PLAN-ASK-2` 剩余、`PLAN-WINDOW-2` 剩余、HITL 执行前接线、
   `core.executor` 决策生产端、不可逆 O4/HITL 统一。
 
 ### 复核修正（按当前代码再核对）
@@ -1607,6 +1611,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-ask-remaining-2027-01-02
+progress: 继续收尾 ASK：run_initial_planning 增加 max_total_questions，超过预算在 clarify 前 blocked（reason_type=question_budget），CLI 暴露 --max-total-questions；T22 validate_auto_decision 增加 gap_details 参数，对 needs_clarification 的 boundary/state 结构缺口禁止 apply、只能 stop；_run_impl 将 replan 的 gap_details 包装为 StepRecord 交给 T22，RunResult 增加 gap_details；新增总预算与 boundary gap 守卫测试；./run.sh 489 passed（无真实模型）。
+decision: ASK 收尾优先做可验证的“预算阻断”和“边界/状态缺口不得自动处理”；gap 类别只对 boundary/state 设强制 stop，其余类别沿用既有 T22 动作表，避免引入未验证的自动动作；预算按每轮原始问题数累计，精确去重计数留后续，不和 historian 8/2 或 prompt 3/40/12000 混用。
+why: 落实 ASK-1/ASK-2 尚未闭环的总提问预算与 typed gap 到 T22 的守卫，同时保持旧接口/动作表兼容；让 short-plan gap 信息能到达 T22 交接。
+pitfall: 预算按原始问题计数，重复问题可能被多计；T22 只对 boundary/state 阻断，其他 gap 类别未差异化；RunResult.gap_details 只在部分停止路径填充；prompt 3/40/12000 与 historian 8/2 仍分开；所有测试离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限按用户要求保留。
+-->
 
 <!-- handoff
 step: planning-p2-ask2-2027-01-02

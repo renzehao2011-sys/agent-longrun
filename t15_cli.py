@@ -72,6 +72,8 @@ def main(argv=None) -> int:
                         help="use T15Driver.run with short-planner continuation")
     parser.add_argument("--max-steps", type=int, default=None,
                         help="max steps for --run; implies --run")
+    parser.add_argument("--max-total-questions", type=int, default=None,
+                        help="cap total initial-planning questions")
     parser.add_argument("--yes", action="store_true")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--no-review", action="store_true")
@@ -114,6 +116,9 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     if args.max_steps is not None and args.max_steps < 1:
         parser.error("--max-steps 必须 >= 1")
+    if (args.max_total_questions is not None
+            and args.max_total_questions < 1):
+        parser.error("--max-total-questions 必须 >= 1")
     if args.full_auto and not (
             args.run or args.max_steps is not None):
         parser.error(
@@ -171,6 +176,8 @@ def main(argv=None) -> int:
         prepare_kwargs["allow_assume"] = True
     else:
         prepare_kwargs["answerer"] = _ask
+    if args.max_total_questions is not None:
+        prepare_kwargs["max_total_questions"] = args.max_total_questions
     try:
         prepared = runtime.prepare(
             args.task,

@@ -159,6 +159,7 @@ def run_initial_planning(
     answerer: Callable[[Any], str | None] | None = None,
     allow_assume: bool = False,
     max_questions: int | None = None,
+    max_total_questions: int | None = None,
     max_rounds: int = 3,
     base_ir: Mapping[str, Any] | None = None,
 ) -> PlanningResult:
@@ -173,6 +174,8 @@ def run_initial_planning(
         raise ValueError("max_rounds must be >= 1")
     if max_questions is not None and max_questions < 1:
         raise ValueError("max_questions must be >= 1")
+    if max_total_questions is not None and max_total_questions < 1:
+        raise ValueError("max_total_questions must be >= 1")
 
     root = pathlib.Path(root)
     working_ir = dict(base_ir or {})
@@ -183,12 +186,29 @@ def run_initial_planning(
         "framework": "", "key_nodes": [], "current_key_node": "",
         "tasks": [], "gaps": [], "plan": "",
     }
+    total_questions = 0
 
     for round_no in range(1, max_rounds + 1):
         raw = _call_with_context(
             questioner, task, root, plan=current_plan,
             gaps=current_gaps, context=context)
         questions = [dict(question) for question in (raw or ())]
+        if (max_total_questions is not None
+                and total_questions + len(questions) > max_total_questions):
+            record = PlanningRound(
+                round_no=round_no,
+                questions=tuple(dict(question) for question in questions),
+                clarify_ok=False,
+                clarify_reason="question budget exceeded",
+            )
+            rounds.append(record)
+            return PlanningResult(
+                "blocked", None, tuple(rounds),
+                f"question budget exceeded: {total_questions} + "
+                f"{len(questions)} > {max_total_questions}",
+                reason_type="question_budget",
+            )
+        total_questions += len(questions)
         round_ir = dict(working_ir)
         round_ir["ambiguity"] = questions
 

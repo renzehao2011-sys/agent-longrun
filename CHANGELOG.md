@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- 规划 P2 ASK 收尾（2027-01-02，wip 分支）：`run_initial_planning` 增加
+  `max_total_questions`（CLI `--max-total-questions`），超过总预算在 clarify
+  前 blocked（`reason_type=question_budget`）；T22
+  `validate_auto_decision` 对 `needs_clarification` 的 boundary/state
+  structured gap 禁止 apply、只能 stop；`_run_impl` 将 replan gap_details
+  包装为 StepRecord 交给 T22，`RunResult` 增加 gap_details；新增总预算与
+  gap 守卫测试，`./run.sh` 当前 **489 passed**。预算精确化、其他 gap 类型
+  的差异化动作仍待后续。
 - 规划 P2 `PLAN-ASK-2`（部分完成，2027-01-02，wip 分支）：新增
   `StructuredGap`（text/category/key_node_ref/acceptance/task_id/source），
   `PlanDraft`/`ShortPlan` 增加 `gap_details`，initial/short planner

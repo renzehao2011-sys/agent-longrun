@@ -136,6 +136,7 @@ class RunResult:
     steps: tuple[StepRecord, ...] = ()
     reason: str = ""
     reason_type: str = ""
+    gap_details: tuple[StructuredGap, ...] = ()
 
     def __post_init__(self) -> None:
         if not self.reason_type:
@@ -929,6 +930,7 @@ class T15Driver:
         answerer: Callable[[Any], str | None] | None = None,
         allow_assume: bool = False,
         max_questions: int | None = None,
+        max_total_questions: int | None = None,
         max_rounds: int = 3,
     ) -> PrepareOutcome:
         self._set_cost_context("planning", "", 0)
@@ -937,6 +939,7 @@ class T15Driver:
             questioner=questioner, clarifier=clarifier,
             planner=planner, confirm=confirm, answerer=answerer,
             allow_assume=allow_assume, max_questions=max_questions,
+            max_total_questions=max_total_questions,
             max_rounds=max_rounds,
         )
         if planning.status != "ready" or planning.plan is None:
@@ -2617,14 +2620,23 @@ class T15Driver:
                         "completed", replanned.plan, tuple(records),
                         replanned.reason)
                 if replanned.status != "ready":
+                    replan_record = StepRecord(
+                        replanned.status, replanned.plan,
+                        reason=replanned.reason,
+                        gap_details=tuple(
+                            getattr(replanned, "gap_details", ()) or ()),
+                    )
                     if self._full_auto_recover(
                             status=replanned.status,
                             reason=replanned.reason,
-                            plan=replanned.plan):
+                            plan=replanned.plan,
+                            record=replan_record):
                         continue
                     return RunResult(
                         replanned.status, replanned.plan, tuple(records),
-                        replanned.reason)
+                        replanned.reason,
+                        gap_details=tuple(
+                            getattr(replanned, "gap_details", ()) or ()))
                 self._note_full_auto_progress()
             record = self.run_step()
             records.append(record)
@@ -2660,7 +2672,12 @@ class T15Driver:
             reason = self._budget_reason(plan)
         else:
             status = "running"
-        return RunResult(status, plan, tuple(records), reason)
+        return RunResult(
+            status, plan, tuple(records), reason,
+            gap_details=(
+                getattr(records[-1], "gap_details", ())
+                if records else ()
+            ))
 
     def run(self, *, max_steps: int = 1) -> RunResult:
         result = self._run_impl(max_steps=max_steps)

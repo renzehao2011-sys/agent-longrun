@@ -196,3 +196,20 @@ def test_structured_context_is_passed_to_questioner_and_planner(tmp_path):
     assert seen_questions[1]["gaps"] == ["still missing"]
     assert seen_plans[1]["framework"] == "F1"
     assert seen_plans[1]["tasks"][0]["id"] == "T1"
+
+
+def test_total_question_budget_blocks_before_extra_questions(tmp_path):
+    clarifier_calls = []
+    result = run_initial_planning(
+        "x", tmp_path, None,
+        questioner=lambda *a, **k: [_question(), _question("verify")],
+        clarifier=lambda *a, **k: (
+            clarifier_calls.append(1) or FakeClarify()),
+        planner=lambda *a, **k: PlanDraft(plan="P"),
+        confirm=lambda draft: True,
+        max_total_questions=1,
+    )
+    assert result.status == "blocked"
+    assert result.reason_type == "question_budget"
+    assert "question budget" in result.reason
+    assert not clarifier_calls
