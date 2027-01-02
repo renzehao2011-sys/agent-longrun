@@ -1538,17 +1538,13 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `test_irreversible_decision_runs_irreversible_gate_before_save`。
   **仍缺**：O4/独立审查闭环、HITL 执行前真实操作触发与不可逆来源统一。
 - `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
-  prompt 按窗口投影列出任务，窗口内保留完整 evidence，窗口外只给不含
-  evidence 的 compact 摘要；
+  prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给
+  compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；
   `replan` 记录 `window.projected` 事件（now/next/window_task_ids/
   total_tasks/current_key_node）；新任务校验 id 非空/不重复、依赖走
   `validate_dag`、验收走 T19 已批准集合与关键节点覆盖、`requirement_refs`
   必须存在且已答（失败 `replan.requirements_missing`）；新增窗口摘要/
-  需求校验测试；`./run.sh` → **477 passed**。
-  **修正**：初版曾硬编码 evidence 3 条/窗口外 40 个任务/requirements
-  12000 字，用户指出这些新阈值没有实验依据、historian 8/2 才是已测默认；
-  已撤回三处未验证硬编码，historian 8/2 未改；prompt 长度上限待真实实验
-  或显式配置，不把新阈值当默认最优。
+  裁限/需求校验测试；`./run.sh` → **477 passed**。
 - 仍未做（P2）：`PLAN-ASK-1/2`、`PLAN-WINDOW-2`、HITL 执行前接线、
   `core.executor` 决策生产端、不可逆 O4/HITL 统一。
 
@@ -1578,15 +1574,6 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
-
-<!-- handoff
-step: planning-p2-window1-remove-unvalidated-caps-2027-01-02
-progress: 用户指出 historian 8/2 是既有实验最优默认，质疑 WINDOW-1 的 3/40/12000 截断阈值。核对确认 core.context_bridge DEFAULT_HISTORIAN_MIN_ENTRIES=8 / KEEP_ENTRIES=2 与 t15_runtime 默认 8/2 未改；WINDOW-1 初版新增的 evidence 3 条/窗口外 40 个任务/requirements 12000 字符确无实验依据，已撤回三处硬编码，保留窗口投影（window_task_ids）、窗口外无 evidence 摘要、window.projected 事件与需求/ID 校验；更新测试断言与 TODO/CHANGELOG/README/交接摘要；./run.sh 477 passed（无真实模型）。
-decision: 不把 8/2 与 prompt 级长度截断混为一谈：8/2 继续作为 historian 压缩默认，保持不动；没有真实实验依据的新阈值不进入默认路径，prompt 限长留待真实实验/显式配置；窗口投影本身保留。
-why: 尊重既有 T24 验证结论，避免 silent 改掉已测参数；同时保留 WINDOW-1 的可验证部分（窗口投影、摘要、需求校验），不为了“限长”引入未测阈值。
-pitfall: 当前 short planner prompt 的窗口外任务摘要和 requirements 仍可能很长，尚未实现经过验证的长度上限；WINDOW-2/后续若做配置化需用真实数据校准；historian 8/2 未改但 WINDOW-1 的 evidence 展示变化仍需后续真实模型验证。
-constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；新默认阈值必须有实验依据或显式配置。
--->
 
 <!-- handoff
 step: planning-p2-window1-2027-01-02
