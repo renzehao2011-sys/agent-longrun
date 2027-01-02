@@ -426,7 +426,53 @@ class T15Driver:
             return (
                 "intact" if ref.snapshot == f"sha256:{digest}"
                 else "invalidated")
-        if ref.kind in ("code", "test", "artifact"):
+        if ref.kind == "test":
+            test_ref = ref.ref.strip()
+            if test_ref.startswith("pytest "):
+                test_ref = test_ref[len("pytest "):].strip()
+            test_path = test_ref.split("::", 1)[0].strip()
+            if not test_path:
+                return "unknown"
+            if not (self.root / test_path).is_file():
+                return "invalidated"
+            if ref.snapshot.startswith("sha256:"):
+                try:
+                    path = (self.root / test_path).resolve()
+                    path.relative_to(self.root.resolve())
+                    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+                except (OSError, ValueError):
+                    return "unknown"
+                return (
+                    "intact" if ref.snapshot == f"sha256:{digest}"
+                    else "weakened")
+            if ref.snapshot.lower() not in ("pass", "passed", "ok"):
+                return "unknown"
+            for task in reversed(getattr(plan, "tasks", ())):
+                tests_evidence: list[str] = []
+                verify_lines: list[str] = []
+                for line in task.evidence:
+                    text = str(line)
+                    if text.startswith("tests:"):
+                        tests_evidence.extend(
+                            part.strip()
+                            for part in text[len("tests:"):].split(",")
+                            if part.strip())
+                    if text.startswith("verify:"):
+                        verify_lines.append(text)
+                matched = (
+                    test_path in tests_evidence
+                    or test_path in str(getattr(task, "verify", "")))
+                if not matched:
+                    continue
+                if any(line.startswith("verify:PASS")
+                       for line in verify_lines):
+                    return "intact"
+                if any(line.startswith("verify:FAIL")
+                       for line in verify_lines):
+                    return "invalidated"
+                return "unknown"
+            return "unknown"
+        if ref.kind in ("code", "artifact"):
             if not ref.snapshot.startswith("sha256:"):
                 return "unknown"
             rel = ref.ref.split("#", 1)[0]

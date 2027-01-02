@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import pytest
 
@@ -389,4 +389,39 @@ def test_basis_recompute_observes_requirement_anchor(tmp_path):
     stale = t9_requirements.set_answer(text, "A1", "先校验", "STALE")
     req.write_text(stale, encoding="utf-8")
     driver.decision_queue.set_basis_status("D1", "unknown")
+    assert driver.refresh_decision_basis() == (("D1", "invalidated"),)
+
+
+def test_basis_recompute_observes_test_result_evidence(tmp_path):
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_a.py").write_text(
+        "def test_ok():\n    assert True\n", encoding="utf-8")
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1",),
+        tasks=(Task(
+            "T1", status="done", done_when="D1",
+            verify="pytest tests/test_a.py",
+            evidence=(
+                "verify:PASS(1.000)", "tests:tests/test_a.py",
+            ),
+        ),),
+    )
+    store = PlanStore(tmp_path)
+    store.save(plan, actor="seed")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+    )
+    driver.decision_queue.add(_decision(
+        mode="batchable", impact="low",
+        confidence_basis=(
+            BasisRef("test", "pytest tests/test_a.py::test_ok",
+                     snapshot="pass"),),
+    ))
+    assert driver.refresh_decision_basis() == (("D1", "intact"),)
+    failed = replace(plan, tasks=(
+        replace(plan.tasks[0], evidence=(
+            "verify:FAIL(E1)", "tests:tests/test_a.py")),
+    ))
+    store.save(failed, actor="seed")
     assert driver.refresh_decision_basis() == (("D1", "invalidated"),)

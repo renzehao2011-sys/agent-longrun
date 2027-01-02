@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-DECISION-1` test basis 语义（2027-01-02，wip 分支）：
+  `_observe_basis_ref` 对 `kind=test` 支持 `snapshot=pass` 时读取已完成任务
+  evidence 的 `verify:PASS/FAIL` 与 `tests:` 列表，PASS→intact、
+  FAIL→invalidated、缺失→unknown；`sha256:` 保持测试文件哈希语义；
+  新增测试，`./run.sh` 当前 **505 passed**。
 - 规划 P2 `PLAN-DECISION-1` requirement basis 语义（2027-01-02，wip 分支）：
   `_observe_basis_ref` 对 `kind=requirement` 解析 `REQUIREMENTS.md#A<n>`
   （或 A 锚点），按 section SHA-256 snapshot 比对；缺失/变化/来源 STALE

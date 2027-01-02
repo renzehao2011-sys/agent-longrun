@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**504 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**505 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1518,7 +1518,11 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `REQUIREMENTS.md#A<n>`（或 A 锚点），按 section SHA-256 snapshot 比对，
   缺失/变化/来源 STALE 返回 invalidated，无 snapshot 返回 unknown；新增
   requirement anchor basis 测试；`./run.sh` → **504 passed**。
-  **仍缺**：test 类型 basis 仅 snapshot hash，未解析测试结果语义。
+  **补**：test 类型 basis 支持 `snapshot=pass` 时读取已完成任务
+  `verify:PASS/FAIL` + `tests:` evidence，PASS→intact、FAIL→invalidated、
+  缺失→unknown；`sha256:` snapshot 仍按测试文件哈希（变化→weakened）；
+  新增 test basis 测试；`./run.sh` → **505 passed**。**仍缺**：test 语义
+  依赖任务 evidence 约定，旧/外部证据仍可能 unknown。
 - **歧义元定义确认（2027-01-02）**：新增
   [AMBIGUITY_META_DEFINITION.md](./AMBIGUITY_META_DEFINITION.md)，确认统一
   元定义与三个拆分——跨边界操作独立为授权/边界门、缺事实走澄清/观察、
@@ -1634,6 +1638,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-basis-test-2027-01-02
+progress: 补齐 DECISION-1 test 类型 basis 语义：_observe_basis_ref 对 kind=test 解析 pytest/test 路径（支持 ::test 名）；snapshot=pass 时从已完成任务 evidence 的 verify:PASS/FAIL 与 tests: 列表匹配，PASS→intact、FAIL→invalidated、证据缺失→unknown；sha256 snapshot 仍比对测试文件哈希（变化→weakened）；新增 test basis PASS/FAIL 测试；./run.sh 505 passed（无真实模型）。
+decision: test basis 仅把结构化任务 evidence 当作结果来源，不执行测试、不伪造 PASS；无证据保持 unknown；sha256 snapshot 保留旧文件哈希语义；未改协议/默认阈值。
+why: 落实 DECISION_GATE_PROTOCOL 中“测试结果变化或失败 invalidated”，让 test basis 不再只有文件 snapshot；与 requirement basis 语义对齐。
+pitfall: 依赖 executor/任务 evidence 的 “verify:PASS/FAIL” 与 “tests:” 格式；外部或旧证据可能 unknown；同一测试多个任务时取 plan 中最后一个匹配任务证据；离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
 
 <!-- handoff
 step: planning-p2-basis-requirement-2027-01-02
