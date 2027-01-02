@@ -1432,7 +1432,6 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | **PLAN-NODE-4** | “到下一关键节点”的中规划 | 中规划=每个大步骤一个计划；`replan` 只在当前任务窗口全部 done 或手动调用时发生；`big_step` 是自由文本，`ShortPlan` 无关键节点/迁移目标；窗口边界是任务集合而非关键节点；手动 replan 只禁 active，不检查 blocked/parked/pending 任务的替换。 | 定义下一关键节点的中规划输入/输出（目标、验收、交付点、剩余关键节点）；明确 replan 触发与未完成任务保留/替换规则；补 DAG/验收/恢复测试。 |
 | **PLAN-WINDOW-1** | 滑动窗口上下文与任务校验 | `project_window` 只含 now/next(≤2)/blocked/parked/依赖；short planner prompt 给全部任务状态与证据（历史增长），未使用 key node/窗口摘要；新增任务的 title/verify/done_when/requirement_refs 主要靠 prompt 约束；跨多轮任务 id 冲突只在 replan 与 done id 比较。 | short planner 使用窗口投影 + 关键节点/近期证据摘要并限长；校验新任务 id/依赖/验收/需求引用；记录窗口边界/输入摘要事件；补长期窗口测试。 |
 | **PLAN-WINDOW-2** | 重规划审批、范围漂移与递归上限 | short replan 保存 big_step/tasks/now/next 不需人类确认或 O4 审查；T19 只核对 done_when 映射，不检查任务范围/结构变化；无独立 replan 次数/递归深度上限（仅靠 max_steps）。 | 关键节点中规划可按配置经独立审查/确认；scope/任务大改留下可审计事件；增加 replan 次数/深度配置与熔断；补测试。 |
-| **PLAN-WINDOW-3** | short planner prompt 长度/evidence 裁限阈值校准 | WINDOW-1 已撤回未经验证的 evidence 3 条/窗口外 40 任务/requirements 12000 硬编码，保留窗口投影与窗口外无 evidence 摘要；prompt 仍可能随窗口任务/需求增长；不把新阈值当默认最优。 | 用真实长任务/压力轨迹测 prompt tokens、planner 质量与成本，再决定 evidence 保留、窗口外摘要与 requirements 上限；默认不引入未验证阈值；若增加配置需可回滚并记录实验证据；补测试/证据。 |
 | **PLAN-ASK-1** | 初始提问机制与关键节点联动 | `run_initial_planning` 下一轮 questioner 只拿到 `draft.plan` 文本和 gaps；planner 下一轮也只拿 `draft.plan`，不接收结构化 framework/key_nodes/tasks；问题 `field` 是任意字符串，无分类/关键节点引用/去重；重复或近似问题可能新增多个 A 锚点；只有 max_rounds/max_questions，无总提问预算/子类型。 | questioner/planner 输入含结构化规划框架/关键节点/任务/gaps；问题增加 category/key_node_ref/合理 field 约束与重复检测；记录提问轮次/成本与停止原因；补测试。 |
 | **PLAN-ASK-2** | 执行期澄清与 short-plan gap 的类型化 | `needs_clarification` 混合来源：缺需求锚点/锚点无定义/无 clarifier/回答不具体/short planner gaps 轮次耗尽；只靠 reason 文本区分；gap 与关键节点/验收无显式绑定；执行期澄清与 T22 自动假设都通过 REQUIREMENTS 文本共享。 | 引入 typed stop/gap 原因或结构化 gap（缺什么、影响哪个关键节点/任务/验收）；gaps 绑定关键节点/验收；T22 交接与自动决策按类型处理；补测试。 |
 | **PLAN-GATE-1** | step 轻量关键门禁的筛选与空结果 | `select_gates(step)` 仅按 changed_paths 与 scope 匹配；`Gate` 无 key/轻量/tier 分类，cost/side_effect 不参与；manifest 无匹配 gate 时空 `LayerResult.passed=True`（可能静默通过）；无“step 只跑轻量关键门禁”的声明/校验。 | manifest 增加 gate 层/tier 或 key 标识；step 只允许轻量关键子集，全量只留 milestone/不可逆；无匹配 gate 的处理策略（fail 或显式 no_gate 记录）明确；补门禁测试。 |
@@ -1550,11 +1549,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   12000 字，用户指出这些新阈值没有实验依据、historian 8/2 才是已测默认；
   已撤回三处未验证硬编码，historian 8/2 未改；prompt 长度上限待真实实验
   或显式配置，不把新阈值当默认最优。
-- `PLAN-WINDOW-3`（2027-01-02 登记）：用户确认“先不管，记文档以后再测
-  再改”；short planner prompt 的长度/evidence 裁限阈值作为独立真实实验项，
-  本轮不新增默认阈值；以后用真实长任务/压力轨迹测 prompt tokens、planner
-  质量与成本后再决定是否加可回滚配置并记录证据。
-- 仍未做（P2）：`PLAN-ASK-1/2`、`PLAN-WINDOW-2/3`、HITL 执行前接线、
+- 仍未做（P2）：`PLAN-ASK-1/2`、`PLAN-WINDOW-2`、HITL 执行前接线、
   `core.executor` 决策生产端、不可逆 O4/HITL 统一。
 
 ### 复核修正（按当前代码再核对）
@@ -1583,16 +1578,6 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
-| P2 中规划与窗口 | PLAN-WINDOW-3 | PLAN-WINDOW-1、OBS-RUNTIME-LOG | prompt 长度/evidence 阈值先真实实验再改，默认不设未验证阈值 |
-
-<!-- handoff
-step: planning-p2-window3-prompt-limits-2027-01-02
-progress: 用户决定 prompt 长度/evidence 裁限阈值先不管，写入文档以后再测再改；已新增 PLAN-WINDOW-3（short planner prompt 长度/evidence 裁限阈值校准）到规划复核表与依赖优先级表，并在 P2 进度注明本轮不引入默认阈值、待真实长任务/压力轨迹测 prompt tokens/planner 质量/成本后再决定可回滚配置与记录证据；historian 8/2 默认保持不变；本轮仅文档，无代码/测试变化，离线门禁仍 477 passed。
-decision: 将 prompt 长度上限作为独立实验项（PLAN-WINDOW-3）推迟，不在没有真实证据时设默认；保留 WINDOW-1 的窗口投影/窗口外摘要/校验；8/2 只作为 historian 默认，不在 prompt 层混用。
-why: 用户明确要求先记录以后再测再改；避免未验证阈值进入默认路径，同时保留已有可验证的窗口投影改进。
-pitfall: 当前 short planner prompt 的窗口外摘要与 requirements 仍可能较长，没有已验证的长度上限；以后实验需区分 historian 8/2 与 prompt evidence 展示，不能拿 8/2 直接当 prompt 阈值结论。
-constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；新阈值必须有真实实验依据或显式配置。
--->
 
 <!-- handoff
 step: planning-p2-window1-remove-unvalidated-caps-2027-01-02
