@@ -131,7 +131,7 @@ def test_short_planner_prompt_shows_completed_tasks_and_exact_done_when_rule():
     assert "tasks=[]" in seen["user"]
 
 
-def test_short_prompt_uses_window_summary_and_caps_history(tmp_path):
+def test_short_prompt_uses_window_summary_without_unvalidated_caps(tmp_path):
     tasks = [
         Task("T1", status="done", done_when="D1", evidence=("OLD-EVIDENCE",)),
         Task("T2", status="done", done_when="D1", evidence=("OLD-EVIDENCE",)),
@@ -154,7 +154,7 @@ def test_short_prompt_uses_window_summary_and_caps_history(tmp_path):
     assert "OLD-EVIDENCE" not in prompt
     assert "窗口外任务摘要" in prompt
     assert "T1 [done]" in prompt
-    assert "其余" in prompt and "任务省略" in prompt
+    assert "T45 [pending]" in prompt
 
 
 def test_initial_planner_retries_one_bad_json(tmp_path):
