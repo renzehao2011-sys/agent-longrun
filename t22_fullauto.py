@@ -7,9 +7,9 @@ allowlist of driver stop states (``needs_clarification``,
     stop -> redacted handoff -> independent no-tool reviewer -> main-process
     validation -> PlanStore/approval/driver API -> continue
 
-It never wires ``HitlGate.require()`` before mutations, never runs external
-tools or network calls, never edits tests directly, and never carries
-authorization across runs.  Every decision, reviewer identity, cost, event
+It never runs external tools or network calls, never edits tests directly,
+never carries authorization across runs, and treats HITL/human-required
+stops as stop-only.  Every decision, reviewer identity, cost, event
 and evidence path is persisted under ``<root>/t22_auto/``; the handoff
 markdown lives under ``<root>/handoff/``.
 """
@@ -33,6 +33,7 @@ from ambiguity import (
     subagent_view,
 )
 from cost_ledger import weighted_tokens
+from hitl import HitlStore
 from plan_state import Plan, Task, validate_plan
 from workflow import claims as t9_claims
 from workflow import clarify as t9_clarify
@@ -442,6 +443,29 @@ class MarkdownHandoffBuilder:
                     + f"；key_node_ref={getattr(gap, 'key_node_ref', '')}"
                     + f"；acceptance={getattr(gap, 'acceptance', '')}"
                     + f"；task_id={getattr(gap, 'task_id', '')}")
+        try:
+            hitl_records = HitlStore(pathlib.Path(driver.root)).list_requests(
+                current_only=True)
+            hitl_open = [
+                record for record in hitl_records
+                if record.get("status") in ("pending", "blocked")
+            ]
+        except Exception:
+            hitl_open = []
+        if hitl_open:
+            lines.append(f"- HITL 待处理/阻塞请求（{len(hitl_open)}）：")
+            for record in hitl_open[:8]:
+                lines.append(
+                    f"  - `{record.get('id')}` "
+                    f"status={record.get('status')} "
+                    f"risk={record.get('risk')} "
+                    f"kind={record.get('kind')} "
+                    f"reason={_clip(str(record.get('risk_reason', '')), 200)}")
+            lines.append(
+                "- 人工可用 `t15_human.py hitl-list --root ...` 查看，"
+                "`hitl-approve --id ...` 后带 `--hitl-resume` 重跑。")
+        else:
+            lines.append("- HITL 待处理/阻塞请求：（无）")
         drift = _read_json(pathlib.Path(driver.root) / "drift.state.json")
         if isinstance(drift, Mapping):
             lines.append(

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+- 批量收尾 T22 handoff/文档/测试（2027-01-02，wip 分支）：T22 handoff
+  增加当前 HITL pending/blocked 请求列表与 approve/resume 提示；同步
+  AMBIGUITY_DECISION_MAP/T22_FULLAUTO 到当前 8 个 stop、HITL 审批模式、
+  executor 决策生产和 REL-GATE-1 已实现状态；release_gate 模板测试改用
+  绝对路径；`./run.sh` 当前 **524 passed**。
 - 规划 P2 `PLAN-GATE-2` T22 review_failed 停点（2027-01-02，wip 分支）：
   T22 SUPPORTED_STOP_STATES 增加 review_failed，ACTION_BY_STOP 仅 stop；
   handoff 增加审查失败人工重试提示；parametrized 测试扩为三类；

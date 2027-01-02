@@ -1,4 +1,5 @@
 import json
+import pathlib
 
 import pytest
 
@@ -90,9 +91,11 @@ def test_release_gate_cli_exit_codes_and_json(tmp_path, capsys):
     assert "error" in json.loads(capsys.readouterr().err)
 
 
-def test_release_gate_template_is_explicitly_not_run(tmp_path):
-    template = json.loads(
-        open("release_gate.template.json", encoding="utf-8").read())
+def test_release_gate_template_is_explicitly_not_run():
+    template_path = (
+        pathlib.Path(__file__).resolve().parents[1]
+        / "release_gate.template.json")
+    template = json.loads(template_path.read_text(encoding="utf-8"))
     result = evaluate_release_gate(template)
     assert result.overall == "not_run"
     assert result.passed is False

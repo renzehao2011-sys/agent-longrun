@@ -11,6 +11,7 @@ from cost_ledger import CostContext, CostLedger
 from decision_gate import DecisionRecord, Option, ReworkEstimate
 from gate_adapter import GateManifest
 from goal_drift import DriftPolicy, GoalDriftMonitor
+from hitl import HitlGate, OperationRequest
 from plan_state import Plan, PlanStore, Task
 from runtime_log import RuntimeLog
 from t15_driver import StepOutcome, StepRecord, T15Driver
@@ -1010,3 +1011,19 @@ def test_o4_human_stops_are_stop_only_and_build_handoff(tmp_path, status):
         plan=saved)
     assert "O4" in document.content
     assert list(ACTION_BY_STOP[status]) == ["stop"]
+
+
+def test_t22_handoff_lists_pending_hitl_requests(tmp_path):
+    store, saved = _seed(tmp_path)
+    gate = HitlGate(tmp_path, mode="ask", run_id="hitl-handoff")
+    outcome = gate.require(OperationRequest(
+        "file.write", {"path": "src/a.py"},
+        side_effect="local", reversible=True))
+    assert outcome.status == "pending" and outcome.request_id
+    document = MarkdownHandoffBuilder(tmp_path).build(
+        _driver(tmp_path, store), cycle_id="T22-hitl",
+        status="human_review_needed", reason="HITL pending",
+        plan=saved)
+    assert "HITL 待处理/阻塞请求" in document.content
+    assert outcome.request_id in document.content
+    assert "status=pending" in document.content

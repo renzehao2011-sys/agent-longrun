@@ -902,6 +902,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   用户确认。
 
 <!-- handoff
+step: planning-p2-batch-t22-hitl-docs-2027-01-02
+progress: 批量收尾三类动作：(1) T22 handoff 的现状段增加当前 HITL pending/blocked 请求列表（id/status/risk/kind/reason + hitl-list/approve/resume 提示），新增测试；(2) 同步 docs/AMBIGUITY_DECISION_MAP.md（executor 决策生产、8 个 T22 stop、HITL 执行前/审批模式、O4 human_required、REL-GATE-1 已实现）与 docs/T22_FULLAUTO.md（8 stop 表、human_review_needed/review_blocked/review_failed 仅 stop）；(3) tests/test_release_gate.py 模板测试改用绝对路径读取；./run.sh 524 passed（无真实模型）。
+decision: HITL pending 信息进入 T22 handoff 只读展示，不自动批准/不改变 stop-only；文档以当前代码为准同步；测试路径不依赖 pytest 当前工作目录；不新增默认行为。
+why: 让 T22 reviewer/人工在交接中直接看到 HITL request id 与状态，减少手工查 hitl-list；避免分类表和 T22 文档继续误导后续工作；修复测试对 cwd 的隐式依赖。
+pitfall: HITL 展示读取当前 run 的 pending/blocked，旧 run 记录不展示；T22 对 human_review_needed 仍只能 stop；文档同步可能滞后于未来改动；release_gate CLI 仍手动执行；离线 stub 验证。
+constraint: 用户要求接入 main 前先整体 review wip 分支；不 review 不合并/不移动 tag；不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
+
+<!-- handoff
 step: planning-p2-t22-review-failed-2027-01-02
 progress: T22 增加 review_failed 停点：SUPPORTED_STOP_STATES 加入 review_failed，ACTION_BY_STOP 仅 stop；handoff 根因与候选菜单增加“审查失败需人工重试/处理”；parametrized 测试扩为 human_review_needed/review_blocked/review_failed 三类；./run.sh 523 passed（无真实模型）。
 decision: review_failed 不自动跳过或伪造通过，T22 也只能停止并生成交接；保留 driver 的 review.pending.json 与 review_queue 证据，由人工重试/处理。
@@ -1412,7 +1421,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**523 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**524 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1671,8 +1680,12 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   `human_review_needed`（保留 request_id），不再落入普通 failed；新增
   测试；`./run.sh` → **522 passed**。**补**：T22 再增加 review_failed
   停点，ACTION_BY_STOP 仅 stop，handoff 增加失败重试提示；parametrized
-  测试扩为三类；`./run.sh` → **523 passed**。**仍缺**：更多 O4/HITL
-  跨停点自动动作、真实模型验收。
+  测试扩为三类；`./run.sh` → **523 passed**。**补**：T22 handoff 增加当前
+  HITL pending/blocked 请求列表（id/status/risk/kind/reason + approve/resume
+  提示）；同步 AMBIGUITY_DECISION_MAP/T22_FULLAUTO 到 8 stop/HITL 模式/
+  executor decisions/release gate 已实现；release_gate 模板测试改用
+  绝对路径；`./run.sh` → **524 passed**。**仍缺**：更多 O4/HITL 跨停点
+  自动动作、真实模型验收。
 - `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
   prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给
   compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；

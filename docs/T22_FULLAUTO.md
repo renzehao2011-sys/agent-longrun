@@ -25,8 +25,9 @@ python3 t15_cli.py "实现目标" --root /path/to/repo \
 
 ## 接管的停止状态与允许动作
 
-本轮接管 5 个停止状态；其他状态（`budget_exhausted`、`gate_failed`、
-`review_blocked`、`failed` 等）仍按原逻辑停止：
+接管 8 个停止状态；`human_review_needed`、`review_blocked`、
+`review_failed` 只能 `stop`；其他状态（`budget_exhausted`、`gate_failed`、
+`failed` 等）仍按原逻辑停止：
 
 | 停止状态 | 允许的 `action.kind` |
 |---|---|
@@ -35,6 +36,9 @@ python3 t15_cli.py "实现目标" --root /path/to/repo \
 | `human_reproject_required` | `reproject` / `stop` |
 | `decision_review_needed` | `resolve_decisions` / `stop` |
 | `progress_review_needed` | `accept_progress` / `stop` |
+| `human_review_needed` | `stop` |
+| `review_blocked` | `stop` |
+| `review_failed` | `stop` |
 
 每种动作都只通过现有接口落盘：
 
