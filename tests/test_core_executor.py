@@ -149,6 +149,28 @@ def test_executor_rejects_invalid_decision_record(tmp_path):
     assert "E_BAD_DECISION" in outcome.note
 
 
+def test_executor_surfaces_hitl_request_id(tmp_path):
+    _repo(tmp_path)
+
+    def authorize(kind, params):
+        raise PermissionError(
+            "HITL pending R1: human approval required "
+            "request_id=H-1")
+
+    text = _mut("def f():\n    return 2\n")
+    call, _ = _scripted([text])
+    executor = make_step_executor(
+        test_path="tests/test_a.py", call=call, authorize=authorize,
+    )
+    outcome = executor(_request(
+        tmp_path, title="改 src/a.py 的 f 返回 2",
+        verify="pytest tests/test_a.py",
+    ))
+    assert not outcome.ok
+    assert "E_NOT_ALLOWED" in outcome.note
+    assert "H-1" in outcome.note
+
+
 def test_executor_extra_user_is_appended(tmp_path):
     _repo(tmp_path)
     call, calls = _scripted([_mut("def f():\n    return 2\n")])

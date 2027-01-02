@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-GATE-2` HITL 审批模式（2027-01-02，wip 分支）：
+  runtime/CLI 增加 `hitl_mode`（off/shadow/ask/auto/full）、
+  `hitl_resume`、`hitl_risk_reviewer_model`；执行前按模式调用
+  `HitlGate.require`，shadow 预记录放行；pending/blocked 的 request_id
+  进入 executor 失败 note；auto/full 可用 no-tool risk reviewer 模型；
+  人工 approve 后可用 `--hitl-resume` 复用同一 run/epoch；新增
+  runtime/CLI/executor 测试，`./run.sh` 当前 **514 passed**。
+  同进程阻塞等待交互与不可逆来源统一仍待。
 - 规划 P2 ASK-2 gap 类别守卫（2027-01-02，wip 分支）：T22
   `GAP_STOP_ONLY` 扩展为 boundary/state/goal/priority，这四类
   needs_clarification 结构化缺口禁止自动 apply、只能 stop；其余类别继承

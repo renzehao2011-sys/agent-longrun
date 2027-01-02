@@ -902,6 +902,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   用户确认。
 
 <!-- handoff
+step: planning-p2-hitl-modes-2027-01-02
+progress: 接 HITL 审批模式与 resume：runtime/CLI 增加 hitl_mode（off/shadow/ask/auto/full）、hitl_resume、hitl_risk_reviewer_model；执行前 authorize 使用所选 mode；shadow 预记录放行；ask/auto/full 通过 HitlGate.require（auto/full 可配 no-tool risk reviewer 模型自动处理 R1/R2）；pending/blocked 的 request_id 进入 runner/executor 失败 note（FAIL(E_NOT_ALLOWED): ... request_id=...）；人工 t15_human hitl-list/hitl-approve 后以 --hitl-mode ... --hitl-resume 重跑可 attach 同 run/epoch 消费审批；runtime 暴露 hitl_gate；新增 runtime/CLI/executor 测试；./run.sh 514 passed（无真实模型）。
+decision: 采用“先失败、外部审批、带 --hitl-resume 重跑”的异步人工流程，不在同一进程阻塞等待；auto/full 风险 reviewer 默认不配，未配时安全失败；shadow 预记录替代 legacy 后置 shadow（legacy --hitl-shadow 仍保留）；保留 off 默认行为。
+why: 让 GATE-2 HITL 从 off 预检推进到可选 ask/auto/full 审批与可恢复人工批准，同时避免引入交互式阻塞和默认放宽。
+pitfall: 同进程等待人工输入/自动暂停未实现；pending 时执行返回 failed，需人工查看 request_id、approve 后手动重跑 resume；auto/full 只有模型 risk reviewer 可用时才能自动 approve；不可逆来源仍未统一；测试离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
+
+<!-- handoff
 step: planning-p2-ask2-gap-categories-2027-01-02
 progress: 扩充 ASK-2 gap 类别 T22 守卫：GAP_STOP_ONLY 从 boundary/state 扩为 boundary/state/goal/priority；这四类 needs_clarification 结构化缺口禁止 apply、只能 stop；requirement/path/acceptance/other/unspecified 继续使用既有动作白名单；扩展 boundary gap 守卫测试覆盖四类；./run.sh 511 passed（无真实模型）。
 decision: 只把需要人工授权/目标或优先级取舍/状态恢复的四类缺口设为 stop-only，其余事实/路径/验收类继承 T22 既有独立 reviewer 动作；不新增未验证自动动作，不改 stop 状态集合。
@@ -1349,7 +1358,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**505 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**514 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1583,7 +1592,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   执行前 `HitlGate(mode="off")`，在 `file.write` 与 `command.verify`
   副作用前调用 `require`，默认 off 允许本地可逆写/测试、阻止 R3 硬红线；
   worker 单测覆盖授权失败不写/不跑测试。**仍缺**：ask/auto/full 审批流程、
-  交互式人工批准与不可逆来源统一仍未接。
+  交互式人工批准与不可逆来源统一仍未接。**补**：runtime/CLI 增加
+  `hitl_mode`（off/shadow/ask/auto/full）、`hitl_resume`、
+  `hitl_risk_reviewer_model`；执行前按模式 `require`，shadow 预记录放行；
+  ask/auto/full pending/blocked 的 request_id 进入 executor 失败 note；
+  auto/full 可用 no-tool risk reviewer 模型自动审批 R1/R2；人工
+  `t15_human hitl-list/hitl-approve` 后用 `--hitl-mode ... --hitl-resume`
+  复用同一 run/epoch；新增 runtime/CLI/executor 测试；`./run.sh` →
+  **514 passed**。**仍缺**：同进程阻塞等待交互未实现（pending 先失败再
+  approve+resume）、不可逆来源统一。
 - `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
   prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给
   compact 摘要（最多 40 个，超出省略），requirements 限 12000 字符；

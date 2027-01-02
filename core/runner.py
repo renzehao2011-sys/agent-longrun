@@ -350,9 +350,12 @@ def drive(
                             res.turns.append(Turn(n, "no_code", detail=last_error))
                             continue
                         result = worker.act(target, response.code)
-                    except PermissionError:
+                    except PermissionError as exc:
                         res.aborted = "E_NOT_ALLOWED"
-                        res.verify = "FAIL(E_NOT_ALLOWED)"
+                        detail = " ".join(str(exc).split())[:300]
+                        res.verify = (
+                            "FAIL(E_NOT_ALLOWED): " + detail
+                            if detail else "FAIL(E_NOT_ALLOWED)")
                         return finish()
                     except (ValueError, OSError) as exc:
                         last_error = str(exc)
@@ -382,9 +385,12 @@ def drive(
                         result = worker.json_pointer_set(
                             action.path, action.target, action.value
                         )
-                    except PermissionError:
+                    except PermissionError as exc:
                         res.aborted = "E_NOT_ALLOWED"
-                        res.verify = "FAIL(E_NOT_ALLOWED)"
+                        detail = " ".join(str(exc).split())[:300]
+                        res.verify = (
+                            "FAIL(E_NOT_ALLOWED): " + detail
+                            if detail else "FAIL(E_NOT_ALLOWED)")
                         return finish()
                     except (ValueError, OSError) as exc:
                         last_error = str(exc)
@@ -427,9 +433,12 @@ def drive(
                             allow_signature_change=allow_signature_change,
                         )
                         kind = "mutate"
-                except PermissionError:
+                except PermissionError as exc:
                     res.aborted = "E_NOT_ALLOWED"
-                    res.verify = "FAIL(E_NOT_ALLOWED)"
+                    detail = " ".join(str(exc).split())[:300]
+                    res.verify = (
+                        "FAIL(E_NOT_ALLOWED): " + detail
+                        if detail else "FAIL(E_NOT_ALLOWED)")
                     return finish()
                 except FileNotFoundError as exc:
                     last_error = f"目标文件不存在：{exc}"
@@ -529,9 +538,12 @@ def drive(
                     continue
                 try:
                     observation = worker.observe(target, detail=count > 1)
-                except PermissionError:
+                except PermissionError as exc:
                     res.aborted = "E_NOT_ALLOWED"
-                    res.verify = "FAIL(E_NOT_ALLOWED)"
+                    detail = " ".join(str(exc).split())[:300]
+                    res.verify = (
+                        "FAIL(E_NOT_ALLOWED): " + detail
+                        if detail else "FAIL(E_NOT_ALLOWED)")
                     return finish()
                 meta = _observation_dict(observation)
                 source = _observation_source(worker, observation)

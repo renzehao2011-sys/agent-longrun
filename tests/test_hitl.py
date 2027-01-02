@@ -176,6 +176,22 @@ def test_runtime_hitl_shadow_flag_creates_shadow_gate(tmp_path):
     assert (tmp_path / "hitl" / "run.json").is_file()
 
 
+def test_runtime_hitl_mode_ask_and_resume_attach_same_epoch(tmp_path):
+    runtime = build_t15_runtime(
+        tmp_path, manifest=GateManifest(gates=()),
+        call=lambda system, user, budget: {"text": "{}"},
+        hitl_mode="ask", headless=True)
+    assert runtime.hitl_gate is not None
+    assert runtime.hitl_gate.mode == "ask"
+    assert runtime.hitl_gate.unattended is True
+    runtime2 = build_t15_runtime(
+        tmp_path, manifest=GateManifest(gates=()),
+        call=lambda system, user, budget: {"text": "{}"},
+        hitl_mode="ask", hitl_resume=True, headless=True)
+    assert runtime2.hitl_gate.run_id == runtime.hitl_gate.run_id
+    assert runtime2.hitl_gate.epoch == runtime.hitl_gate.epoch
+
+
 def test_ask_mode_exact_one_time_authorization(tmp_path):
     store = HitlStore(tmp_path)
     gate = HitlGate(

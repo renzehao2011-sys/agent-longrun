@@ -93,6 +93,14 @@ def main(argv=None) -> int:
     parser.add_argument("--hitl-shadow", action="store_true",
                         help="record HITL operation shadow requests (never blocks)")
     parser.add_argument(
+        "--hitl-mode",
+        choices=("off", "shadow", "ask", "auto", "full"),
+        default=None,
+        help="pre-execution HITL mode (default: legacy off/shadow flag)")
+    parser.add_argument("--hitl-resume", action="store_true",
+                        help="attach the active HITL run instead of rotating")
+    parser.add_argument("--hitl-risk-reviewer-model", default=None)
+    parser.add_argument(
         "--decision-reviewer", choices=("off", "model"), default="off",
         help="O6 decision reviewer: off (default) or independent model")
     parser.add_argument("--decision-reviewer-model", default=None)
@@ -123,6 +131,8 @@ def main(argv=None) -> int:
     if (args.max_total_questions is not None
             and args.max_total_questions < 1):
         parser.error("--max-total-questions 必须 >= 1")
+    if args.hitl_resume and args.hitl_mode not in ("ask", "auto", "full"):
+        parser.error("--hitl-resume 需要 --hitl-mode ask/auto/full")
     if args.full_auto and not (
             args.run or args.max_steps is not None):
         parser.error(
@@ -163,6 +173,9 @@ def main(argv=None) -> int:
         review_mode=args.review_mode,
         run_id=args.run_id,
         hitl_shadow=args.hitl_shadow,
+        hitl_mode=args.hitl_mode,
+        hitl_resume=args.hitl_resume,
+        hitl_risk_reviewer_model=args.hitl_risk_reviewer_model,
         full_auto=args.full_auto,
         full_auto_config=auto_config,
         auto_reviewer_model=args.full_auto_reviewer_model,

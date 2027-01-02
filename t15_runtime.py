@@ -25,6 +25,7 @@ from cost_ledger import CostContext, CostLedger, tracked_call
 from decision_reviewer import make_model_decision_reviewer
 from gate_adapter import GateManifest
 from hitl import HitlGate, HitlPolicy, OperationRequest
+from hitl_risk_reviewer import make_no_tool_risk_reviewer
 from plan_state import PlanStore
 from planner_adapter import make_initial_planner, make_short_planner
 from reviewer_adapter import make_model_reviewer
@@ -73,6 +74,7 @@ class T15Runtime:
     short_planner: Callable
     cost_ledger: CostLedger
     cost_context: CostContext
+    hitl_gate: Any | None = None
 
     def prepare(self, task: str, *, confirm: Callable, **kwargs):
         return self.driver.prepare(
@@ -117,6 +119,9 @@ def build_t15_runtime(
     historian_keep_entries: int = DEFAULT_HISTORIAN_KEEP_ENTRIES,
     max_turns: int = 12,
     hitl_shadow: bool = False,
+    hitl_mode: str | None = None,
+    hitl_resume: bool = False,
+    hitl_risk_reviewer_model: str | None = None,
     full_auto: bool = False,
     full_auto_config: FullAutoConfig | None = None,
     auto_reviewer_model: str | None = None,
@@ -154,19 +159,6 @@ def build_t15_runtime(
     historian_name = historian_model or executor_name
     ledger = cost_ledger or CostLedger(root_path, run_id=run_id)
     context = CostContext()
-    execution_gate = HitlGate(
-        root_path, mode="off",
-        run_id=getattr(ledger, "run_id", run_id))
-
-    def authorize_operation(kind: str, params: Any) -> None:
-        outcome = execution_gate.require(OperationRequest(
-            kind=kind, params=dict(params), actor="executor",
-            run_id=execution_gate.run_id,
-            side_effect="local", reversible=True,
-        ))
-        if not outcome.allowed:
-            raise PermissionError(
-                f"HITL {outcome.risk} {outcome.status}: {outcome.reason}")
 
     def base_call(model_name, *, response_format=None):
         if call is not None:
@@ -179,6 +171,62 @@ def build_t15_runtime(
             response_format=response_format)
 
     json_object = {"type": "json_object"}
+    risk_reviewer = None
+    if hitl_risk_reviewer_model:
+        risk_call = tracked_call(
+            base_call(
+                hitl_risk_reviewer_model, response_format=json_object),
+            ledger, "hitl_risk_reviewer", hitl_risk_reviewer_model,
+            context)
+        risk_reviewer = make_no_tool_risk_reviewer(
+            risk_call, hitl_risk_reviewer_model)
+    if hitl_mode is not None and hitl_mode not in (
+            "off", "shadow", "ask", "auto", "full"):
+        raise ValueError(f"unknown hitl_mode: {hitl_mode!r}")
+    if hitl_resume and hitl_mode in (None, "off", "shadow"):
+        raise ValueError(
+            "hitl_resume requires hitl_mode ask/auto/full")
+    if hitl_mode in ("ask", "auto", "full"):
+        if hitl_resume:
+            execution_gate = HitlGate.attach(
+                root_path, reviewer=risk_reviewer,
+                unattended=headless)
+            if execution_gate.mode != hitl_mode:
+                raise ValueError(
+                    f"active HITL run mode is {execution_gate.mode!r}, "
+                    f"not {hitl_mode!r}")
+        else:
+            execution_gate = HitlGate(
+                root_path, mode=hitl_mode,
+                policy=HitlPolicy(),
+                reviewer=risk_reviewer,
+                run_id=getattr(ledger, "run_id", run_id),
+                unattended=headless)
+    elif hitl_mode == "shadow":
+        execution_gate = HitlGate(
+            root_path, mode="shadow", policy=HitlPolicy(),
+            reviewer=risk_reviewer,
+            run_id=getattr(ledger, "run_id", run_id),
+            unattended=headless)
+    else:
+        execution_gate = HitlGate(
+            root_path, mode="off",
+            run_id=getattr(ledger, "run_id", run_id))
+
+    def authorize_operation(kind: str, params: Any) -> None:
+        outcome = execution_gate.require(OperationRequest(
+            kind=kind, params=dict(params), actor="executor",
+            run_id=execution_gate.run_id,
+            side_effect="local", reversible=True,
+        ))
+        if outcome.status in ("allowed", "shadowed"):
+            return
+        detail = (
+            f"HITL {outcome.status} {outcome.risk}: {outcome.reason}")
+        if outcome.request_id:
+            detail += f" request_id={outcome.request_id}"
+        raise PermissionError(detail)
+
     initial_call = tracked_call(
         base_call(initial_name, response_format=json_object),
         ledger, "planner", initial_name, context)
@@ -255,7 +303,7 @@ def build_t15_runtime(
                     raise
 
     shadow_gate = None
-    if hitl_shadow:
+    if hitl_shadow and hitl_mode in (None, "off"):
         shadow_gate = HitlGate(
             root_path, mode="shadow", policy=HitlPolicy(),
             run_id=getattr(ledger, "run_id", run_id),
@@ -314,4 +362,5 @@ def build_t15_runtime(
         clarify=clarify_mod.clarify,
         initial_planner=initial, short_planner=short,
         cost_ledger=ledger, cost_context=context,
+        hitl_gate=execution_gate,
     )

@@ -209,3 +209,25 @@ def test_cli_forwards_replan_limits(monkeypatch, tmp_path):
     assert captured["max_replans"] == 2
     assert captured["max_replan_streak"] == 3
     assert captured["replan_reviewer_model"] == "replan-stub"
+
+
+def test_cli_forwards_hitl_mode_and_resume(monkeypatch, tmp_path):
+    runtime = FakeRuntime()
+    captured = {}
+
+    def fake_build(*args, **kwargs):
+        captured.update(kwargs)
+        return runtime
+
+    monkeypatch.setattr(t15_cli, "build_t15_runtime", fake_build)
+    monkeypatch.setattr(t15_cli, "load_manifest", lambda path: None)
+    monkeypatch.setattr(t15_cli, "load_env_file", lambda path=None: None)
+    code = t15_cli.main([
+        "fix task", "--root", str(tmp_path), "--manifest", "m.yaml",
+        "--yes", "--hitl-mode", "ask", "--hitl-resume",
+        "--hitl-risk-reviewer-model", "risk-stub",
+    ])
+    assert code == 0
+    assert captured["hitl_mode"] == "ask"
+    assert captured["hitl_resume"] is True
+    assert captured["hitl_risk_reviewer_model"] == "risk-stub"
