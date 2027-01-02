@@ -867,6 +867,40 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
 | P4（已收口） | `T20` 主 corpus 扩充/冻结 | ✅ 2027-01-01 | 已冻结为 21-case；不加入 6 clean/新真实 diff；不按模型当前输出改 expected。 |
 | P5 | 可选/后置 | — | `STRUCTURED-OUTPUT-AB2` 剩余（正式 json_schema）、`OUTPUT-TOOL-CALLING-2`、报告层 `OUTPUT-AB-C-REPORT5`、T22/T10/T26 等不做默认接入。 |
 
+### 发布门禁（2027-01-02 登记，待实现：REL-GATE-1）
+
+> 用户要求新增发布门禁：每次发布至少检查下列 7 项。状态必须区分
+> `done` / `not_run` / `blocked`；**`not_run` 不等于通过**，未运行/未覆盖
+> 必须记录原因与证据缺口，不能默认按 pass 计入。现有
+> [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) 是手工清单，尚不是独立的
+> 发布门禁实现。
+
+| # | 检查项 | 要求 | 实现时的验收/证据 |
+|---|---|---|---|
+| 1 | **功能完整性** | 本版本声明的功能全部完成 | 版本范围清单逐项状态；未完成项不得写成 done；关联 TODO/issue 与证据 |
+| 2 | **核心链路** | 关键链路通过测试 | 关键链路命令、exit code、CI run / 证据路径；未运行记 `not_run` |
+| 3 | **回归测试** | 旧功能没有出现退化 | 全量离线门禁/CI 结果与基线对比；失败或未运行不得按 pass 处理 |
+| 4 | **架构一致性** | 模块接口和数据结构统一 | 接口/数据结构/协议文档与实现核对；列出兼容性/迁移检查结果 |
+| 5 | **错误集** | 已知高严重度问题得到处理或明确记录 | 高严重度问题清单、处理状态或明确延期记录（含 owner/后续项） |
+| 6 | **文档** | 版本说明、变更记录、迁移说明更新 | CHANGELOG、README/版本说明、迁移/兼容性说明、证据入口一致 |
+| 7 | **发布状态** | 区分 `done`、`not_run`、`blocked` | 每项独立状态 + 原因/证据引用；总体发布状态由各项推导，`not_run`/`blocked` 不得伪装成通过 |
+
+**实现要求（REL-GATE-1，未开始）**
+
+- 做成每次发布必须运行的门禁（先补齐 `RELEASE_CHECKLIST.md` 的结构化检查，再考虑工具/CI 接入）；输出机器可读结果，至少包含每项 `status`、`reason`、`evidence` 与总体结论。
+- `not_run` 必须显式记录“未运行的原因/缺少的证据”，不能被任何汇总逻辑默认为 `pass`；`blocked` 必须记录阻塞条件；总体不能在存在未处理的强制项 `not_run`/`blocked` 时报告通过。
+- 保留现有发布护栏：tag 不移动、真实模型实验不进入离线门禁、发布推送需用户确认；不改变当前 wip 功能代码。
+- 依赖：现有 [RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) 与 CI/离线门禁；优先级：下次发布前必须完成（不阻塞当前 P2 开发）；测试需覆盖 done/not_run/blocked 三种状态及“未运行不得通过”的反向用例。
+
+<!-- handoff
+step: release-gate-todo-2027-01-02
+progress: 按用户要求新增发布门禁待做 REL-GATE-1（仅记录到 docs/TODO.md，未实现、未改代码）：每次发布至少检查 7 项——功能完整性、核心链路、回归测试、架构一致性、错误集、文档、发布状态；状态必须区分 done/not_run/blocked，not_run 不等于通过且必须有原因/证据缺口，总体不能在强制项未完成时报告通过。现有 docs/RELEASE_CHECKLIST.md 保持手工清单现状，未声称发布门禁已实现；当前离线门禁仍为 453 passed（上一 P1 提交状态）。
+decision: 先记录为发布前必须完成的待做（依赖 RELEASE_CHECKLIST/CI，优先级下次发布前）；不把未运行测试默认 pass，不把 blocked/not_run 合并成 done；不改变 wip 功能代码/默认行为，后续实现再决定工具/CI 接入与状态 schema。
+why: 用户要求每次发布有统一最低检查口径，尤其防止未运行测试被静默当成通过；现有发布清单是人工勾选，缺少机器可读状态与 not_run 语义。
+pitfall: 当前只是 TODO 记录，不是已实现发布门禁；不能引用本记录宣称发布检查已自动化；not_run/blocked 的原因、证据和总体阻断逻辑尚未落地；不要改动已有 tag/main；离线门禁不含真实模型/发布推送。
+constraint: 不移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；真实模型实验不进入离线门禁；后续实现 REL-GATE-1 需覆盖 done/not_run/blocked 的反向测试，并保留用户确认发布推送步骤。
+-->
+
 ### v1.0 后详细待做清单（2027-01-01 规划）
 
 > 原则：先补工程护栏和已知 correctness 缺口，再做独立 O4，再补真实项目证据；
