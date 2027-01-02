@@ -132,6 +132,7 @@ class ShortPlan:
     blocked: tuple[str, ...] = ()
     parked: tuple[str, ...] = ()
     gaps: tuple[str, ...] = ()
+    key_node_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -818,6 +819,8 @@ class T15Driver:
             normalized_tasks.append(replace(task, parent=parent))
         key_nodes = tuple(getattr(draft, "key_node_specs", ()) or ())
         current_key_node = getattr(draft, "current_key_node", "") if key_nodes else ""
+        node_map: dict[str, Any] = {}
+        big_step = draft.big_step
         if key_nodes:
             node_map = {node.id: node for node in key_nodes}
             bound = []
@@ -829,6 +832,8 @@ class T15Driver:
             if not current_key_node or current_key_node not in node_map:
                 raise DriverError(
                     "含 key_nodes 的 PlannerDraft 必须指定合法 current_key_node")
+            big_step = T15Driver._key_node_label(
+                node_map[current_key_node])
         elif current_key_node:
             raise DriverError("没有 key_nodes 时不能指定 current_key_node")
         done_when = tuple(dict.fromkeys((
@@ -843,7 +848,7 @@ class T15Driver:
             done_when=done_when,
             constraints=tuple(draft.constraints),
             budget=dict(draft.budget),
-            big_step=draft.big_step,
+            big_step=big_step,
             now=draft.now,
             next=tuple(draft.next),
             blocked=tuple(draft.blocked),
@@ -940,6 +945,10 @@ class T15Driver:
         return next((node for node in plan.key_nodes
                      if node.id == plan.current_key_node), None)
 
+    @staticmethod
+    def _key_node_label(node) -> str:
+        return f"{node.id}: {node.title}"
+
     def _key_node_complete(self, plan: Plan,
                            node_id: str | None = None) -> bool:
         node = None
@@ -1020,7 +1029,12 @@ class T15Driver:
             else:
                 next_id = ""
         updated = replace(
-            plan, key_nodes=tuple(nodes), current_key_node=next_id)
+            plan, key_nodes=tuple(nodes), current_key_node=next_id,
+            big_step=(
+                self._key_node_label(next(
+                    item for item in nodes if item.id == next_id))
+                if next_id else ""),
+        )
         return self._refresh_now(updated), node.id, next_id
 
     def _source_task(self) -> str:
@@ -2001,6 +2015,12 @@ class T15Driver:
         self._set_cost_context("replan", "", plan.revision)
         if any(task.status == "active" for task in plan.tasks):
             raise DriverError("有 active 任务时不能 short replan")
+        unfinished = [task.id for task in plan.tasks
+                      if task.status != "done"]
+        if unfinished:
+            raise DriverError(
+                "replan 只允许在任务窗口全部 done 后调用；未完成任务："
+                + ", ".join(unfinished))
         short = None
         last_gaps: tuple[str, ...] = ()
         for round_no in range(1, self._clarify_rounds + 1):
@@ -2037,13 +2057,50 @@ class T15Driver:
             return ReplanOutcome(
                 "completed", plan, (), "short planner returned no more tasks")
         short_tasks = tuple(short.tasks)
+        current_node = self._current_key_node(plan) if plan.key_nodes else None
         if plan.key_nodes:
-            node_map = {node.id: node for node in plan.key_nodes}
-            short_tasks = tuple(
-                self._bind_key_node(
-                    task, plan.key_nodes, node_map, plan.current_key_node)
-                for task in short_tasks
-            )
+            if current_node is None:
+                return ReplanOutcome(
+                    "needs_clarification", plan, (),
+                    "没有 current_key_node，无法进行中规划")
+            if short.key_node_id and short.key_node_id != current_node.id:
+                return ReplanOutcome(
+                    "needs_clarification", plan, (),
+                    "short planner key_node_id "
+                    f"{short.key_node_id!r} 与当前关键节点 "
+                    f"{current_node.id!r} 不一致")
+            bound: list[Task] = []
+            for task in short_tasks:
+                if task.key_node_id and task.key_node_id != current_node.id:
+                    return ReplanOutcome(
+                        "needs_clarification", plan, (),
+                        f"short task {task.id} 属于其他关键节点 "
+                        f"{task.key_node_id}，只能规划当前关键节点 "
+                        f"{current_node.id}")
+                if (not task.done_when
+                        or task.done_when not in current_node.done_when):
+                    return ReplanOutcome(
+                        "needs_clarification", plan, (),
+                        f"short task {task.id} 的 done_when 不属于当前关键节点 "
+                        f"{current_node.id}：{task.done_when!r}")
+                bound.append(replace(task, key_node_id=current_node.id))
+            short_tasks = tuple(bound)
+            covered = {
+                task.done_when for task in plan.tasks
+                if task.key_node_id == current_node.id
+                and task.status == "done" and task.done_when
+            }
+            planned = {task.done_when for task in short_tasks
+                       if task.done_when}
+            missing = [
+                criterion for criterion in current_node.done_when
+                if criterion not in covered | planned
+            ]
+            if missing:
+                return ReplanOutcome(
+                    "needs_clarification", plan, (),
+                    "中规划未覆盖当前关键节点验收判据："
+                    + ", ".join(missing))
         done = tuple(task for task in plan.tasks if task.status == "done")
         done_ids = {task.id for task in done}
         new_ids = {task.id for task in short_tasks}
@@ -2070,9 +2127,14 @@ class T15Driver:
                 rollback_en=self._rollback_hint(plan.revision)[1],
             )
             return ReplanOutcome("revise_required", plan, (), message)
+        big_step = (
+            self._key_node_label(current_node)
+            if plan.key_nodes and current_node is not None
+            else (short.big_step or plan.big_step)
+        )
         updated = replace(
             plan, tasks=done + short_tasks,
-            big_step=short.big_step or plan.big_step,
+            big_step=big_step,
             done_when=tuple(dict.fromkeys((
                 *plan.done_when,
                 *(task.done_when for task in short_tasks
@@ -2081,6 +2143,8 @@ class T15Driver:
             now=short.now, next=tuple(short.next),
             blocked=tuple(short.blocked), parked=tuple(short.parked),
         )
+        if plan.key_nodes:
+            updated = self._refresh_now(updated)
         validate_dag(updated)
         saved = self.store.save(
             updated, actor="driver", note=f"short replan: {reason}")

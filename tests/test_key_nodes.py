@@ -168,6 +168,7 @@ def test_driver_prepare_persists_key_nodes_and_cli_confirmation(tmp_path):
     draft = PlanDraft(
         plan="P", plan_id="P1", goal="g",
         done_when=("D1", "D2"), framework="F", budget={"rounds": 2},
+        big_step="free text should be replaced",
         key_nodes=("node one", "node two"),
         key_node_specs=(
             KeyNode("K1", title="node one", done_when=("D1",),
@@ -196,6 +197,7 @@ def test_driver_prepare_persists_key_nodes_and_cli_confirmation(tmp_path):
     assert [node.id for node in plan.key_nodes] == ["K1", "K2"]
     assert plan.current_key_node == "K1"
     assert plan.tasks[0].key_node_id == "K1"
+    assert plan.big_step == "K1: node one"
     assert "## Key Nodes" in (tmp_path / "plan.md").read_text(
         encoding="utf-8")
     from t22_fullauto import MarkdownHandoffBuilder
@@ -238,6 +240,91 @@ def test_replan_binds_short_plan_tasks_to_current_key_node(tmp_path):
     assert t2.key_node_id == "K1"
     assert saved.current_key_node == "K1"
     assert saved.key_nodes == plan.key_nodes
+
+
+def test_replan_refuses_unfinished_tasks(tmp_path):
+    store = PlanStore(tmp_path)
+    store.save(_plan(done_when=("D1",), tasks=(
+        Task("T1", title="t1", status="pending", verify="pytest -q",
+             done_when="D1", key_node_id="K1"),
+    ), key_nodes=(
+        KeyNode("K1", title="node one", done_when=("D1",),
+                status="active"),
+    ), current_key_node="K1"), actor="seed")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=lambda request: ShortPlan(tasks=(
+            Task("T2", title="t2", status="pending", done_when="D1",
+                 verify="pytest -q"),
+        )),
+    )
+    with pytest.raises(Exception, match="replan 只允许"):
+        driver.replan(reason="test")
+
+
+def test_replan_rejects_future_key_node_and_uncovered_criteria(tmp_path):
+    # Short planner may only plan the current key node.
+    store = PlanStore(tmp_path)
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1", "D2"),
+        tasks=(Task("T1", status="done", done_when="D1",
+                    evidence=("ev",), key_node_id="K1"),),
+        key_nodes=(
+            KeyNode("K1", title="node one", done_when=("D1",),
+                    status="active"),
+            KeyNode("K2", title="node two", done_when=("D2",)),
+        ),
+        current_key_node="K1",
+    )
+    store.save(plan, actor="seed")
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=lambda request: ShortPlan(
+            key_node_id="K2",
+            tasks=(Task("T2", status="pending", done_when="D2",
+                        verify="pytest -q", key_node_id="K2"),),
+        ),
+    )
+    outcome = driver.replan(reason="test")
+    assert outcome.status == "needs_clarification"
+    assert "不一致" in outcome.reason
+
+    # The next mid-plan must cover all still-uncovered current node criteria.
+    other = tmp_path / "uncovered"
+    store2 = PlanStore(other)
+    plan2 = Plan(
+        plan_id="P2", goal="g", done_when=("D1", "D2"),
+        tasks=(Task("T1", status="done", done_when="D1",
+                    evidence=("ev",), key_node_id="K1"),),
+        key_nodes=(
+            KeyNode("K1", title="node one", done_when=("D1", "D2"),
+                    status="active"),
+        ),
+        current_key_node="K1",
+    )
+    saved2 = store2.save(plan2, actor="seed")
+    driver2 = T15Driver(
+        other, store2, GateManifest(gates=()),
+        lambda request: StepOutcome(ok=True, evidence=("ev",)),
+        short_planner=lambda request: ShortPlan(
+            tasks=(Task("T2", status="pending", done_when="D1",
+                        verify="pytest -q"),),
+        ),
+    )
+    outcome2 = driver2.replan(reason="test")
+    assert outcome2.status == "needs_clarification"
+    assert "未覆盖" in outcome2.reason
+    assert store2.load() == saved2
+
+
+def test_short_planner_parses_key_node_id():
+    from planner_adapter import parse_short_plan
+    short = parse_short_plan(json.dumps({
+        "tasks": [], "key_node_id": "K2", "gaps": [],
+    }))
+    assert short.key_node_id == "K2"
 
 
 def _review_report(request):
@@ -358,3 +445,64 @@ def test_key_node_mode_runs_full_gate_and_o4_then_advances(tmp_path):
     assert len(review_events) == 2
     assert all(event["data"]["verdict"] == "PROCEED"
                for event in review_events)
+
+
+def test_key_node_mid_planning_advances_to_next_key_node(tmp_path):
+    store = PlanStore(tmp_path)
+    plan = Plan(
+        plan_id="P1", goal="g", done_when=("D1", "D2"),
+        tasks=(Task("T1", title="t1", status="pending",
+                    verify="pytest -q", done_when="D1",
+                    key_node_id="K1"),),
+        key_nodes=(
+            KeyNode("K1", title="node one", done_when=("D1",),
+                    status="active"),
+            KeyNode("K2", title="node two", done_when=("D2",)),
+        ),
+        current_key_node="K1",
+    )
+    store.save(plan, actor="seed")
+    manifest = GateManifest(gates=(
+        Gate("light", (sys.executable, "-c", "print('light')"),
+             scope=("src/**",), step=True),
+        Gate("full", (sys.executable, "-c", "print('full')"),
+             scope=("**",), step=False),
+    ))
+    requests = []
+    short_requests = []
+
+    def reviewer(request):
+        requests.append(request)
+        return _review_report(request)
+
+    def short(request):
+        short_requests.append(request)
+        if len(short_requests) > 1:
+            return ShortPlan()
+        return ShortPlan(
+            key_node_id="K2",
+            tasks=(Task("T2", title="t2", status="pending",
+                        verify="pytest -q", done_when="D2",
+                        key_node_id="K2"),),
+            big_step="free text should not win",
+            now="T2",
+        )
+
+    driver = T15Driver(
+        tmp_path, store, manifest,
+        lambda request: StepOutcome(
+            ok=True, evidence=("ev",), changed_paths=("src/a.py",)),
+        reviewer=reviewer, short_planner=short,
+    )
+    result = driver.run(max_steps=3)
+    assert result.status == "completed"
+    final = store.load()
+    assert final.big_step == ""
+    assert final.current_key_node == ""
+    assert [task.id for task in final.tasks] == ["T1", "T2"]
+    assert [task.key_node_id for task in final.tasks] == ["K1", "K2"]
+    assert len(short_requests) == 2
+    assert short_requests[0].plan.current_key_node == "K2"
+    assert short_requests[0].plan.big_step == "K2: node two"
+    assert short_requests[1].plan.current_key_node == ""
+    assert [request.node_id for request in requests] == ["K1", "K2"]

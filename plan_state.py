@@ -137,6 +137,11 @@ def validate_plan(plan: Plan) -> Plan:
                 raise PlanValidationError(
                     f"current_key_node 引用了不存在的关键节点 "
                     f"{plan.current_key_node}")
+            if plan.big_step and not plan.big_step.startswith(
+                    f"{plan.current_key_node}:"):
+                raise PlanValidationError(
+                    "含 key_nodes 时 big_step 必须属于当前关键节点："
+                    f"{plan.current_key_node}")
         elif not all_done:
             raise PlanValidationError(
                 "存在未完成关键节点时必须指定 current_key_node")

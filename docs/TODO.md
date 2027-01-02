@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**453 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**457 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1479,6 +1479,21 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 - 仍未做：`PLAN-NODE-4` 完整中规划推进、`PLAN-ASK-1/2`、
   `PLAN-WINDOW-1/2`、`PLAN-GATE-2`、`PLAN-DECISION-1`、HITL 执行前接线。
 
+**P2 部分实现（2027-01-02）**
+
+- `PLAN-NODE-4`：`ShortPlan` 新增顶层 `key_node_id` 与解析/prompt；中规划
+  只能规划当前关键节点：顶层 id 或任务绑定到其他节点会被拒绝；任务
+  `done_when` 必须属于当前节点，且新计划必须覆盖当前节点尚未覆盖的验收
+  判据；`replan` 现在要求窗口任务全部 done（拒绝替换 pending/blocked/parked
+  未完成任务），关键节点未全部完成且 short 返回空任务仍返回
+  `needs_clarification`；关键节点计划下 `big_step` 由当前节点派生为
+  `K<n>: <title>`，prepare/replan/推进统一，`validate_plan` 校验其归属；
+  补短规划跨关键节点推进、拒绝未来节点/未覆盖判据、拒绝未完成任务、解析
+  `key_node_id` 测试。`./run.sh` → **457 passed**。
+- 仍未做（P2）：`PLAN-GATE-2` irreversible 层接线、`PLAN-AMBIG-1` 统一
+  歧义分类、`PLAN-ASK-1/2`、`PLAN-WINDOW-1/2`、`PLAN-DECISION-1`、
+  HITL 执行前接线。
+
 ### 复核修正（按当前代码再核对）
 
 - `core.executor` 在无净文件改动时会返回 `ok=False`（`E_NO_DIFF`），所以“step 空门禁假绿”主要发生在 manifest 没有匹配 gate、或自定义 executor 绕过核心约束的场景；不是核心默认路径。
@@ -1504,6 +1519,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-GATE-2 | PLAN-GATE-1、PLAN-AMBIG-1（后续 PLAN-DECISION-1） | irreversible 层与不可逆红线统一接线 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-node4-midplanning-2027-01-02
+progress: 按用户指示继续 P2，完成 PLAN-NODE-4：ShortPlan 增加顶层 key_node_id（schema/prompt/解析），replan 只允许当前关键节点中规划：顶层 key_node_id 或 task.key_node_id 指向其他节点、task.done_when 不属于当前节点均返回 needs_clarification；short plan 必须覆盖当前关键节点尚未覆盖的 done_when；replan 之前只禁 active，现要求所有任务 done（拒绝 pending/blocked/parked 未完成任务替换）；关键节点计划下 big_step 由当前关键节点派生为 “K<n>: <title>”，prepare 持久化/replan/关键节点推进统一，validate_plan 校验归属；补 tests/test_key_nodes.py 4 条（跨关键节点中规划+统一 big_step、拒绝未完成任务、拒绝未来节点/未覆盖判据、解析 key_node_id）并更新 prepare big_step 断言；docs/KEY_NODE_PLANNING.md、TODO、README/README.en、CHANGELOG 同步；./run.sh 457 passed（无真实模型，main/v1.1 tag 未动）。
+decision: 中规划边界定在当前关键节点：replan 只做当前节点的执行计划切片，big_step 是当前关键节点标签而非独立自由文本；未完成任务不允许被 replan 静默替换，必须先把窗口跑完；关键节点完成后的下一节点中规划通过 replan 触发；不改变验收判据（仍走 T19 approved done_when 与关键节点覆盖校验）；本条只做 NODE-4，不宣称 P2 全部完成。
+why: 解决长规划关键节点与中规划 big_step 两条平行线的问题，确保下一个大步骤永远绑定当前关键节点、计划覆盖该节点验收判据，并防止手动 replan 丢弃未完成任务；维护 old plan/review_mode 兼容。
+pitfall: 初始 plan 仍可能预置未来关键节点任务（validate_plan 未禁止），driver 只会调度当前节点任务；中规划 big_step 格式固定为 K<n>: title，旧自由文本在重规划/推进时会被覆盖；未完成任务 replan 由显式 DriverError 拒绝，调用方需先完成或明确处理；GATE-2/AMBIG/ASK/WINDOW/DECISION-1 仍未实现；测试均为离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；后续 P2 继续，不绕过关键节点验收与审批记录。
+-->
 
 <!-- handoff
 step: planning-p1-gate-key-node-review-2027-01-02

@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-NODE-4`（2027-01-02，wip 分支，未推送、未发布）：`ShortPlan`
+  增加顶层 `key_node_id`（schema/prompt/解析）；中规划只能规划当前关键节点，
+  顶层/任务绑定其他节点或 `done_when` 不属于当前节点会被
+  `needs_clarification` 拒绝；新任务必须覆盖当前节点未覆盖的验收判据；
+  `replan` 要求窗口任务全部 done，不再静默替换 pending/blocked/parked 任务；
+  关键节点计划下 `big_step` 统一由当前关键节点派生为 `K<n>: <title>`
+  （prepare/replan/推进），`validate_plan` 校验归属；新增 4 条关键节点测试，
+  `./run.sh` 当前 **457 passed**。其余 P2 项仍待后续。
 - 规划 P1（2027-01-02，wip 分支，未推送、未发布）：`Gate.step` 将重门禁
   排除在 step 轻量子集之外、`GateManifest.step_requires_gate` 支持 step
   空匹配失败（`LayerResult.required_missing`，默认仍允许但 runtime log 显式

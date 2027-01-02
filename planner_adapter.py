@@ -71,6 +71,7 @@ SHORT_SCHEMA = """{
     "verify": "要跑的验收", "evidence": [],
     "requirement_refs": [], "done_when": "D1", "key_node_id": ""
   }],
+  "key_node_id": "",
   "big_step": "新大步骤",
   "now": "T3",
   "next": [],
@@ -260,6 +261,9 @@ def build_short_prompt(request: ShortPlanRequest) -> str:
         "不要改写、补充词语后当作新判据。"
         "如果当前 plan 有 key_nodes，task.key_node_id 必须填当前关键节点 id，"
         "且 done_when 必须属于该关键节点；没有 key_nodes 时写空字符串。"
+        "如果当前 plan 有 key_nodes，顶层 key_node_id 填写 current_key_node，"
+        "big_step 由关键节点派生（不要另起独立大步骤），新任务的 done_when "
+        "必须覆盖当前关键节点尚未覆盖的判据。"
         "如果已完成任务的证据已经覆盖当前目标、没有下一大步骤，"
         "必须返回 tasks=[]；缺信息写 gaps。"
     )
@@ -450,6 +454,7 @@ def parse_short_plan(text: str,
             blocked=tuple(str(item) for item in (raw.get("blocked") or ())),
             parked=tuple(str(item) for item in (raw.get("parked") or ())),
             gaps=tuple(str(item) for item in (raw.get("gaps") or ())),
+            key_node_id=str(raw.get("key_node_id", "") or "").strip(),
         )
     except (TypeError, ValueError) as exc:
         raise PlannerOutputError(str(exc)) from exc

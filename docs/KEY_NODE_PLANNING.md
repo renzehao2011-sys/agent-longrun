@@ -4,7 +4,7 @@
 关键节点下的执行计划切片；大步骤必须绑定 `key_node_id`，不能独立存在。**
 完整实现分阶段推进，见 [TODO.md](./TODO.md) 的 PLAN-NODE-* 条目。当前完成的
 是 P0（`PLAN-NODE-1`、`PLAN-NODE-2`、`OBS-RUNTIME-LOG`）与 P1
-（`PLAN-NODE-3`、`PLAN-GATE-1`）。
+（`PLAN-NODE-3`、`PLAN-GATE-1`），以及 P2 的 `PLAN-NODE-4`。
 
 ## 问题
 
@@ -57,7 +57,7 @@ initial planner 的 `key_nodes` 推荐使用对象列表：
 已有夹具和旧脚本。`t15_cli.py` 的确认界面会输出 key node → done_when →
 task 的映射。
 
-### 中规划（已落地关键节点完成边界，完整推进仍在后续）
+### 中规划（已落地下一关键节点边界与 big_step 统一）
 
 - short planner prompt 现在展示关键节点/`current_key_node`，任务输出带
   `key_node_id`。
@@ -69,8 +69,18 @@ task 的映射。
   `approval="o4-review:<review_id>"`，无 reviewer 时为
   `driver:key_node_done:<id>:<revision>`）；仍未完成的关键节点存在时 short
   planner 返回空任务会被拒绝为 `needs_clarification`。
-- 仍待 P2 实现：只允许下一关键节点中规划、不在中规划中改变验收判据、
-  key_node 计划下 `big_step` 与关键节点的展示/调度彻底统一。
+- short planner 顶层输出 `key_node_id`；中规划只能规划当前关键节点：顶层
+  id 或任务绑定到其他关键节点会被拒绝，`task.done_when` 必须属于当前节点，
+  且新任务必须覆盖当前节点尚未覆盖的验收判据；`replan` 要求窗口任务全部
+  done，不能静默替换 pending/blocked/parked 任务；仍不允许在中规划中引入
+  未批准的新 `done_when`（T19 漂移校验）。
+- 关键节点计划下 `big_step` 由当前关键节点派生为
+  `K<n>: <title>`，prepare、replan、关键节点推进统一维护；
+  `validate_plan` 校验 `big_step` 归属当前关键节点。关键节点完成后，
+  `_run_impl` 在任务窗口耗尽时调用 replan，由 short planner 为下一关键节点
+  产出任务；所有关键节点完成后再以空任务结束。
+- 仍待后续：初始 plan 是否禁止预置未来节点任务、窗口上下文/重规划审批与
+  递归上限（PLAN-WINDOW-*）、提问机制（PLAN-ASK-*）等。
 
 ### 审查/门禁边界（P1 已落地）
 
@@ -112,10 +122,11 @@ HITL 风险审查仍由 `hitl/` 单独记录，待执行前接线时再统一。
 ## 验收与后续
 
 - 新增/扩展 `tests/test_key_nodes.py`（关键节点校验、规划解析、prepare
-  持久化、replan 绑定、T22 交接、关键节点全量门禁→O4→推进）、
+  持久化、replan 绑定、T22 交接、关键节点全量门禁→O4→推进、下一关键节点
+  中规划与 `big_step` 统一）、
   `tests/test_runtime_log.py`（artifact/gate/review 日志、失败路径、
   脱敏/禁用、门禁复用/空匹配）、`tests/test_gate_adapter.py`（Gate.step 与
   `step_requires_gate`）与 checkpoint review 触发测试；
 - 继续按 [TODO.md](./TODO.md) 的依赖优先级推进：
-  `PLAN-NODE-4`、`PLAN-ASK-1/2`、`PLAN-WINDOW-1/2`、
-  `PLAN-GATE-2`、`PLAN-DECISION-1`。
+  `PLAN-GATE-2`、`PLAN-AMBIG-1`、`PLAN-ASK-1/2`、`PLAN-WINDOW-1/2`、
+  `PLAN-DECISION-1`。
