@@ -32,6 +32,7 @@ from core.worker import (
 )
 from t15_driver import StepOutcome, StepRequest
 from workflow import context as t7_context
+from decision_gate import decision_from_dict
 
 _PATH_RE = re.compile(r"[\w./\-]+\.(?:py|json|yaml|yml|md|txt|ts|js|kt)\b")
 _WILDCARD = set("*?[")
@@ -342,6 +343,23 @@ def make_step_executor(
         if result.ok and not changed:
             ok = False
             note += " E_NO_DIFF (no net file change)"
+        decisions: list[Any] = []
+        seen_decisions: dict[str, Any] = {}
+        decision_error = ""
+        try:
+            for raw in getattr(result, "decisions", ()):
+                record = decision_from_dict(raw)
+                if record.id in seen_decisions:
+                    if seen_decisions[record.id] != record:
+                        raise ValueError(
+                            f"conflicting duplicate decision id {record.id}")
+                    continue
+                seen_decisions[record.id] = record
+                decisions.append(record)
+        except (KeyError, TypeError, ValueError) as exc:
+            decision_error = f"E_BAD_DECISION {exc}"
+            ok = False
+            note += " " + decision_error
         context_evidence = (
             f"context:entries={len(bridge.archive.entries())},"
             f"compartments={len(bridge.archive.compartments())}"
@@ -366,10 +384,12 @@ def make_step_executor(
             turn_tokens=tuple(result.turn_tokens),
             calls=result.calls,
             turn_kinds=tuple(turn.kind for turn in result.turns),
-            aborted=result.aborted,
+            aborted=result.aborted or (
+                "E_BAD_DECISION" if decision_error else ""),
             pre_images=pre_images,
             post_images=post_images,
             note=note,
+            decisions=tuple(decisions),
         )
 
     return execute

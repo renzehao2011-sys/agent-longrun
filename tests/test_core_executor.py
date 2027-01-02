@@ -99,6 +99,56 @@ def test_executor_custom_protocol_hint(tmp_path):
     assert "CUSTOM-TOOL-HINT" in calls[0]["user"]
 
 
+def test_executor_returns_produced_decisions(tmp_path):
+    _repo(tmp_path)
+    decision = {
+        "id": "D1",
+        "title": "选 A/B",
+        "question": "走哪条路径？",
+        "options": [
+            {"id": "A", "summary": "路径 A"},
+            {"id": "B", "summary": "路径 B"},
+        ],
+        "recommendation": "A",
+    }
+    text = _mut("def f():\n    return 2\n").replace(
+        "=== NOTE ===",
+        "- decision: " + json.dumps(decision, ensure_ascii=False)
+        + "\n=== NOTE ===",
+    )
+    call, _ = _scripted([text])
+    executor = make_step_executor(
+        test_path="tests/test_a.py", call=call,
+    )
+    outcome = executor(_request(
+        tmp_path, title="改 src/a.py 的 f 返回 2",
+        verify="pytest tests/test_a.py",
+    ))
+    assert outcome.ok
+    assert [record.id for record in outcome.decisions] == ["D1"]
+    assert outcome.decisions[0].recommendation == "A"
+
+
+def test_executor_rejects_invalid_decision_record(tmp_path):
+    _repo(tmp_path)
+    bad = {"id": "D1"}
+    text = _mut("def f():\n    return 2\n").replace(
+        "=== NOTE ===",
+        "- decision: " + json.dumps(bad)
+        + "\n=== NOTE ===",
+    )
+    call, _ = _scripted([text])
+    executor = make_step_executor(
+        test_path="tests/test_a.py", call=call,
+    )
+    outcome = executor(_request(
+        tmp_path, title="改 src/a.py 的 f 返回 2",
+        verify="pytest tests/test_a.py",
+    ))
+    assert not outcome.ok
+    assert "E_BAD_DECISION" in outcome.note
+
+
 def test_executor_extra_user_is_appended(tmp_path):
     _repo(tmp_path)
     call, calls = _scripted([_mut("def f():\n    return 2\n")])

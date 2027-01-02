@@ -28,13 +28,15 @@ JSON_PROTOCOL_HINT = """
 
 # 输出格式（JSON，必须遵守）
 只输出一个 JSON 对象，不要 Markdown 代码围栏或其它文本。
-字段：{"s":"ok|partial|fail|need","actions":[...],"note":"..."}
+字段：{"s":"ok|partial|fail|need","actions":[...],"note":"...","decisions":[...]}
 actions 每项只能是：
 - {"type":"need","path":"src/a.py"}
 - {"type":"mut","path":"src/a.py","func":"f","kind":"function","code":"完整函数源码"}
 - {"type":"mut","path":"src/a.py","func":"f","kind":"docstring","code":"docstring 文本"}
 - {"type":"mut","path":"src/a.json","kind":"json","pointer":"/a","value":...}
 - {"type":"replace","path":"src/a.py","code":"完整文件内容"}
+可选 decisions 每项是 DecisionRecord JSON（id/title/question/options/recommendation；
+options 至少 2 个，含 id/summary），用于影响后续/验收/范围的选择；不要滥用。
 一轮只能有一个需要 code 的动作；路径逐字照抄任务给出的路径；
 不要输出 tool_call 或函数调用标记；verify 由执行体跑测试，不要自称 PASS；
 ok/partial 必须有 action；need/fail 可无 action；note <=120 字符。
@@ -74,6 +76,10 @@ JSON_RESPONSE_SCHEMA: dict[str, Any] = {
             },
         },
         "note": {"type": "string"},
+        "decisions": {
+            "type": "array",
+            "items": {"type": "object"},
+        },
     },
     "required": ["s", "actions", "note"],
     "additionalProperties": False,
@@ -171,10 +177,20 @@ def parse_json_response(text: str) -> Response:
         raise ProtocolError("E_UNPARSABLE", f"NOTE 超 {NOTE_LIMIT} 字")
     if not actions and status in ("ok", "partial"):
         raise ProtocolError("E_EMPTY_DELTA", "s=ok/partial 但没有 actions")
+    raw_decisions = data.get("decisions", [])
+    if not isinstance(raw_decisions, list):
+        raise ProtocolError("E_BAD_DECISION", "decisions 必须是数组")
+    decisions = []
+    for item in raw_decisions:
+        if not isinstance(item, dict):
+            raise ProtocolError(
+                "E_BAD_DECISION", "decisions 每项必须是对象")
+        decisions.append(dict(item))
     return Response(
         status=status,
         actions=tuple(actions),
         note=note,
         code=code_actions[0] if code_actions else "",
         raw=text,
+        decisions=tuple(decisions),
     )

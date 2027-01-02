@@ -43,6 +43,7 @@ class Result:
     context_reclaimed: list[int] = field(default_factory=list)
     context_omitted: list[list[str]] = field(default_factory=list)
     historian_runs: list[dict[str, Any]] = field(default_factory=list)
+    decisions: list[dict[str, Any]] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -311,6 +312,9 @@ def drive(
             continue
         format_streak = 0
         res.last_note = response.note
+        decisions = getattr(response, "decisions", ())
+        if decisions:
+            res.decisions.extend(dict(item) for item in decisions)
 
         writes = [
             action for action in response.actions

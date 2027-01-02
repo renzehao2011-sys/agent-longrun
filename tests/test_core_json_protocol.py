@@ -39,3 +39,18 @@ def test_json_protocol_accepts_fence_and_rejects_invalid_actions():
     with pytest.raises(ProtocolError):
         parse_json_response('{"s":"ok","actions":[{"type":"mut",'
                             '"path":"src/a.py","func":"f"}],"note":""}')
+
+
+def test_json_protocol_parses_optional_decisions():
+    response = parse_json_response(
+        '{"s":"ok","actions":[{"type":"mut","path":"src/a.py",'
+        '"func":"f","code":"def f():\\n    return 2"}],'
+        '"note":"fix f","decisions":[{"id":"D1","title":"选 A/B"}]}'
+    )
+    assert response.decisions == ({"id": "D1", "title": "选 A/B"},)
+    with pytest.raises(ProtocolError) as exc:
+        parse_json_response(
+            '{"s":"need","actions":[],"note":"",'
+            '"decisions":["not-an-object"]}'
+        )
+    assert exc.value.code == "E_BAD_DECISION"

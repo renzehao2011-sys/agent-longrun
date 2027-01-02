@@ -1322,7 +1322,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**496 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**502 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1509,9 +1509,13 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   CLI `--decision-reviewer off|model` 默认 off；decision reviewer 遇到
   irreversible 决策拒绝自动解决。新增 `tests/test_decision_production.py`
   7 条、runtime/CLI 各 1 条，`./run.sh` → **469 passed**。
-  **仍缺**：`core.executor` text 协议尚不产出 DecisionRecord（当前生产端为
-  planner，executor 侧仍靠注入）；basis observer 仅支持 snapshot hash，
-  未解析 requirement 锚点/测试语义。
+  **补**：`core.protocol` text DELTA 增加可选 `- decision: <JSON>`，JSON
+  协议增加可选顶层 `decisions` 数组；runner 收集，executor 用
+  `decision_from_dict` 校验/去重后写入 `StepOutcome.decisions`，非法记录
+  `E_BAD_DECISION` fail-closed；prompt 加协议说明；新增 executor→driver
+  队列/`decision_review_needed` 端到端测试；`./run.sh` → **502 passed**。
+  **仍缺**：basis observer 仅支持 snapshot hash，未解析 requirement
+  锚点/测试语义。
 - **歧义元定义确认（2027-01-02）**：新增
   [AMBIGUITY_META_DEFINITION.md](./AMBIGUITY_META_DEFINITION.md)，确认统一
   元定义与三个拆分——跨边界操作独立为授权/边界门、缺事实走澄清/观察、
@@ -1625,6 +1629,15 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: planning-p2-decision1-executor-2027-01-02
+progress: 补齐 PLAN-DECISION-1 的执行期生产端：text DELTA 支持可选 `- decision: <JSON>`，JSON 协议支持可选顶层 decisions 数组；Response/Result 透传 decisions；core.executor 用 decision_from_dict 校验/去重并写入 StepOutcome.decisions，非法记录返回 ok=false/E_BAD_DECISION；protocol hints/JSON schema 增加说明；新增 text/JSON 协议、executor 产出/拒绝、executor→driver 队列端到端测试；./run.sh 502 passed（无真实模型）。
+decision: 执行器只产出标准 DecisionRecord JSON（id/title/question/options/recommendation 等），校验交给 decision_from_dict，非法 fail-closed 不提交完成；不修改已有 text/JSON 写操作语法，只增加可选 decisions 通道；不默认开启 reviewer/不自动 resolve；driver 既有队列/审查/rework/不可逆保护继续消费。
+why: 让执行阶段产生的方向/验收/范围决策可追溯进入 O6 队列，补齐 planner 之外的第二个生产端；保持旧执行器输出契约和默认保守行为。
+pitfall: 模型可能不主动产出 decisions 或写得过多，仍依赖 prompt 约束；invalid decision 时文件可能已改动但 step 标记失败（driver 不会标记 done，但源码副作用需由用户/回滚处理）；basis observer 仍仅 snapshot hash；未做真实模型验收。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；WINDOW-1 3/40/12000 prompt 上限保留。
+-->
 
 <!-- handoff
 step: planning-p2-gate2-hitl-precheck-2027-01-02

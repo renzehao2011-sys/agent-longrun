@@ -1,6 +1,8 @@
 """Own core output protocol: parser, action grammar and failure codes."""
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from core.protocol import (
@@ -53,6 +55,32 @@ def test_parse_replace_action():
     )
     response = parse_response(text)
     assert response.actions == (Replace("src/b.py"),)
+
+
+def test_parse_decision_line_alongside_mutation():
+    decision = {"id": "D1", "title": "选 A/B", "question": "走哪条？"}
+    text = build_response(
+        status="ok",
+        actions=[
+            "- mut: src/a.py#/f",
+            "- decision: " + json.dumps(decision, ensure_ascii=False),
+        ],
+        note="fix",
+        code="def f():\n    return 2\n",
+    )
+    response = parse_response(text)
+    assert response.actions == (Mutate("src/a.py", "f", kind="function"),)
+    assert response.decisions == (decision,)
+
+
+def test_bad_decision_line_is_rejected():
+    text = build_response(
+        status="ok", actions=["- mut: src/a.py#/f"],
+        note="fix", code="def f():\n    return 2\n",
+    ).replace("=== NOTE ===", "- decision: {bad\n=== NOTE ===")
+    with pytest.raises(ProtocolError) as exc:
+        parse_response(text)
+    assert exc.value.code == "E_BAD_DECISION"
 
 
 def test_code_block_after_note_does_not_count_as_note():

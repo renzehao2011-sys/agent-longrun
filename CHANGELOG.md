@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-DECISION-1` 执行期生产端（2027-01-02，wip 分支）：
+  text DELTA 增加可选 `- decision: <JSON>`，JSON 协议增加可选顶层
+  `decisions` 数组；runner 收集、executor 用 `decision_from_dict`
+  校验/去重并写入 `StepOutcome.decisions`，非法记录 `E_BAD_DECISION`
+  fail-closed；协议 prompt/schema 增加说明；新增 executor→driver 队列/
+  `decision_review_needed` 端到端测试，`./run.sh` 当前 **502 passed**。
 - 规划 P2 `PLAN-GATE-2` HITL 执行前切片（2027-01-02，wip 分支）：
   `Worker`/`make_step_executor` 增加 authorize 回调，在 `file.write` 与
   `command.verify` 副作用前调用；runtime 构造 `HitlGate(mode="off")`

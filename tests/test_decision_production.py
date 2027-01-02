@@ -15,6 +15,8 @@ from decision_gate import (
     review_trigger,
 )
 from decision_rework import apply_decision_rework
+from core.executor import make_step_executor
+from core.protocol import build_response
 from gate_adapter import Gate, GateManifest
 from plan_state import Plan, PlanStore, Task
 from planner_adapter import PlannerOutputError, parse_initial_plan
@@ -225,6 +227,61 @@ def test_irreversible_decision_gets_o4_review_before_human_stop(tmp_path):
         and event["source"] == "o4.irreversible"
         for event in events
     )
+
+
+def test_executor_produced_decision_enters_driver_queue(tmp_path):
+    (tmp_path / "src").mkdir()
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "src" / "__init__.py").write_text("", encoding="utf-8")
+    (tmp_path / "src" / "a.py").write_text(
+        "def f():\n    return 1\n", encoding="utf-8")
+    (tmp_path / "tests" / "test_a.py").write_text(
+        "from src.a import f\n\ndef test_f():\n    assert f() == 2\n",
+        encoding="utf-8")
+    decision = {
+        "id": "D1", "title": "选择实现路径", "question": "走 A 还是 B？",
+        "options": [
+            {"id": "A", "summary": "路径 A"},
+            {"id": "B", "summary": "路径 B"},
+        ],
+        "recommendation": "A", "mode": "blocking",
+    }
+    reply = build_response(
+        status="ok",
+        actions=[
+            "- mut: src/a.py#/f",
+            "- decision: " + json.dumps(decision, ensure_ascii=False),
+        ],
+        note="fix",
+        code="def f():\n    return 2\n",
+    )
+    calls = []
+
+    def call(system, user, budget):
+        calls.append(user)
+        return {"text": reply}
+
+    executor = make_step_executor(
+        test_path="tests/test_a.py", call=call,
+    )
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()), executor=executor,
+    )
+    draft = PlanDraft(
+        plan="P1", plan_id="P1", goal="g", done_when=("D1",),
+        framework="F", budget={"rounds": 2},
+        tasks=(Task(
+            "T1", title="改 src/a.py 的 f 返回 2",
+            verify="pytest tests/test_a.py", done_when="D1",
+        ),),
+    )
+    assert _prepare(driver, draft).status == "ready"
+    record = driver.run_step()
+    assert record.status == "decision_review_needed"
+    assert [item.id for item in driver.decision_queue.records] == ["D1"]
+    assert (tmp_path / "src" / "a.py").read_text(
+        encoding="utf-8") == "def f():\n    return 2\n"
 
 
 def test_irreversible_decision_is_critical_without_batch_wait():
