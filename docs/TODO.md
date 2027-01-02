@@ -902,6 +902,15 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   用户确认。
 
 <!-- handoff
+step: planning-p2-irreversible-source-2027-01-02
+progress: 统一不可逆来源口径：新增 irreversible.py（IrreversibleSignal、is_irreversible_decision、irreversible_decision_signals、operation_irreversible_reason、irreversible_operation_signal、collect_irreversible_signals）；HITL classify_operation 用 operation_irreversible_reason；DecisionRecord.critical 用 is_irreversible_decision；driver 的 irreversible 门禁/O4 触发和 T22 resolve_decisions 守卫改用共享判断；新增 tests/test_irreversible.py 2 条；./run.sh 518 passed（无真实模型）。
+decision: 统一分类/信号类型，但保留 decision 信号→O3 irreversible 门禁/O4/human 与 operation 信号→执行前 HITL 两条实际触发链，不把 HITL R3 操作混入 DecisionQueue，也不恢复无事件 trigger；required_authority 统一标为 human_or_independent_review。
+why: 消除 driver/T22/DecisionGate/HITL 各自判断 reversibility 的分叉，使“不可逆来源”有单一分类口径，同时不改变既有安全路径和去重。
+pitfall: decision 与 operation 的触发链仍按领域分开（共享判断，不是共享队列/事件）；HITL R3 还包含路径/命令等硬红线，不全是 reversibility；T22/ambiguity 部分仍使用本地字符串比较，后续可继续迁移；测试离线 stub。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
+
+<!-- handoff
 step: planning-p2-hitl-interactive-2027-01-02
 progress: 接同进程交互式 HITL 审批：hitl.make_operation_authorizer 对 pending 调可选 approver，仅显式 true 才 store.approve 并再次 require，拒绝/异常保留 request_id；runtime 增加 hitl_approver；CLI 增加 --hitl-interactive（ask/auto/full 且不能 headless 时提示 y/N）；新增 approve/deny 单测与 CLI 转发断言；./run.sh 516 passed（无真实模型）。
 decision: 交互审批只作为可选 approver 回调，不改变 ask/auto/full 默认异步失败行为；approver 必须显式返回 true 才批准并消费精确 authorization；异常/EOF 当作拒绝；headless 禁止交互；自动风险 reviewer 仍只按 auto/full 资格。
@@ -1367,7 +1376,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**516 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**518 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；
@@ -1611,7 +1620,12 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
   pending 交给可选 approver，显式 true 才 approve 并重新 require；runtime
   `hitl_approver`；CLI `--hitl-interactive` 提示 y/N（需
   ask/auto/full，不能与 headless 同用）；拒绝/异常保留 request_id；新增
-  测试；`./run.sh` → **516 passed**。**仍缺**：不可逆来源统一、
+  测试；`./run.sh` → **516 passed**。**补**：新增 `irreversible.py` 统一
+  不可逆信号（`IrreversibleSignal`、decision/operation 分类、collect）；
+  HITL `classify_operation`、DecisionRecord.critical、driver 不可逆门禁/O4
+  触发与 T22 resolve 守卫改用共享判断；operation 信号交给执行前 HITL，
+  decision 信号交给 O3/O4/human，触发链不混用但来源口径统一；新增
+  `tests/test_irreversible.py`；`./run.sh` → **518 passed**。**仍缺**：
   driver/HITL/O4 通用运行时接线。
 - `PLAN-WINDOW-1`：`project_window` 增加 `window_task_ids`；short planner
   prompt 按窗口投影列出任务，窗口内仅保留最近 3 条 evidence，窗口外只给

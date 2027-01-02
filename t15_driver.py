@@ -54,6 +54,7 @@ from goal_drift import (
     LEVEL_WARN,
 )
 from hitl import OperationRequest
+from irreversible import is_irreversible_decision
 from operation_log import OperationLog
 from plan_state import Plan, PlanStore, Task, project_window, validate_plan
 from planning_loop import PlanDraft, PlanningResult, run_initial_planning
@@ -1985,7 +1986,7 @@ class T15Driver:
                 *self.decision_queue.open_records(),
                 *outcome.decisions,
             )
-            if decision.reversibility == "irreversible"
+            if is_irreversible_decision(decision)
         ]
         if irreversible_decisions:
             changed = tuple(dict.fromkeys((
@@ -2199,7 +2200,7 @@ class T15Driver:
                 package = self.decision_queue.package(trigger)
                 irreversible = [
                     decision.id for decision in package.decisions
-                    if decision.reversibility == "irreversible"
+                    if is_irreversible_decision(decision)
                 ]
                 if irreversible:
                     self.operation_log.record(

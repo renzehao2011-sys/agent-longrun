@@ -28,6 +28,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping
 
+from irreversible import operation_irreversible_reason
+
 try:  # POSIX file locking; tests and this repo run on Linux.
     import fcntl
 except ImportError:  # pragma: no cover - non-POSIX fallback
@@ -196,6 +198,10 @@ def classify_operation(root: str | pathlib.Path,
                        policy: HitlPolicy) -> tuple[str, str]:
     """Deterministic risk classification; unknown shapes fail closed."""
     root_path = pathlib.Path(root).expanduser().resolve()
+    irreversible_reason = operation_irreversible_reason(
+        request, read_kinds=READ_KINDS)
+    if irreversible_reason:
+        return "R3", irreversible_reason
     if request.side_effect in ("external", "unknown"):
         return "R3", f"side effect {request.side_effect!r} is a hard redline"
     if request.kind in READ_KINDS:

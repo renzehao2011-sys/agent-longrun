@@ -38,6 +38,7 @@ from workflow import claims as t9_claims
 from workflow import clarify as t9_clarify
 from workflow import requirements as t9_requirements
 from workflow import store as t9_store
+from irreversible import is_irreversible_decision
 
 AUTO_DIR = "t22_auto"
 STATE_FILE = "state.json"
@@ -1490,7 +1491,7 @@ class DecisionExecutor:
             for decision_id, choice in decision.choices.items():
                 record = open_records[decision_id]
                 ambiguity = ambiguity_from_decision(record)
-                if (record.reversibility == "irreversible"
+                if (is_irreversible_decision(record)
                         or route_ambiguity(ambiguity) == "human"):
                     raise AutoDecisionError(
                         f"决策 {decision_id} 标记为不可逆，不能自动解决，"

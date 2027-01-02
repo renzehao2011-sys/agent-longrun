@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-GATE-2` 不可逆来源统一（2027-01-02，wip 分支）：新增
+  `irreversible.py`（IrreversibleSignal 与 decision/operation 分类/collect）；
+  HITL classify_operation、DecisionRecord.critical、driver irreversible
+  门禁/O4 触发与 T22 resolve 守卫改用共享判断；operation 信号交执行前
+  HITL、decision 信号交 O3/O4/human，触发链分开但分类口径统一；新增
+  `tests/test_irreversible.py`，`./run.sh` 当前 **518 passed**。
 - 规划 P2 `PLAN-GATE-2` HITL 交互审批（2027-01-02，wip 分支）：
   `hitl.make_operation_authorizer` 支持可选 approver，对 pending 仅在
   显式 true 时 approve 并重新 require；runtime 增加 `hitl_approver`；

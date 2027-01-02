@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass, field, replace
 from typing import Mapping
 
+from irreversible import is_irreversible_decision
+
 PROTOCOL_VERSION = "decision-gate-v1"
 
 BASIS_KINDS = ("requirement", "code", "test", "decision", "artifact", "user")
@@ -110,7 +112,7 @@ class DecisionRecord:
         return (
             self.mode == "blocking"
             or self.impact == "high"
-            or self.reversibility == "irreversible"
+            or is_irreversible_decision(self)
             or self.basis_status == "invalidated"
             or self.status == "stale"
         )
