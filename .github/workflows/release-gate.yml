@@ -1,0 +1,32 @@
+name: Release Gate
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      manifest:
+        description: "release gate manifest path"
+        required: false
+        default: "release-gate.json"
+
+permissions:
+  contents: read
+
+jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Run release gate
+        env:
+          MANIFEST: ${{ inputs.manifest || 'release-gate.json' }}
+        run: python3 release_gate.py --manifest "$MANIFEST"

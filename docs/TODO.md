@@ -898,8 +898,19 @@ constraint: 不改 accepted A/B/C 夹具任务数据与 v_lean/默认 system；�
   `passed` 仅当全部 done；CLI 输出 JSON，exit 0/1/2；新增
   `tests/test_release_gate.py` 6 条（含 template 为 not_run 的不通过反向
   用例）；[RELEASE_CHECKLIST.md](./RELEASE_CHECKLIST.md) 增加结构化发布门禁
-  段；`./run.sh` → **511 passed**。未把该门禁接入 `run.sh`/CI，发布推送仍需
-  用户确认。
+  段；`./run.sh` → **511 passed**。**补**：已接入
+  `.github/workflows/release-gate.yml`（`v*` tag push / workflow_dispatch，
+  默认读取根目录 `release-gate.json`，缺失或未通过即失败）；补 workflow
+  配置测试；`./run.sh` → **534 passed**。发布推送仍需用户确认。
+
+<!-- handoff
+step: real-smoke-ci-final-review-2027-01-02
+progress: 完成用户指定的 4 项：(1) 最终 pre-merge review 继续以 git diff --check / 全量门禁 / 独立 review（前两轮）；(2) REL-GATE-1 接入 CI：新增 .github/workflows/release-gate.yml（v* tag push 与 workflow_dispatch，默认 release-gate.json，缺失/not_run/blocked 失败），更新 RELEASE_CHECKLIST，新增 workflow 测试；(3) 真实模型 T15 CLI smoke：deepseek-flash，失败一次 planner key_nodes 覆盖校验后重跑成功 prepare ready、T1 ok/PASS、f 返回 2；证据 acceptance/real-smoke-2027-01-02/RESULT.md；(4) 真实模型 reviewer 校准：ASK questioner 3 个问题、decision reviewer D1→A、replan 未满足验收/依赖时 false、补齐后 true、risk reviewer 占位 payload ask_human 且完整 payload allow。./run.sh 534 passed（离线部分无真实模型）。
+decision: 真实模型 smoke/校准只记录证据、不进入离线门禁；reviewer 未因一次失败放宽协议；CI workflow 只校验发布 manifest，不自动填证据、不自动推送/tag；继续保留发布前用户确认。
+why: 满足用户要求的三项计划动作与第 4 项真实模型 reviewer 校准；把发布门禁从手动脚本提升到 tag CI 阻断，同时用真实模型确认 reviewer 输出契约可用。
+pitfall: 真实模型 smoke 第一次 planner 输出被 key_nodes 覆盖校验拒绝，属模型非确定性/输出质量问题，未改 parser；真实 smoke 仅在 /tmp，证据摘要入库；CI workflow 在无 release-gate.json 的新 tag 会失败，需要发布人先填 manifest；真实 reviewer 只做了小样本，不是长程模型验收。
+constraint: 接入 main 前仍需最终确认 review；不确认不合并/不移动 tag；不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；不改默认 historian 8/2、reviewer auto；真实模型实验不进入离线门禁；3/40/12000 prompt 上限保留。
+-->
 
 <!-- handoff
 step: enhancement-batches-2027-01-02
@@ -1448,7 +1459,7 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 
 ### 已完成的近期基线（不重复做）
 
-- 离线门禁 `./run.sh`：**533 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
+- 离线门禁 `./run.sh`：**534 passed**（含文档链接检查）；T31-d 自有核心/去 vendor、T31-a1..a4 与
   T31-b1/b4 接线、T15-F5/F6 修复、D13/TTL 决策、v0.9 tag/README 已完成；
   T24-T7-BASE 默认基线已采样（8 步/16 observations/2 historian compactions）；
   T24-T7-PRESSURE 小窗口 pressure/reclaim/omitted probe 完成；

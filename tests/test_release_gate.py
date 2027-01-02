@@ -99,3 +99,13 @@ def test_release_gate_template_is_explicitly_not_run():
     result = evaluate_release_gate(template)
     assert result.overall == "not_run"
     assert result.passed is False
+
+
+def test_release_gate_workflow_checks_tag_manifest():
+    path = (
+        pathlib.Path(__file__).resolve().parents[1]
+        / ".github" / "workflows" / "release-gate.yml")
+    text = path.read_text(encoding="utf-8")
+    assert "tags:" in text and '"v*"' in text
+    assert "python3 release_gate.py --manifest" in text
+    assert "release-gate.json" in text

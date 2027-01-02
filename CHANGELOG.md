@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+- 发布门禁 CI 与真实模型验收（2027-01-02，wip 分支）：新增
+  `.github/workflows/release-gate.yml`（`v*` tag push/workflow_dispatch，
+  读取 `release-gate.json`，缺失或未通过即失败）；真实模型
+  `deepseek-flash` T15 smoke（prepare→executor→pytest，`f` 返回 2）与
+  ASK/decision/replan/HITL risk reviewer 小样本校准完成，记录在
+  `acceptance/real-smoke-2027-01-02/RESULT.md`；新增 workflow 测试，
+  `./run.sh` 当前 **534 passed**。
 - 增强批次（2027-01-02，wip 分支）：T22 handoff 增加 open review_queue
   与 HITL params 摘要；test basis 兼容 `test-result:PASS/FAIL <paths>`
   和空白分隔 `tests:` 路径；StructuredGap 增加

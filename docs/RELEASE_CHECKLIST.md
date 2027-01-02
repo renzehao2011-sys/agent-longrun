@@ -56,4 +56,5 @@
 - [ ] 7 项 ID 必须齐全：`feature_completeness`、`core_path`、`regression_tests`、`architecture_consistency`、`error_dataset`、`documentation`、`release_status`。
 - [ ] 每项写 `status`（`done` / `not_run` / `blocked`）、非空 `reason`、`evidence` 列表；`done` 至少有 1 条证据，未运行/阻塞写明原因与缺口。
 - [ ] 运行 `python3 release_gate.py --manifest <release-gate.json>`；只有 exit 0 且 `overall == "done"`、`passed == true` 才可继续发布。
+- [ ] CI 发布门禁 `.github/workflows/release-gate.yml` 在 `v*` tag push 和手动 `workflow_dispatch` 时运行；默认读取根目录 `release-gate.json`（也可在手动触发时指定 manifest 路径），缺失或未通过会阻断。
 - [ ] `not_run` 不等于通过；存在强制项 `not_run`/`blocked` 时不得发布；工具输出 JSON 附入发布证据。
