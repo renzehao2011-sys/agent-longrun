@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-GATE-2` HITL pending 路由（2027-01-02，wip 分支）：
+  executor note 含 `HITL pending` 时 driver 返回 `human_review_needed`
+  并保留 request_id，不再落入普通 failed；记录 `step.hitl_pending`；
+  新增测试，`./run.sh` 当前 **522 passed**。
 - 规划 P2 `PLAN-GATE-2` T22 O4 停点路由（2027-01-02，wip 分支）：T22
   SUPPORTED_STOP_STATES 增加 human_review_needed/review_blocked，
   ACTION_BY_STOP 两者仅 stop；handoff 增加状态根因与候选菜单；新增

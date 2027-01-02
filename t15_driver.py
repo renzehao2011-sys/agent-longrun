@@ -1688,6 +1688,22 @@ class T15Driver:
         self.decision_tokens += max(0, int(outcome.tokens_used))
         self._persist_decisions()
         if not outcome.ok:
+            if "HITL pending" in (outcome.note or ""):
+                self.operation_log.record(
+                    "step.hitl_pending",
+                    zh=(
+                        f"任务 {task.id} 执行前 HITL 审批待处理："
+                        f"{outcome.note}"),
+                    en=(
+                        f"Task {task.id} has a pending pre-execution HITL "
+                        f"approval: {outcome.note}"),
+                    rollback_zh=self._rollback_hint(plan.revision)[0],
+                    rollback_en=self._rollback_hint(plan.revision)[1],
+                )
+                return StepRecord(
+                    "human_review_needed", plan, task.id,
+                    reason=outcome.note,
+                )
             self.operation_log.record(
                 "step.failed",
                 zh=f"执行任务 {task.id} 失败：{outcome.note or 'executor failed'}。",

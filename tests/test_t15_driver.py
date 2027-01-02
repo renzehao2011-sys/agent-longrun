@@ -375,6 +375,24 @@ def test_review_human_required_stops_even_on_proceed(tmp_path):
     ]
 
 
+def test_hitl_pending_executor_result_becomes_human_review(tmp_path):
+    store = PlanStore(tmp_path)
+    driver = T15Driver(
+        tmp_path, store, GateManifest(gates=()),
+        lambda request: StepOutcome(
+            ok=False,
+            note=(
+                "verify=FAIL(E_NOT_ALLOWED): HITL pending R1: "
+                "human approval required request_id=H-1"),
+        ),
+    )
+    assert _prepare(driver).status == "ready"
+    record = driver.run_step()
+    assert record.status == "human_review_needed"
+    assert "H-1" in record.reason
+    assert store.load().tasks[0].status == "active"
+
+
 def test_source_rollback_restores_pre_image(tmp_path):
     src = tmp_path / "src"
     src.mkdir()
