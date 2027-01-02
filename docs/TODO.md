@@ -1435,9 +1435,10 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | **PLAN-ASK-1** | 初始提问机制与关键节点联动 | `run_initial_planning` 下一轮 questioner 只拿到 `draft.plan` 文本和 gaps；planner 下一轮也只拿 `draft.plan`，不接收结构化 framework/key_nodes/tasks；问题 `field` 是任意字符串，无分类/关键节点引用/去重；重复或近似问题可能新增多个 A 锚点；只有 max_rounds/max_questions，无总提问预算/子类型。 | questioner/planner 输入含结构化规划框架/关键节点/任务/gaps；问题增加 category/key_node_ref/合理 field 约束与重复检测；记录提问轮次/成本与停止原因；补测试。 |
 | **PLAN-ASK-2** | 执行期澄清与 short-plan gap 的类型化 | `needs_clarification` 混合来源：缺需求锚点/锚点无定义/无 clarifier/回答不具体/short planner gaps 轮次耗尽；只靠 reason 文本区分；gap 与关键节点/验收无显式绑定；执行期澄清与 T22 自动假设都通过 REQUIREMENTS 文本共享。 | 引入 typed stop/gap 原因或结构化 gap（缺什么、影响哪个关键节点/任务/验收）；gaps 绑定关键节点/验收；T22 交接与自动决策按类型处理；补测试。 |
 | **PLAN-GATE-1** | step 轻量关键门禁的筛选与空结果 | `select_gates(step)` 仅按 changed_paths 与 scope 匹配；`Gate` 无 key/轻量/tier 分类，cost/side_effect 不参与；manifest 无匹配 gate 时空 `LayerResult.passed=True`（可能静默通过）；无“step 只跑轻量关键门禁”的声明/校验。 | manifest 增加 gate 层/tier 或 key 标识；step 只允许轻量关键子集，全量只留 milestone/不可逆；无匹配 gate 的处理策略（fail 或显式 no_gate 记录）明确；补门禁测试。 |
-| **PLAN-GATE-2** | irreversible 层与不可逆红线 | gate 层 `irreversible` 仅设置 `requires_review=True`，driver/runtime 从不调用；不可逆判断现在分散在 HITL R3、T22 DecisionRecord.reversibility、O4 触发（已收窄移除），未统一到执行前门禁/审查链。 | 明确不可逆动作触发点；在 O3 irreversible 层接全量门禁 + O4/人工（与 HITL/T22 去重）；补协议/测试；不恢复无事件触发声明。 |
+| **PLAN-GATE-2** | irreversible 层与不可逆红线 | gate 层 `irreversible` 仅设置 `requires_review=True`，driver/runtime 从不调用；不可逆判断现在分散在 HITL R3、T22 DecisionRecord.reversibility、O4 触发（已收窄移除），未统一到执行前门禁/审查链。 | 明确不可逆动作触发点；在 O3 irreversible 层接全量门禁 + O4/人工（与 HITL/T22 去重）；不可逆立即 critical，只能立即独立审查或 human 决策，不能自动 resolve/等 3 个 batch；补协议/测试；不恢复无事件触发声明。 |
 | **PLAN-DECISION-1** | O6 决策机制生产接线 | `DecisionRecord` 只有测试/acceptance 注入，`core.executor`/planner 不产出；`t15_runtime`/CLI 未暴露 `decision_reviewer`、`decision_batch_size`、`decision_step_limit`/`decision_artifact_limit`；`compute_basis_status` 未接 driver；`Task` 无 `assumes` 字段，假设依赖不可追溯。 | DecisionRecord 生产端（executor/planner）与 runtime/CLI 配置接线；按协议重算 basis、记录 assumes/受影响任务；端到端测试“批量/关键决策→人工或独立审查→改选 rework”；保持默认保守。 |
 | **PLAN-AMBIG-1** | 歧义/决策节点分类与优先级文档 | A<n> 需求澄清、规划 gap、D<n> DecisionRecord、T19 WARN/REVISE/HUMAN、T22 stop 状态、HITL R0–R3、O4 review queue/review_failed、gate_failed/failed、protected approval 等边界分散；没有一张统一的“谁产生、何时问/记录/停机、谁审批、如何落盘”的分类与优先级表；存在 overlap（如 needs_clarification 子类、irreversible 同时在 DecisionRecord 与 HITL）。 | 增加歧义/决策分类与优先级表 + type/reason 字段；明确 A/D/T19/T22/HITL/O4 的边界与相互引用；各停止状态带稳定 reason type；补协议/测试，避免重复路由。 |
+| **PLAN-AMBIG-2** | 歧义元定义落地：未知/授权/异常拆分与三视图 | 元定义已确认（2027-01-02）但尚未统一执行：未知/缺事实、边界/授权、观察缺口/恢复歧义仍混在若干 stop 与文本 reason 中；人工/子agent/门禁三视图没有共同结构化对象；HITL 仅 opt-in shadow、GATE-2 未接。 | 未知走澄清/观察；边界/授权独立门；异常拆观察缺口/恢复歧义；同一决策点生成结构化 `ambiguity/v1` 并派生三视图；不可逆立即 critical 且只能独立审查/人工，不能自动 resolve；明确与 T22/HITL/O4/DecisionGate 去重与路由优先级；补路由与拒绝自动解决测试。 |
 | **OBS-RUNTIME-LOG** | 运行时统一日志：每次审查/门禁/本轮产物 | 审查结果分散在 `reviews/*.json`（仅 O4 审查点）、`t22_auto/reviews/`；HITL 在 `hitl/`；driver 的 step 门禁结果只在内存 `StepRecord`，无 reviewer/review 失败/step 门禁失败时退出码与输出尾部丢失；`source.history` 与 `run.receipt.json` 是分散/派生汇总，没有按轮次的产物新增/修改/删除结构化清单；`review_mode=every_step` 还会重复跑一次同层门禁。 | 默认开启 append-only JSONL（如 `runtime.events.jsonl`）：按 `run_id/round/plan_revision/task_id` 记录 `gate.run`（layer/command/exit/耗时/输出尾部/隔离/commit）、`review.run`（reviewer session/identity/verdict/findings 引用/归档路径）、`artifact.delta`（新增/修改/删除+hash+source.history/patch 引用）、成本/停止事件；限制大小、脱敏、只引用大产物；保留现有文件兼容，`run_summary`/receipt 可读取。 |
 
 **P0 已实现（2027-01-02）**
@@ -1545,8 +1546,18 @@ constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改
 | P2 中规划与窗口 | PLAN-ASK-1 | PLAN-NODE-1、PLAN-NODE-2 | 初始提问/再提问的结构化框架、分类、去重与预算 |
 | P2 中规划与窗口 | PLAN-ASK-2 | PLAN-AMBIG-1、PLAN-NODE-2 | stop/gap typed reason 与关键节点/验收绑定 |
 | P2 中规划与窗口 | PLAN-GATE-2 | PLAN-GATE-1、PLAN-AMBIG-1（后续 PLAN-DECISION-1） | irreversible 层与不可逆红线统一接线 |
+| P2 中规划与窗口 | PLAN-AMBIG-2 | PLAN-AMBIG-1、PLAN-ASK-2、PLAN-GATE-2 | 元定义落地：未知/授权/异常拆分、三视图结构化、不可逆立即审查/人工 |
 | P2 中规划与窗口 | PLAN-WINDOW-1 | PLAN-NODE-1、PLAN-ASK-1、OBS-RUNTIME-LOG | 窗口投影/上下文预算/新任务校验 |
 | P2 中规划与窗口 | PLAN-WINDOW-2 | PLAN-NODE-4、PLAN-ASK-2、OBS-RUNTIME-LOG | 重规划审批、scope 漂移与递归上限 |
+
+<!-- handoff
+step: ambiguity-meta-todo-2027-01-02
+progress: 用户追问元定义确认是否记入待做；已在 docs/TODO.md 规划复核表新增 PLAN-AMBIG-2（歧义元定义落地：未知/授权/异常拆分、三视图结构化 ambiguity/v1、不可逆立即 critical 只能独立审查/人工、不能自动 resolve），补依赖优先级（依赖 AMBIG-1/ASK-2/GATE-2），并在 PLAN-GATE-2 验收中明确“不可逆立即 critical、只能立即独立审查或 human、不能自动 resolve、不等 3 个 batch”；未改代码/行为，离线门禁仍 469 passed。
+decision: 把已确认的元定义/拆分/不可逆口径作为后续实现项显式记入待做，不把已确认的设计文档当成已完成的运行时实现；PLAN-AMBIG-2 与 GATE-2/ASK-2 协同，避免与 HITL/T22/O4/DecisionGate 重复路由。
+why: 防止确认过的元定义只停留在进度说明/文档，后续实现缺少独立 ID、验收标准与依赖；明确不可逆“立即审查或 human、不批量等待、不自动 resolve”的口径。
+pitfall: 当前只是 TODO，未知/授权/异常拆分、三视图结构化、边界授权门和异常恢复门尚未实现；不可逆即时 critical 目前依赖 DecisionRecord.reversibility 与 T22/decision_reviewer 保护，HITL/GATE-2 执行前层未统一；不要在本轮引用为功能已完成。
+constraint: 不改/移动已有 tag、不 force-push、不改 main/v1.1；不改 accepted A/B/C、T20 expected、v_lean 686B、O4 正本；真实模型实验不进入离线门禁；后续实现 GATE-2/AMBIG-2 必须接真实事件/来源，不恢复不可达 trigger，不把 not_run 默认当通过。
+-->
 
 <!-- handoff
 step: ambiguity-meta-batch-2027-01-02
