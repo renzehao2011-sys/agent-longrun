@@ -226,8 +226,10 @@ def test_cli_forwards_hitl_mode_and_resume(monkeypatch, tmp_path):
         "fix task", "--root", str(tmp_path), "--manifest", "m.yaml",
         "--yes", "--hitl-mode", "ask", "--hitl-resume",
         "--hitl-risk-reviewer-model", "risk-stub",
+        "--hitl-interactive",
     ])
     assert code == 0
     assert captured["hitl_mode"] == "ask"
     assert captured["hitl_resume"] is True
     assert captured["hitl_risk_reviewer_model"] == "risk-stub"
+    assert callable(captured["hitl_approver"])

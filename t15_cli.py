@@ -59,6 +59,18 @@ def _confirm(draft, *, yes: bool) -> bool:
         return False
 
 
+def _hitl_approver(outcome, operation) -> bool:
+    print(
+        f"\nHITL 待审批：request_id={outcome.request_id} "
+        f"risk={outcome.risk} kind={operation.kind}")
+    print(f"  params={operation.params}")
+    print(f"  reason={outcome.reason}")
+    try:
+        return input("允许该操作？[y/N] > ").strip().lower() in ("y", "yes")
+    except EOFError:
+        return False
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="t15")
     parser.add_argument("task")
@@ -100,6 +112,8 @@ def main(argv=None) -> int:
     parser.add_argument("--hitl-resume", action="store_true",
                         help="attach the active HITL run instead of rotating")
     parser.add_argument("--hitl-risk-reviewer-model", default=None)
+    parser.add_argument("--hitl-interactive", action="store_true",
+                        help="prompt y/N when a HITL operation is pending")
     parser.add_argument(
         "--decision-reviewer", choices=("off", "model"), default="off",
         help="O6 decision reviewer: off (default) or independent model")
@@ -133,6 +147,11 @@ def main(argv=None) -> int:
         parser.error("--max-total-questions 必须 >= 1")
     if args.hitl_resume and args.hitl_mode not in ("ask", "auto", "full"):
         parser.error("--hitl-resume 需要 --hitl-mode ask/auto/full")
+    if args.hitl_interactive and (
+            args.hitl_mode not in ("ask", "auto", "full")):
+        parser.error("--hitl-interactive 需要 --hitl-mode ask/auto/full")
+    if args.hitl_interactive and args.headless:
+        parser.error("--hitl-interactive 不能与 --headless 同用")
     if args.full_auto and not (
             args.run or args.max_steps is not None):
         parser.error(
@@ -176,6 +195,7 @@ def main(argv=None) -> int:
         hitl_mode=args.hitl_mode,
         hitl_resume=args.hitl_resume,
         hitl_risk_reviewer_model=args.hitl_risk_reviewer_model,
+        hitl_approver=_hitl_approver if args.hitl_interactive else None,
         full_auto=args.full_auto,
         full_auto_config=auto_config,
         auto_reviewer_model=args.full_auto_reviewer_model,

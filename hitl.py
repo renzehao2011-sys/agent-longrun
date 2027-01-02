@@ -954,3 +954,44 @@ class HitlGate:
             request_id, actor="user", reason=reason or "amended", now=now)
         return self.store.find_or_create(
             operation, risk=risk, risk_reason=risk_reason, now=now)
+
+
+def make_operation_authorizer(
+    gate: HitlGate,
+    *,
+    approver: Callable[[HitlOutcome, OperationRequest], bool] | None = None,
+    actor: str = "executor",
+) -> Callable[[str, Mapping[str, Any]], None]:
+    """Build a Worker authorize callback with optional interactive approval.
+
+    A ``pending`` request is passed to ``approver``; only an explicit true
+    approves it through the HITL store and consumes the exact authorization.
+    ``blocked`` and unanswered ``pending`` operations fail closed with the
+    request id in the error text.
+    """
+
+    def authorize(kind: str, params: Mapping[str, Any]) -> None:
+        operation = OperationRequest(
+            kind=kind, params=dict(params), actor=actor,
+            run_id=gate.run_id, side_effect="local", reversible=True,
+        )
+        outcome = gate.require(operation)
+        if (outcome.status == "pending" and approver is not None
+                and outcome.request_id):
+            try:
+                approved = bool(approver(outcome, operation))
+            except Exception:
+                approved = False
+            if approved:
+                gate.store.approve(
+                    outcome.request_id, actor="user",
+                    reason="interactive approval")
+                outcome = gate.require(operation)
+        if outcome.status in ("allowed", "shadowed"):
+            return
+        detail = f"HITL {outcome.status} {outcome.risk}: {outcome.reason}"
+        if outcome.request_id:
+            detail += f" request_id={outcome.request_id}"
+        raise PermissionError(detail)
+
+    return authorize

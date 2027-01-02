@@ -15,6 +15,7 @@ from hitl import (
     OperationRequest,
     RiskReviewError,
     classify_operation,
+    make_operation_authorizer,
     operation_hash,
 )
 from hitl_risk_reviewer import (
@@ -190,6 +191,29 @@ def test_runtime_hitl_mode_ask_and_resume_attach_same_epoch(tmp_path):
         hitl_mode="ask", hitl_resume=True, headless=True)
     assert runtime2.hitl_gate.run_id == runtime.hitl_gate.run_id
     assert runtime2.hitl_gate.epoch == runtime.hitl_gate.epoch
+
+
+def test_interactive_authorizer_approves_pending_operation(tmp_path):
+    gate = HitlGate(tmp_path, mode="ask", run_id="interactive-1")
+    seen = []
+
+    def approver(outcome, operation):
+        seen.append((outcome.request_id, operation.kind))
+        return True
+
+    authorize = make_operation_authorizer(gate, approver=approver)
+    authorize("file.write", {"path": "src/a.py"})
+    assert seen and seen[0][1] == "file.write"
+    records = HitlStore(tmp_path).list_requests()
+    assert records[0]["status"] == "consumed"
+
+
+def test_interactive_authorizer_denial_keeps_request_id(tmp_path):
+    gate = HitlGate(tmp_path, mode="ask", run_id="interactive-2")
+    authorize = make_operation_authorizer(
+        gate, approver=lambda outcome, operation: False)
+    with pytest.raises(PermissionError, match="request_id="):
+        authorize("file.write", {"path": "src/a.py"})
 
 
 def test_ask_mode_exact_one_time_authorization(tmp_path):

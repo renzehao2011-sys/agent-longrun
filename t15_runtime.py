@@ -24,7 +24,7 @@ from core.system import DEFAULT_EXECUTOR_SLOT
 from cost_ledger import CostContext, CostLedger, tracked_call
 from decision_reviewer import make_model_decision_reviewer
 from gate_adapter import GateManifest
-from hitl import HitlGate, HitlPolicy, OperationRequest
+from hitl import HitlGate, HitlPolicy, make_operation_authorizer
 from hitl_risk_reviewer import make_no_tool_risk_reviewer
 from plan_state import PlanStore
 from planner_adapter import make_initial_planner, make_short_planner
@@ -122,6 +122,7 @@ def build_t15_runtime(
     hitl_mode: str | None = None,
     hitl_resume: bool = False,
     hitl_risk_reviewer_model: str | None = None,
+    hitl_approver: Callable[..., bool] | None = None,
     full_auto: bool = False,
     full_auto_config: FullAutoConfig | None = None,
     auto_reviewer_model: str | None = None,
@@ -213,19 +214,8 @@ def build_t15_runtime(
             root_path, mode="off",
             run_id=getattr(ledger, "run_id", run_id))
 
-    def authorize_operation(kind: str, params: Any) -> None:
-        outcome = execution_gate.require(OperationRequest(
-            kind=kind, params=dict(params), actor="executor",
-            run_id=execution_gate.run_id,
-            side_effect="local", reversible=True,
-        ))
-        if outcome.status in ("allowed", "shadowed"):
-            return
-        detail = (
-            f"HITL {outcome.status} {outcome.risk}: {outcome.reason}")
-        if outcome.request_id:
-            detail += f" request_id={outcome.request_id}"
-        raise PermissionError(detail)
+    authorize_operation = make_operation_authorizer(
+        execution_gate, approver=hitl_approver)
 
     initial_call = tracked_call(
         base_call(initial_name, response_format=json_object),

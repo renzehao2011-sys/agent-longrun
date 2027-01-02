@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- 规划 P2 `PLAN-GATE-2` HITL 交互审批（2027-01-02，wip 分支）：
+  `hitl.make_operation_authorizer` 支持可选 approver，对 pending 仅在
+  显式 true 时 approve 并重新 require；runtime 增加 `hitl_approver`；
+  CLI 增加 `--hitl-interactive`（需 ask/auto/full 且不能与 headless 同用）
+  提示 y/N；拒绝/异常保留 request_id；新增 approve/deny 测试，
+  `./run.sh` 当前 **516 passed**。
 - 规划 P2 `PLAN-GATE-2` HITL 审批模式（2027-01-02，wip 分支）：
   runtime/CLI 增加 `hitl_mode`（off/shadow/ask/auto/full）、
   `hitl_resume`、`hitl_risk_reviewer_model`；执行前按模式调用
